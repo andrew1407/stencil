@@ -6,6 +6,7 @@ const logo = @import("../../src/app/logo.zig");
 const pair = @import("../../src/pair/pair.zig");
 const remoteEvents = @import("../../src/console/remoteEvents.zig");
 const guest = @import("pair_guest_test.zig");
+const pairRig = @import("../pair/rig.zig");
 const Capture = @import("console_harness.zig").Capture;
 const testing = std.testing;
 
@@ -91,7 +92,7 @@ test "pair viewer: once the host makes it an editor '/rotate' and a '/script' ed
     try testing.expect(try refused(&r, io, &cap, "/rotate 1"));
     const version = hostVersion(&r);
 
-    try testing.expect(r.host.guestAccess(1, .edit));
+    try testing.expect(r.host.guestAccess(pairRig.code, .edit) != null);
     try r.until(io, guest.madeEditor);
     try testing.expect(!try refused(&r, io, &cap, "/rotate 1"));
     try testing.expectEqual(@as(i32, 1), r.session.state().rotation);
@@ -102,7 +103,7 @@ test "pair viewer: once the host makes it an editor '/rotate' and a '/script' ed
     remoteEvents.flushSync(&r.session, false);
     try testing.expect(hostVersion(&r) > version);
 
-    try testing.expect(r.host.guestAccess(1, .view));
+    try testing.expect(r.host.guestAccess(pairRig.code, .view) != null);
     try r.until(io, madeViewer);
     try testing.expect(try refused(&r, io, &cap, "/rotate 1"));
     try testing.expectEqual(@as(i32, 1), r.session.state().rotation);

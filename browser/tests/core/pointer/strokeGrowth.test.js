@@ -44,7 +44,6 @@ test('the vertex starts on its anchor, lands on the click, and bows in between',
   assert.equal(strokeFlyPoint(a, b, 0.5, 0).y, 10, 'no bow → dead straight');
   assert.equal(strokeBow(1000), STROKE_BOW_MAX, 'the bow is capped on a long trip');
   assert.ok(Math.abs(strokeBowSign(31, 74)) <= 1);
-  assert.equal(strokeBowSign(31, 74), strokeBowSign(31, 74), 'a hash, so it is reproducible');
 });
 
 test('the vertex swells in flight and settles after landing — with no jump between', () => {

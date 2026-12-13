@@ -2,6 +2,7 @@
 // presets and the .stc caps. Both are read out of the canonical .js here, so an edit there
 // that never reached C++ fails natively instead of only in the self-skipping wasm run.
 #include "doctest.h"
+#include "repoFiles.hpp"
 
 #include "ProjectsStore.hpp"
 #include "text.hpp"
@@ -9,7 +10,6 @@
 
 #include <cctype>
 #include <filesystem>
-#include <fstream>
 #include <map>
 #include <sstream>
 #include <string>
@@ -23,23 +23,6 @@ extern "C" {
 namespace {
   namespace fs = std::filesystem;
   using stencil::core::ProjectsStore;
-
-  fs::path repoRoot() {
-    fs::path p = fs::current_path();
-    for (int hops = 0; hops < 16; ++hops) {
-      if (fs::exists(p / "CLAUDE.md")) return p;
-      if (!p.has_parent_path() || p.parent_path() == p) break;
-      p = p.parent_path();
-    }
-    return {};
-  }
-
-  std::string readFile(const fs::path& path) {
-    std::ifstream in(path, std::ios::binary);
-    std::stringstream buf;
-    buf << in.rdbuf();
-    return buf.str();
-  }
 
   // Trimmed, and without any trailing line comment: the twins annotate their constants.
   std::string trim(const std::string& s) {
@@ -129,9 +112,9 @@ namespace {
 }  // namespace
 
 TEST_CASE("drift: the refresh presets match browser js/core/project/meta/projectPeriods.js") {
-  const fs::path root = repoRoot();
+  const fs::path root = repoFiles::root();
   REQUIRE_MESSAGE(!root.empty(), "could not locate the repo root (no CLAUDE.md above cwd)");
-  const std::string src = readFile(root / "browser/js/core/project/meta/projectPeriods.js");
+  const std::string src = repoFiles::read(root / "browser/js/core/project/meta/projectPeriods.js");
   REQUIRE_MESSAGE(!src.empty(), "the canonical projectPeriods.js moved or is unreadable");
 
   const Names js = constsOf(src);
@@ -157,9 +140,9 @@ TEST_CASE("drift: the refresh presets match browser js/core/project/meta/project
 }
 
 TEST_CASE("drift: the .stc caps match browser js/core/script/types.js") {
-  const fs::path root = repoRoot();
+  const fs::path root = repoFiles::root();
   REQUIRE(!root.empty());
-  const std::string src = readFile(root / "browser/js/core/script/types.js");
+  const std::string src = repoFiles::read(root / "browser/js/core/script/types.js");
   REQUIRE_MESSAGE(!src.empty(), "the canonical script types.js moved or is unreadable");
 
   const Names js = constsOf(src);

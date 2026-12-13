@@ -54,11 +54,9 @@ test('the loop repaints once a 42 ms frame, builds its fade on a fit alone, and 
     requestAnimationFrame: (fn) => frames.push(fn),
     cancelAnimationFrame: () => {},
     matchMedia: () => ({ matches: false }),
+    window: { addEventListener: (type, fn) => { if (type === 'resize') resizes.push(fn); } },
   });
   t.after(() => doc.restore());
-  const hadAdd = globalThis.window?.addEventListener;
-  if (globalThis.window) globalThis.window.addEventListener = (type, fn) => { if (type === 'resize') resizes.push(fn); };
-  t.after(() => { if (globalThis.window) globalThis.window.addEventListener = hadAdd; });
   const { ctx, made } = recorder();
   const view = { innerWidth: 320, innerHeight: 200, devicePixelRatio: 1, requestAnimationFrame: (fn) => frames.push(fn),
     cancelAnimationFrame: () => {} };
@@ -73,11 +71,70 @@ test('the loop repaints once a 42 ms frame, builds its fade on a fit alone, and 
   step(130);
   assert.equal(made.clears, 2, 'the next one is');
   assert.equal(made.gradients, 1, 'and no frame built a gradient');
-  if (resizes.length) {
-    resizes[0]();
-    while (frames.length > 1) frames.shift()(140);
-    assert.equal(made.gradients, 2, 'a refit builds the fade again');
-    assert.ok(made.clears >= 3, 'and the frame goes straight back on the cleared canvas');
-  }
+  assert.equal(resizes.length, 1, 'the loop listens for the window\'s resize');
+  resizes[0]();
+  while (frames.length > 1) frames.shift()(140);
+  assert.equal(made.gradients, 2, 'a refit builds the fade again');
+  assert.ok(made.clears >= 3, 'and the frame goes straight back on the cleared canvas');
   stop();
+});
+
+
+// The rig a loop runs in: frames by id, queued by the page and the view alike, the window's resize handlers, and the
+// ids cancelled. `run(now)` runs what is queued and what that queues, a bounded number of rounds.
+const loopRig = (t) => {
+  const frames = new Map(), resizes = [], cancelled = [];
+  let next = 0;
+  const raf = (fn) => { frames.set(++next, fn); return next; };
+  const doc = installDom({}, {
+    requestAnimationFrame: raf,
+    cancelAnimationFrame: () => {},
+    matchMedia: () => ({ matches: false }),
+    window: { addEventListener: (type, fn) => { if (type === 'resize') resizes.push(fn); } },
+  });
+  t.after(() => doc.restore());
+  const view = { innerWidth: 320, innerHeight: 200, devicePixelRatio: 1, requestAnimationFrame: raf,
+    cancelAnimationFrame: (id) => { cancelled.push(id); frames.delete(id); } };
+  const run = (now, rounds = 20) => {
+    for (let i = 0; i < rounds && frames.size; i++) {
+      const due = [...frames.values()];
+      frames.clear();
+      for (const fn of due) fn(now);
+    }
+  };
+  return { doc, frames, resizes, cancelled, view, run };
+};
+
+test('stopping the loop drops its queued frame and its resize: a later resize repaints nothing', (t) => {
+  const { frames, resizes, cancelled, view, run } = loopRig(t);
+  const { ctx, made } = recorder();
+  const stop = startWave({ defaultView: view }, { getContext: () => ctx, style: {} });
+  run(100, 1);
+  const [queued] = frames.keys();
+  stop();
+  assert.deepEqual([cancelled, frames.size], [[queued], 0], 'the queued frame is dropped');
+  const before = { ...made, lines: made.lines.length };
+  resizes.at(-1)();
+  run(500);
+  assert.deepEqual({ ...made, lines: made.lines.length }, before, 'no refit, no frame');
+});
+
+test('the sky: one layer at a time, a retint restarts its wave, and the shed takes the layer and the loop away', async (t) => {
+  const { doc, frames, cancelled, view } = loopRig(t);
+  const { setPlayStencilSky, retintPlayStencilSky, SKY_CLASS } = await import('../../../js/ui/playstencil/sky.js');
+  const { ctx } = recorder();
+  doc.defaultView = view;
+  const make = doc.createElement;
+  doc.createElement = (tag) => Object.assign(make(tag), tag === 'canvas' ? { getContext: () => ctx } : {},
+    { append(...kids) { for (const k of kids) this.appendChild(k); } });
+  const skies = () => doc.body.children.filter((c) => c.className === SKY_CLASS);
+  setPlayStencilSky(doc, true);
+  setPlayStencilSky(doc, true);
+  assert.deepEqual([skies().length, cancelled.length, frames.size], [1, 1, 1], 'a second wear replaces the first layer and its loop');
+  retintPlayStencilSky(doc);
+  assert.deepEqual([skies().length, cancelled.length, frames.size], [1, 2, 1], 'a retint keeps the layer and restarts its loop');
+  setPlayStencilSky(doc, false);
+  assert.deepEqual([skies().length, cancelled.length, frames.size], [0, 3, 0], 'the shed takes both away');
+  retintPlayStencilSky(doc);
+  assert.deepEqual([frames.size, cancelled.length], [0, 3], 'with no sky worn, a retint starts nothing');
 });

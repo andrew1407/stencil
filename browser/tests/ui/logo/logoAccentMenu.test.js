@@ -34,7 +34,7 @@ test('a custom accent selects no row, and picking one routes through setAccent w
   assert.deepEqual(marked(menu), ['pink'], 'the pick clears the custom state and takes the mark');
 });
 
-// ── Picking KEEPS the menu open ─────────────────────────────────────────
+// ── Picking closes the menu ─────────────────────────────────────────────
 test('clicking a row applies the accent and CLOSES the menu (user decision)', () => {
   const { logo, wrap, menu, calls } = rig();
   wrap.dispatch('contextmenu', { preventDefault: () => {} });
@@ -81,15 +81,10 @@ test("a swap's synthetic mouseleave does not dismiss the LINGERING menu being re
   assert.ok(menu.classList.contains('dd-closing') || menu.hidden, 'no pointer, no linger');
 });
 
-test('the menu dismisses on Escape and on an outside press — via its exit animation', (t) => {
+// Escape's half is logoAccentMenuLatch.test.js's (the two motion hooks).
+test('the menu dismisses on an outside press — via its exit animation', (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const { wrap, menu, doc } = rig();
-  wrap.dispatch('contextmenu', { preventDefault: () => {} });
-  doc.dispatch('keydown', { key: 'Escape' });
-  assert.ok(menu.classList.contains('dd-closing'));
-  t.mock.timers.tick(260);   // no animationend (e.g. reduced motion) — the fallback timer hides it
-  assert.equal(menu.hidden, true);
-
   wrap.dispatch('contextmenu', { preventDefault: () => {} });
   assert.equal(menu.hidden, false);
   wrap.contains = () => false;                    // press lands outside the wrap

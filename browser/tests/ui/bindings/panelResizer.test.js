@@ -1,6 +1,5 @@
 import { test } from 'node:test';
 import assert from 'node:assert';
-import { readFileSync } from 'node:fs';
 import { installDom, createStubElement } from '../../helpers/dom.js';
 
 // The coordinates-panel resizer (js/ui/bindings/panelResizer.js): a dragged width is
@@ -64,16 +63,9 @@ test('a dragged width is re-clamped against the live window on every resize, and
   } finally { t.doc.restore(); }
 });
 
-// Both drag handles must kill .coordinates-panel's width transition (animations/collapse.css):
-// an easing curve between the pointer and the panel edge reads as lag, not polish.
-test('the suppression rule names both handles, by hooks that exist', async () => {
-  const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
-  const rule = read('../../../css/animations/collapse.css')
-    .match(/^([^{}]*\.coordinates-panel[^{}]*)\{\s*transition:\s*none;\s*\}/m);
-  assert.ok(rule, 'the mid-drag width-transition suppression rule is gone');
-  const covers = (hook) => rule[1].split(',').some((s) => s.includes(`${hook}.dragging`));
-  assert.ok(covers('.panel-resizer'), `in-flow handle uncovered: ${rule[1]}`);
-  assert.ok(covers('#fs-panel-resizer'), `fullscreen handle uncovered: ${rule[1]}`);
+// Both drag handles kill .coordinates-panel's width transition by these hooks (the suppression rule is a row in
+// tests/ui/cssContracts/panel.test.js): an easing curve between the pointer and the panel edge reads as lag, not polish.
+test('the hooks the suppression rule names exist', async () => {
   const { StencilMainContent } = await import('../../../js/ui/panel/mainContent.js');
   const { fullscreenLayerInner } = await import('../../../js/ui/fullscreen/markup.js');
   assert.match(StencilMainContent.inner(), /<div class="panel-resizer"/, 'no element carries .panel-resizer');

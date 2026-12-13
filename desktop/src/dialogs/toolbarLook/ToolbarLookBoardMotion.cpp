@@ -91,7 +91,9 @@ namespace stencil::gui {
         const QString id = b->property("tlItemId").toString();
         const auto it = std::find_if(sec->items.begin(), sec->items.end(), [&](const auto& i) { return i.id == id; });
         if (it == sec->items.end()) continue;
-        wearState(b, it->hidden || sec->hidden, sec->hidden);
+        // Only the ones the toggle changed are re-inked: a click re-wore every icon on the board.
+        const bool off = it->hidden || sec->hidden, worn = b->property("off").toBool() == off;
+        if (!worn || (b->cursor().shape() == Qt::OpenHandCursor) != sec->hidden) wearState(b, off, sec->hidden);
         // A hidden section fades as a whole; its own toggle, or a double click, eases its icons too.
         ease(b, it->hidden && !sec->hidden ? ITEM_OFF_OPACITY : 1.0, id == toggled || secId == toggled);
       }

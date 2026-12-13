@@ -112,10 +112,11 @@ type StoredFile struct {
 	Kind, Path string
 	W, H       int
 	Hash       string
+	NoImage    bool // an original put back on a row that had no image: has_image goes back off
 }
 
 // SetFile records a stored file path for a project, bumps version/updated_at and returns the metadata.
-// For the original image it also sets has_image, the image dimensions and the original's hash.
+// For the original image it also sets has_image (off only for NoImage), the dimensions and the hash.
 func (s *Store) SetFile(ctx context.Context, id string, f StoredFile) (protocol.ProjectRecord, error) {
 	now := clock.NowMs()
 	var (
@@ -125,10 +126,10 @@ func (s *Store) SetFile(ctx context.Context, id string, f StoredFile) (protocol.
 	switch f.Kind {
 	case protocol.KindOriginal:
 		rec, err = scanProject(s.pool.QueryRow(ctx,
-			`UPDATE projects SET original_path=$2, has_image=true, image_w=$3, image_h=$4,
+			`UPDATE projects SET original_path=$2, has_image=$7, image_w=$3, image_h=$4,
 				original_hash=NULLIF($6, ''), updated_at=$5, version=version+1
 			 WHERE id=$1 RETURNING `+projectMetaCols,
-			id, f.Path, f.W, f.H, now, f.Hash), metaOnly)
+			id, f.Path, f.W, f.H, now, f.Hash, !f.NoImage), metaOnly)
 	case protocol.KindResult:
 		rec, err = scanProject(s.pool.QueryRow(ctx,
 			`UPDATE projects SET result_path=$2, updated_at=$3, version=version+1

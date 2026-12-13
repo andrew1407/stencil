@@ -29,7 +29,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write  # attach assets to the release on a tag push
+  contents: read  # the release job alone asks for more
 
 # Opt bundled JS actions into node24 ahead of the runner's forced switch.
 env:
@@ -66,11 +66,11 @@ jobs:
           - { os: ubuntu-24.04-arm, name: Linux-arm64,   ext: tar.xz, parallel: 4,
               cachetool: ccache,  generator: '-G Ninja' }
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
 
       # Qt 6.12: the one Qt the app is built, tested and shipped on.
       - name: Install Qt
-        uses: jurplel/install-qt-action@v4
+        uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06  # v4
         with:
           version: '6.12.*'
           # aqtinstall 3.3.0 cannot read Qt 6.12's per-compiler Windows repository; this commit can.
@@ -95,10 +95,10 @@ jobs:
 
       - name: MSVC developer environment (Windows)
         if: matrix.cachetool == 'sccache'
-        uses: ilammy/msvc-dev-cmd@v1
+        uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756  # v1
 
       - name: Restore the compiler cache
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6
         with:
           path: ${{ github.workspace }}/.compilercache
           key: ccache-desktop-${{ matrix.os }}-${{ github.sha }}
@@ -134,7 +134,7 @@ jobs:
 
       # Uploaded before the smoke test, so a package that fails to start is still there to inspect.
       - name: Upload workflow artifact
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7
         with:
           name: stencil-${{ matrix.name }}
           path: desktop/build/dist/stencil-*.${{ matrix.ext }}
@@ -160,11 +160,26 @@ jobs:
         shell: pwsh
         run: desktop/packaging/smoke.ps1 (Get-Item desktop/build/dist/stencil-*.zip).FullName
 
-      - name: Attach to release  # tag push only; creates the release if missing
-        if: startsWith(github.ref, 'refs/tags/')
-        shell: bash
+  # The one job that writes to the repository: a tag push only, with no third-party action in it,
+  # and only after every package built and passed its smoke test.
+  release:
+    name: Attach to release
+    needs: package
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download the packages
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8
+        with:
+          pattern: stencil-*
+          path: dist
+          merge-multiple: true
+      - name: Attach to release  # creates the release if missing
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           gh release create "${GITHUB_REF_NAME}" --title "${GITHUB_REF_NAME}" --generate-notes || true
-          gh release upload "${GITHUB_REF_NAME}" desktop/build/dist/stencil-*.${{ matrix.ext }} --clobber
+          gh release upload "${GITHUB_REF_NAME}" dist/* --clobber

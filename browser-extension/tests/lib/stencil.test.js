@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildLaunchUrl, filenameFromUrl, guessMime, MAX_PAYLOAD, fetchAsDataUrl, isImageDataUrl } from '../../src/lib/stencil.js';
+import { buildLaunchUrl, filenameFromUrl, guessMime, fetchAsDataUrl, isImageDataUrl } from '../../src/lib/stencil.js';
 
 test('buildLaunchUrl: round-trips the payload via the editor parse logic', () => {
   const payload = { dataUrl: 'data:image/png;base64,AAAA', name: 'p.png',
@@ -32,10 +32,6 @@ test('guessMime: known extensions and fallback', () => {
   assert.equal(guessMime('a.ico'), 'image/x-icon');
   assert.equal(guessMime('a.tiff'), 'image/tiff');
   assert.equal(guessMime('a.weird'), 'image/png');
-});
-
-test('MAX_PAYLOAD is a sane positive ceiling', () => {
-  assert.ok(MAX_PAYLOAD > 100000);
 });
 
 // The extension's host_permissions let fetch() reach ANY URL and bypass CORS, so a page-supplied

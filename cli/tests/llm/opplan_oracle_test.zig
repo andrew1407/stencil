@@ -5,6 +5,7 @@
 const std = @import("std");
 const llm = @import("../../src/llm.zig");
 const fx = @import("../fixture_corpus.zig");
+const pin_writer = @import("../pin_writer.zig");
 const testing = std.testing;
 
 const golden = "tests/pins/opplan_oracle.json"; // `zig build test` runs with cwd = cli/
@@ -147,9 +148,9 @@ test "op-plan oracle: every corpus case's typed result matches tests/pins/opplan
     try out.writer.writeAll("\n}\n");
     try testing.expect(cases >= 690);
 
-    if (std.c.getenv("STENCIL_UPDATE_ORACLE")) |v| if (std.mem.eql(u8, std.mem.span(v), "1")) {
+    if (try pin_writer.recording("STENCIL_UPDATE_ORACLE")) {
         return std.Io.Dir.cwd().writeFile(w.io(), .{ .sub_path = golden, .data = out.written() });
-    };
+    }
     const want = std.Io.Dir.cwd().readFileAlloc(w.io(), golden, a, .limited(16 << 20)) catch |e| {
         std.debug.print("oracle '{s}' unreadable ({s}) — record it with STENCIL_UPDATE_ORACLE=1 zig build test\n", .{ golden, @errorName(e) });
         return e;

@@ -123,6 +123,11 @@
     --sb-thumb-hover:   var(--cr-ink);
     --sb-thumb-active:  var(--cr-gold);
     --resizer-grip:     var(--cr-rule-hi);
+    /* the shared tile layer's (css/skin/tiles.css) */
+    --sk-controls: transparent;
+    --sk-logo-filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.5));
+    --sk-logo-transition: transform 0.25s ease-out, filter 0.25s ease-out;
+    --sk-scrim: var(--cr-scrim);
 }
 
 /* Aqua, the accent the word sets, seas as Blue turned 60 degrees to teal, the controls wearing aqua; Blue itself seas

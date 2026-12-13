@@ -1,5 +1,5 @@
-// The gather (js/ui/motion.js materialize = the removal reversed): the same flight path on an
-// inverted sweep, the collapse's own timer, and the animations.css veil that outranks it.
+// The gather (js/ui/motion.js materialize = the removal reversed): the same flight path on an inverted sweep and the
+// collapse's own timer (the veil that outranks it is a row in tests/ui/cssContracts/connect.test.js).
 import { test } from 'node:test';
 import assert from 'node:assert';
 import {
@@ -7,7 +7,6 @@ import {
   TILE_JITTER_SHARE,
 } from '../../../js/ui/motion.js';
 import { FLIGHTS, moteFrame, alphaAt } from '../../../js/ui/dust/cloud.js';
-import { ANIMATIONS_CSS } from '../../helpers/css.js';
 import { rows } from '../../helpers/connectModalRig.js';
 
 // ── The gather (materialize = the removal reversed) ─────────────────────────
@@ -32,9 +31,10 @@ test('tileMotion reverse: same flight path, inverted sweep', () => {
   assert.ok(backTop.delay <= DISINTEGRATE_MS * (0.4 + TILE_JITTER_SHARE));
 });
 
-test('materialize: expands on the collapse’s own timer; no veil without dust', async () => {
+test('materialize: expands on the collapse’s own timer; no veil without dust', async (t) => {
   // No DOM here, so the gather builds no tiles (disintegrate bails) — the row must
   // then expand un-veiled on LEAVE_MS, never hide behind a veil nothing will lift.
+  t.mock.timers.enable({ apis: ['setTimeout'] });
   const classes = new Set();
   const el = {
     classList: {
@@ -43,37 +43,26 @@ test('materialize: expands on the collapse’s own timer; no veil without dust',
       contains: (c) => classes.has(c),
     },
   };
-  const started = Date.now();
-  const p = materialize(el);
+  let isDone = false;
+  const p = materialize(el).then(() => { isDone = true; });
   assert.ok(classes.has(MATERIALIZE_CLASS), 'the box-expand class goes on immediately');
   assert.ok(!classes.has(MATERIALIZE_VEIL_CLASS), 'no dust → no veil (nothing would lift it)');
+  t.mock.timers.tick(LEAVE_MS - 1);
+  await Promise.resolve();
+  assert.ok(classes.has(MATERIALIZE_CLASS) && !isDone, 'the expansion runs the collapse’s duration');
+  t.mock.timers.tick(60_000);
   await p;
   assert.ok(!classes.has(MATERIALIZE_CLASS), 'cleaned up once the expansion is over');
-  assert.ok(Date.now() - started >= LEAVE_MS - 20, 'the expansion runs the collapse’s duration');
 });
 
 test('materialize: a missing element resolves without touching anything', async () => {
   await materialize(null);   // must not throw — the add never depends on the animation
 });
 
-// The classes motion.js toggles must exist in animations.css with the reversed shapes: the
-// expand mirrors rowLeave's collapse, the gather mirrors tileScatter.
+// The classes motion.js toggles exist with the reversed shapes (the expand mirrors rowLeave's collapse, the veil
+// outranks the keyframes): rows in tests/ui/cssContracts/connect.test.js. The gather mirrors tileScatter.
 
-test('animations.css: materialize is the leave reversed, veil outranks keyframes', () => {
-  const css = ANIMATIONS_CSS;
-  assert.match(css, /\.materializing \{[^}]*animation: rowMaterialize 0\.22s/,
-    'the box expands on the collapse’s own 220ms timer');
-  assert.match(css, /@keyframes rowMaterialize \{\s*from \{ opacity: 0;[^}]*max-height: 0/,
-    'the expansion starts from the collapsed end-state of rowLeave');
-  assert.match(css, /\.materialize-veil \{ opacity: 0 !important; \}/,
-    'the veil must outrank rowMaterialize’s animated opacity (author !important beats keyframes)');
-  // The transition lives on the lift, not the veil, and the box keyframes leave opacity to
-  // it — a transition never starts on a property an animation is holding.
-  assert.match(css, /\.materialize-veil\.materialize-lift \{ opacity: var\(--rest-opacity, 1\) !important; transition: opacity var\(--veil-fade, 0ms\) linear; \}/);
-  assert.match(css, /\.materializing\.materialize-veil \{ animation-name: rowMaterializeBox; \}/);
-  assert.ok(!/@keyframes rowMaterializeBox \{[^}]*opacity/.test(css), 'the box keyframes carry no alpha');
-  assert.match(css, /\.disintegrate-host\.dust-forming \{ animation: dustHostOut var\(--host-ms, var\(--gather-ms, 420ms\)\)/,
-    'the forming host lives the whole span');
+test('the gather is the scatter reversed', () => {
   // The gather is the scatter reversed on the one canvas (js/ui/dust/cloud.js): a grain starts
   // where the scatter would have flung it and flies home to identity — tileGather, as numbers.
   assert.equal(FLIGHTS.gather.from, 'far', 'a gather grain starts where the scatter would have flung it');

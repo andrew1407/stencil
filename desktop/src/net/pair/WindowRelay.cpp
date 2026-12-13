@@ -58,6 +58,10 @@ namespace stencil::net::pair {
     if (s) s->write(QJsonDocument(m).toJson(QJsonDocument::Compact) + '\n');
   }
 
+#ifndef Q_OS_WIN
+  bool listenFirst(QLocalServer* server, const QString& name) { return server->listen(name); }
+#endif
+
   int WindowRelay::maxLine() { return maxRelayedCode() + 4 * std::max(1, config().caps.maxNameChars) + 256; }
 
   bool WindowRelay::isId(const QString& s) {
@@ -84,7 +88,7 @@ namespace stencil::net::pair {
     server->setSocketOptions(QLocalServer::UserAccessOption);
     for (int i = 0; i < LISTEN_TRIES && !isListening; ++i) {
       own = randomWord(ID_CHARS);
-      isListening = server->listen(serverName(own));
+      isListening = listenFirst(server, serverName(own));
     }
     if (!isListening) return;
     QFile marker(markerOf(own));

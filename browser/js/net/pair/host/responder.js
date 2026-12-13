@@ -58,8 +58,8 @@ const side = (q, name, max) => {
   return Number(raw);
 };
 
-// §4: a body that is not a JSON object, or nests past `caps.maxJsonDepth`, is null — answered BAD_JSON.
-const parseBody = (req, caps) => parseJsonObject(req.body, caps.maxJsonDepth);
+// §4: a body that is not a JSON object, or is past `caps.maxJsonDepth` or `caps.maxJsonValues`, is null — answered BAD_JSON.
+const parseBody = (req, caps) => parseJsonObject(req.body, caps);
 
 // Segments of the path, each percent-decoded once; a decoded '/' or '..' never names a route.
 const segments = (path) => {
@@ -148,10 +148,11 @@ const projectsRoute = (store, method, req, by) => {
 
 const projectRoute = (store, method, id, req, by) => {
   if (method === 'GET') {
-    const full = store.get(id);
-    if (!full) return NOT_FOUND();
-    const etag = `"v${full.project.version}"`;
+    const record = store.project(id);
+    if (!record) return NOT_FOUND();
+    const etag = `"v${record.version}"`;
     if (req.headers['if-none-match'] && etagMatches(req.headers['if-none-match'], etag)) return empty(304, { etag });
+    const full = store.get(id);
     const out = { project: full.project };
     if (full.layout != null) out.layout = full.layout;
     return json(200, out, { etag });
@@ -184,9 +185,11 @@ const fileRoute = async (store, method, id, kind, req, by) => {
     if (held && by.guest) by.removed?.(id, kind);
     return empty(204);
   }
-  // A guest gives a project its first stored picture (a create may claim hasImage before its upload);
-  // replacing a stored one is the host's alone.
-  if (by.guest && kind === 'original' && !store.getFile(id, 'original').error) return err(403, 'forbidden', 'only the host replaces a project\'s image');
+  // A guest gives a project its first stored picture (a create may claim hasImage before its upload)
+  // and its first video; replacing a stored one is the host's alone.
+  if (by.guest && (kind === 'original' || kind === 'video') && !store.getFile(id, kind).error) {
+    return err(403, 'forbidden', `only the host replaces a project's ${kind === 'video' ? 'video' : 'image'}`);
+  }
   const q = new URLSearchParams(req.query);
   let w, h;
   try {

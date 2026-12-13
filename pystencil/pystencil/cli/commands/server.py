@@ -10,8 +10,16 @@ from ...server import (
   credential_filter_matches,
   normalize_url,
   parse_credential_filter,
+  split_invite_token,
 )
+from ..console import one_line
 from ..registry import command
+
+
+def _field(record: dict, key: str) -> str:
+  """A listed record's text field on one printable line; "?" where the server sent no string."""
+  value = record.get(key)
+  return one_line(value) if isinstance(value, str) and value else "?"
 
 
 class _ServerCommands:
@@ -67,7 +75,8 @@ class _ServerCommands:
         self._manager.connect({"url": url, "token": token} if token else url)
         self._say("connected %s" % normalize_url(url))
       except (ServerError, OSError, ValueError) as e:
-        self._err("could not connect to %s (%s)" % (url, e))
+        # Without an invite link's '#token=' fragment: the bearer is never printed.
+        self._err("could not connect to %s (%s)" % (split_invite_token(url)[0], e))
 
   @command("disconnect", usage="/disconnect [url]",
       help="close one connection (or the most recent when omitted)")
@@ -133,9 +142,7 @@ class _ServerCommands:
       self._say("no projects")
       return
     for proj in projects:
-      name = proj.get("name", "?") if isinstance(proj, dict) else str(proj)
-      pid = proj.get("id", "?") if isinstance(proj, dict) else ""
-      self._say("%-24s %s" % (name, pid))
+      self._say("%-24s %s" % (_field(proj, "name"), _field(proj, "id")))
 
   @command("fetch", "pull", usage="/fetch <name> [url]",
       help="load a server project's image (alias: pull)")
@@ -152,7 +159,7 @@ class _ServerCommands:
     for conn in conns:
       if conn is None: continue
       for proj in conn.list_projects():
-        if isinstance(proj, dict) and (proj.get("name") == name or proj.get("id") == name):
+        if isinstance(proj.get("id"), str) and name in (proj.get("name"), proj["id"]):
           data = conn.get_file(proj["id"], "original")
           self._editor.load(bytes(data), name=name)
           self._image_replaced()

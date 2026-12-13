@@ -59,7 +59,7 @@ export class PairController {
       hasWork: () => !!app.image || app.activeProjectId != null,
       linkedTo: (address) => (app.remoteLink?.address === address ? String(app.remoteLink.remoteId) : null),
       share: (id) => this.#share(id),
-      projectName: (id) => this.#session?.store?.get(id)?.project?.name || '',
+      projectName: (id) => this.#session?.store?.project(id)?.name || '',
       confirm: (message, opts) => (app.confirm ? app.confirm(message, opts) : Promise.resolve(true)),
       open: (meta) => app.projectTransfer.openRemoteProject(meta),
       clear: () => { newEditor(app); app.updateButtons?.(); },
@@ -129,14 +129,18 @@ export class PairController {
     return this.state;
   }
 
-  async share(id) {
-    await this.#share(id);
+  async share(id) {   // rejects, sharing nothing, for a record over caps.maxRecordBytes (§6)
+    if (!await this.#share(id)) throw new Error(`its details are over the ${this.#session.store.caps.maxRecordBytes} bytes a shared project may hold`);
     this.follow.lead({ share: false });
   }
 
-  async #share(id) {
+  async #share(id) {   // false only when the host refused the record
     const entry = await entryOf(this.#app, id);
-    if (entry && this.#session?.role === 'host') { this.#session.share(entry); this.#link.relink(this.#app.activeProjectId); this.#changed(); }
+    if (!entry || this.#session?.role !== 'host') return true;
+    const shared = this.#session.share(entry);
+    if (shared) this.#link.relink(this.#app.activeProjectId);
+    this.#changed();
+    return !!shared;
   }
 
   unshare(id) {

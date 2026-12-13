@@ -138,9 +138,7 @@ class MainWindowGuiTest : public QObject {
   // Both Draw toggles cross over through the ONE shared swap (support/theme/faceSwap.hpp): the button never
   // resizes, a burst of toggles always lands on the REAL state, and reduced motion goes to the end.
   void drawTogglesSwapTheirFaceAndConverge() {
-    const QByteArray noAnim = qgetenv("STENCIL_NO_ANIM");
-    qunsetenv("STENCIL_NO_ANIM");
-    const auto restoreAnim = qScopeGuard([&] { if (!noAnim.isEmpty()) qputenv("STENCIL_NO_ANIM", noAnim); });
+    const auto motion = withMotion();
 
     MainWindow win(nullptr, false);
     CanvasWidget* canvas = openLoaded(win);
@@ -209,7 +207,7 @@ class MainWindowGuiTest : public QObject {
                qPrintable(b->styleSheet()));
 
     // ── Reduced motion: the end state at once, no animation to wait on.
-    qputenv("STENCIL_NO_ANIM", "1");
+    const auto still = withoutMotion();
     const bool wasDrawing = canvas->getIsDrawing();
     btn->defaultAction()->trigger();
     QCOMPARE(canvas->getIsDrawing(), !wasDrawing);

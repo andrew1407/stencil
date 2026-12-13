@@ -67,12 +67,6 @@ class ReplDisconnectCommandTest(unittest.TestCase):
     self.assertIn("usage: /connections [admin|session]", text)
     self.assertIn("no session connections (of 1)", text)
 
-  def test_help_lists_disconnect_and_delete(self) -> None:
-    out = io.StringIO()
-    cli._Repl(out).run(io.StringIO("/help\n"))
-    self.assertIn("/disconnect [url]", out.getvalue())
-    self.assertIn("/delete <x.stencil>", out.getvalue())
-
 
 class ReplDeleteCommandTest(_CwdCase):
   """The new /delete REPL command: the cli console's full guard set + wording."""

@@ -103,7 +103,6 @@ int main(int argc, char** argv) {
     check(once.size() == QSize(1024, 768) && once == twice, "the picture paints the same every time");
     const QColor floorPx(once.pixel(40, 450)), sunPx(once.pixel(512, 200));
     std::printf("       floor %s, sun %s\n", qPrintable(floorPx.name()), qPrintable(sunPx.name()));
-    if (const QByteArray dir = qgetenv("STENCIL_GUI_SHOTS"); !dir.isEmpty()) once.save(QString::fromLocal8Bit(dir) + "/retrowave-picture.png");
     check(floorPx.lightness() < 0x50 && sunPx.red() > 0xc0, "night floor, a bright sun");
   }
 

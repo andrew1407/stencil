@@ -5,13 +5,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createStubElement, installDom } from '../../../helpers/dom.js';
+import { installMemoryStorage } from '../../../helpers/memoryStorage.js';
 
-const store = new Map();
-globalThis.localStorage = {
-  getItem: (k) => (store.has(k) ? store.get(k) : null),
-  setItem: (k, v) => store.set(k, String(v)),
-  removeItem: (k) => store.delete(k),
-};
+installMemoryStorage();
 
 let reduced = false;
 const doc = installDom({}, {
@@ -130,5 +126,39 @@ test('`none` and the OS preference show and hide it outright — no cloud, no sl
     reduced = false;
     settleMark(tag);
     settleMark(sep);
+  }
+});
+
+// Under Neon the same toggle runs the canvas frame's beam, and the badge's rim stands clear of its whole box
+// (revealNeon.js RIM_GAP_PX all round), where the divider's rim hugs its slot.
+test('under Neon the toggle runs the frame\'s beam and rims the badge whole', async () => {
+  const { RIM_GAP_PX } = await import('../../../../js/ui/motion/control/revealNeon.js');
+  const make = doc.createElement;
+  doc.createElement = (tag) => (tag === 'canvas'
+    ? createStubElement('canvas', { getContext: () => new Proxy({}, { get: () => () => ({ addColorStop() {} }) }) }) : make(tag));
+  const style = globalThis.getComputedStyle;
+  globalThis.getComputedStyle = () => ({ getPropertyValue: () => '#7c3aed', outlineStyle: 'none', outlineWidth: '0px',
+    backgroundColor: 'rgb(219, 39, 119)', backgroundImage: 'none' });
+  const box = { left: 0, top: 0, width: 400, height: 300 };
+  const parts = createStubElement('div', { getBoundingClientRect: () => box, querySelectorAll: () => [] });
+  doc.register('canvas-viewport', createStubElement('div', { getBoundingClientRect: () => box,
+    querySelector: (sel) => (sel === '.incognito-frame' || sel === '.ig-edge' ? parts : null) }));
+  try {
+    const { sep, tag, setIncognito } = rig();
+    setMotionPrefs({ mode: 'neon' });
+    setIncognito(true);
+    assert.ok(doc.body.classList.contains('ig-beam'), 'the beam plays over the frame');
+    const rims = doc.body.children.filter((c) => c.className === 'reveal-neon');
+    const widthOf = (c) => parseFloat(c.style.width);
+    assert.equal(rims.length, 2, 'the divider and the badge each lit');
+    const [sepRim, tagRim] = rims;
+    assert.equal((widthOf(tagRim) - 152) - (widthOf(sepRim) - 9), 2 * RIM_GAP_PX);
+    settleMark(tag);
+    settleMark(sep);
+  } finally {
+    doc.createElement = make;
+    globalThis.getComputedStyle = style;
+    doc.els.delete('canvas-viewport');
+    setMotionPrefs({ mode: 'none' });
   }
 });

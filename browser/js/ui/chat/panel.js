@@ -60,12 +60,12 @@ export class StencilChatPanel extends StencilElement {
 // An expired collaboration-server session is fixed in Connections, not provider settings.
       onReconnect: () => document.getElementById('connect-btn')?.click(),
 // §11: a choice card's answer is the user's next turn, through the same path as typing.
-      onAskSubmit: (answer) => { runTurn(answer).catch(() => { /* rendered in the transcript */ }); },
+      onAskSubmit: (answer, _row, from) => { runTurn(answer, from).catch(() => { /* rendered in the transcript */ }); },
 // Guarded on the shared in-flight flag: a turn from the other surface is a turn too.
-      onRetry: (text) => {
+      onRetry: (text, from) => {
         if (turn.isSending || chatTurnInFlight()) return;
         peekChatController(app)?.requeueLastTurnAttachments?.();
-        runTurn(text).catch(() => { /* rendered in the transcript */ });
+        runTurn(text, from).catch(() => { /* rendered in the transcript */ });
       },
     });
     onChatLog(paint);
@@ -163,12 +163,12 @@ export class StencilChatPanel extends StencilElement {
         autoGrow();
         input.focus();
       },
-      onResend: (text, attachments) => {
+      onResend: (text, attachments, from) => {
         if (turn.isSending || chatTurnInFlight()) return;
         requeueRowAttachments(ctrl(), attachments);
         renderAttachments();
         notifyAttachmentsChanged();
-        runTurn(text).catch(() => { /* rendered in the transcript */ });
+        runTurn(text, from).catch(() => { /* rendered in the transcript */ });
       },
     });
 

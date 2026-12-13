@@ -1,30 +1,14 @@
 package httpapi
 
 import (
-	"bytes"
-	"os"
-	"path/filepath"
-	"runtime"
 	"testing"
+
+	"stencil/server/internal/testutil/canon"
 )
 
 // Drift check against canonical common/config/mediaTypes.json: the embedded copy must stay byte-identical.
 func TestMediaTypesAssetPinsCanonical(t *testing.T) {
-	_, thisFile, _, ok := runtime.Caller(0)
-	if !ok {
-		t.Fatal("runtime.Caller failed")
-	}
-	assetPath := filepath.Join(filepath.Dir(thisFile), "..", "..", "..", "common", "config", "mediaTypes.json")
-	raw, err := os.ReadFile(assetPath)
-	if os.IsNotExist(err) {
-		t.Skipf("canonical asset %s not present (standalone server checkout)", assetPath)
-	}
-	if err != nil {
-		t.Fatalf("read canonical asset: %v", err)
-	}
-	if !bytes.Equal(raw, mediaTypesAsset) {
-		t.Errorf("assets/mediaTypes.json differs from %s (%d vs %d bytes) — run go generate ./...", assetPath, len(mediaTypesAsset), len(raw))
-	}
+	canon.Pin(t, "config/mediaTypes.json", mediaTypesAsset)
 }
 
 // The types the server served before the table drove them, and nothing a browser would run.

@@ -150,6 +150,52 @@ test('the hostile directory name stays one literal argument in every shell', asy
   });
 });
 
+// PowerShell reads four typographic quotes as ' too: what its own escaper doubles.
+const psUnquote = (word) => {
+  const QUOTE = /['\u2018\u2019\u201a\u201b]/;
+  assert.ok(QUOTE.test(word[0]) && QUOTE.test(word.at(-1)), word);
+  let out = '';
+  for (let k = 1; k < word.length - 1; k += 1) {
+    if (QUOTE.test(word[k])) {
+      assert.ok(QUOTE.test(word[k + 1]) && k + 1 < word.length - 1, `an undoubled quote ends the word at ${k}: ${word}`);
+      k += 1;
+    }
+    out += word[k];
+  }
+  return out;
+};
+
+test('PowerShell doubles every character it reads as a single quote', async () => {
+  await withLib('/bin/sh', ({ terminal }) => {
+    for (const quote of ["'", '\u2018', '\u2019', '\u201a', '\u201b']) {
+      const name = `x${quote};calc;#.stc`;
+      assert.equal(terminal.quoteArg(name, 'powershell'), `'x${quote}${quote};calc;#.stc'`);
+      assert.equal(psUnquote(terminal.quoteArg(name, 'powershell')), name);
+    }
+    assert.equal(terminal.quoteArg('a\u2019b', 'posix'), "'a\u2019b'", 'only PowerShell reads it as a quote');
+  });
+});
+
+// sendText types: a line break submits and a control character edits the line, quoted or not.
+test('a path with a line break or a control character is refused, in every shell', async () => {
+  const shells = ['/bin/zsh', '/usr/bin/fish', 'C:\\WINDOWS\\System32\\cmd.exe', 'C:\\Program Files\\PowerShell\\7\\pwsh.exe'];
+  const hostile = ['a\ntouch pwned\n.stc', 'a\r.stc', 'a\u0015touch pwned.stc', 'a\u0003.stc', 'a\t.stc', 'a\u001b[A.stc',
+    'a\u007f.stc', 'a\u0000.stc', 'a\u009b.stc', 'a\u2028.stc'];
+  for (const shell of shells) {
+    await withLib(shell, ({ calls, terminal, vscode }) => {
+      for (const bad of hostile) {
+        assert.equal(terminal.runInTerminal(vscode, { cli: 'stencil', args: ['--script', bad], cwd: '/w' }), null);
+        assert.equal(terminal.runInTerminal(vscode, { cli: 'stencil', args: ['--script', 'a.stc'], cwd: `/w/${bad}` }), null);
+        assert.equal(terminal.runInTerminal(vscode, { cli: `/opt/${bad}/stencil`, args: [], cwd: '/w' }), null);
+      }
+      assert.deepEqual(calls.terminals, [], 'nothing was typed anywhere');
+      assert.equal(calls.errors.length, hostile.length * 3);
+      assert.match(calls.errors[0], /control character or a line break/);
+      assert.ok(terminal.runInTerminal(vscode, { cli: 'stencil', args: ['--script', 'a b.stc'], cwd: '/w' }));
+    });
+  }
+});
+
 for (const shell of ['/bin/bash', '/bin/zsh', '/usr/bin/fish', '/opt/homebrew/bin/fish', '/usr/local/bin/pwsh']) {
   test(`${shell} gets the hostile name back as one argument and runs nothing`,
     { skip: process.platform === 'win32' || !existsSync(shell) ? `${shell} not installed` : false }, async () => {

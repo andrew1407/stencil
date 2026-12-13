@@ -30,6 +30,7 @@ class MainWindowGuiTest : public QObject {
     bool modalAtOpen = false, sideBySide = false, stillOpen = false, modalAgain = false;
     QTimer::singleShot(200, &win, [&] {
       QDialog* dlg = openWindow(win);
+      for (int i = 0; i < 300 && !dlg; ++i) { QTest::qWait(10); dlg = openWindow(win); }
       if (!dlg) return;
       modalAtOpen = dlg->windowModality() == Qt::ApplicationModal;
       setMulti(win, true);
@@ -61,6 +62,7 @@ class MainWindowGuiTest : public QObject {
     };
     QTimer::singleShot(200, &win, [&] {
       QDialog* dlg = openWindow(win);
+      for (int i = 0; i < 300 && !dlg; ++i) { QTest::qWait(10); dlg = openWindow(win); }
       if (!dlg) return;
       ownAtOpen = blocksWin(dlg) && dlg->parentWidget() == &win;
       setMulti(win, true);

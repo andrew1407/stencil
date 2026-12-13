@@ -14,8 +14,9 @@ export const buildProjectRules = (mod) => {
   const cShouldPersist = mod.cwrap('stencil_projects_shouldPersist', 'number', ['number', 'number']);
   const cIsExpired = mod.cwrap('stencil_projects_isExpired', 'number', ['number', 'number']);
   const cIsExpiringSoon = mod.cwrap('stencil_projects_isExpiringSoon', 'number', ['number', 'number']);
-  // A meta with no expiresAt (absent, null or 0) is "keep forever" on both sides.
-  const expiryOf = (meta) => (meta && meta.expiresAt) || 0;
+  // A meta whose expiresAt is no number (absent, null, a string) is "keep forever" on both sides;
+  // a number crosses as is, and the core reads it as projectPeriods.expiryStamp does.
+  const expiryOf = (meta) => (typeof meta?.expiresAt === 'number' ? meta.expiresAt : 0);
 
   return {
     projectPeriodMs: (period) => withHeapStrings(mod, [period], (p) => cPeriodMs(p)),

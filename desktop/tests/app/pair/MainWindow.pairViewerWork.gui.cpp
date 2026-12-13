@@ -18,20 +18,15 @@
 using namespace stencil::gui;
 namespace pair = stencil::net::pair;
 
+using stencil::guitest::PairPlan;
+
 class MainWindowGuiTest : public QObject {
   Q_OBJECT
 
   // `host` shares its open local project (a white picture); `guest` joins it as an editor and follows.
+  static bool pairOver(MainWindow& host, MainWindow& guest, const stencil::guitest::PairPlan& plan, QString* sharedId = nullptr);
   static bool pairUp(MainWindow& host, MainWindow& guest) {
-    PairFollow::writeOn(true);
-    host.show();
-    guest.show();
-    host.loadImageWithLayout(QImage::fromData(stencil::guitest::pngOf(Qt::white)), stencil::guitest::layoutOf({}));
-    host.projectHost.createLocalProject(QStringLiteral("viewer work %1").arg(QDateTime::currentMSecsSinceEpoch()), false);
-    if (!linkPair(*host.pairing, *guest.pairing, QStringLiteral("edit"), QStringLiteral("viewer-work-secret")))
-      return false;
-    return waitFor([&] { return guest.canvas->hasImage(); }) &&
-           waitFor([&] { return guest.remote.session->getLink().address == guest.pairing->state().address; });
+    return pairOver(host, guest, {"edit", "viewer-work-secret", "viewer work", PairPlan::IMAGE_THEN_ADDRESS});
   }
 
   static bool makeViewer(MainWindow& host, MainWindow& guest) {
@@ -175,6 +170,8 @@ class MainWindowGuiTest : public QObject {
     host.pairing->leave();
   }
 };
+
+#include "../../MainWindowPairUp.gui.hpp"
 
 STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.pairViewerWork.gui.moc"

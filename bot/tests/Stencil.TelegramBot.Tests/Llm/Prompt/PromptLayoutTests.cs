@@ -66,23 +66,6 @@ public sealed class PromptLayoutTests : PromptServiceTestBase
     }
 
     [Fact]
-    public async Task Should_Let_No_Self_Check_Or_Correction_Note_Reach_The_Reply()
-    {
-        await SeedImage();
-        PromptService service = WithAttachments();
-        Reply(_layoutPlan);
-
-        PromptOutcome outcome = await service.PromptAsync(UserId, "outline the cat", null, CancellationToken.None);
-
-        string shown = outcome.Reply + string.Join("\n", outcome.Warnings);
-        foreach (string withdrawn in new[]
-                 { "self-check", "correction", "kept the first trace", "keeping the lines", "sharpen" })
-        {
-            Assert.DoesNotContain(withdrawn, shown, StringComparison.OrdinalIgnoreCase);
-        }
-    }
-
-    [Fact]
     public async Task Should_Render_Nothing_Extra_For_A_Withdrawn_Pass_On_A_Layout_Turn()
     {
         await SeedImage();

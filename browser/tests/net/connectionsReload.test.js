@@ -14,35 +14,27 @@ const LINK = { address: 'http://localhost:8090', remoteId: 'p1', version: 5 };
 const evt = (over = {}) => ({ type: 'project-event', event: 'updated', project: { id: 'p1', version: 7 }, ...over });
 const OPTS = { now: 100000, lastLocalSaveAt: 0, isDrawing: false, connUrl: 'http://localhost:8090' };
 
-test('shouldReloadFromEvent: reloads on a peer update with a newer version', () => {
-  assert.equal(shouldReloadFromEvent(evt(), LINK, OPTS), true);
-});
-test('shouldReloadFromEvent: ignores a version <= our own', () => {
-  assert.equal(shouldReloadFromEvent(evt({ project: { id: 'p1', version: 5 } }), LINK, OPTS), false);
-  assert.equal(shouldReloadFromEvent(evt({ project: { id: 'p1', version: 4 } }), LINK, OPTS), false);
-});
-test('shouldReloadFromEvent: ignores a different project', () => {
-  assert.equal(shouldReloadFromEvent(evt({ project: { id: 'other', version: 7 } }), LINK, OPTS), false);
-});
-test('shouldReloadFromEvent: ignores non-updated and non-project events', () => {
-  assert.equal(shouldReloadFromEvent(evt({ event: 'created' }), LINK, OPTS), false);
-  assert.equal(shouldReloadFromEvent({ type: 'pong' }, LINK, OPTS), false);
-  assert.equal(shouldReloadFromEvent(null, LINK, OPTS), false);
-});
-test('shouldReloadFromEvent: never reloads a local-only session', () => {
-  assert.equal(shouldReloadFromEvent(evt(), null, OPTS), false);
-});
-test('shouldReloadFromEvent: holds off while drawing', () => {
-  assert.equal(shouldReloadFromEvent(evt(), LINK, { ...OPTS, isDrawing: true }), false);
-});
-test('shouldReloadFromEvent: suppresses our own save echo, reloads after the short window', () => {
-  // now=100000, echo window 150ms: 100ms ago → our echo → suppressed.
-  assert.equal(shouldReloadFromEvent(evt(), LINK, { ...OPTS, lastLocalSaveAt: 99900 }), false);
-  // 1000ms ago → a peer change made right after our save → reload (not dropped).
-  assert.equal(shouldReloadFromEvent(evt(), LINK, { ...OPTS, lastLocalSaveAt: 99000 }), true);
-});
-test('shouldReloadFromEvent: ignores events from a different server', () => {
-  assert.equal(shouldReloadFromEvent(evt(), LINK, { ...OPTS, connUrl: 'http://other:8090' }), false);
+// [why, the event, the link (null: a local-only session), options over OPTS, reloads?]
+const RELOADS = [
+  ['a peer update with a newer version', evt(), LINK, {}, true],
+  ['a version equal to our own', evt({ project: { id: 'p1', version: 5 } }), LINK, {}, false],
+  ['a version older than our own', evt({ project: { id: 'p1', version: 4 } }), LINK, {}, false],
+  ['a different project', evt({ project: { id: 'other', version: 7 } }), LINK, {}, false],
+  ['a non-updated event', evt({ event: 'created' }), LINK, {}, false],
+  ['a non-project event', { type: 'pong' }, LINK, {}, false],
+  ['no event', null, LINK, {}, false],
+  ['a local-only session', evt(), null, {}, false],
+  ['while drawing', evt(), LINK, { isDrawing: true }, false],
+  // now=100000, echo window 150ms: 100ms ago → our own save's echo; 1000ms ago → a peer change made right after it.
+  ['our own save echo', evt(), LINK, { lastLocalSaveAt: 99900 }, false],
+  ['a peer change after the echo window', evt(), LINK, { lastLocalSaveAt: 99000 }, true],
+  ['an event from a different server', evt(), LINK, { connUrl: 'http://other:8090' }, false],
+];
+
+test('shouldReloadFromEvent: which peer event earns a reload', () => {
+  for (const [why, e, link, opts, want] of RELOADS) {
+    assert.equal(shouldReloadFromEvent(e, link, { ...OPTS, ...opts }), want, why);
+  }
 });
 
 // Loading over an EXISTING image must wait for the swap: resolving on "some image exists" returns

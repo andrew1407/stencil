@@ -1,9 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert';
-import { readFileSync } from 'node:fs';
 import { scrollbarHit } from '../../../js/ui/control/scrollbarHover.js';
 import { thumbMetrics, SB_MIN_THUMB_PX, SB_SETTLE_MS, wireCanvasScrollbars } from '../../../js/ui/canvas/scrollbars.js';
-import { LAYOUT_CSS } from '../../helpers/css.js';
 import { createStubElement, installDom } from '../../helpers/dom.js';
 import { installMemoryStorage } from '../../helpers/memoryStorage.js';
 
@@ -41,22 +39,8 @@ test('thumbMetrics: proportional length with a floor, offset scaled over the fre
   assert.deepStrictEqual(thumbMetrics(400, 800, 5000, 400), { len: 200, pos: 200 }, 'offset is clamped');
 });
 
-test('the canvas hides its native bars and styles its own, accent only on the hovered bar', async () => {
-  const css = LAYOUT_CSS;
-  assert.match(css, /\.canvas-viewport \{\s*overflow: auto;\s*scrollbar-width: none;/, 'native bars off (standard)');
-  assert.ok(css.includes('.canvas-viewport::-webkit-scrollbar { display: none; width: 0; height: 0; }'), 'native bars off (webkit)');
-  assert.ok(!/\.canvas-viewport[:.][^{]*scrollbar-color/.test(css), 'no native colouring left on the canvas');
-  // Per-bar hover: the vertical rule keys on the vertical bar's own :hover, the horizontal on its own.
-  assert.ok(css.includes('.canvas-sb-y:hover .canvas-sb-thumb, .canvas-sb-y.canvas-sb-drag .canvas-sb-thumb {\n    width: 9px; right: 1.5px; background: var(--sb-thumb-hover);'));
-  assert.ok(css.includes('.canvas-sb-x:hover .canvas-sb-thumb, .canvas-sb-x.canvas-sb-drag .canvas-sb-thumb {\n    height: 9px; bottom: 1.5px; background: var(--sb-thumb-hover);'));
-  // Thin (6px) pills at rest, the thumb grey.
-  assert.ok(css.includes('.canvas-sb-y .canvas-sb-thumb { width: 6px; right: 3px; transition: background-color 0.15s, width 0.15s, right 0.15s; }'));
-  // Only the swell across a bar eases: an eased length beside a jumping offset ran the thumb past its bar on a fast zoom.
-  assert.ok(css.includes('.canvas-sb-x .canvas-sb-thumb { height: 6px; bottom: 3px; transition: background-color 0.15s, height 0.15s, bottom 0.15s; }'));
-  assert.ok(!/^\.canvas-sb-thumb \{[^}]*transition:[^;}]*\b(width|height)\b/m.test(css), 'the shared thumb rule eases no length');
-  assert.ok(css.includes('.canvas-sb-thumb {\n    position: absolute;\n    background: var(--sb-thumb);\n    border-radius: 999px;'));
-  // Faded bars let the pointer through (desktop WA_TransparentForMouseEvents parity).
-  assert.ok(css.includes('.canvas-sb.canvas-sb-on { opacity: 1; pointer-events: auto; }'));
+// The bars' styling (native off, per-bar hover, thin pills, the accent) is rows in tests/ui/cssContracts/canvas.test.js.
+test('the canvas\'s own bars live on the body, and the canvas is wired', async () => {
   // The bars live on the body: pan.js's belowInColumn sums the viewport's following
   // siblings' heights, and a bar beside it collapsed the viewport on every zoom.
   const vp = viewport();
@@ -70,8 +54,6 @@ test('the canvas hides its native bars and styles its own, accent only on the ho
   const { wireControls } = await import('../../../js/ui/bindings/index.js');
   wireControls(anyApp());
   assert.ok(doc.getElementById('canvas-viewport').__canvasSb, 'the canvas is wired');
-  const theme = readFileSync(new URL('../../../css/theme.css', import.meta.url), 'utf8');
-  assert.strictEqual((theme.match(/--sb-thumb-hover:\s*var\(--accent\);/g) || []).length, 2, 'hover IS the accent, both themes');
 });
 
 test('the other panels keep the native thin bars, accent only with the pointer on the bar strip', async () => {
@@ -81,10 +63,7 @@ test('the other panels keep the native thin bars, accent only with the pointer o
   assert.strictEqual(scrollbarHit(box, 400, 200, { canY: true }), false, 'the middle of the panel is not the bar');
   assert.strictEqual(scrollbarHit(box, 400, 440, { canX: true }), true);
   assert.strictEqual(scrollbarHit(box, 800, 440, { canX: true }), false, 'outside the box is never a hit');
-  const css = LAYOUT_CSS;
-  // App-wide: every scrollable gets the thin grey bar, and the accent only via .sb-hover.
-  assert.match(css, /\n\* \{\s*scrollbar-width: thin;\s*scrollbar-color: var\(--sb-thumb\) transparent;\s*\}/);
-  assert.match(css, /\.sb-hover \{ scrollbar-color: var\(--sb-thumb-hover\) transparent; \}/);
+  // App-wide thin grey bars, the accent only via .sb-hover: rows in tests/ui/cssContracts/canvas.test.js.
   // One document-level wiring, no per-panel list: a panel nobody registered still lights up.
   const { wireControls } = await import('../../../js/ui/bindings/index.js');
   wireControls(anyApp());

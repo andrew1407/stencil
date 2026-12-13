@@ -40,6 +40,9 @@ const listedRemotes = (app) => app.connections.remoteProjects().then((list) => {
   return (list || []).filter((m) => m.serverUrl !== own);
 });
 
+// A row by its id, matched as data and never in a selector: a server names its ids, and one with a quote would break it.
+const rowIn = (list, id) => (id == null ? null : [...list.children].find((r) => r.dataset?.id === String(id)) ?? null);
+
 export class StencilProjectsModal extends StencilElement {
   static inner() { return projectsModalInner(); }
   static template() { return hostTag('stencil-projects-modal', 'id="projects-modal-overlay" class="app-modal-overlay"', StencilProjectsModal.inner()); }
@@ -92,14 +95,14 @@ export class StencilProjectsModal extends StencilElement {
     const { showMenu, closeMenu } = createProjectRowMenu();
 
     // A delete plays the row out before the rebuild.
-    const rowById = (id) => (id == null ? null : list.querySelector(`[data-id="${id}"]`));
+    const rowById = (id) => rowIn(list, id);
     const render = () => rows.render();
     const beginRemoval = (opts) => rows.beginRemoval(opts);
 
     const scrollRowIntoView = (id) => {
       if (id == null) return;
       requestAnimationFrame(() => {
-        const el = list.querySelector(`[data-id="${id}"]`);
+        const el = rowById(id);
         if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' });
       });
     };

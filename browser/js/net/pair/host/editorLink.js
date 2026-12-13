@@ -19,7 +19,7 @@ export class EditorLink {
     if (this.#saved === undefined) this.#saved = app.remoteLink ?? null;
     app.remoteSync?.detach?.();
     app.remoteLink = { address: session.address, remoteId: String(id), version: store.version(String(id)) };
-    app.remoteSync?.noteServerImage?.(store.get(String(id)).project);
+    app.remoteSync?.noteServerImage?.(store.project(String(id)));
     app.updateProjectTitle?.();
   }
 

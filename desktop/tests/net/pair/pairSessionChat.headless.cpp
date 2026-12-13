@@ -1,6 +1,7 @@
 // The shared chat on the wire (contracts/pair/pair-contract.md §6c) in the pairing session suite: a guest hears
 // nothing until the host shares, then the transcript and each entry after; a message while not shared is 409,
-// an empty one 400; a viewer joining later is sent all of it and may post; stopping says so.
+// an empty one 400; a replaced entry keeps its place; a viewer joining later is sent all of it and may post;
+// stopping says so.
 // Browser twin: browser/tests/net/pair/sharedChat.test.js.
 #include "pairSessionParts.hpp"
 
@@ -49,6 +50,10 @@ namespace pairsession {
     p.guestSession->postChat(QStringLiteral("   "), [&status](int s) { status = s; });
     check(pumpUntil([&status] { return status >= 0; }) && status == 400, "an empty message is 400");
 
+    // A replaced entry keeps its place (§6c): a guest joining later hears the entries in the order they began.
+    p.hostSession->chatEntry({3, QStringLiteral("user"), QStringLiteral("and tint it"), QStringLiteral("Host"), false, {}});
+    p.hostSession->chatEntry({1, QStringLiteral("user"), QStringLiteral("hello again"), QStringLiteral("Host"), false, {}});
+
     // A viewer joining while the host shares is sent all of it, and may ask.
     const auto [hostEnd, guestEnd] = loopbackPair(&p.owner);
     PairHost::LinkOptions opts;
@@ -57,11 +62,12 @@ namespace pairsession {
     p.hostSession->addGuestLink(hostEnd, opts);
     ConnectionManager mgr;
     PairSession viewer(&mgr, QStringLiteral("Viewer"), QString(), nullptr);
-    int replayed = 0;
-    QObject::connect(&viewer, &PairSession::chatEntryArrived, &p.owner, [&replayed](const PairChatEntry&) { ++replayed; });
+    QList<int> replayed;
+    QObject::connect(&viewer, &PairSession::chatEntryArrived, &p.owner, [&replayed](const PairChatEntry& e) { replayed << int(e.id); });
     bool joined = false;
     viewer.join(guestEnd, p.secret, [&joined](bool ok, QString) { joined = ok; });
-    check(pumpUntil([&] { return joined && replayed == 2; }), "a guest joining later is sent the whole transcript");
+    check(pumpUntil([&] { return joined && replayed.size() == 3; }), "a guest joining later is sent the whole transcript");
+    check(replayed == QList<int>{1, 2, 3}, "a replaced entry kept its place in it");
     status = -1;
     viewer.postChat(QStringLiteral("may I?"), [&status](int s) { status = s; });
     check(pumpUntil([&status] { return status >= 0; }) && status == 202, "a viewer may post (§6b's one write)");

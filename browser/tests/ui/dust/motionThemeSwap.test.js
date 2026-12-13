@@ -2,11 +2,10 @@
 // spawned in the OLD palette, and the circle rides CSS custom properties.
 import test from 'node:test';
 import {
-  themeSwap, originOf, THEME_SWAP_MS, THEME_SWAP_CLASS, SWAP_DUST_LIFE_MS, SWAP_EDGE_POINTS,
+  themeSwap, THEME_SWAP_MS, THEME_SWAP_CLASS, SWAP_DUST_LIFE_MS, SWAP_EDGE_POINTS,
   DUST_ALPHA_LEVELS,
 } from '../../../js/ui/motion.js';
 import { FILL_CHUNK } from '../../../js/ui/dust/cloud.js';
-import { ANIMATIONS_CSS } from '../../helpers/css.js';
 import { el, withDoc, rootStub } from '../../helpers/motionRig.js';
 import assert from 'node:assert/strict';
 import { setMotionPrefs, motionMode } from '../../../js/ui/motion/motionPrefs.js';
@@ -148,31 +147,6 @@ test('themeSwap still applies the palette when the document is a bare stub', () 
   let applied = 0;
   withDoc({ documentElement: {} }, () => themeSwap(() => { applied++; }));
   assert.equal(applied, 1, 'decoration is optional; the write never is');
-});
-
-test('originOf resolves a control to its centre, and declines an unrendered one', () => {
-  assert.deepEqual(originOf({ getBoundingClientRect: () => ({ left: 10, top: 20, width: 40, height: 10 }) }),
-    { x: 30, y: 25 });
-  assert.equal(originOf({ getBoundingClientRect: () => ({ left: 0, top: 0, width: 0, height: 0 }) }), null);
-  assert.equal(originOf(null), null);
-});
-
-test('animations.css: the swap wipe is declarative, and the fallback transitions colours', () => {
-  const css = ANIMATIONS_CSS;
-  // Both default cross-fades are off — motion.js drives the clip itself.
-  // Declarative, so the transition waits for it instead of tearing down mid-wipe.
-  assert.ok(/::view-transition-old\(root\) \{ z-index: 0; animation: none; \}/.test(css),
-    'the OLD snapshot keeps no default animation');
-  assert.ok(/animation: themeSwapReveal var\(--swap-ms/.test(css), 'the reveal is a CSS animation');
-  // The front is the ragged polygon pair motion.js supplies; the circle is only the
-  // fallback for a write that never happened.
-  assert.ok(/@keyframes themeSwapReveal \{[\s\S]*?clip-path: var\(--swap-clip-from, circle\(0%/.test(css),
-    'collapsing from the ragged start, circle as fallback');
-  assert.ok(/@keyframes themeSwapReveal \{[\s\S]*?clip-path: var\(--swap-clip-to, circle\(var\(--swap-r/.test(css),
-    'growing to the ragged ring motion.js supplies');
-  const fallback = css.slice(css.indexOf('html.theme-swapping'));
-  assert.ok(/background-color 0\.45s/.test(fallback) && /color 0\.45s/.test(fallback)
-    && /border-color 0\.45s/.test(fallback), 'every colour consumer eases, not just the body');
 });
 
 // A skin's flood plays the motion it lands on, not the one it leaves (user report: webcore → retrowave/vice

@@ -1,6 +1,5 @@
 import { test } from 'node:test';
 import assert from 'node:assert';
-import { readFileSync } from 'node:fs';
 import { installDom, createStubElement } from '../../helpers/dom.js';
 
 // The toolbar's hairlines are painted by .ctrl-section::before inside the column gap, so
@@ -87,11 +86,8 @@ test('one pass is a fixed point: a second call at the same geometry changes noth
 
 test('the hairline is painted out of flow, so marking it cannot move the wrap', async () => {
   const { StencilToolbar } = await import('../../../js/ui/toolbar/toolbar.js');
-  const css = readFileSync(new URL('../../../css/layout/controlRows.css', import.meta.url), 'utf8');
-  assert.match(css, /\.ctrl-section \+ \.ctrl-section::before \{[^}]*position: absolute;/);
-  assert.match(css, /\.ctrl-section\.ctrl-sep-wrapped::before \{ content: none; \}/);
+  // Out of flow, and dropped by a wrapped section: rows in tests/ui/cssContracts/toolbar.test.js.
   // No separator ELEMENT anywhere: one between two sections would put its own width back
   // into the wrap it is deciding, and the answer would oscillate again.
   assert.ok(!StencilToolbar.inner().includes('ctrl-sep'), 'the toolbar renders no separator element');
-  assert.ok(!/^\.ctrl-sep \{/m.test(css), 'no separator element is styled');
 });

@@ -112,15 +112,31 @@ func (a *API) opCtx(req *http.Request) (context.Context, context.CancelFunc) {
 }
 
 // Register mounts the REST routes onto mux. Project/file routes are gated by the
-// auth middleware; POST /auth/token has its own admin gate.
+// auth middleware; the token and revocation routes have their own admin gate.
 func (a *API) Register(mux *http.ServeMux) {
-	mux.HandleFunc("POST /auth/token", a.limitByIP(a.authRate, a.handleIssueToken))
-	mux.HandleFunc("DELETE /auth/sessions/{id}", a.limitByIP(a.authRate, a.handleRevokeSession))
-	mux.HandleFunc("DELETE /auth/sessions", a.limitByIP(a.authRate, a.handleRevokeAllSessions))
-
+	for pattern, h := range a.adminRoutes() {
+		mux.HandleFunc(pattern, a.limitByIP(a.authRate, h))
+	}
 	guard := auth.Middleware(a.deps.Sessions, a.deps.OpTimeout)
+	for pattern, h := range a.sessionRoutes() {
+		mux.Handle(pattern, guard(h))
+	}
+}
+
+// adminRoutes are the routes a session cannot open: each checks the admin token itself, and Register
+// meters them all by client IP.
+func (a *API) adminRoutes() map[string]http.HandlerFunc {
+	return map[string]http.HandlerFunc{
+		"POST /auth/token":           a.handleIssueToken,
+		"DELETE /auth/sessions/{id}": a.handleRevokeSession,
+		"DELETE /auth/sessions":      a.handleRevokeAllSessions,
+	}
+}
+
+// sessionRoutes are the routes Register mounts behind the bearer guard.
+func (a *API) sessionRoutes() map[string]http.HandlerFunc {
 	write := func(h http.HandlerFunc) http.HandlerFunc { return a.limitBySession(a.writeRate, h) }
-	protected := map[string]http.HandlerFunc{
+	return map[string]http.HandlerFunc{
 		"GET /auth/session":                  a.handleSession,
 		"DELETE /auth/session":               a.handleRevokeOwnSession,
 		"GET /projects":                      a.handleListProjects,
@@ -133,9 +149,6 @@ func (a *API) Register(mux *http.ServeMux) {
 		"DELETE /projects/{id}/files/{kind}": write(a.handleDeleteFile),
 		"GET /llm/info":                      a.handleLLMInfo,
 		"POST /llm/chat":                     a.handleLLMChat,
-	}
-	for pattern, h := range protected {
-		mux.Handle(pattern, guard(h))
 	}
 }
 

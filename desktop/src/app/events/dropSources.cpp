@@ -98,8 +98,11 @@ namespace stencil::gui {
   DropSrc droppableSource(const QMimeData* mime, const QString& bitmap,
                           const support::DragPasteboard& native) {
     if (!mime) return {};
+    // A page writes its drag's uri-list itself: a file: url beside the page's html is the page's
+    // word, not a file the user dragged out of Finder, and is never opened or run as one.
+    const bool fromPage = mime->hasHtml() || mime->hasFormat(QStringLiteral("text/x-moz-url")) || !native.html.isEmpty();
     for (const QUrl& u : mime->urls())
-      if (u.isLocalFile()) return { DropSrc::LOCAL_FILE, u.toLocalFile(), {} };
+      if (u.isLocalFile() && !fromPage) return { DropSrc::LOCAL_FILE, u.toLocalFile(), {} };
     const QStringList urls = rankedImageUrls(mime, bitmap, native);
     if (!urls.isEmpty()) return { DropSrc::URL, urls.first(), urls.mid(1) };
     return {};

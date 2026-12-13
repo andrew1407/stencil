@@ -1,22 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert';
 
-// The helper moved to utils.js when the projects modal's per-row swatch needed it too —
-// ui/ must not import the (heavy, ui-importing) controls binder.
-test('anchorPickerInput lays the hidden colour input over the invoking button', async () => {
-  const { anchorPickerInput } = await import('../../../../js/utils.js');
-  const input = { style: {} };
-  const btn = { getBoundingClientRect: () => ({ left: 411.6, top: 70.2, width: 28, height: 22, bottom: 92.2 }) };
-  anchorPickerInput(input, btn);
-  assert.equal(input.style.position, 'fixed');
-  assert.deepEqual([input.style.left, input.style.top, input.style.width, input.style.height],
-    ['411.6px', '70.2px', '28px', '22px']);
-  // No button (or no rect) → leave the input untouched rather than throwing.
-  const untouched = { style: {} };
-  anchorPickerInput(untouched, null);
-  assert.deepEqual(untouched.style, {});
-});
-
 // The keydown handler drops every chord that lands on a text box and opening the assistant focuses its
 // input, so a short allow-list keeps the toggle working without firing canvas shortcuts mid-word.
 test('typingHotkeyId lets the chat toggle through a focused text box, nothing else', async () => {

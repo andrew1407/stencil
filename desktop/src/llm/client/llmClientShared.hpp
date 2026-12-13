@@ -5,6 +5,7 @@
 #include "httpStatus.hpp"
 #include "replyImages.hpp"
 
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QNetworkReply>
@@ -44,20 +45,21 @@ namespace stencil::llm {
   // How much of a provider's own prose an error may quote (server upstream.go parity).
   inline constexpr int MAX_PROVIDER_DETAIL = 200;
 
-  // Provider prose is untrusted: control characters out, URLs and token-shaped runs redacted,
-  // whitespace collapsed, hard-truncated. Port of the browser client's sanitizeProviderText.
-  inline QString sanitizeProviderText(QString text) {
+  // Provider prose is untrusted: the configured key itself (8+ chars) struck out, control characters out,
+  // URLs and token-shaped runs redacted, whitespace collapsed, hard-truncated (browser sanitizeProviderText).
+  inline QString sanitizeProviderText(QString text, const QString& secret = QString()) {
+    if (secret.size() >= 8) text.replace(secret, QStringLiteral("[redacted]"));
     text.truncate(4 * MAX_PROVIDER_DETAIL);
     for (QChar& c : text)
       if (!c.isPrint()) c = QLatin1Char(' ');
     static const QRegularExpression url(QStringLiteral(R"([a-zA-Z][a-zA-Z0-9+.-]*://\S+)"));
-    static const QRegularExpression secret(
+    static const QRegularExpression tokenish(
         QStringLiteral(R"((?:bearer|basic) +[A-Za-z0-9._~+/=-]{8,})"
                        R"(|\b(?:sk|pk|api[-_]?key|key|token|secret)[-_=:][A-Za-z0-9._-]{6,})"
                        R"(|[A-Za-z0-9_-]{24,})"),
         QRegularExpression::CaseInsensitiveOption);
     text.replace(url, QStringLiteral("[redacted]"));
-    text.replace(secret, QStringLiteral("[redacted]"));
+    text.replace(tokenish, QStringLiteral("[redacted]"));
     text = text.simplified();
     if (text.size() > MAX_PROVIDER_DETAIL)
       text = text.left(MAX_PROVIDER_DETAIL - 1).trimmed() + QStringLiteral("…");
@@ -65,10 +67,11 @@ namespace stencil::llm {
   }
 
   // Shared HTTP outcome triage: transport error / non-2xx (surfacing the server's JSON
-  // "message"), phrased like the browser's unreachableText. `serverHost` => a 401/403 is OUR session.
+  // "message"), phrased like the browser's unreachableText. `serverHost` => a 401/403 is OUR session;
+  // `secret`, the request's own key, never comes back in the text.
   inline bool httpFailed(const QString& endpoint, int status, const QByteArray& body,
                   const QString& err, std::function<void(LlmReply)>& done,
-                  const QString& serverHost = QString()) {
+                  const QString& serverHost = QString(), const QString& secret = QString()) {
     if (status == 0) {
       done(failReply(LlmFailure::TRANSPORT,
                      QStringLiteral("Couldn't reach %1 (%2)")
@@ -90,7 +93,7 @@ namespace stencil::llm {
       const QString detail = o.value("message").toString(
           o.value("error").toObject().value("message").toString(
               o.value("error").toString()));
-      const QString clean = sanitizeProviderText(detail);
+      const QString clean = sanitizeProviderText(detail, secret);
       // The reason is said ONCE (contract §6.3): the endpoint labels the provider's
       // own message, and nothing restates it — no status, no second sentence.
       const QString why = clean.isEmpty() ? QStringLiteral("HTTP %1").arg(status) : clean;
@@ -140,15 +143,26 @@ namespace stencil::llm {
     return true;
   }
 
-  // Shared handler for the ollama / openai-compat chat POSTs: HTTP triage, the §6.6 pictures, then
-  // `pick` extracts the reply text (BadResponse when it isn't one). openai reads a parts array as its
-  // text parts, and a null content as a blank reply when a picture was kept.
+  // ollama's done_reason / openai's finish_reason in §6.3's stop vocabulary: length is max_tokens,
+  // openai's content_filter a refusal (llm-providers.md §6.1, §6.2); anything else is no stop.
+  inline QString wireStopReason(const QString& wire, const QJsonObject& o) {
+    const QString why = wire == QLatin1String("openai")
+                            ? o.value("choices").toArray().at(0).toObject().value("finish_reason").toString()
+                            : o.value("done_reason").toString();
+    if (why == QLatin1String("length")) return QStringLiteral("max_tokens");
+    if (wire == QLatin1String("openai") && why == QLatin1String("content_filter")) return QStringLiteral("refusal");
+    return QString();
+  }
+
+  // Shared handler for the ollama / openai-compat chat POSTs: HTTP triage, the §6.6 pictures, the stop
+  // reasons, then `pick` extracts the reply text (BadResponse when it isn't one). openai reads a parts
+  // array as its text parts, and a null content as a blank reply when a picture was kept.
   inline std::function<void(int, QByteArray, QString)> textReplyHandler(
       QString endpoint, QString wire, std::function<void(LlmReply)> done,
-      QJsonValue (*pick)(const QJsonObject&), const char* malformedMsg) {
+      QJsonValue (*pick)(const QJsonObject&), const char* malformedMsg, QString secret = QString()) {
     return [endpoint = std::move(endpoint), wire = std::move(wire), done = std::move(done), pick,
-            malformedMsg](int status, QByteArray resp, QString err) mutable {
-      if (httpFailed(endpoint, status, resp, err, done)) return;
+            malformedMsg, secret = std::move(secret)](int status, QByteArray resp, QString err) mutable {
+      if (httpFailed(endpoint, status, resp, err, done, QString(), secret)) return;
       const QJsonObject o = QJsonDocument::fromJson(resp).object();
       LlmReply r;
       keepReplyImages(replyImageParts(wire, o), r);
@@ -158,6 +172,9 @@ namespace stencil::llm {
                                             : content.isString() ? std::optional<QString>(content.toString())
                                                                  : std::nullopt;
       if (!text && widened && !r.images.isEmpty() && (content.isNull() || content.isUndefined())) text = QString();
+      r.text = text.value_or(QString());
+      r.stopReason = wireStopReason(wire, o);
+      if (settledByStopReason(r, done)) return;
       if (!text) {
         done(failReply(LlmFailure::BAD_RESPONSE, QString::fromUtf8(malformedMsg)));
         return;

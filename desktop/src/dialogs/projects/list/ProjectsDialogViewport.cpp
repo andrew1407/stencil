@@ -9,6 +9,7 @@
 #include <QListWidget>
 #include <QListWidgetItem>
 #include "../../../support/tip/AppTooltip.hpp"
+#include "../../../support/sheets/solidBorders.hpp"
 namespace stencil::gui {
 
   std::optional<bool> ProjectsDialog::filterListViewport(QObject* obj, QEvent* ev) {
@@ -54,75 +55,7 @@ namespace stencil::gui {
         return true;
       }
       if (ev->type() == QEvent::MouseMove) {
-        const QPoint vpos = static_cast<QMouseEvent*>(ev)->position().toPoint();
-        QListWidgetItem* it = list->itemAt(vpos);
-        const bool onKebab = it && !it->data(Qt::UserRole).isNull() &&
-                             kebabZone(list->visualItemRect(it)).contains(vpos);
-        setKebabHover(onKebab ? list->row(it) : -1);
-        // While up, the tip SLIDES with the pointer: showFor per move re-ran its appearance and stuttered.
-        if (auto* tip = gui::appTooltip(); tip->isVisible() && tip->getOwner() == list->viewport()) {
-          const QString text = !it ? QString() : (onKebab ? KEBAB_TIP : it->toolTip());
-          if (text.isEmpty() || text != hover.tipRowText) tip->hideTip();
-          else tip->moveTo(static_cast<QMouseEvent*>(ev)->globalPosition().toPoint());
-        }
-        const QPixmap src = it ? it->data(Qt::UserRole + 2).value<QPixmap>() : QPixmap();
-        // Only over the THUMBNAIL rect the delegate recorded at paint time, so the hit test cannot flicker.
-        bool overIcon = false;
-        if (it && !src.isNull()) {
-          const auto* del = static_cast<ProjectRowDelegate*>(list->itemDelegate());
-          const QRect dec = del ? del->iconRectFor(list->row(it)) : QRect();
-          overIcon = dec.isValid() && dec.adjusted(-2, -2, 2, 2).contains(vpos);
-        }
-        // Browser rows.css: a project row is cursor:pointer, its thumbnail zoom-in.
-        const bool onRow = it && (!it->data(Qt::UserRole).isNull() || it->data(TEMP_ROLE).toBool());
-        const RowCursor want = overIcon ? RowCursor::Zoom : (onRow ? RowCursor::Pointer : RowCursor::None);
-        if (want != hover.rowCursor) {
-          if (want == RowCursor::Zoom) list->viewport()->setCursor(zoomInCursor());
-          else if (want == RowCursor::Pointer) list->viewport()->setCursor(Qt::PointingHandCursor);
-          else list->viewport()->unsetCursor();
-          hover.rowCursor = want;
-        }
-        if (overIcon) {
-          // An APPEARANCE forms out of the row; a move on the same thumb keeps the dust alone but
-          // carries the box along (browser positionZoom).
-          const QPoint cur = static_cast<QMouseEvent*>(ev)->globalPosition().toPoint();
-          const bool appearing = !hover.hoverPreview || !hover.hoverPreview->isVisible() ||
-                                 hover.hoverClosing || hover.hoverItem != it;
-          if (appearing) {
-            // Dust a different row's preview back into ITS row first (browser surfaceOut before the new surfaceIn).
-            if (hover.hoverPreview && hover.hoverPreview->isVisible() && hover.hoverItem && hover.hoverItem != it)
-              hideHoverPreview();
-            if (!hover.hoverPreview) {
-              // Input-transparent (browser pointer-events:none): a glance under the pointer would churn Leave/Enter.
-              hover.hoverPreview = new QLabel(this, Qt::ToolTip | Qt::FramelessWindowHint |
-                                                   Qt::WindowTransparentForInput |
-                                                   Qt::WindowDoesNotAcceptFocus);
-              hover.hoverPreview->setAttribute(Qt::WA_ShowWithoutActivating, true);
-            }
-            // Per appearance: the accent or theme may have changed since the last glance.
-            hover.hoverPreview->setStyleSheet(support::projectsHoverPreviewSheet(
-                palette().color(QPalette::Base), palette().color(QPalette::Dark)));
-            // Alt HELD magnifies (browser parity); the SOURCE rides along so the Alt toggle can re-scale without a move.
-            const int edge =
-                (QGuiApplication::queryKeyboardModifiers() & Qt::AltModifier)
-                    ? HOVER_PREVIEW_ALT_PX
-                    : HOVER_PREVIEW_PX;
-            hover.hoverPreview->setProperty("srcPixmap", src);
-            hover.hoverPreview->setPixmap(
-                src.scaled(edge, edge, Qt::KeepAspectRatio, Qt::SmoothTransformation));
-            hover.hoverPreview->adjustSize();
-            placeHoverPreview(cur);
-            // Held invisible behind its gathering motes; reduced motion shows the end state at once.
-            hover.hoverPreview->setWindowOpacity(support::motionReduced() ? 1.0 : 0.0);
-            hover.hoverPreview->show();
-            hover.hoverItem = it;
-            revealHoverPreview(it);
-          } else {
-            placeHoverPreview(cur);
-          }
-        } else if (hover.hoverPreview) {
-          hideHoverPreview();
-        }
+        onViewportMove(static_cast<QMouseEvent*>(ev));
       } else if (ev->type() == QEvent::Leave) {
         setKebabHover(-1);
         if (auto* tip = gui::appTooltip(); tip->getOwner() == list->viewport()) tip->hideTip();
@@ -137,6 +70,79 @@ namespace stencil::gui {
       }
     }
     return {};
+  }
+
+  void ProjectsDialog::onViewportMove(QMouseEvent* me) {
+    const QPoint vpos = me->position().toPoint();
+    QListWidgetItem* it = list->itemAt(vpos);
+    const bool onKebab = it && !it->data(Qt::UserRole).isNull() &&
+                         kebabZone(list->visualItemRect(it)).contains(vpos);
+    setKebabHover(onKebab ? list->row(it) : -1);
+    // While up, the tip SLIDES with the pointer: showFor per move re-ran its appearance and stuttered.
+    if (auto* tip = gui::appTooltip(); tip->isVisible() && tip->getOwner() == list->viewport()) {
+      const QString text = !it ? QString() : (onKebab ? KEBAB_TIP : it->toolTip());
+      if (text.isEmpty() || text != hover.tipRowText) tip->hideTip();
+      else tip->moveTo(me->globalPosition().toPoint());
+    }
+    const QPixmap src = it ? it->data(Qt::UserRole + 2).value<QPixmap>() : QPixmap();
+    // Only over the THUMBNAIL rect the delegate recorded at paint time, so the hit test cannot flicker.
+    bool overIcon = false;
+    if (it && !src.isNull()) {
+      const auto* del = static_cast<ProjectRowDelegate*>(list->itemDelegate());
+      const QRect dec = del ? del->iconRectFor(list->row(it)) : QRect();
+      overIcon = dec.isValid() && dec.adjusted(-2, -2, 2, 2).contains(vpos);
+    }
+    // Browser rows.css: a project row is cursor:pointer, its thumbnail zoom-in.
+    const bool onRow = it && (!it->data(Qt::UserRole).isNull() || it->data(TEMP_ROLE).toBool());
+    const RowCursor want = overIcon ? RowCursor::Zoom : (onRow ? RowCursor::Pointer : RowCursor::None);
+    if (want != hover.rowCursor) {
+      if (want == RowCursor::Zoom) list->viewport()->setCursor(zoomInCursor());
+      else if (want == RowCursor::Pointer) list->viewport()->setCursor(Qt::PointingHandCursor);
+      else list->viewport()->unsetCursor();
+      hover.rowCursor = want;
+    }
+    if (overIcon) {
+      // An APPEARANCE forms out of the row; a move on the same thumb keeps the dust alone but
+      // carries the box along (browser positionZoom).
+      const QPoint cur = me->globalPosition().toPoint();
+      const bool appearing = !hover.hoverPreview || !hover.hoverPreview->isVisible() ||
+                             hover.hoverClosing || hover.hoverItem != it;
+      if (appearing) showHoverPreview(it, src, cur);
+      else placeHoverPreview(cur);
+    } else if (hover.hoverPreview) {
+      hideHoverPreview();
+    }
+  }
+
+  void ProjectsDialog::showHoverPreview(QListWidgetItem* it, const QPixmap& src, const QPoint& cur) {
+    // Dust a different row's preview back into ITS row first (browser surfaceOut before the new surfaceIn).
+    if (hover.hoverPreview && hover.hoverPreview->isVisible() && hover.hoverItem && hover.hoverItem != it)
+      hideHoverPreview();
+    if (!hover.hoverPreview) {
+      // Input-transparent (browser pointer-events:none): a glance under the pointer would churn Leave/Enter.
+      hover.hoverPreview = new QLabel(this, Qt::ToolTip | Qt::FramelessWindowHint |
+                                           Qt::WindowTransparentForInput |
+                                           Qt::WindowDoesNotAcceptFocus);
+      hover.hoverPreview->setAttribute(Qt::WA_ShowWithoutActivating, true);
+    }
+    // Per appearance: the accent or theme may have changed since the last glance.
+    hover.hoverPreview->setStyleSheet(stencil::support::solidSheet(support::projectsHoverPreviewSheet(
+        palette().color(QPalette::Base), palette().color(QPalette::Dark))));
+    // Alt HELD magnifies (browser parity); the SOURCE rides along so the Alt toggle can re-scale without a move.
+    const int edge =
+        (QGuiApplication::queryKeyboardModifiers() & Qt::AltModifier)
+            ? HOVER_PREVIEW_ALT_PX
+            : HOVER_PREVIEW_PX;
+    hover.hoverPreview->setProperty("srcPixmap", src);
+    hover.hoverPreview->setPixmap(
+        src.scaled(edge, edge, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+    hover.hoverPreview->adjustSize();
+    placeHoverPreview(cur);
+    // Held invisible behind its gathering motes; reduced motion shows the end state at once.
+    hover.hoverPreview->setWindowOpacity(support::motionReduced() ? 1.0 : 0.0);
+    hover.hoverPreview->show();
+    hover.hoverItem = it;
+    revealHoverPreview(it);
   }
 
 

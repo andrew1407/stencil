@@ -110,11 +110,13 @@ class Core(RasterOps, PageFitOps):
     if ctx is None: return float(self._lib.stencil_cli_applyFormula(*args))
     return float(self._lib.stencil_cli_applyFormulaCtx(*args, *ctx_args(ctx)))
 
-  def layout_caps(self) -> tuple[int, int, int]:
-    """(lines, points per line, points in all) a layout keeps: constants.json LIMITS, from core."""
-    lines, line_points, points = ctypes.c_int(), ctypes.c_int(), ctypes.c_int()
-    self._lib.stencil_cli_layoutCaps(ctypes.byref(lines), ctypes.byref(line_points), ctypes.byref(points))
-    return (lines.value, line_points.value, points.value)
+  def layout_caps(self) -> tuple[int, int, int, int]:
+    """(lines, points per line, points in all, bytes of a document) a layout keeps: constants.json
+    LIMITS, from core. A document past the bytes is refused unread."""
+    lines, line_points, points, size = ctypes.c_int(), ctypes.c_int(), ctypes.c_int(), ctypes.c_int()
+    self._lib.stencil_cli_layoutCaps(ctypes.byref(lines), ctypes.byref(line_points), ctypes.byref(points),
+                                     ctypes.byref(size))
+    return (lines.value, line_points.value, points.value, size.value)
 
   def history_caps(self) -> tuple[int, int]:
     """(states, points over them) an undo history keeps: constants.json LIMITS, from core."""

@@ -24,7 +24,7 @@ namespace stencil::gui {
       return;
     }
     stencil::net::ServerClient* c = w.remote.session->requireClient(
-        w.remote.session->getLink().address, QString("Not connected to %1 — reconnect it first").arg(w.remote.session->getLink().address));
+        w.remote.session->getLink().address, QString("Not connected to %1 — reconnect it first").arg(pairTarget::hostBadgeLabel(w.pairing.get(), w.remote.session->getLink().address)));
     if (!c) {
       w.remoteSync->pushFinished();
       return;
@@ -80,46 +80,53 @@ namespace stencil::gui {
               [this, self, cb, stillLinked](bool ok, stencil::net::ServerProject meta, QJsonObject srvLayout) {
                 // The re-read merges into the canvas, which must still hold this project.
                 if (!self || !ok || !stillLinked()) { cb(false, 0); return; }
-                int sw = 0, sh = 0;
-                const model::LineUnion merged =
-                    model::unionLines(fileStore::parseLayoutJson(srvLayout, sw, sh), w.canvas->allLines());
-                {  // apply merged lines (+ peer filter) locally without re-triggering a push.
-                  // The reload flag brackets the synchronous block (onCanvasChanged reads it).
-                  w.remote.reloading = true;
-                  // Adopt the peer's filter unless this user changed their own (the scalar cannot
-                  // merge); the merged lines' one step carries it, else it is a step of its own.
-                  if (!host.filterDirty) {
-                    QString sf, st;
-                    parseLayoutFilter(srvLayout, w.settings.filterColor, sf, st);
-                    w.applyTintColor(QColor(st), /*asUndoStep=*/false);
-                    w.applyImageFilter(sf, false);
-                  }
-                  if (merged.peerAdded) w.canvas->commitLines(merged.lines);   // one undo step; history kept
-                  else w.canvas->commitFilter(w.settings.imageFilter, w.tools.filterColorValue);
-                  w.remote.reloading = false;
-                }
+                mergeServerLayout(srvLayout);
                 w.remote.session->getLink().version = meta.version;
                 cb(true, meta.version);
               });
         },
         [this, self, c, name, addr, stillLinked, pushGuard](GO outcome) {
           if (!self || !stillLinked()) return;   // the editor left this project meanwhile
-          // A lingering Conflict means the attempts were exhausted; toasts follow the outcome
-          // changing, so a steady stream of saves stays quiet.
-          if (outcome != GO::COMMITTED) {
-            if (!w.remote.session->saveOutcomeChanged(false)) return;
-            if (outcome == GO::FAILED)
-              w.notify->error(QString("Server save failed — %1").arg(c->lastError()));
-            else
-              w.notify->error("This project was edited elsewhere — reload it from the server before "
-                            "saving again");
-            return;
-          }
-          host.filterDirty = false;   // our filter (if any) is now the server's
-          if (w.remote.session->saveOutcomeChanged(true))
-            w.notify->success(QString("Saved \"%1\" to %2").arg(name, addr));
-          w.remoteSync->scheduleResultUpload();
+          reportServerSave(outcome == GO::COMMITTED, outcome == GO::FAILED, c->lastError(), name, addr);
         });
+  }
+
+  void ProjectFlows::mergeServerLayout(const QJsonObject& srvLayout) {
+    int sw = 0, sh = 0;
+    const model::LineUnion merged =
+        model::unionLines(fileStore::parseLayoutJson(srvLayout, sw, sh), w.canvas->allLines());
+    // Apply merged lines (+ peer filter) locally without re-triggering a push.
+    // The reload flag brackets the synchronous block (onCanvasChanged reads it).
+    w.remote.reloading = true;
+    // Adopt the peer's filter unless this user changed their own (the scalar cannot
+    // merge); the merged lines' one step carries it, else it is a step of its own.
+    if (!host.filterDirty) {
+      QString sf, st;
+      parseLayoutFilter(srvLayout, w.settings.filterColor, sf, st);
+      w.applyTintColor(QColor(st), /*asUndoStep=*/false);
+      w.applyImageFilter(sf, false);
+    }
+    if (merged.peerAdded) w.canvas->commitLines(merged.lines);   // one undo step; history kept
+    else w.canvas->commitFilter(w.settings.imageFilter, w.tools.filterColorValue);
+    w.remote.reloading = false;
+  }
+
+  void ProjectFlows::reportServerSave(bool committed, bool failed, const QString& error, const QString& name, const QString& addr) {
+    // A lingering Conflict means the attempts were exhausted; toasts follow the outcome
+    // changing, so a steady stream of saves stays quiet.
+    if (!committed) {
+      if (!w.remote.session->saveOutcomeChanged(false)) return;
+      if (failed)
+        w.notify->error(QString("Server save failed — %1").arg(error));
+      else
+        w.notify->error("This project was edited elsewhere — reload it from the server before "
+                      "saving again");
+      return;
+    }
+    host.filterDirty = false;   // our filter (if any) is now the server's
+    if (w.remote.session->saveOutcomeChanged(true))
+      w.notify->success(QString("Saved \"%1\" to %2").arg(name, pairTarget::hostBadgeLabel(w.pairing.get(), addr)));
+    w.remoteSync->scheduleResultUpload();
   }
 
   void ProjectFlows::openConnections() {

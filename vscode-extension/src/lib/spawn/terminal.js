@@ -1,6 +1,6 @@
 // The one place a command line is built. A terminal IS a shell, so every argument that came
 // out of a document or a picker is quoted here, for the shell the user actually runs.
-import { DEFAULT_KIND, shellFor, shellKind } from './shellQuote.js';
+import { DEFAULT_KIND, UNTYPEABLE, shellFor, shellKind } from './shellQuote.js';
 
 const TERMINAL_NAME = 'Stencil';
 
@@ -30,7 +30,12 @@ const reuseTerminal = (vscode, cwd) => {
 const kindOf = (vscode, terminal) => openedWith.get(terminal)
   ?? shellKind(terminal.creationOptions?.shellPath || vscode.env?.shell);
 
+// Null, with the reason shown, when a path holds a character no shell quoting keeps literal.
 const runInTerminal = (vscode, { cli, args, cwd }) => {
+  if ([cli, cwd, ...args].some((part) => UNTYPEABLE.test(String(part ?? '')))) {
+    vscode.window.showErrorMessage('A path with a control character or a line break cannot be run in a terminal');
+    return null;
+  }
   const terminal = reuseTerminal(vscode, cwd);
   const kind = kindOf(vscode, terminal);
   terminal.show(true);

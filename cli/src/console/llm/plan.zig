@@ -55,7 +55,7 @@ pub fn runPlanOutcome(session: *Session, io: std.Io, raw: []const u8, user_text:
             defer reply.free(gpa);
             logo.print("{s}\n", .{reply.text});
             if (session.chat_on) {
-                (if (pairChat.byGuest(session)) session.appendGuestTurn(user_text, pairChat.guestName(session)) else session.appendChatTurn(.user, user_text)) catch {};
+                (if (pairChat.byGuest(session)) session.appendGuestTurn(user_text, pairChat.guestName(session)) else session.appendOwnTurn(user_text)) catch {};
                 session.appendChatTurn(.assistant, plan.reply) catch {};
             }
             for (plan.warnings) |w| {
@@ -115,8 +115,8 @@ pub fn runPlanOutcome(session: *Session, io: std.Io, raw: []const u8, user_text:
             // Variants branch from the post-actions state, so their snapshot-frame
             // coordinates continue through the top-level steps accumulated above.
             renderVariants(session, io, &plan, frame_steps.items);
-            if (plan.loadsWithoutTracing() and session.hasImage()) return .again;
-            return if (stopped) .failed else .done;
+            if (stopped) return .failed; // §7: a failed action (a load that never landed) is never re-sent
+            return if (plan.loadsWithoutTracing() and session.hasImage()) .again else .done;
         },
     }
     return .failed;

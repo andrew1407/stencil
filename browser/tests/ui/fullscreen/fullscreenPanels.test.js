@@ -3,9 +3,8 @@
 // the dust declined the class flips at once and the CSS slide plays as before.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { installDom, createStubElement } from '../../helpers/dom.js';
-import { createFsPanels, panelDust, POINTS_DUST_IN_MS } from '../../../js/ui/fullscreen/panels.js';
+import { createFsPanels, panelDust } from '../../../js/ui/fullscreen/panels.js';
 import { syncFsTriggers, FS_TRIGGER_PX, FS_TOP_TRIGGER_PX } from '../../../js/ui/fullscreen/triggers.js';
 import { FOLD_DUST_OUT_MS, SURFACE_IN_MS } from '../../../js/ui/motion.js';
 
@@ -13,6 +12,7 @@ const GRACE_MS = 400;
 
 const setup = (t, { plays = true } = {}) => {
   const doc = installDom({ autoCreateById: true });
+  doc.body.classList.add('fullscreen-mode');   // the panels and their bands are placed in fullscreen alone
   doc.getElementById('fs-selection-panel').style.display = 'none';
   t.after(() => doc.restore());
   t.mock.timers.enable({ apis: ['setTimeout'] });
@@ -107,12 +107,10 @@ test('the reveal band is 10px (30px at the top) while a panel is away and shrink
   const { panels, fsControlsPanel, fsPointsPanel } = setup(t);
   const top = document.getElementById('fs-top-trigger');
   const right = document.getElementById('fs-right-trigger');
-  // The bands are the ones the stylesheet starts from, so a cold entry and a synced one agree.
+  // The bands are the ones the stylesheet starts from (rows in tests/ui/cssContracts/fullscreen.test.js), so a cold entry
+  // and a synced one agree.
   assert.equal(FS_TRIGGER_PX, 10);
   assert.equal(FS_TOP_TRIGGER_PX, 30, 'the top band clears the OS menu bar and the browser UI it would reveal');
-  const css = readFileSync(new URL('../../../css/components/fullscreen.css', import.meta.url), 'utf8');
-  assert.match(css, /#fs-top-trigger \{[^}]*height: 30px;/);
-  assert.match(css, /#fs-right-trigger \{[^}]*width: 10px;/);
   syncFsTriggers();
   assert.equal(top.style.height, '30px');
   assert.equal(right.style.width, '10px');
@@ -128,13 +126,6 @@ test('the reveal band is 10px (30px at the top) while a panel is away and shrink
   assert.ok(!shown(fsControlsPanel) && !shown(fsPointsPanel));
   assert.equal(top.style.height, '30px');
   assert.equal(right.style.width, '10px');
-});
-
-test('the drag handle forms and leaves with the dusted list, on the list\'s own clock', () => {
-  const css = readFileSync(new URL('../../../css/components/fullscreen.css', import.meta.url), 'utf8');
-  assert.match(css, /#fs-points-panel\.dust-driven ~ #fs-panel-resizer \{ transition: right 0\.25s ease, top 0\.25s ease; \}/, 'no slide of its own, only the follow');
-  assert.match(css, new RegExp(`#fs-points-panel\\.surface-forming ~ #fs-panel-resizer \\{ animation: surfaceForm ${POINTS_DUST_IN_MS}ms linear both; \\}`));
-  assert.match(css, /#fs-points-panel\.surface-leaving ~ #fs-panel-resizer \{ opacity: 0; pointer-events: none; \}/);
 });
 
 test('panelDust declines a panel without a box and never throws', (t) => {

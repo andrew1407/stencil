@@ -71,13 +71,18 @@ export const containsSecretFragment = (text, secret) => {
   return false;
 };
 
+// The configured key itself, whatever its shape (a short local key is not token-shaped), never reaches an
+// error: from 8 characters on (the fragment veto's run) each occurrence is redacted before the sanitizer runs.
+export const dropSecret = (text, secret) => (String(secret ?? '').length >= 8
+  ? String(text ?? '').split(secret).join('[redacted]') : String(text ?? ''));
+
 // A recognised condition is said once; anything else carries its status and the upstream's own
 // sanitized words, dropped whole when they echo the key (upstream.go ClientMessage).
 export const upstreamErrorText = (status, errType, message, secret) => {
   const kind = classifyUpstream(status, errType, message);
   if (kind) return UPSTREAM_REASONS[kind];
   const head = `the LLM provider returned an error${status > 0 ? ` (HTTP ${status})` : ''}`;
-  const detail = sanitizeProviderText(message);
+  const detail = sanitizeProviderText(dropSecret(message, secret));
   return detail && !containsSecretFragment(detail, secret) ? `${head}: ${detail}` : head;
 };
 
@@ -88,15 +93,16 @@ export const upstreamFailure = (secret) => (status, e) => {
 };
 
 // Every other provider's error shape (desktop llmClient parity): server {message, code}, ollama
-// {"error":"…"}, openai-compat {"error":{"message":"…"}} — a missing model reads as itself.
-const describeError = (status, e) => {
+// {"error":"…"}, openai-compat {"error":{"message":"…"}} — a missing model reads as itself; `secret` is the
+// configured apiKey.
+export const describeError = (secret = '') => (status, e) => {
   let msg = '';
   let code = '';
   if (e?.message) { msg = e.message; code = e.code || ''; }
   else if (typeof e?.error === 'string' && e.error) msg = e.error;
   else if (e?.error?.message) msg = e.error.message;
   // Only the provider's own words survive, bounded — never the raw body.
-  return { message: sanitizeProviderText(msg) || `HTTP ${status}`, disabled: code === 'llmDisabled' };
+  return { message: sanitizeProviderText(dropSecret(msg, secret)) || `HTTP ${status}`, disabled: code === 'llmDisabled' };
 };
 
 // §6.5: a key rides plain http only to a loopback host (a local mock or proxy the user named).
@@ -114,7 +120,7 @@ export const keyedInit = (url, isLoopbackHost) => {
 // No provider's 30x is followed: a key or bearer token must not ride it to a second host (§6.5).
 export const NO_REDIRECT = 'error';
 
-export const postJson = async (fetchImpl, url, body, headers = {}, signal = undefined, describe = describeError, init = {}) => {
+export const postJson = async (fetchImpl, url, body, headers = {}, signal = undefined, describe = describeError(), init = {}) => {
   if (!fetchImpl) throw LlmError.http('no fetch implementation available');
   let resp;
   try {

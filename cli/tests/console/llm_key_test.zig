@@ -8,40 +8,15 @@ const logo = @import("../../src/app/logo.zig");
 const line_edit = @import("../../src/console/line_edit/line_edit.zig");
 const loop = @import("../../src/console/loop.zig");
 const key = @import("../../src/console/llm/key.zig");
-const Capture = @import("console_harness.zig").Capture;
+const harness = @import("console_harness.zig");
+const Capture = harness.Capture;
+const Reader = harness.Reader;
+const fakeClock = harness.fakeClock;
 const fx = @import("fx_harness.zig");
 const testing = std.testing;
 
 const typed_key = "sk-ant-test-console-0123456789";
 const entered_key = "sk-ant-test-hidden-9876543210";
-
-// A clock the test moves: the key's TTL runs on the Io's real clock.
-var clock_vt: std.Io.VTable = undefined;
-var clock_ms: i64 = 1_700_000_000_000;
-fn clockNow(_: ?*anyopaque, _: std.Io.Clock) std.Io.Timestamp {
-    return .{ .nanoseconds = @as(i96, clock_ms) * std.time.ns_per_ms };
-}
-fn fakeClock(base: std.Io) std.Io {
-    clock_vt = base.vtable.*;
-    clock_vt.now = clockNow;
-    return .{ .userdata = base.userdata, .vtable = &clock_vt };
-}
-
-/// The hidden read the console installs, answering with `answer` and recording the question.
-const Reader = struct {
-    answer: []const u8,
-    asked: usize = 0,
-    question: [64]u8 = undefined,
-    q_len: usize = 0,
-    fn read(ctx: ?*anyopaque, question: []const u8, out: []u8) ?usize {
-        const self: *Reader = @ptrCast(@alignCast(ctx.?));
-        self.asked += 1;
-        self.q_len = @min(question.len, self.question.len);
-        @memcpy(self.question[0..self.q_len], question[0..self.q_len]);
-        @memcpy(out[0..self.answer.len], self.answer);
-        return self.answer.len;
-    }
-};
 
 test "/llm key asks with the input hidden; the key reaches the config and nothing else" {
     const a = testing.allocator;
@@ -60,9 +35,9 @@ test "/llm key asks with the input hidden; the key reaches the config and nothin
     try testing.expectEqualStrings("https://api.anthropic.com", session.llm_cfg.?.base_url);
     _ = try console.handle(&session, io, "/llm key");
     try testing.expectEqual(@as(usize, 1), reader.asked);
-    try testing.expectEqualStrings("Anthropic API key (input hidden): ", reader.question[0..reader.q_len]);
+    try testing.expectEqualStrings("Anthropic API key (input hidden): ", reader.question());
     try testing.expectEqualStrings(entered_key, session.llm_cfg.?.api_key);
-    try testing.expectEqual(clock_ms + llm.keyTtlMs(), session.llm_cfg.?.key_expires_ms);
+    try testing.expectEqual(harness.clock_ms + llm.keyTtlMs(), session.llm_cfg.?.key_expires_ms);
 
     _ = try console.handle(&session, io, "/llm");
     try testing.expect(std.mem.indexOf(u8, cap.text(), "provider anthropic") != null);
@@ -91,9 +66,9 @@ test "an expired key is dropped before the next request, which fails disabled an
 
     _ = try console.handle(&session, io, "/llm"); // the environment's key starts its clock here
     try testing.expectEqualStrings(typed_key, session.llm_cfg.?.api_key);
-    clock_ms += llm.keyTtlMs() - 1;
-    try testing.expect(!session.llm_cfg.?.expireKey(a, clock_ms)); // a millisecond to spare
-    clock_ms += 1;
+    harness.clock_ms += llm.keyTtlMs() - 1;
+    try testing.expect(!session.llm_cfg.?.expireKey(a, harness.clock_ms)); // a millisecond to spare
+    harness.clock_ms += 1;
 
     _ = try console.handle(&session, io, "/prompt crop 10% off the left");
     const said = cap.text();
@@ -102,7 +77,7 @@ test "an expired key is dropped before the next request, which fails disabled an
     try testing.expect(std.mem.indexOf(u8, said, "HTTP") == null); // nothing was sent
     try testing.expectEqual(@as(usize, 1), reader.asked); // asked again at once
     try testing.expectEqualStrings(entered_key, session.llm_cfg.?.api_key);
-    try testing.expectEqual(clock_ms + llm.keyTtlMs(), session.llm_cfg.?.key_expires_ms);
+    try testing.expectEqual(harness.clock_ms + llm.keyTtlMs(), session.llm_cfg.?.key_expires_ms);
     try testing.expect(std.mem.indexOf(u8, said, "send the prompt again") != null);
 }
 

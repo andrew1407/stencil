@@ -133,10 +133,34 @@ test('the layer switches between kinds without leaving, and falls back in-window
   }
 });
 
-test('leaving, the shrinking box keeps the ground it wore in fullscreen, a skin\'s own (aqua\'s grey, not --bg-page blue)', () => {
-  const layer = readFileSync(new URL('../../../js/ui/fullscreen/layer.js', import.meta.url), 'utf8');
-  const css = readFileSync(new URL('../../../css/components/fullscreen.css', import.meta.url), 'utf8');
-  assert.match(layer, /const ground = mode && !next && vp \? globalThis\.getComputedStyle\?\.\(vp\)\?\.backgroundColor : '';\n\s+if \(ground\) vp\.style\.setProperty\('--fs-ground', ground\);\n\s+mode = next;/,
-    'read while the fullscreen rules still dress it, before the class goes');
-  assert.match(css, /body:not\(\.fullscreen-mode\) \.canvas-viewport\.flip-active \{[^}]*background: var\(--fs-ground, var\(--bg-page\)\);/);
+test('leaving, the shrinking box keeps the ground it wore in fullscreen, a skin\'s own (aqua\'s grey, not --bg-page blue)', async () => {
+  // The ground is read while the fullscreen rules still dress the box: the colour asked for on the way out is
+  // the one it wore inside, and only leaving asks.
+  let worn = 'rgb(200, 200, 200)';
+  const doc = installDom({}, {
+    window: { innerWidth: 1000, innerHeight: 700, addEventListener() {} },
+    requestAnimationFrame: () => 1,
+    getComputedStyle: () => ({ backgroundColor: worn }),
+  });
+  for (const id of ['fs-controls-panel', 'fs-points-panel', 'fs-top-trigger', 'fs-right-trigger',
+    'fullscreen-toggle', 'canvas-viewport']) doc.register(id, doc.createElement('div'));
+  const vp = doc.getElementById('canvas-viewport');
+  const set = [];
+  vp.style.setProperty = (k, v) => { if (k === '--fs-ground') set.push([k, v, doc.body.classList.contains('fullscreen-mode')]); };
+  try {
+    const { StencilFullscreenLayer } = await import('../../../js/ui/fullscreen/layer.js');
+    const app = { image: null, zoomPan: { syncViewportHeight() {} } };
+    new StencilFullscreenLayer().wire(app);
+    app.toggleFullscreen('window');
+    assert.deepEqual(set, [], 'entering keeps no ground');
+    app.toggleFullscreen('window');
+    assert.deepEqual(set, [['--fs-ground', 'rgb(200, 200, 200)', true]], 'read and kept before the fullscreen class goes');
+    worn = '';
+    app.toggleFullscreen('window');
+    app.toggleFullscreen('window');
+    assert.equal(set.length, 1, 'no colour to read keeps nothing');
+  } finally {
+    doc.restore();
+  }
+  // The shrinking box wears it: a row in tests/ui/cssContracts/fullscreen.test.js.
 });

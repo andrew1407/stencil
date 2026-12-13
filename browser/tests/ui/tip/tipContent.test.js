@@ -6,7 +6,6 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseTip, renderTip, keysHtml, highlightKeys, isKeyCombo, STATUS_MARK } from '../../../js/ui/tip/content.js';
 import { TIP_SHOW_DELAY_MS } from '../../../js/ui/motion.js';
-import { COMPONENTS_CSS } from '../../helpers/css.js';
 import { installTooltipPage } from '../../helpers/tooltipRig.js';
 
 test('a trailing "(combo)" becomes keycaps, and only when it really is a combo', () => {
@@ -127,7 +126,7 @@ test('a STATUS_MARK line is a status: bold and gold, its mark gone', () => {
   const tip = parseTip(`Pairing\n${STATUS_MARK}Set up as a host`);
   assert.deepEqual(tip.blocks, [{ kind: 'status', text: 'Set up as a host' }]);
   assert.match(renderTip(`Pairing\n${STATUS_MARK}Connected as a client`), /<div class="tip-status">Connected as a client<\/div>/);
-  assert.match(COMPONENTS_CSS, /\.tip-status \{[^}]*color: var\(--remote-gold[^}]*font-weight: 700/);
+  // Bold and gold: tests/ui/cssContracts/tip.test.js.
 });
 
 test('a combo appended after a multi-line body still becomes the heading\'s keycap', () => {
@@ -158,13 +157,7 @@ test('the tooltip controller renders the structure, and the CSS styles every par
   page.run(TIP_SHOW_DELAY_MS);
   assert.equal(page.tip.innerHTML, renderTip(txt), 'the controller goes through the content model');
   assert.notEqual(page.tip.textContent, txt, 'and never prints the title flat');
-  const css = COMPONENTS_CSS;
-  for (const cls of ['.tip-head', '.tip-title', '.tip-keys', '.tip-key', '.tip-plus',
-    '.tip-rows', '.tip-term', '.tip-desc', '.tip-bullets', '.tip-hint', '.tip-note']) {
-    assert.ok(css.includes(cls), `${cls} is styled`);
-  }
-  assert.ok(!/#app-tooltip\s*\{[^}]*white-space:\s*pre-line/.test(css),
-    'the flat-text fallback is gone — the tooltip is real markup now');
+  // Every block is styled and the flat-text fallback is gone: tests/ui/cssContracts/tip.test.js.
 });
 
 test('the platform key vocabulary: Qt\'s macOS glyphs, and native modifiers on a Mac', () => {

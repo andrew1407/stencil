@@ -22,16 +22,26 @@ def _line(n: int, start: int = 0) -> dict:
 class LayoutCapsTests(NativeCase):
   def test_core_caps_are_constants_json_limits(self):
     limits = _load(_CONFIG / "constants.json")["LIMITS"]
-    want = (limits["layoutLinesMax"], limits["layoutLinePointsMax"], limits["layoutPointsMax"])
+    want = (limits["layoutLinesMax"], limits["layoutLinePointsMax"], limits["layoutPointsMax"], limits["layoutBytesMax"])
     self.assertEqual(self.core.layout_caps(), want)
 
+  def test_a_document_past_the_byte_cap_is_refused_unread(self):
+    with mock.patch.object(layout_mod, "_bytes_max", return_value=16):
+      with self.assertRaises(ValueError):
+        Layout.from_json('{"lines": [], "x": 1}')
+      self.assertEqual(Layout.from_json('{"lines": []}').lines, [])
+
   def test_a_line_past_the_per_line_cap_is_cut_and_lines_past_the_line_cap_dropped(self):
-    lines, line_points, _ = self.core.layout_caps()
+    lines, line_points, _, _ = self.core.layout_caps()
     one = Layout.from_dict({"lines": [_line(line_points + 10)]})
     self.assertEqual(len(one.lines[0].points), line_points)
     self.assertEqual(one.lines[0].points[-1].x, line_points - 1)
     many = Layout.from_dict({"lines": [_line(1)] * (lines + 10)})
     self.assertEqual(len(many.lines), lines)
+
+
+class LayoutBudgetTests(unittest.TestCase):
+  """The budget walk under patched small caps: no core."""
 
   def test_the_line_spending_the_last_of_the_budget_is_cut_there_and_the_rest_dropped(self):
     doc = {"lines": [_line(5), {}, _line(2, 5), _line(3, 7), _line(1, 10)]}

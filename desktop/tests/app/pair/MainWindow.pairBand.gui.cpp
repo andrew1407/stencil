@@ -11,7 +11,7 @@ using namespace stencil::gui;
 class MainWindowGuiTest : public QObject {
   Q_OBJECT
 
-  static constexpr const char* CODE_TIP = "Verification code — the other side's Pairing window shows these same six "
+  static constexpr const char* CODE_TIP = "Verification code — the other side's Pairing window shows these same eight "
                                           "digits. If they differ, someone is between you: disconnect.";
 
   static QList<QWidget*> rowsOf(QWidget* dlg) {
@@ -42,7 +42,8 @@ class MainWindowGuiTest : public QObject {
     QVERIFY(leave->mapTo(band, QPoint()).x() > code->mapTo(band, QPoint()).x() &&
             code->mapTo(band, QPoint()).x() > status->mapTo(band, QPoint()).x());
     QCOMPARE(leave->icon().pixmap(QSize(15, 15)).toImage(),
-             labelIcon(QStringLiteral("x"), QColor("#ffffff"), 15).pixmap(QSize(15, 15)).toImage());
+             labelIcon(QStringLiteral("x"), leave->palette().color(QPalette::Active, QPalette::ButtonText), 15)
+                 .pixmap(QSize(15, 15)).toImage());   // the cross in its own label's ink
     QVERIFY(leave->property("dangerCta").toBool());
     const int tall = band->height();
     s = PairDialog::State{QStringLiteral("guest"), QStringLiteral("ended"), {}, {}, {}, true};

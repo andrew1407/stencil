@@ -134,8 +134,9 @@ namespace stencil::llm {
     virtual QImage renderResult() const = 0;
   };
 
-  // §10 filesystem guard: `typed` must name `path` or a folder it sits in, written as a path of
-  // its own; `..` voids the grant. Twin of the cli's llm.pathEchoedByUser.
+  // §10 echo guard over the turns the user typed, one a line: a URL stands there as a whole word; a path so,
+  // or a folder it sits in (`..` voids that grant). Twins: the cli's urlEchoedByUser and pathEchoedByUser.
+  bool urlEchoedIn(const QString& typed, const QString& url);
   bool pathEchoedIn(const QString& typed, const QString& path);
 
   // PlanTarget over an offscreen CanvasScene: variant sandboxes and the headless test.

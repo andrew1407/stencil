@@ -60,7 +60,21 @@ public sealed class ProjectCommands
                 cancellationToken: ct);
             return;
         }
-        UserSession session = await _servers.FetchAsync(userId, cmd.ArgumentText, null, ct);
+        await openAsync(userId, chatId, cmd.ArgumentText, null, ct);
+    }
+
+    // A tapped project row; a server disconnected since the list was sent has no such project.
+    public async Task FetchTapAsync(long userId, long chatId, string serverKey, string id, CancellationToken ct)
+    {
+        string url = (await _store.GetAsync(userId, ct)).Connections.Select(static c => c.Url)
+            .FirstOrDefault(u => CallbackTokens.ServerKey(u) == serverKey)
+            ?? throw new InvalidOperationException($"Project '{id}' not found");
+        await openAsync(userId, chatId, id, url, ct);
+    }
+
+    private async Task openAsync(long userId, long chatId, string nameOrId, string? serverUrl, CancellationToken ct)
+    {
+        UserSession session = await _servers.FetchAsync(userId, nameOrId, serverUrl, ct);
         // §12: with chat saving on, a fetched project brings its persisted chat back (never a model
         // call).
         int restored = await _chats.TryRestoreAsync(userId, session, ct);

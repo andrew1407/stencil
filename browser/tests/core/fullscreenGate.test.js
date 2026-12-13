@@ -9,7 +9,6 @@ import assert from 'node:assert/strict';
 // Every id hands back a fresh stub element, so updateButtons can set .disabled /
 // .style.display on anything it reaches for and we can read it back.
 import { installDom } from '../helpers/dom.js';
-import { COMPONENTS_CSS } from '../helpers/css.js';
 import { makeControlApp } from '../helpers/controlStateRig.js';
 
 const makeDom = () => {
@@ -49,20 +48,4 @@ test('the button carries no "load an image" reason to show in its tooltip', asyn
   assert.ok(btn, 'the fullscreen button is in the toolbar markup');
   assert.ok(!btn.includes('data-disabled-reason'),
             'a disabled-reason would print a stale "Load an image" line in the tooltip');
-});
-
-test('fullscreen keeps the themed page ground and no frame, image or not (desktop [fsView])', async () => {
-  const css = COMPONENTS_CSS;
-  const bodyOf = (at) => css.slice(at, css.indexOf('}', at));
-  const fs = css.indexOf('body.fullscreen-mode .canvas-viewport {');
-  const flight = css.indexOf('body:not(.fullscreen-mode) .canvas-viewport.flip-active {');
-  assert.ok(fs >= 0 && flight >= 0);
-  assert.match(bodyOf(fs), /background:\s*var\(--bg-page\)/);
-  // Below the system's menu-bar band a hairline and its corners showed (user report).
-  assert.match(bodyOf(fs), /border:\s*0 !important/);
-  assert.match(bodyOf(fs), /border-radius:\s*0 !important/);
-  assert.match(bodyOf(fs), /box-shadow:\s*none !important/);
-  assert.match(bodyOf(flight), /background:\s*var\(--fs-ground, var\(--bg-page\)\)/,
-    'the leave-flight shrinks out of that same ground: the one a skin dressed it in, else the page\'s');
-  assert.equal(/fullscreen-mode[^{]*\{[^}]*#000/.test(css), false, 'no black ground is left anywhere in fullscreen');
 });

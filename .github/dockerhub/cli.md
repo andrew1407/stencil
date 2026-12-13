@@ -16,15 +16,16 @@
 
 ## Quick start
 
-The image's entrypoint is `stencil`. Mount the folder you work in and run from it:
+The image's entrypoint is `stencil`, run as a non-root user from `/work`. Mount the folder you work
+in there, as your own user so the files it writes are yours:
 
 ```sh
-docker run --rm -v "$PWD:/work" -w /work andrew1407/stencil-cli \
+docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/work" andrew1407/stencil-cli \
   -i photo.jpg -c "x1=10% x2=90% y1=10% y2=90%" -r 1 --filter sepia out.png
 ```
 
 ```sh
-alias stencil='docker run --rm -v "$PWD:/work" -w /work andrew1407/stencil-cli'
+alias stencil='docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/work" andrew1407/stencil-cli'
 
 stencil --blank b5 pink page.png                  # a blank ISO page
 stencil -i clip.mp4 -f 24 frame.png               # a video frame (ffmpeg is in the image)
@@ -33,7 +34,7 @@ stencil -i https://example.com/pic.png --probe    # size, format and alpha, read
 stencil --help
 ```
 
-The interactive console needs a terminal: `docker run --rm -it -v "$PWD:/work" -w /work
+The interactive console needs a terminal: `docker run --rm -it --user "$(id -u):$(id -g)" -v "$PWD:/work"
 andrew1407/stencil-cli --console` (or `--console-full-screen`).
 
 ## What it does

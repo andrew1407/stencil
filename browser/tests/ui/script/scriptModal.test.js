@@ -3,8 +3,6 @@
 // metaModals.test.js.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { installDom, createStubElement } from '../../helpers/dom.js';
 import { hotkeyActions } from '../../../js/ui/bindings/keys/hotkeyActions.js';
 import { paintInto } from '../../../js/ui/script/highlight.js';
@@ -18,7 +16,6 @@ import hotkeysConfig from '../../../../common/config/hotkeysConfig.json' with { 
 import uiStrings from '../../../../common/config/uiStrings.json' with { type: 'json' };
 
 const MARKUP = layout();
-const src = (p) => readFileSync(fileURLToPath(new URL(p, import.meta.url)), 'utf8');
 
 test('the console leads the Data section, the script opener beside it', () => {
   const data = MARKUP.slice(MARKUP.indexOf('<div class="ctrl-section-label">Data</div>'));
@@ -102,17 +99,51 @@ test('the highlight layer is built from nodes, never from markup', () => {
   } finally { doc.restore(); }
 });
 
-test('the window and the context-menu flyout paint through the ONE highlighter', () => {
-  // Two copies of a token painter — or of the editor wiring around it — would let the two
-  // editors disagree about a line.
-  assert.match(src('../../../js/ui/script/editor.js'),
-    /import \{ paintInto, showDiagnostic \} from '[^']*highlight\.js'/);
-  for (const module of ['script/modal.js', 'ctx/scriptEditor.js']) {
-    assert.match(src(`../../../js/ui/${module}`),
-      /import \{ wireScriptEditor \} from '[^']*editor\.js'/, module);
-    assert.ok(!/paintInto|showDiagnostic/.test(src(`../../../js/ui/${module}`)),
-      `${module} wires the shared editor instead of painting for itself`);
-  }
+// Two copies of a token painter, or of the editor wiring around it, would let the two editors
+// disagree about a line. Both real hosts are wired here — the window's wire() and the flyout's
+// wireCtxScriptEditor — and each paints, token for token, what the highlighter paints for the text.
+test('the window and the context-menu flyout paint a line the way the highlighter does', async (t) => {
+  const { StencilScriptModal } = await import('../../../js/ui/script/modal.js');
+  const { wireCtxScriptEditor } = await import('../../../js/ui/ctx/scriptEditor.js');
+  const { setScriptText } = await import('../../../js/ui/script/buffer.js');
+  setScriptText('');
+  const doc = installDom({}, { window: {} });
+  doc.createTextNode = (text) => ({ nodeType: 3, textContent: text });
+  const stub = (id) => {
+    const tag = id.endsWith('editor') ? 'textarea' : id.endsWith('highlight') ? 'pre' : 'div';
+    return doc.register(id, createStubElement(tag, { id }));
+  };
+  for (const id of ['script-overlay', 'script-btn', 'script-close', 'script-editor', 'script-highlight', 'script-diag',
+    'script-run', 'script-copy', 'script-download', 'script-clear', 'script-upload-btn', 'script-upload',
+    'ctx-script', 'ctx-script-sub', 'ctx-script-editor', 'ctx-script-highlight', 'ctx-script-diag',
+    'ctx-script-run', 'ctx-script-copy', 'ctx-script-download', 'ctx-script-clear',
+    'ctx-script-upload-btn', 'ctx-script-upload']) stub(id);
+  const app = { export: { downloadBlob: () => {} } };
+  StencilScriptModal.prototype.wire.call({}, app);
+  const host = { menu: { querySelector: (sel) => doc.getElementById(sel.slice(1)) },
+    bumpBusy() {}, setSending() {}, closeMenu() {}, positionSub() {}, setActiveSub() {} };
+  const dispose = wireCtxScriptEditor(app, host, () => {});
+  t.after(() => { dispose?.(); setScriptText(''); doc.restore(); });
+
+  const tokens = (pre) => pre.childNodes.map((n) => [n.className || '', n.textContent]);
+  const expected = (text) => {
+    const pre = createStubElement('pre');
+    paintInto(pre, text, false);
+    return tokens(pre);
+  };
+  const line = '@source a.png:\n  @crop x1=10% 20cm  # mixed\n  @use line #cccccc dashed, 3px\n  @crp 5\n';
+  const type = (id, text) => { const el = doc.getElementById(id); el.value = text; el.dispatch('input'); };
+
+  type('script-editor', line);
+  const want = expected(line);
+  assert.ok(want.filter(([cls]) => cls.startsWith('stk-')).length > 8, 'the line paints as many tokens');
+  assert.deepEqual(tokens(doc.getElementById('script-highlight')), want, 'the window paints the highlighter\'s tokens');
+  assert.deepEqual(tokens(doc.getElementById('ctx-script-highlight')), want, 'and so does the flyout it follows');
+
+  const edited = line.replace('@crp 5', '@filter bw');
+  type('ctx-script-editor', edited);
+  assert.deepEqual(tokens(doc.getElementById('ctx-script-highlight')), expected(edited), 'typed in the flyout');
+  assert.deepEqual(tokens(doc.getElementById('script-highlight')), expected(edited), 'the window repaints the same');
 });
 
 test('a dropped .stc is routed to the one loader, and the overlay says so', async () => {

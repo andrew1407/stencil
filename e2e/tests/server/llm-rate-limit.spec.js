@@ -4,7 +4,7 @@
 // 429 with the code `rateLimited`, told apart here by message + Retry-After. Requests omit
 // `system`: the server rejects any prompt not carrying Stencil's pinned head, and empty is allowed.
 import { test, expect } from '@playwright/test';
-import { issueToken, bearer, SERVER_URL, stackEnabled } from '../../helpers/server/api.js';
+import { issueToken, bearer, needsLlm, SERVER_URL, stackEnabled } from '../../helpers/server/api.js';
 import { startLlmStub, LLM_STUB_PORT } from '../../helpers/llm-stub.js';
 
 const MAX_IN_FLIGHT = 8; // server default LLM_MAX_IN_FLIGHT
@@ -51,8 +51,7 @@ test.describe('LLM proxy spend controls', () => {
   test('in-flight cap: the 9th+ concurrent chat is turned away, held ones complete', async ({ request }) => {
     test.slow();
     const token = await issueToken(request, 'llm-inflight');
-    test.skip(!(await llmEnabled(request, token)),
-      'server is running without the LLM env (helpers/compose/llm.yml not applied — e.g. E2E_SKIP_COMPOSE=1)');
+    needsLlm(test, await llmEnabled(request, token));
 
     // Hold the upstream so accepted calls occupy their gate slot until release().
     stub.hold();
@@ -99,8 +98,7 @@ test.describe('LLM proxy spend controls', () => {
   test('per-session rate: the burst is honoured, then 429; other sessions unaffected', async ({ request }) => {
     test.slow();
     const token = await issueToken(request, 'llm-rate');
-    test.skip(!(await llmEnabled(request, token)),
-      'server is running without the LLM env (helpers/compose/llm.yml not applied — e.g. E2E_SKIP_COMPOSE=1)');
+    needsLlm(test, await llmEnabled(request, token));
 
     // Sequential, so the in-flight gate cannot fire: a fresh bucket holds RATE_PER_MINUTE tokens and
     // refills at that rate, so the headroom covers refill during the loop.

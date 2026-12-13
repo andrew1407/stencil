@@ -130,6 +130,10 @@ public sealed class LayoutSerializationTests
     [InlineData("not json at all")]
     [InlineData("{\"imageWidth\":")]
     [InlineData("")]
+    [InlineData("{\"lines\":null}")]
+    [InlineData("{\"lines\":[null]}")]
+    [InlineData("{\"lines\":[{\"points\":null}]}")]
+    [InlineData("{\"lines\":[{\"points\":[null]}]}")]
     public void Should_Yield_Null_Rather_Than_Throw_On_Malformed_Json_In_The_Parser(string body)
     {
         Assert.Null(StencilLayoutParser.Parse(Encoding.UTF8.GetBytes(body)));

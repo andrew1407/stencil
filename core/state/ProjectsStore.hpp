@@ -3,6 +3,7 @@
 #include "text.hpp"
 
 #include <array>
+#include <cmath>
 #include <cstddef>
 #include <optional>
 #include <string>
@@ -58,7 +59,18 @@ namespace stencil::core {
 
     void clearAll();
 
-    // Expiry: all keyed on the stored expiresAt, where 0 is "keep forever".
+    // The largest stamp both sides hold exactly (JS Number.MAX_SAFE_INTEGER); a later one is clamped to it.
+    static constexpr long long MAX_STAMP = 9007199254740991LL;
+    // An expiresAt as it is stored, from the number a record holds: 0 stays 0 ("keep forever"),
+    // a negative, tiny (under 1 ms) or non-finite one is -1 (expired), a later one is cut to whole
+    // ms and clamped to MAX_STAMP. A record whose expiresAt is no number at all holds 0 (the adapter's).
+    static long long expiryStamp(double raw) {
+      if (raw == 0) return 0;  // keep forever
+      if (!std::isfinite(raw) || raw < 1) return -1;
+      return raw >= static_cast<double>(MAX_STAMP) ? MAX_STAMP : static_cast<long long>(raw);
+    }
+
+    // Expiry: all keyed on the stored expiresAt, where 0 is "keep forever" and a negative one expired.
     bool isExpired(const ProjectMeta& meta, long long now) const;
     std::optional<long long> expiresAt(const ProjectMeta& meta) const;
 
@@ -72,7 +84,7 @@ namespace stencil::core {
 
     std::string defaultName() const;
 
-    // Trimmed, case-insensitive, ignoring `exceptId` (the project being renamed).
+    // Trimmed and case-folded as the browser folds a name (nameFold.hpp), ignoring `exceptId` (the project being renamed).
     bool nameExists(const std::string& name, const std::string& exceptId = {}) const;
 
     struct NameCheck {
@@ -86,7 +98,7 @@ namespace stencil::core {
     NameCheck validateName(const std::string& name, const std::string& exceptId = {}) const;
 
     // "Make a copy" naming (twin: projectNaming.js copySuffixName): one trailing "-copy" / "-copy(N)"
-    // dropped, then "<base>-copy", "<base>-copy(1)", … — the first free, cut to MAX_NAME_LENGTH bytes.
+    // dropped, then "<base>-copy", "<base>-copy(1)", … — the first free, cut to MAX_NAME_LENGTH characters.
     std::string copySuffixName(const std::string& name) const;
 
    private:

@@ -3,6 +3,7 @@
 // Desktop twin: dialogs/connect/ConnectDialogRow.cpp + ConnectDialogRowActions.cpp.
 import { notify } from '../../utils.js';
 import { icon } from '../icons.js';
+import { escapeHtml } from '../escapeHtml.js';
 import { copyText } from '../clipboard/text.js';
 import { isExpiredSession, isPairAddress } from '../../core/connection/urlRules.js';
 
@@ -38,7 +39,7 @@ export function connectRow(url, cm, { app, mgr, selected, drag, updateBatchBar, 
   const label = document.createElement('span');
   label.className = 'connect-url';
   label.dataset.title = `${statusText} — ${url}`;
-  label.innerHTML = `<span class="conn-status conn-status-${status}" data-title="${statusText}"></span>${icon('server', { size: 14 })}<span>${url}</span>`;
+  label.innerHTML = `<span class="conn-status conn-status-${escapeHtml(status)}" data-title="${escapeHtml(statusText)}"></span>${icon('server', { size: 14 })}<span>${escapeHtml(url)}</span>`;
   // Its own row child: .connect-url ellipsises a long URL and would clip the badge.
   let badge = null;
   if (isAdmin) {

@@ -20,6 +20,9 @@ namespace stencil::gui {
 
     // Replace the table shown. No body rows -> dust/fade out and hide.
     void setTable(const TipTable& table);
+    // The body rows `frame`'s header and hint leave room for on the screen under the pointer: a caller
+    // with thousands of rows formats only these (setTable trims the same way).
+    qsizetype rowsRoom(const TipTable& frame) const;
     // Re-read the skin's look (a theme or skin change) and repaint.
     void restyle();
     const TipTable& shownTable() const { return table; }
@@ -38,6 +41,7 @@ namespace stencil::gui {
     void paintEvent(QPaintEvent*) override;
 
    private:
+    static int roomPx();   // the height a box may take on the screen under the pointer
     void relayout();
     // Fade/dust out then hide (idempotent). The way back in lives in showAt().
     void hideTip();

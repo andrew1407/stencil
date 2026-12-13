@@ -1,3 +1,4 @@
+using System.Text;
 using Stencil.TelegramBot.Application.Servers;
 using Stencil.TelegramBot.Bot.Telegram.Api;
 
@@ -159,20 +160,19 @@ public static partial class Keyboards
     public static InlineKeyboardMarkup ProjectList(IEnumerable<ServerProjectInfo> projects)
     {
         List<InlineKeyboardButton[]> rows = new();
-        // Telegram rejects an oversized keyboard; the text already tells the user how to reach the
-        // rest.
+        // Telegram rejects an oversized keyboard, and callback data past 64 bytes; the text already
+        // tells the user how to reach the rest.
         foreach (ServerProjectInfo p in projects.Take(Replies.MAX_PROJECTS_LISTED))
         {
             string dot = Replies.ColorDot(p.Record.Color);
             string prefix = dot.Length == 0 ? "" : dot + " ";
             string label = $"{prefix}{p.Record.Name} @ {Replies.Host(p.ServerUrl)}";
-            string token = tokenFor($"fetch:{p.Record.Id}");
-            rows.Add(new[] { InlineKeyboardButton.WithCallbackData(label, token) });
+            string token = CallbackTokens.FetchToken(p.ServerUrl, p.Record.Id);
+            if (Encoding.UTF8.GetByteCount(token) <= 64)
+            {
+                rows.Add(new[] { InlineKeyboardButton.WithCallbackData(label, token) });
+            }
         }
         return new InlineKeyboardMarkup(rows);
     }
-
-    // Telegram's 64-byte callback limit.
-    private static string tokenFor(string value) =>
-        value.Length <= 64 ? value : value[..64];
 }

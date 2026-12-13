@@ -19,9 +19,14 @@ namespace stencil::net::pair {
     }
   }
 
+  void closeStray(std::shared_ptr<rtc::DataChannel> channel) {
+    try { channel->close(); } catch (...) {}
+  }
+
   RtcLink::RtcLink(std::shared_ptr<rtc::PeerConnection> pc, std::shared_ptr<rtc::DataChannel> channel, QObject* parent)
       : PairLink(config().chunkRtc, QStringLiteral("rtc"), parent), pc(std::move(pc)), channel(std::move(channel)) {
     this->pc->resetCallbacks();
+    this->pc->onDataChannel(closeStray);
     // Replaced one by one: the channel's resetCallbacks() would also forget that it opened, and
     // then never hand over a message.
     this->channel->onOpen(nullptr);

@@ -59,6 +59,7 @@ pub const Options = struct {
     output: ?[]const u8 = null,
     confine_output: bool = false, // --confine-output: output + scrape dir stay inside the cwd
     strict_fetch: bool = false, // --strict-fetch: every fetch of the run refuses loopback, as content's do
+    no_launch_links: bool = false, // --no-launch-links: a launch link as the input is refused, never expanded
     no_clobber: bool = false, // --no-clobber: refuse an output that exists once its extension is filled
     thumbnail: ?u32 = null, // --thumbnail: the result's longer side at most this many px, never grown
 

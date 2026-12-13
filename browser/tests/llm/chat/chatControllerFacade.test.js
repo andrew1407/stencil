@@ -97,7 +97,10 @@ test('stencil.prompt rejects with the typed client errors; chat controls chain',
   assert.strictEqual(stencil.chat.open(), stencil);
   assert.strictEqual(stencil.chat.isOpen, true);
   assert.strictEqual(stencil.chat.dock('bottom'), stencil);
+  assert.strictEqual(state.dock, 'bottom', 'the mode reaches the panel as given');
+  // The panel owns the mode list (stubbed here): its refusal surfaces, and nothing is docked.
   assert.throws(() => stencil.chat.dock('diagonal'), /Unknown dock mode/);
+  assert.strictEqual(state.dock, 'bottom');
   // clear() routes to the panel's trash-button path and chains like the rest.
   assert.strictEqual(stencil.chat.clear(), stencil);
   assert.strictEqual(state.cleared, 1);

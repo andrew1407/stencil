@@ -108,6 +108,16 @@ namespace stencil::net::pair {
   // Lines of one JSON object each, read off `s` through maxLine(); false once a line broke the cap.
   bool readLines(QLocalSocket* s, const std::function<void(const QJsonObject&)>& each);
   void writeLine(QLocalSocket* s, const QJsonObject& m);
+  // `server` listening on `name`, never joining a listener already there: a taken socket file fails the listen
+  // anyway; on Windows the pipe name's first instance is taken first (WindowRelayWin.cpp).
+  bool listenFirst(QLocalServer* server, const QString& name);
+  // The listener `s` reached runs as this user. A pipe name any local process may take on Windows, so there
+  // the server's process token is compared (logged once when not); elsewhere the private folder settles it.
+#ifdef Q_OS_WIN
+  bool listenerIsOwn(QLocalSocket* s);
+#else
+  inline bool listenerIsOwn(QLocalSocket*) { return true; }
+#endif
 
   // Every window of this process takes a relay named in `dir`, the folder all of this user's windows share.
   void installWindowRelay(const QString& dir);

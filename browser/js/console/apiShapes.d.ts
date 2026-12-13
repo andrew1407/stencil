@@ -186,7 +186,7 @@ export interface PairFacade {
   readonly shared: string[];
   /** As host: guests follow this editor — open what it opens, clear when it clears (contract §6a). On unless turned off. */ follow: boolean;
   /** As host: one assistant chat for every guest, answered here (contract §6c); off unless turned on. */ shareChat: boolean;
-  /** Six digits both sides show; equal codes mean nothing sits between them. */
+  /** Eight digits both sides show; equal codes mean nothing sits between them. */
   readonly verification: string;
   /** As guest, what the host lets this tab do (contracts/pair §6b). */
   readonly access: 'edit' | 'view';

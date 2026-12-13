@@ -14,6 +14,7 @@ namespace stencil::support {
   struct ToolbarCanon {
     QString newSectionTitle;
     int titleMaxLength = 40;
+    int sectionsMax = 64;   // a saved layout's sections past it are not read
     QVector<ToolbarSectionDef> sections;
   };
   const ToolbarCanon& toolbarCanon();

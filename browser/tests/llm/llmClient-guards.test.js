@@ -36,3 +36,24 @@ test('missing configuration and unknown providers throw clearly', async () => {
   await assert.rejects(() => createLlmClient({ settings: { provider: 'stencil-server', serverUrl: '' }, fetchImpl }).chat({ system: 'S', messages: [] }), /server/i);
   await assert.rejects(() => createLlmClient({ settings: { provider: 'weird' }, fetchImpl }).chat({ system: 'S', messages: [] }), /Unknown LLM provider/);
 });
+
+// §6.5 on the key path: the host fetch would dial is the one judged, so a name that only looks
+// local — a suffix, a userinfo, a prefix — gets no key over plain http.
+test('a key rides plain http only to a host that is loopback once the URL is parsed', async () => {
+  const KEY = 'sk-ant-test-0123456789abcdef';
+  const settings = (baseUrl) => ({ provider: 'anthropic', baseUrl, model: 'm', apiKey: KEY });
+  const reply = { status: 200, body: { stop_reason: 'end_turn', content: [{ type: 'text', text: 'ok' }] } };
+  for (const baseUrl of ['http://localhost.evil.example', 'http://127.0.0.1.evil.example', 'http://127.0.0.1@evil.example',
+    'http://127.0.0.1:1@evil.example:80', 'http://evil-localhost', 'http://0.0.0.0', 'http://10.0.0.1', 'http://[::ffff:127.0.0.1]', 'http://[fe80::1]']) {
+    const { calls, fetchImpl } = makeMockFetch(reply);
+    await assert.rejects(createLlmClient({ settings: settings(baseUrl), fetchImpl }).chat({ system: 's', messages: MSGS }),
+      (e) => e instanceof LlmError && e.kind === 'disabled' && /over plain http/.test(e.message) && !e.message.includes(KEY), baseUrl);
+    assert.strictEqual(calls.length, 0, `${baseUrl}: nothing reached the network`);
+  }
+  for (const baseUrl of ['http://localhost:8787', 'http://LOCALHOST', 'http://app.localhost', 'http://localhost.', 'http://127.0.0.1', 'http://127.8.9.10',
+    'http://127.1', 'http://[::1]:8787', 'https://api.example', 'https://10.0.0.1']) {
+    const { calls, fetchImpl } = makeMockFetch(reply);
+    assert.strictEqual(await createLlmClient({ settings: settings(baseUrl), fetchImpl }).chat({ system: 's', messages: MSGS }), 'ok', baseUrl);
+    assert.strictEqual(calls.length, 1, baseUrl);
+  }
+});

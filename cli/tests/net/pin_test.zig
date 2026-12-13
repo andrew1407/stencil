@@ -4,6 +4,7 @@
 const std = @import("std");
 const net = @import("../../src/net.zig");
 const server = @import("../../src/server/client.zig");
+const loopback = @import("loopback.zig");
 const testing = std.testing;
 const IpAddress = std.Io.net.IpAddress;
 
@@ -18,6 +19,8 @@ fn answers(name: []const u8) ?[]const []const u8 {
     if (std.mem.eql(u8, name, "mixed.test")) return &.{ "93.184.216.34", "fd00:ec2::254" };
     if (std.mem.eql(u8, name, "lan.test")) return &.{"192.168.7.7"};
     if (std.mem.eql(u8, name, "loop.test")) return &.{"127.0.0.1"};
+    if (std.mem.eql(u8, name, "public.test")) return &.{"93.184.216.34"};
+    if (std.mem.eql(u8, name, "empty.test")) return &.{};
     // Rebinding: a loopback answer first, the metadata address on every later lookup.
     if (std.mem.eql(u8, name, "flip.test")) return if (flip_lookups.fetchAdd(1, .acq_rel) == 0) &.{"127.0.0.1"} else &.{"169.254.169.254"};
     return null;
@@ -94,15 +97,6 @@ test "a private server is dialled at the address judged: a literal as written, a
     try testing.expect(dials.load(.acquire) >= 1 and dialled[0].eql(&lan));
 }
 
-fn listen(port: *u16, from: u16) !std.Io.net.Server {
-    port.* = from;
-    while (port.* < from + 90) : (port.* += 1) {
-        var addr = IpAddress.parse("127.0.0.1", port.*) catch unreachable;
-        return addr.listen(base_io, .{ .reuse_address = true }) catch continue;
-    }
-    return error.NoFreePort;
-}
-
 fn answerOnce(listener: *std.Io.net.Server) void {
     const conn = listener.accept(base_io) catch return;
     defer conn.close(base_io);
@@ -119,16 +113,16 @@ fn answerOnce(listener: *std.Io.net.Server) void {
 
 /// One exchange with `host` at a loopback listener that answers 200.
 fn exchangeWith(rig: *Rig, host: []const u8) !net.Response {
-    var port: u16 = 0;
-    var listener = try listen(&port, 40211);
+    const l = try loopback.listen(base_io, 40211, 40211 + 90);
+    var listener = l.server;
+    const port = l.port;
     defer listener.deinit(base_io);
     const t = try std.Thread.spawn(.{}, answerOnce, .{&listener});
     defer t.join();
     var url_buf: [64]u8 = undefined;
     const url = try std.fmt.bufPrint(&url_buf, "http://{s}:{d}/x", .{ host, port });
     return net.request(testing.allocator, rig.io(), url, .{ .server_target = true }) catch |e| {
-        const wake = IpAddress.parse("127.0.0.1", port) catch unreachable; // let the listener thread end
-        if (wake.connect(base_io, .{ .mode = .stream })) |s| s.close(base_io) else |_| {}
+        loopback.wake(base_io, port); // let the listener thread end
         return e;
     };
 }
@@ -159,8 +153,9 @@ test "rebinding: the events feed dials the address it judged, and refuses a meta
     var rig: Rig = undefined;
     rig.init();
     defer rig.threaded.deinit();
-    var port: u16 = 0;
-    var listener = try listen(&port, 40311); // the edit port: the REST port + 1
+    const l = try loopback.listen(base_io, 40311, 40311 + 90); // the edit port: the REST port + 1
+    var listener = l.server;
+    const port = l.port;
     defer listener.deinit(base_io);
     var url_buf: [64]u8 = undefined;
     const base = try std.fmt.bufPrint(&url_buf, "http://flip.test:{d}", .{port - 1});
@@ -169,4 +164,18 @@ test "rebinding: the events feed dials the address it judged, and refuses a meta
     try testing.expectError(error.BlockedHost, server.EditConn.open(testing.allocator, rig.io(), base, "tok", "c1"));
     try testing.expectEqual(@as(usize, 2), flip_lookups.load(.acquire)); // one lookup per open
     try testing.expect(!Rig.metadataDialled());
+}
+
+test "the fetch guard judges a name by every address it resolves to, and one that resolves to none is refused" {
+    var rig: Rig = undefined;
+    rig.init();
+    defer rig.threaded.deinit();
+    const blocked = @import("../../src/net/host.zig").hostResolvesToBlocked;
+    for ([_][]const u8{ "meta.test", "mixed.test", "lan.test" }) |name| try testing.expect(try blocked(rig.io(), name, false));
+    try testing.expect(!try blocked(rig.io(), "public.test", false));
+    // Loopback is the one range a loose fetch may reach; --strict-fetch closes it.
+    try testing.expect(!try blocked(rig.io(), "loop.test", false));
+    try testing.expect(try blocked(rig.io(), "loop.test", true));
+    try testing.expectError(error.Unresolvable, blocked(rig.io(), "empty.test", false));
+    try testing.expectEqual(@as(usize, 0), dials.load(.acquire));
 }

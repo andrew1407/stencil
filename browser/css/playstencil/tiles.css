@@ -68,7 +68,6 @@ button[type="submit"]):not(:disabled) {
     color: var(--ps-dim) !important;
     border-color: var(--ps-faint) !important;
     box-shadow: none !important;
-    text-shadow: none;
     opacity: 1 !important;
 }
 :root[data-skin="playstencil"] :is(button, .btn-icon, select):disabled :is(.ic, span) { color: var(--ps-dim) !important; filter: none; }
@@ -131,7 +130,6 @@ textarea:not(.script-input)):focus, :root[data-skin="playstencil"] :is(.script-e
     border-color: var(--ps-ink);
     box-shadow: var(--ps-glow);
 }
-:root[data-skin="playstencil"] #project-name-input:is(:read-only, :disabled) { background: transparent; border-color: transparent; }
 /* A slider: a thin white line and a glowing white bead riding it. */
 :root[data-skin="playstencil"] input[type="range"] { appearance: none; height: 14px; background: transparent; cursor: pointer; }
 :root[data-skin="playstencil"] input[type="range"]::-webkit-slider-runnable-track { height: 2px; background: var(--ps-rule-hi); border-radius: 1px; }
@@ -177,7 +175,7 @@ textarea:not(.script-input)):focus, :root[data-skin="playstencil"] :is(.script-e
 
 /* Tabs: white words on the glass; chosen, glowing over a white underline. */
 :root[data-skin="playstencil"] .oi-tabs { border-bottom-color: var(--ps-rule); }
-:root[data-skin="playstencil"] .oi-tab { background: transparent; border: 0; color: var(--ps-muted); box-shadow: none; border-radius: 0; font-family: var(--ps-face); }
+:root[data-skin="playstencil"] .oi-tab { border: 0; color: var(--ps-muted); border-radius: 0; font-family: var(--ps-face); }
 :root[data-skin="playstencil"] .oi-tab:hover:not(:disabled) { color: var(--ps-ink); text-shadow: var(--ps-shine); }
 :root[data-skin="playstencil"] .oi-tab.is-active { color: var(--ps-ink); text-shadow: var(--ps-shine); box-shadow: inset 0 -2px 0 var(--ps-ink); }
 :root[data-skin="playstencil"] .oi-tab .ic { color: currentColor; }

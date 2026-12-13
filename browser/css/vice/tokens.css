@@ -109,6 +109,11 @@
     --sb-thumb-hover:   var(--vc-pink);
     --sb-thumb-active:  var(--vc-deep);
     --resizer-grip:     var(--vc-card);
+    /* the shared tile layer's (css/skin/tiles.css) */
+    --sk-controls: transparent;
+    --sk-logo-filter: none;
+    --sk-logo-transition: transform 0.18s ease-out, filter 0.18s ease-out;
+    --sk-scrim: color-mix(in srgb, var(--vc-black) 70%, transparent);
 }
 
 /* The day face: the map's sea for a ground; cards, tiles and menus as they are. */

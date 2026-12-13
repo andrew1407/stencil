@@ -43,9 +43,9 @@ namespace {
     QMimeData mime;
     mime.setUrls({QUrl::fromLocalFile(path)});
     const QPoint at(20, 20);
-    QDragEnterEvent enter(at, Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
+    QDragEnterEvent enter(QPointF(at), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
     qApp->sendEvent(window, &enter);
-    QDragMoveEvent move(at, Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
+    QDragMoveEvent move(QPointF(at), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
     qApp->sendEvent(window, &move);
     QDropEvent drop(QPointF(at), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
     qApp->sendEvent(window, &drop);

@@ -138,7 +138,7 @@
       }
       QTabBar::tab:hover { color: %TEXT%; }
       QTabBar::tab:selected { color: %ACCENT2%; border-bottom: 2px solid %ACCENT%; }
-      /* The Pairing windows (dialogs/pair/): the status band, the six-digit verification code, the codes. */
+      /* The Pairing windows (dialogs/pair/): the status band, the eight-digit verification code, the codes. */
       /* Browser .oi-tabs, as the Open Image window: no pane box, only the hairline under the strip. */
       QTabWidget#pairTabs::pane { border: 0; border-radius: 0; border-top: 1px solid %BORDER%; top: -1px; }
       QLabel#pairStatus { color: %TEXT%; font-weight: 600; }

@@ -16,37 +16,69 @@
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QShortcut>
+#include <QVBoxLayout>
 
 namespace stencil::gui {
+
+  namespace {
+    // The words may name a project or a server: data, never markup.
+    QLabel* plainLabel(const QString& text, QWidget* parent) {
+      auto* l = new QLabel(text, parent);
+      l->setTextFormat(Qt::PlainText);
+      return l;
+    }
+    // The answer field: a text area sized in its own lines, or a single line (masked for a password).
+    void addPromptField(QDialog& dlg, const PromptSpec& spec, QVBoxLayout* body, QLineEdit*& line, QPlainTextEdit*& area) {
+      if (spec.multiline) {
+        area = new QPlainTextEdit(spec.defaultValue, &dlg);
+        area->setObjectName(QStringLiteral("modalPromptText"));
+        area->setTabChangesFocus(true);   // Tab leaves the field; it never types a tab here
+        // The field's OWN metrics: a fixed pixel height would drift with the platform font.
+        const int pad = 16;
+        area->setFixedHeight(area->fontMetrics().lineSpacing() * qMax(1, spec.rows) + pad);
+        area->selectAll();
+        body->addWidget(area);
+      } else {
+        line = new QLineEdit(spec.defaultValue, &dlg);
+        line->setObjectName(QStringLiteral("modalPromptLine"));
+        if (spec.password) line->setEchoMode(QLineEdit::Password);
+        line->selectAll();
+        body->addWidget(line);
+      }
+    }
+    // The text AREA owns plain Enter, so only Ctrl/⌘+Enter saves from inside it; the buttons stay out of Qt's
+    // default-button chain.
+    void wirePromptKeys(QDialog& dlg, QLineEdit* line, QPushButton* okBtn, QPushButton* cancelBtn) {
+      if (line) {
+        okBtn->setDefault(true);
+        okBtn->setAutoDefault(true);
+        QObject::connect(line, &QLineEdit::returnPressed, &dlg, [&dlg, okBtn] {
+          if (okBtn->isEnabled()) dlg.accept();
+        });
+      } else {
+        cancelBtn->setAutoDefault(false);
+        okBtn->setAutoDefault(false);
+        auto* save = new QShortcut(QKeySequence(Qt::CTRL | Qt::Key_Return), &dlg);
+        QObject::connect(save, &QShortcut::activated, &dlg, &QDialog::accept);
+        auto* saveEnter = new QShortcut(QKeySequence(Qt::CTRL | Qt::Key_Enter), &dlg);
+        QObject::connect(saveEnter, &QShortcut::activated, &dlg, &QDialog::accept);
+      }
+    }
+  }  // namespace
 
   std::optional<QString> promptModal(QWidget* parent, const PromptSpec& spec) {
     QDialog dlg(parent);
     dlg.setObjectName(QStringLiteral("stencilPromptModal"));
     dlg.setWindowTitle(spec.title);
     ModalChrome chrome = installModalChrome(&dlg, spec.titleIcon, spec.title);
-    auto* caption = new QLabel(spec.message, &dlg);
+    auto* caption = plainLabel(spec.message, &dlg);
     caption->setWordWrap(true);
     chrome.body->addWidget(caption);
 
     QLineEdit* line = nullptr;
     QPlainTextEdit* area = nullptr;
-    if (spec.multiline) {
-      area = new QPlainTextEdit(spec.defaultValue, &dlg);
-      area->setObjectName(QStringLiteral("modalPromptText"));
-      area->setTabChangesFocus(true);   // Tab leaves the field; it never types a tab here
-      // The field's OWN metrics: a fixed pixel height would drift with the platform font.
-      const int pad = 16;
-      area->setFixedHeight(area->fontMetrics().lineSpacing() * qMax(1, spec.rows) + pad);
-      area->selectAll();
-      chrome.body->addWidget(area);
-    } else {
-      line = new QLineEdit(spec.defaultValue, &dlg);
-      line->setObjectName(QStringLiteral("modalPromptLine"));
-      if (spec.password) line->setEchoMode(QLineEdit::Password);
-      line->selectAll();
-      chrome.body->addWidget(line);
-    }
-    auto* reason = new QLabel(&dlg);
+    addPromptField(dlg, spec, chrome.body, line, area);
+    auto* reason = plainLabel(QString(), &dlg);
     reason->setObjectName(QStringLiteral("modalPromptReason"));
     reason->setWordWrap(true);
     reason->hide();
@@ -77,22 +109,7 @@ namespace stencil::gui {
     if (line) QObject::connect(line, &QLineEdit::textChanged, &dlg, revalidate);
     else QObject::connect(area, &QPlainTextEdit::textChanged, &dlg, revalidate);
     revalidate();
-    // The text AREA owns plain Enter, so only Ctrl/⌘+Enter saves from inside it; the
-    // buttons stay out of Qt's default-button chain.
-    if (line) {
-      okBtn->setDefault(true);
-      okBtn->setAutoDefault(true);
-      QObject::connect(line, &QLineEdit::returnPressed, &dlg, [&dlg, okBtn] {
-        if (okBtn->isEnabled()) dlg.accept();
-      });
-    } else {
-      cancelBtn->setAutoDefault(false);
-      okBtn->setAutoDefault(false);
-      auto* save = new QShortcut(QKeySequence(Qt::CTRL | Qt::Key_Return), &dlg);
-      QObject::connect(save, &QShortcut::activated, &dlg, &QDialog::accept);
-      auto* saveEnter = new QShortcut(QKeySequence(Qt::CTRL | Qt::Key_Enter), &dlg);
-      QObject::connect(saveEnter, &QShortcut::activated, &dlg, &QDialog::accept);
-    }
+    wirePromptKeys(dlg, line, okBtn, cancelBtn);
     dlg.setFixedWidth(MODAL_WIDTH);
     dlg.adjustSize();
     if (area) area->setFocus();
@@ -109,7 +126,7 @@ namespace stencil::gui {
     dlg.setObjectName(QStringLiteral("stencilChooseModal"));
     dlg.setWindowTitle(spec.title);
     ModalChrome chrome = installModalChrome(&dlg, spec.titleIcon, spec.title);
-    auto* msg = new QLabel(spec.message, &dlg);
+    auto* msg = plainLabel(spec.message, &dlg);
     msg->setWordWrap(true);
     msg->setTextInteractionFlags(Qt::NoTextInteraction);
     chrome.body->addWidget(msg);

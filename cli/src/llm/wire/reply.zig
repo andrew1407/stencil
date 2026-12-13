@@ -16,8 +16,8 @@ const memberStr = json.memberStr;
 
 pub const Extracted = union(enum) {
     text: []u8, // the raw reply text (owned) — feed to parsePlan
-    truncated, // stopReason "max_tokens"
-    refusal: []u8, // stopReason "refusal"; the refusal text (owned, may be empty)
+    truncated, // stopReason "max_tokens", done_reason / finish_reason "length"
+    refusal: []u8, // stopReason "refusal", finish_reason "content_filter"; the refusal text (owned, may be empty)
     bad_reply: []u8, // not in the documented shape; a clipped detail (owned)
 
     pub fn deinit(self: Extracted, gpa: std.mem.Allocator) void {
@@ -52,8 +52,9 @@ pub fn extractReplyWith(gpa: std.mem.Allocator, provider: Provider, body: []cons
 
 fn extractFrom(gpa: std.mem.Allocator, provider: Provider, root: std.json.Value, body: []const u8, pictured: bool) error{OutOfMemory}!Extracted {
     switch (provider) {
-        // Reply text = `message.content`.
+        // Reply text = `message.content`; `done_reason: "length"` is a truncation, never a reply.
         .ollama => {
+            if (std.mem.eql(u8, memberStr(root, "done_reason") orelse "", "length")) return .truncated;
             if (member(root, "message")) |m| {
                 if (memberStr(m, "content")) |c| return .{ .text = try gpa.dupe(u8, c) };
             }
@@ -63,6 +64,10 @@ fn extractFrom(gpa: std.mem.Allocator, provider: Provider, root: std.json.Value,
         // blank when it is null and the reply kept a picture.
         .openai_compat => {
             const m = replyImages.firstMessage(root) orelse return badReply(gpa, body);
+            const finish = finishReason(root);
+            // finish_reason `length` is a truncation, `content_filter` a refusal with its text.
+            if (std.mem.eql(u8, finish, "length")) return .truncated;
+            if (std.mem.eql(u8, finish, "content_filter")) return .{ .refusal = try contentText(gpa, member(m, "content")) };
             const c = member(m, "content") orelse return badReply(gpa, body);
             switch (c) {
                 .string => |t| return .{ .text = try gpa.dupe(u8, t) },
@@ -88,6 +93,22 @@ fn extractFrom(gpa: std.mem.Allocator, provider: Provider, root: std.json.Value,
             return .{ .text = try gpa.dupe(u8, t) };
         },
     }
+}
+
+fn finishReason(root: std.json.Value) []const u8 {
+    const ch = member(root, "choices") orelse return "";
+    if (ch != .array or ch.array.items.len == 0) return "";
+    return memberStr(ch.array.items[0], "finish_reason") orelse "";
+}
+
+// openai-compat content as text (a string or its text parts joined), "" for anything else.
+fn contentText(gpa: std.mem.Allocator, content: ?std.json.Value) error{OutOfMemory}![]u8 {
+    const c = content orelse return gpa.dupe(u8, "");
+    return switch (c) {
+        .string => |t| gpa.dupe(u8, t),
+        .array => |parts| textParts(gpa, parts.items),
+        else => gpa.dupe(u8, ""),
+    };
 }
 
 fn textParts(gpa: std.mem.Allocator, parts: []const std.json.Value) error{OutOfMemory}![]u8 {

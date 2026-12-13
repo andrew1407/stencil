@@ -3,6 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { panelGrowsOf, createGrowWait } from '../../../js/ui/contextMenu/grow.js';
+import { until, flush } from '../../helpers/timers.js';
 
 const anim = (state = 'running') => {
   let done;
@@ -26,12 +27,13 @@ test('the wait opens once the grows end; a later wait or a cancel drops the earl
   const g2 = anim();
   wait.after([g2.a], () => opened.push('second'));
   g1.end(); g2.end();
-  await new Promise((r) => setTimeout(r, 0));
+  await until(() => opened.length, 'the later wait opened');
+  await flush();
   assert.deepEqual(opened, ['second']);
   const g3 = anim();
   wait.after([g3.a], () => opened.push('third'));
   wait.cancel();
   g3.end();
-  await new Promise((r) => setTimeout(r, 0));
+  await flush();   // the wait rides the animations' finished promises alone: nothing later than these turns
   assert.deepEqual(opened, ['second']);
 });

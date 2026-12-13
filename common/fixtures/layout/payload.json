@@ -44,7 +44,7 @@
   {
     "name": "every-export-field-non-default",
     "divergences": {
-      "desktop": "cropRect key drift resolved in Phase 6: desktop writes the canonical {x,y,w,h} and reads both spellings ({width,height} legacy, canonical wins)",
+      "desktop": "cropRect is written as {x,y,w,h} and reads the legacy {width,height} too (canonical wins), as on every surface",
       "cli": "filter key drift resolved in Phase 6: the cli reads both top-level keys (canonical \"imageFilter\" wins over legacy \"filter\") — this payload's imageFilter \"bw\" is honoured; filterColor still has no cli representation",
       "mcp": "reads/writes the canonical imageFilter (legacy `filter` read-only) and the pageSize/customPageWidth/customPageHeight trio, but Layout has no filterColor/cropRect/rotationQuarters/allowFormulas/formulaX/formulaY — those six export fields silently drop on round-trip"
     },

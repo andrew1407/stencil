@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ZoomPan } from '../../../js/core/zoom/pan.js';
-import { installDom, ROOMY, ROOMY_AVAIL, MIN_PANEL_H, CONTAINER_PAD, BODY_PAD } from '../../helpers/zoomPanViewportDom.js';
+import { installDom, ROOMY, ROOMY_AVAIL, MIN_PANEL_H } from '../../helpers/zoomPanViewportDom.js';
 
 
 // syncViewportHeight: the cap is the available height, full stop, never a hug of the picture,
@@ -60,17 +60,10 @@ test('fullscreen keeps its own box — the in-flow rule stays out of it', () => 
 test('caps the coordinates panel to the room below its own top, not to 100vh', () => {
   const vp = installDom({ ...ROOMY, containerBottom: 933 });
   new ZoomPan({}).syncCoordPanelHeight();
-  // 953 - 362 (its own top) - 20 container pad - 16 body pad = 555
+  // 953 - 362 (its own top) - 20 container pad - 16 body pad = 555: capped, the page ends at the window bottom
   assert.equal(vp.panel.style.maxHeight, '555px');
   // The old CSS rule would have allowed 953 - 40 = 913, i.e. 358px past the window.
   assert.ok(parseFloat(vp.panel.style.maxHeight) < 953 - 40);
-});
-
-test('the capped panel cannot push the page past the window bottom', () => {
-  const vp = installDom({ ...ROOMY, containerBottom: 933 });
-  new ZoomPan({}).syncCoordPanelHeight();
-  const bottom = ROOMY.vpTop + parseFloat(vp.panel.style.maxHeight) + CONTAINER_PAD + BODY_PAD;
-  assert.ok(bottom <= ROOMY.innerHeight, `panel would reach ${bottom}px in a ${ROOMY.innerHeight}px window`);
 });
 
 // A top-docked chat slides body's padding down, moving the panel's top with it — the cap

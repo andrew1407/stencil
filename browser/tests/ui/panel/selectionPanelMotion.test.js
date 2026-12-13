@@ -4,7 +4,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { installDustDom, rect as box, boxEl, cloudKind } from '../../helpers/dustRig.js';
-import { LAYOUT_CSS } from '../../helpers/css.js';
 
 const dust = installDustDom({ docOpts: { autoCreateById: true } });
 const { barDustPoint, showSelectionPanel, hideSelectionPanels } = await import('../../../js/ui/panel/selectionPanel.js');
@@ -119,13 +118,6 @@ test('hideSelectionPanels only scatters a bar that was actually visible, and hid
   assert.equal(panel.__dustHost, null, 'a hidden bar is only settled: its flight is dropped');
   assert.equal(leaving.parentNode, null);
   assert.equal(panel.style.display, 'none');
-});
-
-test('the old plain fadeIn keyframe stays as the reduced-motion / dust-declined fallback', () => {
-  // settleSurface() never adds SURFACE_DRIVEN_CLASS, so without this rule a bar whose dust declined would
-  // snap in with no motion at all.
-  const css = LAYOUT_CSS;
-  assert.match(css, /#selection-panel \{[\s\S]*?animation: fadeIn 0\.15s ease;[\s\S]*?\}/);
 });
 
 // 'transparent' in a colour field reads as #000000 and its box as 255, so the pair would claim an

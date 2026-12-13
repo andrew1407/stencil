@@ -24,9 +24,13 @@ pub const wrappedRows = wrap.wrappedRows;
 pub const rowSlice = wrap.rowSlice;
 pub const rowStart = wrap.rowStart;
 pub const rowMove = wrap.rowMove;
+pub const cursorAt = wrap.cursorAt;
+pub const columns = wrap.columns;
 pub const isWordChar = words.isWordChar;
 pub const wordLeft = words.wordLeft;
 pub const wordRight = words.wordRight;
+pub const charLeft = words.charLeft;
+pub const charRight = words.charRight;
 pub const commonLen = words.commonLen;
 pub const copyInto = words.copyInto;
 
@@ -63,6 +67,7 @@ pub const Editor = struct {
     // poll the live events feed. readLine clears the prompt line before the call and redraws it after.
     idle_cb: ?*const fn (*anyopaque) bool = null, // returns true if it printed → repaint the prompt
     idle_ctx: ?*anyopaque = null,
+    unprompted: bool = false, // the idle hook is running: a question now lands under whatever is being typed
 
     // Full-screen ("screen mode") wiring, all null in the plain line-oriented mode. With `screen` set the
     // prompt is drawn at its fixed bottom row and mouse wheel / logo clicks drive the screen directly.
@@ -169,6 +174,7 @@ pub const Editor = struct {
     pub const readSecret = @import("secret.zig").readSecret;
     pub const maskCommitted = @import("secret.zig").maskCommitted;
     pub const finishConfirm = @import("confirm.zig").finishConfirm;
+    pub const runIdle = @import("confirm.zig").runIdle;
     pub const drainCsi = @import("keys.zig").drainCsi;
     pub const drainString = @import("keys.zig").drainString;
 

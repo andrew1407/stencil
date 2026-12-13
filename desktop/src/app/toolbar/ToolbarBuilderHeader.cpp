@@ -26,6 +26,7 @@
 #include <QDialog>
 #include <QScrollArea>
 #include <QToolBar>
+#include "../../support/sheets/solidBorders.hpp"
 
 namespace stencil::gui {
 
@@ -47,7 +48,7 @@ namespace stencil::gui {
     // LogoHoverFx paints the resting mark and blanks this icon — QToolButton draws it at half size
     // on Retina.
     hooks.tools->logoBtn->setToolTip(QString());   // no tooltip on the logo
-    hooks.tools->logoBtn->setStyleSheet(support::logoButtonSheet());
+    hooks.tools->logoBtn->setStyleSheet(stencil::support::solidSheet(support::logoButtonSheet()));
     // Deferred so a double-click can pre-empt it and open the picker (browser logo parity).
     hooks.tools->logoClickTimer = new QTimer(&w);
     hooks.tools->logoClickTimer->setSingleShot(true);
@@ -81,23 +82,7 @@ namespace stencil::gui {
         });
     buildLogoStage();
     hooks.tools->headerToolbar->addWidget(hooks.tools->logoBtn);
-    // Routes through acts.toolbars so the View entry + Alt+C stay in sync. ControlsPill paints its
-    // own chevron + label: a stock icon+text QToolButton reserves ~36px for the icon slot.
-    hooks.tools->controlsPill = new ControlsPill(&w);
-    hooks.tools->controlsPill->setObjectName("controlsPill");   // outlined pill, styled in theme.cpp
-    // The chevron's angle is state, not hover feedback — the browser's `[id^="toggle-"]` icon-
-    // motion opt-out.
-    hooks.tools->controlsPill->setProperty(NO_ICON_MOTION_PROPERTY, true);
-    hooks.tools->controlsPill->setProperty(SHIMMER_RADIUS_PROPERTY, 12);   // its QSS radius (ShimmerOverlay.hpp)
-    static_cast<ControlsPill*>(hooks.tools->controlsPill)->setLabel("Controls");
-    // Capped, or a QToolBar fills the pill to the logo's row height with a huge border.
-    hooks.tools->controlsPill->setMaximumHeight(28);
-    hooks.tools->controlsPill->setAutoRaise(true);
-    hooks.tools->controlsPill->setCursor(Qt::PointingHandCursor);
-    setTipBase(hooks.tools->controlsPill, "Hide controls");   // browser #toggle-controls; the chord is the keycap
-    setTipHotkey(hooks.tools->controlsPill, hooks.acts->toolbars);
-    QObject::connect(hooks.tools->controlsPill, &QToolButton::clicked, &w, [this] { if (hooks.acts->toolbars) hooks.acts->toolbars->toggle(); });
-    hooks.tools->headerToolbar->addWidget(hooks.tools->controlsPill);
+    buildControlsPill();
     hooks.tools->headerToolbar->addSeparator();
     buildProjectNameGroup(hooks.tools->headerToolbar);
     // Created here, placed in its own bar below the toolbars (buildImageInfoBar; browser #image-info).
@@ -116,6 +101,26 @@ namespace stencil::gui {
     hooks.tools->incognitoTag->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
     hooks.tools->incognitoTag->hide();
     hooks.editor()->addToolBarBreak();
+  }
+
+  void ToolbarBuilder::buildControlsPill() {
+    // Routes through acts.toolbars so the View entry + Alt+C stay in sync. ControlsPill paints its
+    // own chevron + label: a stock icon+text QToolButton reserves ~36px for the icon slot.
+    hooks.tools->controlsPill = new ControlsPill(&w);
+    hooks.tools->controlsPill->setObjectName("controlsPill");   // outlined pill, styled in theme.cpp
+    // The chevron's angle is state, not hover feedback — the browser's `[id^="toggle-"]` icon-
+    // motion opt-out.
+    hooks.tools->controlsPill->setProperty(NO_ICON_MOTION_PROPERTY, true);
+    hooks.tools->controlsPill->setProperty(SHIMMER_RADIUS_PROPERTY, 12);   // its QSS radius (ShimmerOverlay.hpp)
+    static_cast<ControlsPill*>(hooks.tools->controlsPill)->setLabel("Controls");
+    // Capped, or a QToolBar fills the pill to the logo's row height with a huge border.
+    hooks.tools->controlsPill->setMaximumHeight(28);
+    hooks.tools->controlsPill->setAutoRaise(true);
+    hooks.tools->controlsPill->setCursor(Qt::PointingHandCursor);
+    setTipBase(hooks.tools->controlsPill, "Hide controls");   // browser #toggle-controls; the chord is the keycap
+    setTipHotkey(hooks.tools->controlsPill, hooks.acts->toolbars);
+    QObject::connect(hooks.tools->controlsPill, &QToolButton::clicked, &w, [this] { if (hooks.acts->toolbars) hooks.acts->toolbars->toggle(); });
+    hooks.tools->headerToolbar->addWidget(hooks.tools->controlsPill);
   }
 
   namespace {

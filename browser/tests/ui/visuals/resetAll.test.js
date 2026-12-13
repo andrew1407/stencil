@@ -43,7 +43,7 @@ test('Reset All is off while it would change nothing, and wakes once anything le
   const { setMotionPrefs } = await import('../../../js/ui/motion/motionPrefs.js');
   setMotionPrefs(Object.fromEntries(motionDefaults()));
   const defaults = { color: '#FFFF00', thickness: 2 };
-  const app = { color: '#ffff00', thickness: 2, accent: defaultAccent(), customAccent: null };
+  const app = { color: '#ffff00', thickness: 2, accent: defaultAccent(), customAccent: null, accents: { themeMode: 'system' } };
   const row = { at: true, isDefault() { return this.at; } };
   const listeners = {};
   const overlay = { addEventListener: (type, fn) => { listeners[type] = fn; } };
@@ -63,4 +63,23 @@ test('Reset All is off while it would change nothing, and wakes once anything le
   app.customAccent = '#123456';
   sync();
   assert.equal(btn.disabled, false, 'and so does a custom accent');
+  app.customAccent = null;
+  sync();
+  assert.equal(btn.disabled, true);
+  // The Appearance row: Light or Dark is off the default System (user report: Reset All stayed off).
+  for (const mode of ['light', 'dark']) {
+    app.accents.themeMode = mode;
+    sync();
+    assert.equal(btn.disabled, false, `a ${mode} appearance wakes it`);
+  }
+});
+
+test('a confirmed Reset All puts the appearance back to System', async () => {
+  const { app } = await mountVisuals(doc, MOTION_MODES);
+  app.confirm = async () => true;
+  const set = [];
+  app.accents.themeMode = 'dark';
+  app.accents.setThemeMode = (mode) => { set.push(mode); app.accents.themeMode = mode; };
+  await clickReset();
+  assert.deepEqual(set, ['system']);
 });

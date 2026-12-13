@@ -1,42 +1,51 @@
 package transport
 
-// The TCP read limit: MaxHelloBytes until SetReadLimit, a refusal that names ErrFrameTooLarge, and a
-// final unterminated line still delivered at EOF.
+// The read limit on both adapters: MaxHelloBytes until SetReadLimit, a frame at a cap read whole and the
+// one past it refused, and a final unterminated TCP line delivered at EOF under the same limit.
 
 import (
+	"bytes"
 	"context"
 	"errors"
-	"strings"
 	"testing"
 	"time"
 )
 
-// A fresh TCP Conn refuses a frame past MaxHelloBytes; after SetReadLimit the same frame is read whole.
-func TestTCPReadsUnderTheHelloCapUntilRaised(t *testing.T) {
-	line := strings.Repeat("a", MaxHelloBytes+1) + "\n"
-	client, server := tcpPair(t)
-	go func() { _, _ = client.(*tcpConn).conn.Write([]byte(line)) }()
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-	if _, err := server.Read(ctx); !errors.Is(err, ErrFrameTooLarge) {
-		t.Fatalf("a frame past MaxHelloBytes read with %v, want ErrFrameTooLarge", err)
-	}
-
-	client2, server2 := tcpPair(t)
-	server2.SetReadLimit(MaxMessageBytes)
-	go func() { _, _ = client2.(*tcpConn).conn.Write([]byte(line)) }()
-	if got := read1(t, server2); len(got) != MaxHelloBytes+1 {
-		t.Fatalf("after the raise the frame came back %d bytes", len(got))
-	}
-}
-
-// A frame of exactly the hello cap is legal before the raise.
-func TestTCPAcceptsAFrameAtTheHelloCap(t *testing.T) {
-	client, server := tcpPair(t)
-	payload := strings.Repeat("a", MaxHelloBytes)
-	go func() { _, _ = client.(*tcpConn).conn.Write([]byte(payload + "\n")) }()
-	if got := read1(t, server); len(got) != MaxHelloBytes {
-		t.Fatalf("read %d bytes, want %d", len(got), MaxHelloBytes)
+func TestReadLimitHoldsOnBothTransports(t *testing.T) {
+	pairs := map[string]func(*testing.T) (Conn, Conn){"tcp": tcpPair, "ws": wsPair}
+	for _, tc := range []struct {
+		name   string
+		raised bool
+		size   int
+		fits   bool
+	}{
+		{"a frame at the hello cap", false, MaxHelloBytes, true},
+		{"a frame past the hello cap", false, MaxHelloBytes + 1, false},
+		{"that frame once the limit is raised", true, MaxHelloBytes + 1, true},
+		{"a frame at the raised limit", true, int(MaxMessageBytes), true},
+		{"a frame past the raised limit", true, int(MaxMessageBytes) + 1, false},
+	} {
+		for transport, pair := range pairs {
+			t.Run(transport+": "+tc.name, func(t *testing.T) {
+				client, server := pair(t)
+				if tc.raised {
+					server.SetReadLimit(MaxMessageBytes)
+				}
+				frame := bytes.Repeat([]byte("a"), tc.size)
+				go func() { _ = client.Write(context.Background(), frame) }() // a refused frame is never read whole
+				ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+				defer cancel()
+				got, err := server.Read(ctx)
+				switch {
+				case tc.fits && (err != nil || len(got) != tc.size):
+					t.Fatalf("read %d bytes with %v, want all %d", len(got), err, tc.size)
+				case !tc.fits && (err == nil || ctx.Err() != nil):
+					t.Fatalf("read %d bytes with %v, want the frame refused, not a timeout", len(got), err)
+				case !tc.fits && transport == "tcp" && !errors.Is(err, ErrFrameTooLarge):
+					t.Fatalf("refused with %v, want ErrFrameTooLarge", err)
+				}
+			})
+		}
 	}
 }
 
@@ -57,5 +66,25 @@ func TestTCPDeliversAFinalUnterminatedLine(t *testing.T) {
 	defer cancel()
 	if _, err := server.Read(ctx); err == nil {
 		t.Fatal("expected EOF after the final line")
+	}
+}
+
+// The line a peer leaves unterminated is held to the read limit as a delimited one is.
+func TestTCPHoldsAFinalUnterminatedLineToTheLimit(t *testing.T) {
+	for size, fits := range map[int]bool{MaxHelloBytes: true, MaxHelloBytes + 1: false} {
+		client, server := tcpPair(t)
+		go func() {
+			_, _ = client.(*tcpConn).conn.Write(bytes.Repeat([]byte("a"), size))
+			_ = client.Close(CloseNormal, "")
+		}()
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		got, err := server.Read(ctx)
+		cancel()
+		if fits && (err != nil || len(got) != size) {
+			t.Fatalf("%d unterminated bytes read as %d with %v, want them whole", size, len(got), err)
+		}
+		if !fits && !errors.Is(err, ErrFrameTooLarge) {
+			t.Fatalf("%d unterminated bytes read as %d with %v, want ErrFrameTooLarge", size, len(got), err)
+		}
 	}
 }

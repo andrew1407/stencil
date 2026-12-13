@@ -10,31 +10,14 @@ import (
 	"testing"
 )
 
-// WS type identifiers and error codes are matched as literals by every client.
-func TestWireStringConstants(t *testing.T) {
-	got := map[string]string{
-		"WSHello": WSHello, "WSError": WSError, "WSProjectEv": WSProjectEv,
-		"EventCreated": EventCreated, "EventUpdated": EventUpdated, "EventDeleted": EventDeleted,
-		"CodeUnauthorized": CodeUnauthorized,
-		"CodeNotFound":     CodeNotFound, "CodeConflict": CodeConflict,
-		"CodeBadRequest": CodeBadRequest, "CodeInternal": CodeInternal,
-		"CodeLlmDisabled": CodeLlmDisabled, "CodeRateLimited": CodeRateLimited,
-		"CodeLlmUpstream": CodeLlmUpstream,
-	}
-	want := map[string]string{
-		"WSHello": "hello", "WSError": "error", "WSProjectEv": "project-event",
-		"EventCreated": "created", "EventUpdated": "updated", "EventDeleted": "deleted",
-		"CodeUnauthorized": "unauthorized",
-		"CodeNotFound":     "notFound", "CodeConflict": "conflict",
-		"CodeBadRequest": "badRequest", "CodeInternal": "internal",
-		"CodeLlmDisabled": "llmDisabled", "CodeRateLimited": "rateLimited",
-		"CodeLlmUpstream": "llmUpstream",
-	}
-	if !reflect.DeepEqual(got, want) {
-		for k, w := range want {
-			if got[k] != w {
-				t.Errorf("%s = %q, want %q", k, got[k], w)
-			}
+// The error codes no case of the wire corpus (common/fixtures/server/) reaches through a handler: every
+// client matches them as literals, and this is their one pin.
+func TestErrorCodesTheCorpusDoesNotReach(t *testing.T) {
+	for got, want := range map[string]string{
+		CodeInternal: "internal", CodeRateLimited: "rateLimited", CodeLlmUpstream: "llmUpstream",
+	} {
+		if got != want {
+			t.Errorf("error code %q, want %q", got, want)
 		}
 	}
 }

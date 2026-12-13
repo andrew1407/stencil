@@ -21,14 +21,14 @@ the direction, beyond the frozen allowance of crossings within one column.
 
 | Path | Holds | Rule |
 |---|---|---|
-| `models.hpp`, `text.hpp`, `rgba.hpp` | the shared value types (Point / Line), ASCII string helpers, the keyed word table | header-only; no group defines its own Point |
+| `models.hpp`, `text.hpp`, `rgba.hpp` | the shared value types (Point / Line), the `PAGE_FIT` mode and anchor words `page/` and `script/` both read, ASCII string helpers, the keyed word table | header-only; no group defines its own Point or its own copy of a table two groups share |
 | `geometry/` | point math, hit-testing, crop-window geometry, chain edits | pure functions over `Point`/`Line` |
 | `raster/` | whole-image RGBA8 transforms, the line rasteriser, per-pixel filters and contour, downscale | writes caller-owned buffers and never allocates an output image; the three-argument `applyContourRGBA` allocates one width×height luma plane per call, the four-argument form reuses the caller's scratch; `downscale` is adapter-only, so has no JS twin |
 | `color/` | hex/keyword parsing, the luma formulas | `luma.hpp` names each formula once |
 | `parse/` | the formula parser and its context, length tokens, crop and duration specs | recursive descent only — no `eval`; a name is the bound axis or a `FormulaContext` constant |
 | `page/` | pixel ↔ page conversion, the `PAGE_SIZES` table, locale unit | the one page table; adapters read it over the ABI |
 | `format/` | the hover tooltip's coordinate rows, the console logo banner rows | string building only |
-| `state/` | snapshot history, co-edit line merge, projects store + expiry, zoom/pan, the hold-draw state machine | in-memory only; persistence and the event loop belong to the GUI |
+| `state/` | snapshot history, co-edit line merge, projects store + expiry, the browser's duplicate-name fold (`nameFold`, its tables in `generated/` from `tools/unicode/genNameFold.mjs`), zoom/pan, the hold-draw state machine | in-memory only; persistence and the event loop belong to the GUI; `generated/` is never edited by hand |
 | `script/` | the `.stc` language: lexer, parser, templates, lowering, diagnostics, canonical dump | parses and lowers only — no file, URL or pixel |
 | `json/` | a `JSON.parse`-equal reader under caps and a `JSON.stringify`-equal writer | nothing recurses on input |
 | `opplan/` | the LLM op-plan validator over `opRegistry.json`, resolved per surface | the host passes registry text and reply; no model call, file or network; files prefixed `plan` on the shared include path |
@@ -140,7 +140,8 @@ classDiagram
   bytes; `src` and `dst` never overlap, and an in-place call takes one buffer. A row-range
   call takes a half-open `[y0, y1)` and clamps it, except `applyFilterRows`, which trusts `y1`.
   No pointer argument is retained past the call. A `const char*` argument is NUL-terminated
-  or NULL (read as `""`); a returned `const char*` is static storage the caller never frees,
+  or NULL (read as `""`), so a string holding a NUL has no form here: the browser refuses such a
+  call on its wasm and its JS path alike (`CoreNulError`, `browser/js/core/abi/coreMarshal.js`); a returned `const char*` is static storage the caller never frees,
   except in the `script*` and `opplan*` families, whose strings point into their handle and
   stay valid until it is destroyed. An out-pointer may be NULL (not written) unless a
   function says otherwise, and a 0 or failure return leaves the out-pointers untouched. An

@@ -7,8 +7,8 @@ import { loopbackPair } from '../../../js/net/pair/link.js';
 import { PairGuest } from '../../../js/net/pair/tunnel.js';
 import { Reassembler, encodeFrame } from '../../../js/net/pair/frames.js';
 import { chunkMessage, jsonBytes, streamParts } from '../../../js/net/pair/endpoint.js';
+import { flush, until } from '../../helpers/timers.js';
 
-const tick = (ms = 5) => new Promise((r) => setTimeout(r, ms));
 const OK = { status: 200, headers: { 'content-type': 'application/json' } };
 const bodyOf = (head, body) => {
   const [lead, rest] = streamParts(head, body);
@@ -56,7 +56,7 @@ test('unfinished answers past caps.maxGuestBytes together close the guest\'s lin
   guest.onClose((code) => { closed = code; });
   const first = get('/projects');
   first.catch(() => {});
-  await tick();
+  await flush();
   assert.equal(closed, '', 'one answer within the cap waits for its FIN');
   await assert.rejects(get('/projects'), (e) => e.code === 'bodyTooLarge');
   await assert.rejects(first, (e) => e.code === 'bodyTooLarge');
@@ -81,14 +81,14 @@ test('a cancelled request holds its place until the host\'s FIN: past maxStreams
   const { guest, get } = await joined(host, { caps });
   const aborts = [new AbortController(), new AbortController()];
   const cancelled = aborts.map((ac, i) => get(`/c${i}`, { signal: ac.signal }));
-  await tick();
+  await until(() => held.length === 2, 'both requests reached the host');
   for (const ac of aborts) ac.abort();
   await Promise.allSettled(cancelled);
   const next = get('/next');
-  await tick();
+  await flush();
   assert.deepEqual(held, [1, 3], 'the third request waits: both places are still held');
   for (const s of [1, 3]) host.link.send(encodeFrame({ type: 'response', stream: s, fin: true }));
-  await tick();
+  await until(() => held.length === 3, 'the waiting request went');
   assert.deepEqual(held, [1, 3, 5], 'each FIN gave its place back');
   respondWith(host.link, 5, OK, new TextEncoder().encode('{}'));
   assert.equal((await next).status, 200);

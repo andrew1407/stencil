@@ -168,8 +168,8 @@
     const d = e && e.data;
     if (!d || d.source !== SRC.EXT_API || !d.message) return;
     if (!pageApiEnabled) { answerApi(d.id, { ok: false, error: PAGE_API_OFF }); return; }
-    const m = d.message;
-    if (!RELAYABLE.has(m.type)) { answerApi(d.id, { ok: false, error: 'unknown request' }); return; }
+    const m = d.message, ungestured = m.type === MSG.PAGE_OPEN && m.desktop && !navigator.userActivation?.isActive;   // a desktop hand-off launches an OS handler
+    if (!RELAYABLE.has(m.type) || ungestured) { answerApi(d.id, { ok: false, error: ungestured ? 'a desktop hand-off needs a click or a key press' : 'unknown request' }); return; }
     // EDITOR_STATE with no tabId is answered by our own round-trip (`stencil.extension.current`).
     if (m.type === MSG.EDITOR_STATE && m.tabId == null) {
       pageRequest('state', { thumbnail: m.thumbnail !== false })

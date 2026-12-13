@@ -1,9 +1,9 @@
+using System.Text;
 using System.Text.Json;
 using Stencil.TelegramBot.Bot;
 using Stencil.TelegramBot.Bot.Telegram;
 using Stencil.TelegramBot.Bot.Telegram.Api;
 using Stencil.TelegramBot.Infrastructure.Configuration;
-using Stencil.TelegramBot.Infrastructure.Sessions;
 using Stencil.TelegramBot.Tests.Doubles;
 using Stencil.TelegramBot.Tests.Telegram.Access;
 
@@ -90,10 +90,10 @@ public sealed class UpdatePollerTests
     [Fact]
     public async Task Should_Route_A_Message_And_Never_Ask_For_An_Edited_One()
     {
-        string dataDir = TempDirs.New("bot-received");
         MockBotClient bot = new();
         MockStencilCli cli = new();
-        UpdateRouter router = AccessAdmissionTests.RouterFor(dataDir, new InMemorySessionStore(), cli, bot, null, null, 1);
+        using HandlerRig rig = AccessAdmissionTests.AdmittingOnly([1], "bot-received", bot, cli: cli);
+        UpdateRouter router = rig.Router;
         UpdatePump pump = new(new MockLogger<UpdatePollerTests>(), new BotOptions());
         UpdateIntake intake = new(pump, router, CancellationToken.None);
 
@@ -101,7 +101,27 @@ public sealed class UpdatePollerTests
         await intake.OnReceivedAsync(new Update { Id = 2, Message = AccessAdmissionTests.TextFrom(1, "/blank a4 pink") });
         await pump.DisposeAsync();
         Assert.True(cli.EditCalls > 0);
-        TempDirs.Delete(dataDir);
+    }
+
+    /// <summary>One update the types cannot bind must not hold the page back for good: it keeps its id, so the offset passes it, and its neighbours are read. Without an id nothing can be confirmed, so the page is unreadable.</summary>
+    [Fact]
+    public void Should_Read_A_Page_Past_An_Update_That_Does_Not_Bind()
+    {
+        const string page = """
+            {"ok":true,"result":[{"update_id":7,"message":{"message_id":1,"chat":{"id":5},"text":"a"}},
+             {"update_id":8,"message":{"message_id":"oops","chat":{"id":5}}},
+             {"update_id":9,"message":{"message_id":2,"chat":{"id":5},"text":"b"}}]}
+            """;
+
+        Update[] updates = ApiJson.ReadReply<Update[]>(Encoding.UTF8.GetBytes(page), 200);
+
+        Assert.Equal([7, 8, 9], updates.Select(u => u.Id));
+        Assert.Equal(["a", null, "b"], updates.Select(u => u.Message?.Text));
+        Assert.Null(updates[1].CallbackQuery);
+        Assert.Throws<ApiRequestException>(() => ApiJson.ReadReply<Update[]>(
+            Encoding.UTF8.GetBytes("""{"ok":true,"result":[{"message":{"message_id":"oops"}}]}"""), 200));
+        Assert.Throws<ApiRequestException>(() => ApiJson.ReadReply<Update[]>(Encoding.UTF8.GetBytes("""{"ok":true,"result":[null]}"""), 200));
+        Assert.Throws<ApiRequestException>(() => ApiJson.ReadReply<Update[]>(Encoding.UTF8.GetBytes("""{"ok":true,"result":{}}"""), 200));
     }
 
     [Fact]

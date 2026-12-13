@@ -12,13 +12,16 @@
 #include "../../support/skin/SkinLookStrategy.hpp"
 
 #include <QAction>
+#include <QApplication>
 #include <QCursor>
+#include <QEvent>
 #include <QHBoxLayout>
 #include <QMainWindow>
 #include <QPainter>
 #include <QSvgRenderer>
 #include <QTimer>
 #include <QToolButton>
+#include "../../support/sheets/solidBorders.hpp"
 
 namespace stencil::gui {
 
@@ -65,6 +68,8 @@ namespace stencil::gui {
       if (!on) away = false;
       held = on && this->fs.active && !pinned;
     });
+    if (chatAct) chatAct->installEventFilter(this);
+    connect(qApp, &QApplication::focusChanged, this, &ChatFullscreen::composerLeft);
     const QPalette pal = dock ? dock->palette() : QPalette();
     text = pal.color(QPalette::WindowText);
     sync();
@@ -95,7 +100,7 @@ namespace stencil::gui {
       if (!on) return FsChat::Side::NONE;
       held = false;
     }
-    const bool want = on || FullscreenController::wantChat(p, win, c, bars, panel);
+    const bool want = on || (c.shown && composing()) || FullscreenController::wantChat(p, win, c, bars, panel);
     if (want != away || (want && !leaving.hasExpired())) return FsChat::Side::NONE;
     // Its partner moving the same way now: one picture, one clock (browser fullscreen/zones.js flightOf).
     const bool together = (c.side == FsChat::Side::TOP && barsMove && bars == want) || (c.side == FsChat::Side::RIGHT && panelMove && panel == want);
@@ -142,7 +147,21 @@ namespace stencil::gui {
     paint();
   }
 
+  // Away, the chat is open but out of reach: its shortcut (Alt+G) would close it unseen. It comes in from its edge
+  // instead, as its band brings it, stays until the pointer has been on it, and its composer takes focus
+  // (browser fullscreen/zones.js revealAwayChat). A press on the toolbar icon is still the plain toggle.
+  bool ChatFullscreen::eventFilter(QObject* watched, QEvent* event) {
+    if (watched != chatAct.data() || event->type() != QEvent::Shortcut || !away || !fs.active || moving || !dock) return false;
+    if (!leaving.hasExpired()) return true;   // mid-exit nothing comes back, as a band's reveal waits too
+    setAway(false, true);
+    held = true;
+    dock->focusInput();
+    return true;
+  }
+
   void ChatFullscreen::setAway(bool on, bool animate) {
+    // Going away, it lets go of the focus at once (browser: inert while away), not when the slide hides the dock.
+    if (QWidget* f = QApplication::focusWidget(); on && dock && dock->isAncestorOf(f)) f->clearFocus();
     away = on;
     leaving.setRemainingTime(on && animate ? support::motionMs(int(chatCloseMs() * SIDE_CHAT_CLOSE_PACE)) : 0);
     if (hooks.setShown) hooks.setShown(!on, animate);
@@ -160,7 +179,7 @@ namespace stencil::gui {
     const QIcon art = !on && skin == support::Skin::DEFAULT ? openLock(ink, chatdock::HEADER_ICON, lock->devicePixelRatioF())
                                                             : themedIcon(QStringLiteral("lock"), ink, chatdock::HEADER_ICON);
     lock->setIcon(support::skinTraits().hasLiftedDarkGlyphs && support::skinDark() ? chatdock::liftedIcon(art, chatdock::HEADER_ICON, 1.9) : art);
-    lock->setStyleSheet(on && chip.isValid() ? support::chatPlacementActiveSheet(chip) : QString());
+    lock->setStyleSheet(stencil::support::solidSheet(on && chip.isValid() ? support::chatPlacementActiveSheet(chip) : QString()));
     setTipBase(lock, QString::fromUtf8(pinned ? PINNED_TIP : FREE_TIP));
     setTipReason(lock, floats ? QString::fromUtf8(FLOAT_TIP) : QString());
     lock->setProperty("pinned", on);
@@ -173,6 +192,24 @@ namespace stencil::gui {
   // By its reveal (`away`), not isVisible(): its room opens before it shows, and stays while it leaves.
   bool ChatFullscreen::overCanvas() const {
     return fs.active && !pinned && dock && !dock->isFloating() && chatAct && chatAct->isChecked() && (!away || dock->isVisible());
+  }
+
+  bool ChatFullscreen::composing() const {
+    QWidget* f = QApplication::focusWidget();
+    return dock && f && f->objectName() == QLatin1String("chatInput") && dock->isAncestorOf(f);
+  }
+
+  // The focus gone from the composer (a send that moved it, Escape, a click elsewhere): the chat it held up goes now
+  // unless the pointer or its band keeps it, without waiting for the next pointer move. A turn later, once the focus
+  // has landed, and never mid-teardown (the composer's own destruction moves the focus too).
+  void ChatFullscreen::composerLeft(QWidget* old, QWidget* now) {
+    if (!old || old == now || old->objectName() != QLatin1String("chatInput")) return;
+    QTimer::singleShot(0, this, [this] {
+      // A dialog up or the edge reveals off: nothing moves, as on a pointer move (FullscreenMode::fsHoverTick `still`).
+      if (!fs.active || away || !dock || !window->isVisible() || composing() || QApplication::activeModalWidget()
+          || (hooks.reveals && !hooks.reveals())) return;
+      follow(window->mapFromGlobal(fs.pointer.value_or(QCursor::pos())), window->size(), fs.barsShown, fs.panelShown, false, false);
+    });
   }
 
   bool ChatFullscreen::pointerOnChat() const {

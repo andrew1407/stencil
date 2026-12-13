@@ -110,6 +110,10 @@ const PICTURE_OPENERS = {
 };
 const NAMED_KINDS = new Set(['source', 'blank']);
 
+// The server a `server` or `project` picture is fetched from; null for any other picture.
+const pictureServer = ({ picture, connect }) => (picture?.kind === 'server' ? picture.url
+  : picture?.kind === 'project' ? (picture.server ?? connect[0]?.url ?? null) : null);
+
 const openPicture = async (ctx, q) => {
   const { picture, incognito, name } = q;
   if (!picture) {
@@ -178,7 +182,7 @@ const attempt = async (problems, label, run) => {
 };
 
 // app.launchQuery (its link left in the URL minus `token` / `llm-api-key`) or a `query` typed at the
-// console (no URL touched), applied in order: look, assistant, servers, picture, layout, project, chat.
+// console (no URL touched), applied in order: look, servers, assistant, picture, layout, project, chat (launch-uri.md §2).
 export const applyLaunchQuery = async ({ app, stencil, query = null }) => {
   let q = query ?? app.launchQuery;
   if (!q) return;
@@ -198,11 +202,15 @@ const applyQuery = async ({ app, stencil }, q, fromUrl) => {
   if (fromUrl && framed()) q = framedOnly(q, problems);
   if (q.theme) await attempt(problems, 'theme', () => app.accents.setThemeMode(q.theme));
   applySettings(stencil, q.settings, problems);
-  if (Object.keys(q.llm).length) await attempt(problems, 'assistant', () => applyAssistant({ app, stencil }, q.llm));
+  const refused = [];   // servers declined or unreachable: a picture kept there is not asked about a second time
   for (const { url, token } of q.connect) {
-    await attempt(problems, `connect ${url}`, () => ensureLaunchConnection(app, url, { token, intent: CONNECT_INTENT }));
+    await attempt(problems, `connect ${url}`, async () => {
+      if (!(await ensureLaunchConnection(app, url, { token, intent: CONNECT_INTENT }))) refused.push(url);
+    });
   }
-  await attempt(problems, 'picture', () => openPicture({ app, stencil }, q));
+  if (Object.keys(q.llm).length) await attempt(problems, 'assistant', () => applyAssistant({ app, stencil }, q.llm));
+  const from = pictureServer(q);
+  if (!refused.some((url) => sameOrigin(url, from))) await attempt(problems, 'picture', () => openPicture({ app, stencil }, q));
   if (q.layout) {
     if (app.image) await attempt(problems, 'layout', () => applyLayout(stencil, q.layout));
     else problems.push('layout needs a picture — add source= or blank=');

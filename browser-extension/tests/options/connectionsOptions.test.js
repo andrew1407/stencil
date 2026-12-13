@@ -1,5 +1,6 @@
 // The options page's connection list: the markup and stylesheet the rows lean on, plus the filter
-// transition its wholesale rebuild plays. The rows themselves: connectionsRows.test.js.
+// transition its wholesale rebuild plays. The rows themselves: connectionsRows.test.js; the two lists
+// driven through a filter change, a delete and an add: listFilterMotion.test.js.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -92,20 +93,4 @@ test('reduced motion: the kind filter still lands on exactly the right rows', ()
   renderKeys(list, tr, urlsFor('other'), { attr: 'url' });
   assert.deepEqual(list.keys('url'), ['http://b', 'http://c']);
   assert.equal(tr.ghostCount, 0);
-});
-
-test('options page: the two lists animate filter changes, and a delete still scatters', () => {
-  // The pin list and the connection list live in their own modules now; read them together.
-  const js = ['pinsDom.js', 'pins.js', 'pinRow.js', 'connections.js']
-    .map((f) => readFileSync(new URL(`../../src/options/${f}`, import.meta.url), 'utf8')).join('\n');
-  // Both lists are wrapped: snapshot before the wipe, play after the rebuild.
-  assert.match(js, /createFilterTransition\(\{ list: pinListEl \}\)/);
-  assert.match(js, /createFilterTransition\(\{ list: connListEl, keyAttr: 'url' \}\)/);
-  assert.match(js, /pinTransition\.begin\(\);\s*\n\s*pinListEl\.innerHTML = '';/);
-  assert.match(js, /connTransition\.begin\(\);\s*\n\s*connListEl\.innerHTML = '';/);
-  // A DELETE keeps the heavier effect and leaves the DOM, so it never also fades
-  // out as if a filter had merely excluded it.
-  assert.match(js, /leaveThenRemove\(li, \(\) => li\.remove\(\), scatterGridFor\(1\)\)/);
-  // A freshly added connection is materialized by the add flow, not ramped in twice.
-  assert.match(js, /connTransition\.end\(\{ skipEnter: materializingUrl/);
 });

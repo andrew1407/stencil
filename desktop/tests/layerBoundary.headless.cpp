@@ -1,9 +1,10 @@
 // Import-direction lint for desktop/src. The layer order (ARCHITECTURE.md) is model → controllers →
-// net/, io/ → support/ → canvas/, dialogs/, llm/ → app/, so this reads every #include in the tree and
-// fails on the directions that cross back: nothing below app/ includes an app/ header, dialogs/ may
-// not include canvas/, and a core/ header may only be reached from model/ — everything still above
-// that seam is a frozen allowance list the lint refuses to grow. No file includes one header twice,
-// and no header passes MainWindow.hpp or (outside canvas/) CanvasWidget.hpp on. Text only.
+// net/, io/ → support/ → canvas/, dialogs/, llm/ → app/; layerRank.headless fails any include that
+// reaches up it (so nothing below app/ includes an app/ header). This one reads every #include for the
+// rules a rank cannot say: dialogs/ may not include canvas/ (the same rank), and a core/ header may only
+// be reached from model/ — everything still above that seam is a frozen allowance list the lint refuses
+// to grow. No file includes one header twice, and no header passes MainWindow.hpp or (outside canvas/)
+// CanvasWidget.hpp on. Text only.
 #include <QByteArray>
 #include <QCoreApplication>
 #include <QDir>
@@ -96,6 +97,15 @@ int main(int argc, char** argv) {
             coreHeaders.contains(QStringLiteral("ProjectsStore.hpp")),
         "the core header index is populated");
 
+  // A core/ name a desktop folder shares (core/text.hpp, support/vice/text.hpp) is that folder's only
+  // where the include resolves beside the file; elsewhere the include path hands it core's.
+  const auto resolvesBeside = [](const QString& file, const QString& written) {
+    return QFileInfo::exists(QFileInfo(file).absoluteDir().filePath(written));
+  };
+  check(resolvesBeside(src.filePath(QStringLiteral("support/vice/look.cpp")), QStringLiteral("text.hpp")) &&
+            !resolvesBeside(src.filePath(QStringLiteral("app/MainWindow.cpp")), QStringLiteral("text.hpp")),
+        "a shared core/ name is the folder's beside it and core's anywhere else");
+
   QSet<QString> coreAllowed;
   for (const char* p : CORE_INCLUDE_ALLOWANCE) coreAllowed.insert(QString::fromLatin1(p));
 
@@ -105,7 +115,7 @@ int main(int argc, char** argv) {
   // Any include, quoted or angled; a quoted one is the same header under every path spelling.
   static const QRegularExpression ANY_INCLUDE(QStringLiteral("^\\s*#\\s*include\\s+([<\"])([^>\"]+)[>\"]"));
   static const QRegularExpression CONDITIONAL(QStringLiteral("^\\s*#\\s*(if|ifdef|ifndef|endif)\\b"));
-  QStringList intoApp, intoCanvas, intoCore, staleCore, twice, passedOn, consoleLeaf;
+  QStringList intoCanvas, intoCore, staleCore, twice, passedOn, consoleLeaf;
   QSet<QString> sawCore;
   int scanned = 0;
   QDirIterator it(src.absolutePath(),
@@ -139,7 +149,7 @@ int main(int argc, char** argv) {
            (inc == QStringLiteral("CanvasWidget.hpp") && group != QStringLiteral("canvas"))))
         passedOn << (rel + " → " + inc);
 
-      if (coreHeaders.contains(inc) && !owner.contains(inc)) {
+      if (coreHeaders.contains(inc) && (!owner.contains(inc) || !resolvesBeside(path, m.captured(1)))) {
         // model/ IS the seam: it may include core/ freely, and nothing above it may.
         if (rel.startsWith(QStringLiteral("model/"))) continue;
         sawCore.insert(rel);
@@ -154,34 +164,29 @@ int main(int argc, char** argv) {
       if (rel.startsWith(QStringLiteral("dialogs/console/")) && !from.isEmpty() && from != group && from != QStringLiteral("support"))
         consoleLeaf << (rel + " → " + dir + "/" + inc);
       if (from.isEmpty() || from == group) continue;
-      if (from == QStringLiteral("app")) intoApp << (rel + " → app/" + inc);
       if (from == QStringLiteral("canvas") && group == QStringLiteral("dialogs"))
         intoCanvas << (rel + " → canvas/" + inc);
     }
   }
   check(scanned > 150, "the whole desktop/src tree was read");
 
-  // ── Rule 1: app/ is the top of the order; nothing below it may reach up.
-  for (const QString& v : intoApp) std::printf("  app-include: %s\n", qPrintable(v));
-  check(intoApp.isEmpty(), "no file below app/ includes an app/ header");
-
-  // ── Rule 2: dialogs/ and canvas/ are siblings.
+  // ── Rule 1: dialogs/ and canvas/ are siblings.
   for (const QString& v : intoCanvas) std::printf("  canvas-include: %s\n", qPrintable(v));
   check(intoCanvas.isEmpty(), "no dialogs/ file includes a canvas/ header");
 
-  // ── Rule 3: core/ enters the GUI through one seam only.
+  // ── Rule 2: core/ enters the GUI through one seam only.
   for (const QString& v : intoCore) std::printf("  core-include: %s\n", qPrintable(v));
   check(intoCore.isEmpty(), "no unlisted file includes a core/ header");
 
-  // ── Rule 4: one include per header per file.
+  // ── Rule 3: one include per header per file.
   for (const QString& v : twice) std::printf("  included twice: %s\n", qPrintable(v));
   check(twice.isEmpty(), "no file includes the same header twice");
 
-  // ── Rule 6: app/cli/ includes no app/ header outside its folder; dialogs/console/ only support/.
+  // ── Rule 5: app/cli/ includes no app/ header outside its folder; dialogs/console/ only support/.
   for (const QString& v : consoleLeaf) std::printf("  console-leaf include: %s\n", qPrintable(v));
   check(consoleLeaf.isEmpty(), "the CLI stage and the console window stay leaves of their layers");
 
-  // ── Rule 5: the window and the canvas are a translation unit's include, never a header's —
+  // ── Rule 4: the window and the canvas are a translation unit's include, never a header's —
   // a header names them by forward declaration, so its includers do not all recompile with them.
   for (const QString& v : passedOn) std::printf("  passed on by a header: %s\n", qPrintable(v));
   check(passedOn.isEmpty(), "no header includes MainWindow.hpp, nor CanvasWidget.hpp outside canvas/");

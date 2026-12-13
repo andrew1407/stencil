@@ -98,6 +98,10 @@ class ProjectFileTests(ProjectFileCase):
       self.assertFalse(os.path.exists(path))
       self.assertTrue(ed.has_image())  # the open project is untouched
 
+
+class ProjectFileRefusalTests(unittest.TestCase):
+  """Refusals decided before any pixel is read: no core."""
+
   def test_delete_project_rejects_non_stencil(self):
     with tempfile.TemporaryDirectory() as d:
       other = os.path.join(d, "notes.txt")

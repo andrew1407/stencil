@@ -12,6 +12,7 @@
 #include "tipContent.hpp"
 
 #include <QDockWidget>
+#include "../../support/sheets/solidBorders.hpp"
 
 // MainWindow's toolbar assembly: the Draw · View sections and the Image Size bar.
 
@@ -106,13 +107,10 @@ namespace stencil::gui {
     bindCheck(hooks.tools->showLinesCheck, hooks.acts->showLines);
     // Built here so it lands at the end of the cluster (makeToolSection puts actions first).
     auto* clearLinesBtn = new QToolButton(&w);
-    clearLinesBtn->setDefaultAction(hooks.acts->clearAll);
-    clearLinesBtn->setToolButtonStyle(Qt::ToolButtonIconOnly);
-    clearLinesBtn->setAutoRaise(true);
-    clearLinesBtn->setIconSize(QSize(TOOL_ICON, TOOL_ICON));
+    dressActionButton(clearLinesBtn, hooks.acts->clearAll);
     // Compare leads (browser twin: toolbar.js View cluster), captioned with no colon.
     auto* compareLabel = new QLabel("Compare", &w);
-    compareLabel->setStyleSheet(support::compareLabelSheet());
+    compareLabel->setStyleSheet(stencil::support::solidSheet(support::compareLabelSheet()));
     addWrapped(row, makeToolSection("View", {}, {
         compareLabel, hooks.tools->compareCombo, captioned(hooks.tools->showPointsCheck, "Points", 4),
         captioned(hooks.tools->showLinesCheck, "Lines", 3), clearLinesBtn }));   // leads: the picker gap, and 5 + 3 = the browser's 8

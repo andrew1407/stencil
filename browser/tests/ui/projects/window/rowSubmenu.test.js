@@ -196,3 +196,20 @@ test('a scroll closes the row menu only when it moved the control it hangs from'
   assert.equal(heard.length, 0, 'and the scroll listener went with it');
   Object.assign(win, { addEventListener, removeEventListener });
 });
+
+// A destination label is a paired host's name (llm/generatedPictures.js): it reaches the markup as text.
+test('a hostile label is escaped in an item and in its flyout', () => {
+  const hostile = '<img src="http://192.168.0.1/x" onerror=alert(1)>';
+  const rows = createProjectRowMenu();
+  rows.showMenu(createStubElement('button', { getBoundingClientRect: () => rect(500, 100, 24, 24) }), [
+    { icon: 'upload', label: hostile, items: [{ icon: 'server', label: hostile, onClick() {} }] },
+  ]);
+  const [top] = menus()[0].children;
+  top.dispatch('click', ev());
+  const [inner] = menus().find((m) => m.classes.has('project-submenu')).children;
+  for (const b of [top, inner]) {
+    assert.doesNotMatch(b.innerHTML, /<img/, 'no element is made from the label');
+    assert.ok(b.innerHTML.includes('&lt;img src=&quot;http://192.168.0.1/x&quot; onerror=alert(1)&gt;'));
+  }
+  rows.closeMenu?.();
+});

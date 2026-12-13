@@ -105,7 +105,7 @@ export class PairHost {
     // A request whose body was dropped is answered as the viewer's it was: made an editor since, it would store nothing.
     const asker = m.dropped ? { ...guest, access: 'view' } : guest;
     const removed = (projectId, kind) => this.#changed({ type: 'fileRemoved', guest: this.#view(guest), projectId, kind,
-      project: this.#store.get(projectId)?.project.name ?? '' });
+      project: this.#store.project(projectId)?.name ?? '' });
     try { res = await respond(this.#store, asker, { ...m.head, body: m.body }, this.#chat.hook, { removed }); } catch { res = FAILED(); }
     // A cancel, before or during the send, ends the stream with one empty FIN frame instead.
     if (!guest.ep.closed) {

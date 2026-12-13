@@ -75,6 +75,7 @@ test('a pinned chat at the edge brings the motes to the edge itself; elsewhere t
 // The overlay at the top edge, under the strip once it is revealed.
 const overlaySetup = (t) => {
   const doc = installDom({ autoCreateById: true });
+  doc.body.classList.add('fullscreen-mode');   // the overlay and the bands are placed in fullscreen alone
   t.after(() => doc.restore());
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const raf = globalThis.requestAnimationFrame;

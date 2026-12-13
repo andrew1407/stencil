@@ -4,40 +4,22 @@ import { test, beforeEach } from 'node:test';
 import assert from 'node:assert';
 
 import { installMemoryStorage } from '../../helpers/memoryStorage.js';
-import { makeStore } from '../../helpers/chatStoreRig.js';
+import {
+  makeStore, makeConn, makePersistApp, enabledSettings, disabledSettings,
+} from '../../helpers/chatStoreRig.js';
 
 const mem = installMemoryStorage()._map;
 
 const { createChatPersistence, wireChatPersistence } = await import('../../../js/llm/chat/persistence.js');
 const { createChatStore, buildChatDoc } = await import('../../../js/llm/chat/store.js');
 const {
-  appendChatRow, updateChatRow, clearChatLog, chatLog, resetChatLog, forgetChatController, peekChatController,
-  clearSharedConversation,
+  appendChatRow, clearChatLog, chatLog, resetChatLog, forgetChatController, peekChatController,
+  clearSharedConversation, runLoggedChatTurn,
 } = await import('../../../js/llm/chat/session.js');
+const { whilePlanRuns } = await import('../../../js/llm/chat/turn.js');
 
-
-const makeConn = (chatDocJson = null) => ({
-  putFile: async (id, kind, bytes, opts) => { conn.puts.push({ id, kind, bytes, opts }); },
-  deleteFile: async (id, kind) => { conn.deletes.push({ id, kind }); },
-  fetchFile: async (id, kind) => {
-    conn.fetches.push({ id, kind });
-    if (chatDocJson == null) { const e = new Error('HTTP 404'); e.status = 404; throw e; }
-    return { text: async () => chatDocJson };
-  },
-  puts: [], deletes: [], fetches: [],
-});
 let conn;
-
-const makeApp = ({ activeId = 'p_a', temporary = false, incognito = false, meta = {} } = {}) => ({
-  storage: {
-    activeId, temporary, incognito,
-    store: { getMeta: (id) => meta[id] || null },
-  },
-  connections: { get: (url) => (conn && url === 'http://srv:8090' ? conn : null) },
-});
-
-const enabledSettings = () => ({ saveChats: true });
-const disabledSettings = () => ({ saveChats: false });
+const makeApp = (opts) => makePersistApp(opts, () => conn);
 
 beforeEach(() => {
   resetChatLog();
@@ -84,9 +66,6 @@ test('wiring persistence does not replace the panel scripting surface', async ()
   const chat = wireChatPersistence(app, { store, getSettings: disabledSettings });
 
   assert.strictEqual(app.chat, panel, 'the panel surface survives the persistence wiring');
-  for (const m of ['open', 'close', 'isOpen', 'dock', 'prompt']) {
-    assert.strictEqual(typeof app.chat[m], 'function', `stencil facade still reaches app.chat.${m}`);
-  }
   assert.strictEqual(app.chatPersistence, chat, 'persistence lands on its own namespace');
   assert.strictEqual(typeof app.chatPersistence.projectOpened, 'function');
   forgetChatController(app);
@@ -123,31 +102,51 @@ test('an old-style document with internal turns restores clean, both sides', asy
   // continuation note back as if the user had typed it.
   const ctrl = peekChatController(app);
   assert.deepStrictEqual(ctrl.history, [
-    { role: 'user', text: 'make a page and outline the subject' },
-    { role: 'assistant', text: 'Outlined the subject.' },
+    { role: 'user', text: 'make a page and outline the subject', restored: true },
+    { role: 'assistant', text: 'Outlined the subject.', restored: true },
   ]);
   assert.ok(!JSON.stringify(ctrl.history).includes('The working image is now'));
   forgetChatController(app);
 });
 
-test('what THIS build writes contains only what the user saw', async () => {
+// A → B → A while A's saved chat is still loading: both restores of A find A active again.
+test('a project left and reopened mid-load restores its chat once, not twice', async () => {
   const store = makeStore();
-  const app = makeApp({ activeId: 'p_clean' });
-  const chat = createChatPersistence({ app, store, getSettings: enabledSettings, now: () => 9 });
-  // A turn as the transcript ends up holding it: the user's prompt and the ONE reply,
-  // with the background chain's late note already folded into that bubble.
-  appendChatRow({ role: 'user', text: 'outline the subject' });
-  const reply = appendChatRow({ role: 'assistant', text: '…', pending: true });
-  updateChatRow(reply.id, { pending: false, text: 'Outlined the subject.' });
-  updateChatRow(reply.id, { text: 'Outlined the subject.\n(2 outline(s) could not be sharpened)' });
+  store._map.set('p_a', buildChatDoc([{ role: 'user', text: 'hello' }, { role: 'assistant', text: 'hi' }], 1));
+  const gates = [];
+  const load = store.load.bind(store);
+  store.load = (id) => new Promise((resolve) => gates.push(() => resolve(load(id))));
+  const app = makeApp({ activeId: 'p_a' });
+  const chat = createChatPersistence({ app, store, getSettings: enabledSettings });
+  const first = chat.projectOpened('p_a');
+  app.storage.activeId = 'p_b';
+  const second = chat.projectOpened('p_b');
+  app.storage.activeId = 'p_a';
+  const third = chat.projectOpened('p_a');
+  for (const open of gates) open();
+  await Promise.all([first, second, third]);
   await chat.flush();
-  assert.deepStrictEqual(store._map.get('p_clean'), {
-    version: 1,
-    savedAt: 9,
-    messages: [
-      { role: 'user', text: 'outline the subject' },
-      { role: 'assistant', text: 'Outlined the subject.\n(2 outline(s) could not be sharpened)' },
-    ],
-  });
+  assert.deepStrictEqual(chatLog().map((r) => r.text), ['hello', 'hi']);
+  assert.strictEqual(store._map.get('p_a').messages.length, 2, 'and nothing doubled was saved');
+  forgetChatController(app);
+});
+
+// llm-contract §7: the user opening another project mid-turn stops it (saving on or off); the plan's own switch does not.
+test('a project the user opens mid-turn stops the turn; one the plan opens does not', async () => {
+  const app = makeApp({ activeId: 'p_1' });
+  const chat = createChatPersistence({ app, store: makeStore(), getSettings: disabledSettings });
+  let aborted = 0;
+  const controller = {
+    send: (_t, { signal }) => new Promise((resolve) => {
+      signal.addEventListener('abort', () => { aborted++; resolve({ reply: 'late', warnings: [], results: [] }); });
+      whilePlanRuns(async () => chat.projectOpened('p_plan')).then(() => {
+        assert.strictEqual(aborted, 0, 'the plan\'s own openProject leaves the turn running');
+        chat.projectOpened('p_user');
+        resolve({ reply: 'ran on', warnings: [], results: [] });
+      });
+    }),
+  };
+  await runLoggedChatTurn(controller, 'hi');
+  assert.strictEqual(aborted, 1);
   forgetChatController(app);
 });

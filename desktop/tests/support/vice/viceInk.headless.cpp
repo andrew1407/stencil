@@ -1,7 +1,8 @@
 // The vice skin's ink against the browser's css/vice/: the camo's feTurbulence (values from the Filter Effects
 // reference noise, stitched before the lattice wraps and sampled at Skia's +1, checked against Chrome's own
-// render: 26521 flecks there, 26489 here), the hard text shadows, the glyph's states, lower case and sheer popups.
+// render: 26521 flecks there, 26489 here), the hard text shadows and their kept parent walk, the glyph's states, lower case and sheer popups.
 #include "../../../src/support/vice/camo.hpp"
+#include "../../../src/support/vice/frames.hpp"
 #include "../../../src/support/vice/icons.hpp"
 #include "../../../src/support/vice/inks.hpp"
 #include "../../../src/support/vice/mark.hpp"
@@ -16,6 +17,7 @@
 #include <QMenu>
 #include <QPainter>
 #include <QPushButton>
+#include <QToolBar>
 #include <cmath>
 #include <cstdio>
 
@@ -104,6 +106,26 @@ int main(int argc, char** argv) {
     applyViceLook(false);
     setSkin(Skin::DEFAULT);
     check(darkPixels(words.grab().toImage()) == 0, "…and off, plain again");
+  }
+
+  std::printf("the shadows' parent walk, kept:\n");
+  {
+    setSkin(Skin::VICE);
+    applyViceLook(true);
+    ViceShadowCache& kept = *viceFrames()->shadowCache();
+    QWidget top, loose;
+    auto* caption = new QLabel("x", new QToolBar(&top));
+    check(kept.of(caption) == ViceShadow::OUTLINE && kept.of(caption) == viceShadowOf(caption) && kept.size() > 0,
+          "a toolbar's caption wears the outline, its walk kept");
+    caption->setParent(&loose);
+    check(kept.of(caption) == ViceShadow::NONE && viceShadowOf(caption) == ViceShadow::NONE, "reparented out of the toolbar, it is walked again");
+    auto* card = new QWidget(&top);
+    auto* words = new QLabel("y", card);
+    check(kept.of(words) == ViceShadow::NONE, "a loose label drops nothing");
+    card->setObjectName("chatCardUser");
+    check(kept.of(words) == ViceShadow::DROP && viceShadowOf(words) == ViceShadow::DROP, "its ancestor renamed a chat card, it drops");
+    applyViceLook(false);
+    setSkin(Skin::DEFAULT);
   }
 
   std::printf("the glyph's states:\n");

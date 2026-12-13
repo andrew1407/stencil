@@ -8,6 +8,7 @@
 
 #include <QLabel>
 #include <algorithm>
+#include "../../support/sheets/solidBorders.hpp"
 
 // The "Image Size" bar, the fullscreen glyph and the header logo mark.
 
@@ -27,7 +28,7 @@ namespace stencil::gui {
       const auto twinHeight = [](const QLabel& like, Qt::TextFormat format, const QString& text) {
         QLabel twin;
         twin.setFont(like.font());
-        twin.setStyleSheet(like.styleSheet());
+        twin.setStyleSheet(stencil::support::solidSheet(like.styleSheet()));
         twin.setContentsMargins(like.contentsMargins());   // sizeHint() honours these
         twin.ensurePolished();
         twin.setTextFormat(format);

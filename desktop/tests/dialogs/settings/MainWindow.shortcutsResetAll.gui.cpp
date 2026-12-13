@@ -1,6 +1,6 @@
 // MainWindow GUI e2e — The Keyboard Shortcuts dialog's Reset All is off while every shortcut is its default, as the
 // Visuals dialog's is (browser js/ui/settings/modal.js hotkeysAtDefaults()): checked on open, after a capture, a row's
-// reset and Reset All itself.
+// reset and Reset All itself; and a captured combination another row owns is refused however the keys are flagged.
 #include "../../MainWindow.gui.hpp"
 #include "ShortcutsDialog.hpp"
 #include "KeycapChip.hpp"
@@ -56,6 +56,30 @@ class MainWindowGuiTest : public QObject {
     MainWindow win(nullptr, /*restoreLast=*/false);
     ShortcutsDialog dlg(entries(QStringLiteral("Ctrl+Shift+K")), &win);
     QVERIFY(resetAllOf(dlg)->isEnabled());
+  }
+
+  // macOS flags every arrow as a keypad key: the pressed Alt+Shift+Up is the combination another row owns, so it is
+  // refused, and a free arrow is kept in its plain spelling (Qt's shortcut map matches either through it).
+  void aKeypadFlaggedArrowIsItsPlainCombination() {
+    MainWindow win(nullptr, /*restoreLast=*/false);
+    const QVector<ShortcutsDialog::Entry> arrows{
+        {QStringLiteral("pick"), QStringLiteral("Pick"), QStringLiteral("Alt+I"), QStringLiteral("Alt+I")},
+        {QStringLiteral("raise"), QStringLiteral("Raise"), QStringLiteral("Alt+Shift+Up"), QStringLiteral("Alt+Shift+Up")}};
+    ShortcutsDialog dlg(arrows, &win);
+    dlg.show();
+    QVERIFY(QTest::qWaitForWindowActive(&dlg));
+    QSignalSpy refused(&dlg, &ShortcutsDialog::conflict);
+    stencil::gui::ComboCell* cell = cellsOf(dlg).first();
+    const auto press = [&](Qt::KeyboardModifiers mods) {
+      cell->setFocus(Qt::MouseFocusReason);
+      QTest::keyClick(cell, Qt::Key_Up, mods | Qt::KeypadModifier);
+    };
+    press(Qt::AltModifier | Qt::ShiftModifier);
+    QCOMPARE(refused.size(), 1);
+    QVERIFY2(dlg.overrides().isEmpty(), "Raise keeps its arrow and Pick its own key");
+    press(Qt::AltModifier);
+    QCOMPARE(refused.size(), 1);
+    QCOMPARE(dlg.overrides().value(QStringLiteral("pick")), QStringLiteral("Alt+Up"));
   }
 
   // Vice: the disabled CTA is a dead tile, as the Visuals dialog's is.

@@ -2,7 +2,7 @@
 // wanders past the tap tolerance scrolls the zoomed picture under the finger, while a still tap
 // stays a tap. Driven by a real CDP finger, so the browser's own scroll never takes the gesture.
 import { test, expect } from '@playwright/test';
-import { gotoApp } from '../../../helpers/boot.js';
+import { gotoApp, stillScroll } from '../../../helpers/boot.js';
 import { finger } from '../../../helpers/drag.js';
 
 const scroll = (page) => page.evaluate(() => {
@@ -20,12 +20,8 @@ test.describe('canvas: one-finger touch pan', () => {
       window.stencil.zoom(4);
     });
     // The zoom eases in: wait for the scroll room to stop growing before measuring.
-    await expect.poll(async () => {
-      const a = await scroll(page);
-      await page.waitForTimeout(200);
-      const b = await scroll(page);
-      return a.room > 200 && a.room === b.room && a.left === b.left;
-    }).toBe(true);
+    await expect.poll(async () => (await scroll(page)).room).toBeGreaterThan(200);
+    await stillScroll(page, '#canvas-viewport');
 
     // The phone layout stacks the canvas under the toolbar: bring it on screen first.
     const viewport = page.locator('#canvas-viewport');

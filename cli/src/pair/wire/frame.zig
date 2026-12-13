@@ -1,6 +1,6 @@
 //! The pairing wire's frames (contracts/pair/pair-contract.md §3–§4): a 10-byte big-endian header,
 //! a message cut into frames of at most a link's chunk, and the stream body a request or response
-//! carries. Browser twin: browser/js/net/pair/frames.js; corpus common/fixtures/pair/frames.json.
+//! carries with its request head. Browser twin: browser/js/net/pair/frames.js; corpus common/fixtures/pair/frames.json.
 const std = @import("std");
 const config = @import("../config.zig");
 
@@ -64,6 +64,28 @@ pub fn nextFrameOf(out: []u8, t: FrameType, stream: u32, first: []const u8, rest
     writeHeader(out, t, stream, end == total, n);
     at.* = end;
     return out[0 .. header + n];
+}
+
+/// One request header; its name is sent lower-case.
+pub const Header = struct { name: []const u8, value: []const u8 };
+
+/// A request head `{method, path, query, headers}` (§3), header names lower-case.
+pub fn writeRequestHead(js: *std.json.Stringify, method: []const u8, path: []const u8, query: []const u8, headers: []const Header) !void {
+    try js.beginObject();
+    inline for (.{ "method", "path", "query" }, .{ method, path, query }) |k, v| {
+        try js.objectField(k);
+        try js.write(v);
+    }
+    try js.objectField("headers");
+    try js.beginObject();
+    var lower: [64]u8 = undefined;
+    for (headers) |h| {
+        if (h.name.len > lower.len) return error.TooLarge;
+        try js.objectField(std.ascii.lowerString(&lower, h.name));
+        try js.write(h.value);
+    }
+    try js.endObject();
+    try js.endObject();
 }
 
 /// A stream body: the u32 head length, the head's UTF-8 JSON, then the raw body. Owned.

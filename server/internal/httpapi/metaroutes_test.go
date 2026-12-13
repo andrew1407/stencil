@@ -13,7 +13,6 @@ import (
 	"testing"
 
 	"stencil/server/internal/eventbus"
-	"stencil/server/internal/filestore"
 	"stencil/server/internal/protocol"
 	"stencil/server/internal/testutil"
 )
@@ -26,13 +25,9 @@ func (noFullReads) GetProject(context.Context, string) (protocol.ProjectRecord, 
 }
 
 func TestFileRoutesReadMetadataOnly(t *testing.T) {
-	fs, err := filestore.New(t.TempDir())
-	if err != nil {
-		t.Fatal(err)
-	}
 	mem := testutil.NewMemStore()
 	mem.Seed(protocol.ProjectRecord{ID: "p_meta_a", Layout: json.RawMessage(`{"lines":[` + strings.Repeat("1,", 512) + `1]}`)})
-	api := New(Deps{Projects: noFullReads{mem}, Sessions: mem, Files: fs, Bus: eventbus.NewInProc(), AdminToken: testAdmin})
+	api := apiWith(t, Deps{Projects: noFullReads{mem}, Sessions: mem})
 	tok := issueToken(t, api, "")
 	for _, r := range []struct {
 		method, path string

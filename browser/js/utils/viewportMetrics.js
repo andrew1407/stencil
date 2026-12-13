@@ -95,10 +95,13 @@ const endStyle = (g) => {
   return g.style.maxHeight ? { minHeight: g.style.maxHeight } : { minWidth: g.style.maxWidth };
 };
 // availContentHeight() as it will be once those groups land: a new picture's controls re-wrap the toolbar a moment
-// after it is fitted (user report: it flew in over the bars below).
-export const settledContentHeight = () => {
+// after it is fitted (user report: it flew in over the bars below). `measured`: availContentHeight() just read by
+// the caller (syncViewportHeight's return), taken as is while no group slides — the viewport's own max-height
+// write moves neither its top nor what sits below it, so a second read would only force another layout.
+export const settledContentHeight = (measured = null) => {
   const groups = typeof document === 'undefined' ? [] : [...document.querySelectorAll(`.${REVEALING_CLASS}`)];
-  return groups.length ? measureWith(groups.map((g) => [g, endStyle(g)]), availContentHeight) : availContentHeight();
+  if (groups.length) return measureWith(groups.map((g) => [g, endStyle(g)]), availContentHeight);
+  return measured ?? availContentHeight();
 };
 
 // The outermost wrapping flex row around `el`: a group sliding open inside it re-wraps the rows partway, and everything
@@ -152,15 +155,18 @@ export const originAt = (canvas, scale) => {
 
 // A max-height (not a height) lets `flex: 1 1 auto` fill the column and still stops a
 // zoomed-in canvas stretching the page. Scale-independent; fullscreen owns its own box.
+// Returns the availContentHeight() it applied, or null when it measured nothing.
 export const syncViewportHeight = () => {
   const vp = document.getElementById('canvas-viewport');
-  if (!vp || document.body.classList.contains('fullscreen-mode')) return;
-  const room = availContentHeight() + 'px';
+  if (!vp || document.body.classList.contains('fullscreen-mode')) return null;
+  const height = availContentHeight();
+  const room = height + 'px';
   vp.style.maxHeight = room;
   // Stacked, the column no longer fills the page, so the frame holds its room as a floor too: one height with
   // or without a picture, so no flight measures a frame that then moves under it.
   if (isStacked()) vp.style.minHeight = room;
   else if (vp.style.minHeight) vp.style.minHeight = '';
+  return height;
 };
 
 // The part of the page the screen shows, in client px: a window hanging past the screen's edge hides that strip,

@@ -9,6 +9,7 @@
 #include <QContextMenuEvent>
 #include <QShortcut>
 #include <QSizeGrip>
+#include <QTemporaryDir>
 
 using stencil::gui::ConsoleWindow;
 
@@ -173,6 +174,31 @@ class MainWindowGuiTest : public QObject {
     QCOMPARE(win.settings.imageFilter, QString("bw"));
     console->submit(QStringLiteral("/color #ff0000"));
     QCOMPARE(win.settings.defaultColor, QString("#ff0000"));
+    beat();
+  }
+
+  // `/apply <path>` reads the user's layout file (a .stc @layout never reads one).
+  void applyDrawsALayoutFileFromItsPath() {
+    MainWindow win(nullptr, /*restoreLast=*/false);
+    CanvasWidget* canvas = openLoaded(win);
+    QTRY_VERIFY_WITH_TIMEOUT(canvas->hasImage(), 5000);
+    QTemporaryDir dir;
+    const QString path = dir.filePath(QStringLiteral("notes.json"));
+    QFile f(path);
+    QVERIFY(f.open(QIODevice::WriteOnly));
+    // The picture's own size, and no lines yet: neither the mismatch nor the combine question is asked.
+    QVERIFY(canvas->allLines().empty());
+    f.write(QStringLiteral(R"({"imageWidth":%1,"imageHeight":%2,"lines":[{"points":[{"x":2,"y":2},{"x":15,"y":10}]}]})")
+                .arg(canvas->imageWidth()).arg(canvas->imageHeight()).toUtf8());
+    f.close();
+    win.acts.console->trigger();
+    ConsoleWindow* console = consoleOf(win);
+    QVERIFY(console);
+    console->submit(QStringLiteral("/apply ") + path);
+    QTRY_COMPARE(static_cast<int>(canvas->getLines().size()), 1);
+    QTRY_VERIFY(settled(console).contains(QStringLiteral("layout drawn")));
+    console->submit(QStringLiteral("/apply ") + dir.filePath(QStringLiteral("missing.json")));
+    QTRY_VERIFY(settled(console).contains(QStringLiteral("no layout file at")));
     beat();
   }
 };

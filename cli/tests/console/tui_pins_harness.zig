@@ -5,21 +5,14 @@ const std = @import("std");
 const logo = @import("../../src/app/logo.zig");
 const theme = @import("../../src/app/theme.zig");
 const ui = @import("../../src/console/ui.zig");
+const Capture = @import("../../src/console/llm/fixture.zig").Capture;
+const pin_writer = @import("../pin_writer.zig");
 const testing = std.testing;
 
 const pins_dir = "tests/pins"; // `zig build test` runs with cwd = cli/
 // The terminal width the pins are rendered at. Nothing captured here wraps today, so fixing it
 // explicitly makes a renderer that starts wrapping show up as a diff, not a machine-dependent pin.
 const pin_cols = 100;
-
-// Collects logo.print output through the sink seam the full-screen console installs.
-const Cap = struct {
-    buf: std.ArrayList(u8) = .empty,
-    fn sink(ctx: *anyopaque, bytes: []const u8) void {
-        const self: *Cap = @ptrCast(@alignCast(ctx));
-        self.buf.appendSlice(testing.allocator, bytes) catch {};
-    }
-};
 
 const Render = *const fn (std.mem.Allocator) anyerror!void;
 
@@ -30,9 +23,9 @@ pub fn pin(io: std.Io, name: []const u8, body: Render) !void {
 }
 
 fn pinVariant(io: std.Io, name: []const u8, variant: []const u8, no_color: bool, body: Render) !void {
-    var cap = Cap{};
-    defer cap.buf.deinit(testing.allocator);
-    logo.setSink(Cap.sink, &cap);
+    var cap = Capture.init(testing.allocator);
+    defer cap.deinit();
+    cap.install();
     defer logo.clearSink();
     defer logo.init(false, false); // module defaults for whatever runs next
 
@@ -41,7 +34,7 @@ fn pinVariant(io: std.Io, name: []const u8, variant: []const u8, no_color: bool,
 
     var pbuf: [128]u8 = undefined;
     const path = try std.fmt.bufPrint(&pbuf, "{s}/{s}.{s}.txt", .{ pins_dir, name, variant });
-    if (updating()) {
+    if (try pin_writer.recording("STENCIL_UPDATE_PINS")) {
         std.Io.Dir.cwd().createDirPath(io, pins_dir) catch {};
         try std.Io.Dir.cwd().writeFile(io, .{ .sub_path = path, .data = cap.buf.items });
         return;
@@ -57,12 +50,6 @@ fn resetUi(no_color: bool) void {
     logo.init(no_color, true); // treat stderr as a terminal, so severity colour is on too
     ui.setInteractive(false);
     ui.setAccent(theme.default_key);
-}
-
-fn updating() bool {
-    const v = std.c.getenv("STENCIL_UPDATE_PINS") orelse return false;
-    const s = std.mem.span(v);
-    return s.len != 0 and !std.mem.eql(u8, s, "0");
 }
 
 fn compare(io: std.Io, path: []const u8, got: []const u8) !void {

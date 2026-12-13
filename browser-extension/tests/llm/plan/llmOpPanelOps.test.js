@@ -120,8 +120,10 @@ test('filter: every field optional, at least one required, each one bounded', ()
   // 0 is a legal bound — it CLEARS that limit (the executor empties the input).
   assert.deepEqual(parse(plan([{ op: 'filter', minWidth: 200, maxWidth: 0 }])).actions,
     [{ op: 'filter', minWidth: 200, maxWidth: 0 }]);
-  assert.deepEqual(parse(plan([{ op: 'filter', regex: true, search: '^ic' }])).actions,
-    [{ op: 'filter', search: '^ic', regex: true }]);
+  // A plan may turn the regex search off, never on: a model-written pattern would run over every page name.
+  assert.deepEqual(parse(plan([{ op: 'filter', regex: false, search: '^ic' }])).actions,
+    [{ op: 'filter', search: '^ic', regex: false }]);
+  assert.throws(() => parse(plan([{ op: 'filter', regex: true, search: '^ic' }])), /"regex" must be false/);
   assert.throws(() => parse(plan([{ op: 'filter' }])), /needs at least one/);
   assert.throws(() => parse(plan([{ op: 'filter', kinds: ['pdfs'] }])), /"kinds\[0\]" must be one of/);
   assert.throws(() => parse(plan([{ op: 'filter', kinds: 'images' }])), /must be an array/);

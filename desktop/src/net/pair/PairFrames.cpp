@@ -1,7 +1,6 @@
 #include "PairFrames.hpp"
 
 #include <QJsonDocument>
-#include <QStringDecoder>
 #include <QtEndian>
 #include <array>
 
@@ -104,8 +103,9 @@ namespace stencil::net::pair {
     return len + headJson + body;
   }
 
-  bool jsonTooDeep(const QByteArray& bytes, int max) {
+  bool jsonOverCaps(const QByteArray& bytes, const Caps& caps) {
     int depth = 0;
+    qint64 values = 0;
     bool inString = false;
     for (qsizetype i = 0; i < bytes.size(); ++i) {
       const char b = bytes.at(i);
@@ -115,7 +115,9 @@ namespace stencil::net::pair {
       } else if (b == '"') {
         inString = true;
       } else if (b == '[' || b == '{') {
-        if (++depth > max) return true;
+        if (++depth > caps.maxJsonDepth || ++values > caps.maxJsonValues) return true;
+      } else if (b == ',') {
+        if (++values > caps.maxJsonValues) return true;
       } else if ((b == ']' || b == '}') && --depth < 0) {
         return true;
       }
@@ -123,13 +125,11 @@ namespace stencil::net::pair {
     return false;
   }
 
-  bool parseObject(const QByteArray& bytes, QJsonObject& out, int maxDepth) {
-    if (jsonTooDeep(bytes, maxDepth)) return false;
-    QStringDecoder utf8(QStringDecoder::Utf8);
-    const QString text = utf8.decode(bytes);
-    if (utf8.hasError()) return false;
+  bool parseObject(const QByteArray& bytes, QJsonObject& out, const Caps& caps) {
+    // Strict UTF-8 is judged here (the parser would mend a bad sequence), and a byte-order mark is no JSON.
+    if (jsonOverCaps(bytes, caps) || !QByteArrayView(bytes).isValidUtf8()) return false;
     QJsonParseError pe{};
-    const QJsonDocument doc = QJsonDocument::fromJson(text.toUtf8(), &pe);
+    const QJsonDocument doc = QJsonDocument::fromJson(bytes.startsWith("\xef\xbb\xbf") ? bytes.mid(3) : bytes, &pe);
     if (pe.error != QJsonParseError::NoError || !doc.isObject()) return false;
     out = doc.object();
     return true;

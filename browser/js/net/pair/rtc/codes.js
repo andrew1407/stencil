@@ -60,10 +60,15 @@ const normalize = (kind, v) => {
 };
 
 // The text less its ASCII white space (§8), at most `max + 1` characters of it: one past says too long.
+// Read by index up to that point and no further, so a paste of any length costs the cap; a value
+// with no length reads as empty.
 const squeezed = (text, max) => {
-  const s = String(text ?? '');
+  const s = text ?? '';
   let out = '';
-  for (let i = 0; i < s.length && out.length <= max; i++) if (!' \t\r\n'.includes(s[i])) out += s[i];
+  for (let i = 0; i < s.length && out.length <= max; i++) {
+    const c = s[i];
+    if (!' \t\r\n'.includes(c)) out += c;
+  }
   return out;
 };
 
@@ -88,7 +93,7 @@ export const decodeCode = async (kind, text) => {
   let json;
   try { json = await inflateCapped(raw.subarray(4), C.maxJsonBytes); } catch (e) { if (e instanceof CodeError) throw e; fail('inflate'); }
   if (json.length !== declared) fail('length');
-  return normalize(kind, parseJsonObject(json, PAIR.caps.maxJsonDepth) ?? fail('json'));
+  return normalize(kind, parseJsonObject(json, PAIR.caps) ?? fail('json'));
 };
 
 // Inflated under a byte cap, read chunk by chunk so a deflate bomb stops at the cap.

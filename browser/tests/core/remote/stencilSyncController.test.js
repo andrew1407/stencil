@@ -144,3 +144,49 @@ test('a linked file grown past the cap is not read by the watch', async (t) => {
   assert.equal(h.reads, before, 'the contents are never pulled into memory');
   assert.equal(app.applied.length, 0);
 });
+
+const PEER_DOC = JSON.stringify({ format: 'stencil-project', version: 1, name: 'peer',
+  image: { dataUrl: RED, ext: 'png', w: 1, h: 1 },
+  layout: { imageWidth: 1, imageHeight: 1, lines: [{ points: [{ x: 9, y: 9 }] }] } });
+
+test('"mine" overwrites the file with the editor\'s version, applies nothing, and the next tick is quiet', async (t) => {
+  const app = stubApp('mine');
+  let asked = 0;
+  const answer = app.confirm;
+  app.confirm = async (...a) => { asked++; return answer(...a); };
+  const s = syncFor(app);
+  t.after(() => s.unlink());
+  const h = stubHandle('{}');
+  s.liveSync = true;
+  await s.link(h, 'demo.stencil');
+  app.lineCount = 5;
+  h._extWrite(PEER_DOC);
+  await s.check();
+  assert.equal(asked, 2, 'asked whether to take the file, then whether to merge');
+  assert.equal(app.applied.length, 0, 'the file\'s version never reaches the editor');
+  const written = JSON.parse(h._read());
+  assert.deepEqual(written.layout.lines.map((l) => l.points[0]), [0, 1, 2, 3, 4].map((i) => localLine(i).points[0]));
+  assert.equal(s.baseline, h._read(), 'what was written is the new common ancestor');
+  await s.check();
+  await s.flush();
+  assert.equal(asked, 2, 'no second prompt for the same divergence');
+});
+
+test('"mine" without write permission leaves the other app\'s file as it is', async (t) => {
+  const app = stubApp('mine');
+  const s = syncFor(app);
+  t.after(() => s.unlink());
+  const h = stubHandle('{}');
+  s.liveSync = true;
+  await s.link(h, 'demo.stencil');
+  Object.assign(h, { queryPermission: async () => 'prompt', requestPermission: async () => 'denied' });
+  const said = [];
+  app.showSaveStatus = (text) => said.push(text);
+  app.lineCount = 5;
+  h._extWrite(PEER_DOC);
+  await s.check();
+  assert.equal(h._read(), PEER_DOC);
+  assert.deepEqual(said, [], 'nothing was written, so nothing claims it was');
+  assert.equal(app.lines.length, 5, 'and the editor keeps its own lines');
+  assert.equal(s.busy, false);
+});

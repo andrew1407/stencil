@@ -135,6 +135,21 @@ public sealed class LlmAttachmentLoaderTests : IDisposable
         Assert.Single(_downscaler.Calls);   // the scaler was tried first
     }
 
+    /// <summary>The byte ceiling holds whatever the header says: a small frame with megabytes behind it is re-encoded or skipped, never sent whole.</summary>
+    [Fact]
+    public async Task Should_Never_Send_Whole_A_Small_Framed_Image_Past_The_Byte_Ceiling()
+    {
+        byte[] heavy = [.. ImageDimensionReaderTests.Png(640, 480), .. new byte[8 * 1024 * 1024 + 1]];
+        string path = write("heavy.png", heavy);
+
+        Assert.Null(await _loader.LoadAsync(path));
+        Assert.Single(_downscaler.Calls);
+
+        _downscaler.Result = [7, 7];
+        LlmImage? image = await _loader.LoadAsync(path);
+        Assert.Equal(Convert.ToBase64String(new byte[] { 7, 7 }), image!.Base64Data);
+    }
+
     [Fact]
     public async Task Should_Still_Attach_An_Oversized_Image_That_Scales_Down()
     {

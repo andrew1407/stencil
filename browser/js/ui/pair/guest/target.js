@@ -26,6 +26,8 @@ export const serverUrls = (app) => (app.connections?.urls || []).filter((u) => !
 // What a "save to" picker offers: the servers, and the host while this tab is its guest (not its viewer).
 export const targetUrls = (app) => (app.connections?.urls || []).filter((u) => !isPairAddress(u) || (isHostAddress(app, u) && !hostReadOnly(app)));
 export const targetLabel = (app, url) => (isHostAddress(app, url) ? `Host · ${joinedHost(app).peerName || 'paired Stencil'}` : url);
+// Where a linked project's other copy stays once its local one is removed: a pair address is never shown.
+export const staysWhere = (address) => (isPairAddress(address) ? 'with the paired host' : `on the server ${address}`);
 // A row badge for a project from a paired host: its name while joined, else a plain word.
 export const hostBadgeLabel = (app, url) => (isHostAddress(app, url) ? targetLabel(app, url) : 'Paired host');
 

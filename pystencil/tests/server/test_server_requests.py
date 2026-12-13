@@ -1,4 +1,6 @@
-"""Request assembly: headers, JSON vs octet-stream bodies, and the file routes."""
+"""Request assembly: the content types, the token override and the empty bearer. Method, URL,
+query, bearer and body of every route are walked from common/fixtures/server/exchanges.json by
+test_server_corpus.py, which carries no content-type header."""
 
 from __future__ import annotations
 
@@ -10,13 +12,6 @@ from pystencil.server import ServerConnection
 class BuildRequestTest(unittest.TestCase):
   def setUp(self) -> None:
     self.conn = ServerConnection("http://host:8090", token="tok123")
-
-  def test_get_has_no_body_and_bearer_header(self) -> None:
-    req = self.conn._build_request("GET", "/projects")
-    self.assertEqual(req.get_method(), "GET")
-    self.assertEqual(req.full_url, "http://host:8090/projects")
-    self.assertIsNone(req.data)
-    self.assertEqual(req.get_header("Authorization"), "Bearer tok123")
 
   def test_json_body_is_encoded(self) -> None:
     req = self.conn._build_request("POST", "/projects", {"name": "Demo"})
@@ -34,7 +29,6 @@ class BuildRequestTest(unittest.TestCase):
     self.assertEqual(req.get_header("Authorization"), "Bearer ")
     self.assertEqual(json.loads(req.data.decode("utf-8")), {})
 
-
   def test_raw_body_is_octet_stream_with_query(self) -> None:
     payload = b"\x89PNGstubbytes"
     req = self.conn._build_request(
@@ -50,18 +44,3 @@ class BuildRequestTest(unittest.TestCase):
       req.full_url,
       "http://host:8090/projects/p1/files/original?ext=png&w=320&h=240",
     )
-
-  def test_delete_file_sends_delete_and_returns_none(self) -> None:
-    # delete_file drops a filestore-only kind (video/variantN/chat) with the
-    # §9 per-file DELETE; the idempotent 204 comes back as None.
-    captured = dict()
-
-    def stub_open(req, raw=False):
-      captured["method"] = req.get_method()
-      captured["url"] = req.full_url
-      return None  # what _open yields for a 204 No Content
-
-    self.conn._open = stub_open
-    self.assertIsNone(self.conn.delete_file("p1", "chat"))
-    self.assertEqual(captured["method"], "DELETE")
-    self.assertEqual(captured["url"], "http://host:8090/projects/p1/files/chat")

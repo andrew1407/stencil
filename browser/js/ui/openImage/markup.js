@@ -127,8 +127,8 @@ ${StencilOiBlankTab.template()}
                 <span class="footer-hint"></span>
                 <button id="open-image-cancel" class="btn-icon-text">${icon('x', { size: 14 })}<span>Cancel</span></button>
                 <button id="open-image-replace" class="btn-icon-text" disabled style="display:none">${icon('refresh', { size: 14 })}<span>Replace image</span></button>
-                <button id="open-image-here" class="btn-icon-text" disabled>${icon('image', { size: 14 })}<span>Open here</span></button>
                 <button id="open-image-newtab" class="btn-icon-text" disabled>${icon('external', { size: 14 })}<span>Open in new tab</span></button>
+                <button id="open-image-here" class="btn-icon-text" disabled>${icon('image', { size: 14 })}<span>Open here</span></button>
                 <button id="blank-image-create" class="btn-icon-text" style="display:none">${icon('image', { size: 14 })}<span>Create blank</span></button>
             </div>
         </div>

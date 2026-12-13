@@ -33,7 +33,7 @@ internal sealed class ProjectFileService
         EditState edits = project.Layout is JsonElement layout
             ? ProjectLayoutMapper.ToEditState(layout, size.Width, size.Height)
             : new EditState();
-        return reset with { Edits = edits, ActiveProjectLayoutJson = project.Layout?.GetRawText() };
+        return reset with { Edits = edits, ActiveProjectLayoutJson = ProjectLayoutWriter.SessionBase(project.Layout?.GetRawText()) };
     }
 
     public async Task<byte[]> ExportAsync(long userId, UserSession session, CancellationToken ct)

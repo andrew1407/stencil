@@ -2,7 +2,7 @@
 // rule, the script cap, the secret list, and the shapes a hostile or sloppy URL can take.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseLaunchQuery, coerceLaunchValue, isLaunchQueryHash, LAUNCH_QUERY_SECRET_KEYS, emptyLaunchQuery } from '../../../js/core/launch/query.js';
+import { parseLaunchQuery, coerceLaunchValue, isLaunchQueryHash, LAUNCH_QUERY_SECRET_KEYS } from '../../../js/core/launch/query.js';
 import constants from '../../../../common/config/constants.json' with { type: 'json' };
 import { readFileSync } from 'node:fs';
 
@@ -110,26 +110,13 @@ test('the result is fresh each call and the parser keeps no state', () => {
   assert.equal(b.settings.thickness, 2);
 });
 
-// The launch-query corpus (common/fixtures/deepLink/launchQuery.json): every vector's URL parts parse
-// to its expectation, the fields it leaves out being EMPTY's.
+// The launch-query corpus (common/fixtures/deepLink/launchQuery.json) is walked vector by vector in
+// tests/config/formatFixtures.test.js; here only its shape: in place, named once, each with a URL part.
 const VECTORS = JSON.parse(readFileSync(
   new URL('../../../../common/fixtures/deepLink/launchQuery.json', import.meta.url), 'utf8'));
 
-// A `{ $repeat: { prefix, char, length } }` recipe stands for a part too long to store literally.
-const part = (v) => (v && typeof v === 'object'
-  ? v.$repeat.prefix + v.$repeat.char.repeat(v.$repeat.length - v.$repeat.prefix.length) : v);
-
-test('launchQuery.json: every vector parses to its expectation', () => {
-  assert.ok(VECTORS.length >= 20, 'the corpus is in place');
-  for (const v of VECTORS) {
-    const got = parseLaunchQuery(part(v.search) ?? '', part(v.hash) ?? '');
-    const expect = v.expect && 'script' in v.expect ? { ...v.expect, script: part(v.expect.script) } : v.expect;
-    const want = expect === null ? null : { ...emptyLaunchQuery(), ...expect };
-    assert.deepEqual(got, want, v.name);
-  }
-});
-
 test('launchQuery.json: vector names are unique and each names a URL part', () => {
+  assert.ok(VECTORS.length >= 20, 'the corpus is in place');
   const names = VECTORS.map((v) => v.name);
   assert.equal(new Set(names).size, names.length, 'duplicate vector name');
   for (const v of VECTORS) {

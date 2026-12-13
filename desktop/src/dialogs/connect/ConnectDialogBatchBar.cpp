@@ -21,6 +21,7 @@
 #include <QScrollBar>
 #include <QVBoxLayout>
 #include <algorithm>
+#include "../../support/sheets/solidBorders.hpp"
 
 namespace stencil::gui {
 
@@ -76,8 +77,8 @@ namespace stencil::gui {
       {
         const bool dark = palette().color(QPalette::Window).lightness() < 128;
         // --border-main, not QPalette::Mid: Mid is the MUTED TEXT grey (near-white on dark).
-        batchBar->setStyleSheet(support::connBatchBarSheet(
-            infoBackground(dark), themePalette(dark).borderMain, palette().color(QPalette::Link)));
+        batchBar->setStyleSheet(stencil::support::solidSheet(support::connBatchBarSheet(
+            infoBackground(dark), themePalette(dark).borderMain, palette().color(QPalette::Link))));
       }
       // FlowLayout, as the browser's flex-wrap: a squeezed dialog stacks the actions under the count.
       auto* bh = new FlowLayout(batchBar, 0, 10, 6);
@@ -93,7 +94,7 @@ namespace stencil::gui {
       const auto accentBtn = [](const QString& label, const QString& icon, const QString& tip) {
         auto* b = new QPushButton(label);
         b->setProperty("accentCta", true);
-        b->setIcon(labelIcon(icon, modalCtaInk(), 13));
+        setCtaIcon(b, icon, 13);
         b->setToolTip(tip);
         return b;
       };
@@ -108,7 +109,7 @@ namespace stencil::gui {
       auto* reSel = accentBtn(tr("Reconnect"), "refresh", tr("Reconnect the selected servers"));
       auto* discSel = new QPushButton(tr("Disconnect"));
       discSel->setObjectName(QStringLiteral("dangerButton"));
-      discSel->setIcon(labelIcon("trash", modalCtaInk("--danger"), 13));
+      setCtaIcon(discSel, "trash", 13, "--danger");
       discSel->setToolTip(tr("Disconnect (and forget) the selected servers"));
       // ONE group so the bar's swap is a single flight: a control's dust is photographed where it sits, and
       // siblings revealed in the same turn are still animating their width. Browser: .connect-batch-selected.
@@ -149,7 +150,7 @@ namespace stencil::gui {
     list = reList;
     list->setObjectName(QStringLiteral("connList"));
     list->setSpacing(4);
-    list->setStyleSheet(rowStyleSheet());
+    list->setStyleSheet(stencil::support::solidSheet(rowStyleSheet()));
     // Minimum on the LIST, not the dialog: execMaybePopover drops the dialog-level minimumWidth and shrinks to sizeHint.
     list->setMinimumWidth(420);
     // Browser #connect-list: 170px at least, else as tall as its rows (the modal's cap scrolls it).

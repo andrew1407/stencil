@@ -11,6 +11,7 @@ import { chunkMessage, jsonBytes } from '../../../js/net/pair/endpoint.js';
 import { cleanName, cutChars, charCount } from '../../../js/net/pair/deviceName.js';
 import { viewerMay } from '../../../js/net/pair/host/responder.js';
 import { streamBody } from '../../helpers/pairRig.js';
+import { flush, until } from '../../helpers/timers.js';
 
 // A link whose far end is this suite: what the endpoint sends is kept, and its buffer can be held full.
 class HandLink extends PairLink {
@@ -21,7 +22,6 @@ class HandLink extends PairLink {
   send(bytes) { this.sent.push(decodeFrame(bytes)); }
   close(code = 'leaving') { this.ended(code); }
 }
-const turn = () => new Promise((r) => setTimeout(r, 5));
 const endpoint = (link, role = 'host', extra = {}) => new PairEndpoint(link, { role, onMessage: () => {}, ...extra });
 const feed = (link, type, stream, bytes = new Uint8Array(0)) => { for (const f of chunkMessage(type, stream, bytes, 65536)) link.deliver(f); };
 
@@ -34,7 +34,7 @@ test('a long answer does not hold back an event or a short answer: each lane get
   ep.sendJson('event', 4, { type: 'b' }).then(() => order.push('event b'));
   ep.sendBody('response', 3, { status: 204, headers: {} }).then(() => order.push('short'));
   await long;
-  await turn();
+  await until(() => order.length === 4, 'all four left');
   assert.deepEqual(order, ['event a', 'short', 'event b', 'long'], 'the shared lane keeps its order; the long body ends last');
   const of = (stream) => link.sent.filter((f) => f.stream === stream);
   assert.ok(of(1).length > 10 && of(1).at(-1).fin && of(1).slice(0, -1).every((f) => !f.fin), 'its own frames stay in order, FIN last');
@@ -48,7 +48,7 @@ test('a cancel rides its request\'s lane: it never overtakes the request\'s own 
   ep.sendBody('request', 1, { method: 'PUT', path: '/projects/p1', query: '', headers: {} }, new Uint8Array(500)).catch(() => {});
   ep.cancel(1).catch(() => {});
   ep.sendJson('hello', 0, { v: 1 }).catch(() => {});
-  await turn();
+  await until(() => link.sent.some((f) => f.type === 'cancel'), 'the cancel left');
   const mine = link.sent.filter((f) => f.stream === 1);
   assert.equal(mine.at(-1).type, 'cancel');
   assert.ok(mine.slice(0, -1).every((f) => f.type === 'request') && mine.at(-2).fin);
@@ -105,10 +105,12 @@ test('pings answered while the link drains leave exactly one pong behind', async
   const ep = endpoint(link);
   link.stalled = true;
   for (let i = 0; i < 20; i++) feed(link, 'ping', 0);
-  await turn();
+  await flush();   // the pong is waiting on the full buffer
+  assert.deepEqual(link.sent, []);
   link.stalled = false;
-  await turn();
-  await turn();
+  // Every waiting frame leaves in the one turn the buffer drains in: a second pong would be beside the first.
+  await until(() => link.sent.length > 0, 'the pong left');
+  await flush();
   assert.equal(link.sent.filter((f) => f.type === 'pong').length, 1);
   ep.close();
 });

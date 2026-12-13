@@ -60,6 +60,7 @@
     "layoutLinesMax": 50000,
     "layoutLinePointsMax": 100000,
     "layoutPointsMax": 1000000,
+    "layoutBytesMax": 67108864,
     "lineNameMax": 80,
     "formulaMaxChars": 1000,
     "cropEdgeSlackPx": 1e-6,

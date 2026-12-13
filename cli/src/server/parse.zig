@@ -46,20 +46,21 @@ pub const ProjectRef = struct {
     }
 };
 
-/// Like findIdByName, but by name (case-insensitive) or id, and capturing the project's monotonic edit version.
+/// Like findIdByName, but by id or name (case-insensitive), and capturing the project's monotonic edit
+/// version. An id wins over any name: a project renamed to another's id never stands in for it.
 pub fn findProjectByRef(gpa: std.mem.Allocator, body: []const u8, ref: []const u8) !?ProjectRef {
     const T = struct {
         projects: []const struct { id: []const u8, name: []const u8, version: i64 = 0 },
     };
     var p = std.json.parseFromSlice(T, gpa, body, .{ .ignore_unknown_fields = true }) catch return Error.BadResponse;
     defer p.deinit();
-    for (p.value.projects) |proj| {
-        if (std.ascii.eqlIgnoreCase(proj.name, ref) or std.mem.eql(u8, proj.id, ref)) {
+    for ([_]bool{ true, false }) |by_id| for (p.value.projects) |proj| {
+        if (if (by_id) std.mem.eql(u8, proj.id, ref) else std.ascii.eqlIgnoreCase(proj.name, ref)) {
             const id = try gpa.dupe(u8, proj.id);
             errdefer gpa.free(id);
             return ProjectRef{ .id = id, .name = try gpa.dupe(u8, proj.name), .version = proj.version };
         }
-    }
+    };
     return null;
 }
 

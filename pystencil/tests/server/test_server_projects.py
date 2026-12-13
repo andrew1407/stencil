@@ -1,4 +1,9 @@
-"""Project colour and expiration writes, including the version-guarded retry."""
+"""Project field writes: the version-guarded one-field setters, the save-back's conflict, the
+record readers, and the request bodies the server corpus does not hold.
+
+The PUT bodies for a name, colour, cleared colour, description, expiry and layout-only write
+(None keeping every other field) are walked from common/fixtures/server/exchanges.json by
+test_server_corpus.py; these cases cover what no corpus case carries."""
 
 from __future__ import annotations
 
@@ -6,186 +11,140 @@ import json
 import unittest
 
 from pystencil.server import ServerConnection, ServerError
+from pystencil.server.diff import _FIELD_WRITE_RETRIES
+
+# (setter, argument, the PUT field it writes)
+SETTERS = (
+  ("rename_project", "Renamed", {"name": "Renamed"}),
+  ("set_project_description", "note", {"description": "note"}),
+  ("set_project_description", "", {"description": ""}),
+  ("set_project_expiration", 9000, {"expiresAt": 9000}),
+  ("set_project_expiration", 0, {"expiresAt": 0}),
+)
 
 
-class ProjectMetadataTest(unittest.TestCase):
-  """Project colour and expiration writes, and the version-guarded retry."""
+class _Server:
+  """A stub `_open`: GET answers the next version, PUT answers `put(attempt, body)`."""
 
+  def __init__(self, versions, put) -> None:
+    self.versions, self.put, self.calls, self.bodies = iter(versions), put, [], []
+
+  def __call__(self, req, raw=False):
+    self.calls.append((req.get_method(), req.full_url))
+    if req.get_method() == "GET":
+      return {"project": {"id": "p1", "version": next(self.versions)}}
+    self.bodies.append(json.loads(req.data.decode("utf-8")))
+    return self.put(len(self.bodies), self.bodies[-1])
+
+
+def _conflict(*_):
+  raise ServerError("conflict", "stale version", status=409)
+
+
+class VersionGuardedWriteTest(unittest.TestCase):
+  """Each one-field setter reads the version, PUTs under it, re-reads and retries on a
+  conflict, gives up after the CLI's retry count, and never retries another error."""
+
+  def run_setter(self, server, setter, arg):
+    conn = ServerConnection("http://host:8090", token="tok123")
+    conn._open = server
+    return getattr(conn, setter)("p1", arg)
+
+  def test_reads_the_version_then_puts_the_one_field(self) -> None:
+    for setter, arg, field in SETTERS:
+      with self.subTest(setter=setter, arg=arg):
+        server = _Server([7], lambda n, body: dict(body, id="p1", version=8))
+        rec = self.run_setter(server, setter, arg)
+        self.assertEqual(server.calls, [("GET", "http://host:8090/projects/p1"),
+                                        ("PUT", "http://host:8090/projects/p1")])
+        self.assertEqual(server.bodies, [dict(field, version=7)])
+        self.assertEqual(rec, dict(field, id="p1", version=8))
+
+  def test_a_conflict_is_re_read_and_retried_once(self) -> None:
+    for setter, arg, field in SETTERS:
+      with self.subTest(setter=setter, arg=arg):
+        server = _Server([5, 6], lambda n, body: _conflict() if n == 1 else {"version": 7})
+        self.assertEqual(self.run_setter(server, setter, arg), {"version": 7})
+        self.assertEqual(server.bodies, [dict(field, version=5), dict(field, version=6)])
+
+  def test_a_sustained_conflict_surfaces_after_the_retry_count(self) -> None:
+    for setter, arg, _ in SETTERS:
+      with self.subTest(setter=setter, arg=arg):
+        server = _Server([1] * _FIELD_WRITE_RETRIES, _conflict)
+        with self.assertRaises(ServerError) as ctx:
+          self.run_setter(server, setter, arg)
+        self.assertEqual(ctx.exception.code, "conflict")
+        self.assertEqual(len(server.bodies), _FIELD_WRITE_RETRIES)
+
+  def test_another_error_is_raised_without_a_retry(self) -> None:
+    def gone(*_):
+      raise ServerError("notFound", "gone", status=404)
+
+    for setter, arg, _ in SETTERS:
+      with self.subTest(setter=setter, arg=arg):
+        server = _Server([1], gone)
+        with self.assertRaises(ServerError) as ctx:
+          self.run_setter(server, setter, arg)
+        self.assertEqual(ctx.exception.code, "notFound")
+        self.assertEqual(len(server.bodies), 1)
+
+
+class ProjectFieldsTest(unittest.TestCase):
   def setUp(self) -> None:
     self.conn = ServerConnection("http://host:8090", token="tok123")
 
+  def test_save_back_turns_a_409_into_conflict_and_raises_the_rest(self) -> None:
+    for raised, want in ((ServerError("", "stale", status=409), ("conflict", 409)),
+                         (ServerError("notFound", "gone", status=404), ("notFound", 404))):
+      with self.subTest(want=want):
+        def stub_open(req, raw=False):
+          raise raised
 
-  def test_update_project_body_includes_color(self) -> None:
-    # Capture the request update_project builds without hitting the network,
-    # so we can assert the `color` field rides the PUT body like `name`.
+        self.conn._open = stub_open
+        with self.assertRaises(ServerError) as ctx:
+          self.conn.save_remote_project("p1", 2, {"lines": []})
+        self.assertEqual((ctx.exception.code, ctx.exception.status), want)
+
+  def test_readers_take_the_record_field_or_its_default(self) -> None:
+    for reader, field, value, default in (
+      ("get_project_color", "color", "#112233", ""),
+      ("get_project_description", "description", "hello", ""),
+      ("get_project_expiration", "expiresAt", 4242, 0),
+    ):
+      with self.subTest(reader):
+        self.conn._open = lambda req, raw=False: {"project": {"id": "p1", field: value}}
+        self.assertEqual(getattr(self.conn, reader)("p1"), value)
+        self.conn._open = lambda req, raw=False: {"project": {"id": "p1"}}
+        self.assertEqual(getattr(self.conn, reader)("p1"), default)
+
+  def test_update_sends_the_clear_values_no_corpus_case_holds(self) -> None:
+    # "" clears a description and 0 keeps a project forever: both are values, never "unchanged".
+    bodies = []
+
+    def stub_open(req, raw=False):
+      bodies.append(json.loads(req.data.decode("utf-8")))
+      return {}
+
+    self.conn._open = stub_open
+    self.conn.update_project("p1", description="", version=1)
+    self.conn.update_project("p1", expires_at=0, version=2)
+    self.assertEqual(bodies, [{"version": 1, "description": ""}, {"version": 2, "expiresAt": 0}])
+
+  def test_create_passes_a_description_and_drops_a_none(self) -> None:
     captured = dict()
 
     def stub_open(req, raw=False):
       captured["method"] = req.get_method()
-      captured["url"] = req.full_url
       captured["body"] = json.loads(req.data.decode("utf-8"))
-      return {"id": "p1", "version": 3, "color": "#abcdef"}
+      return {"id": "p1", "version": 1}
 
     self.conn._open = stub_open
-    rec = self.conn.update_project("p1", name="Demo", color="#abcdef", version=2)
-    self.assertEqual(captured["method"], "PUT")
-    self.assertEqual(captured["url"], "http://host:8090/projects/p1")
-    self.assertEqual(
-      captured["body"],
-      {"version": 2, "name": "Demo", "color": "#abcdef"},
-    )
-    self.assertEqual(rec["color"], "#abcdef")
+    self.conn.create_project(name="Demo", description="a note")
+    self.assertEqual(captured["method"], "POST")
+    self.assertEqual(captured["body"], {"name": "Demo", "description": "a note"})
+    self.conn.create_project(name="Demo", description=None)
+    self.assertEqual(captured["body"], {"name": "Demo"})
 
-  def test_update_project_omits_color_when_none(self) -> None:
-    # color=None must NOT appear in the body (nil => unchanged, like name).
-    captured = dict()
 
-    def stub_open(req, raw=False):
-      captured["body"] = json.loads(req.data.decode("utf-8"))
-      return {}
-
-    self.conn._open = stub_open
-    self.conn.update_project("p1", layout={"lines": []}, version=5)
-    self.assertNotIn("color", captured["body"])
-    self.assertNotIn("name", captured["body"])
-    self.assertEqual(captured["body"]["version"], 5)
-
-  def test_update_project_clears_color_with_empty_string(self) -> None:
-    # An explicit "" is a clear request and MUST be sent (it is not None).
-    captured = dict()
-
-    def stub_open(req, raw=False):
-      captured["body"] = json.loads(req.data.decode("utf-8"))
-      return {}
-
-    self.conn._open = stub_open
-    self.conn.update_project("p1", color="", version=1)
-    self.assertEqual(captured["body"]["color"], "")
-
-  def test_update_project_includes_expires_at(self) -> None:
-    # expires_at rides the PUT body like color/name; None omits it, 0 is sent (clear).
-    captured = dict()
-
-    def stub_open(req, raw=False):
-      captured["body"] = json.loads(req.data.decode("utf-8"))
-      return {"id": "p1", "version": 4, "expiresAt": 5000}
-
-    self.conn._open = stub_open
-    rec = self.conn.update_project("p1", expires_at=5000, version=3)
-    self.assertEqual(captured["body"], {"version": 3, "expiresAt": 5000})
-    self.assertEqual(rec["expiresAt"], 5000)
-
-    # None omits it (keep current); explicit 0 (keep forever) is still sent.
-    self.conn.update_project("p1", layout={"lines": []}, version=1)
-    self.assertNotIn("expiresAt", captured["body"])
-    self.conn.update_project("p1", expires_at=0, version=2)
-    self.assertEqual(captured["body"]["expiresAt"], 0)
-
-  def test_set_project_expiration_reads_version_then_puts(self) -> None:
-    # Mirrors rename_project: GET for the current version, then PUT expiresAt.
-    calls = list()
-
-    def stub_open(req, raw=False):
-      calls.append((req.get_method(), req.full_url))
-      if req.get_method() == "GET":
-        return {"project": {"id": "p1", "version": 7}}
-      body = json.loads(req.data.decode("utf-8"))
-      self.assertEqual(body, {"version": 7, "expiresAt": 9000})
-      return {"id": "p1", "version": 8, "expiresAt": 9000}
-
-    self.conn._open = stub_open
-    rec = self.conn.set_project_expiration("p1", 9000)
-    self.assertEqual(rec["expiresAt"], 9000)
-    self.assertEqual(calls[0][0], "GET")
-    self.assertEqual(calls[-1][0], "PUT")
-
-  def test_get_project_expiration_reads_record(self) -> None:
-    self.conn._open = lambda req, raw=False: {"project": {"id": "p1", "expiresAt": 4242}}
-    self.assertEqual(self.conn.get_project_expiration("p1"), 4242)
-    # Missing → 0 (keep forever).
-    self.conn._open = lambda req, raw=False: {"project": {"id": "p1"}}
-    self.assertEqual(self.conn.get_project_expiration("p1"), 0)
-
-  def test_field_write_retries_on_conflict_then_succeeds(self) -> None:
-    # A stale-version 409 (a peer saved between our read and PUT) is recovered:
-    # re-read the version and retry, so the change isn't silently dropped.
-    versions = iter([5, 6])  # GET returns v5, then v6 after the conflict
-    attempts = {"put": 0}
-
-    def stub_open(req, raw=False):
-      if req.get_method() == "GET":
-        return {"project": {"id": "p1", "version": next(versions)}}
-      attempts["put"] += 1
-      body = json.loads(req.data.decode("utf-8"))
-      if attempts["put"] == 1:
-        self.assertEqual(body["version"], 5)          # stale → conflict
-        raise ServerError("conflict", "stale version", status=409)
-      self.assertEqual(body["version"], 6)              # retried with the fresh version
-      return {"id": "p1", "version": 7, "expiresAt": 9000}
-
-    self.conn._open = stub_open
-    rec = self.conn.set_project_expiration("p1", 9000)
-    self.assertEqual(rec["expiresAt"], 9000)
-    self.assertEqual(attempts["put"], 2)                  # retried exactly once
-
-  def test_field_write_gives_up_after_sustained_conflict(self) -> None:
-    # Never-winning contention surfaces the conflict (not a silent no-op).
-    def stub_open(req, raw=False):
-      if req.get_method() == "GET":
-        return {"project": {"id": "p1", "version": 1}}
-      raise ServerError("conflict", "stale version", status=409)
-
-    self.conn._open = stub_open
-    with self.assertRaises(ServerError) as ctx:
-      self.conn.rename_project("p1", "nope")
-    self.assertEqual(ctx.exception.code, "conflict")
-
-  def test_field_write_reraises_non_conflict_errors(self) -> None:
-    # A non-conflict error (e.g. notFound) is not retried — it propagates immediately.
-    calls = {"put": 0}
-
-    def stub_open(req, raw=False):
-      if req.get_method() == "GET":
-        return {"project": {"id": "p1", "version": 1}}
-      calls["put"] += 1
-      raise ServerError("notFound", "gone", status=404)
-
-    self.conn._open = stub_open
-    with self.assertRaises(ServerError) as ctx:
-      self.conn.set_project_expiration("p1", 5)
-    self.assertEqual(ctx.exception.code, "notFound")
-    self.assertEqual(calls["put"], 1)                     # no retry on non-conflict
-
-  def test_get_project_color_reads_record(self) -> None:
-    # get_project_color extracts ProjectRecord.color from the GET payload.
-    def stub_open(req, raw=False):
-      return {"project": {"id": "p1", "color": "#112233"}}
-
-    self.conn._open = stub_open
-    self.assertEqual(self.conn.get_project_color("p1"), "#112233")
-
-  def test_get_project_color_defaults_to_empty(self) -> None:
-    # A project with no color comes back as "" (theme fallback).
-    def stub_open(req, raw=False):
-      return {"project": {"id": "p1"}}
-
-    self.conn._open = stub_open
-    self.assertEqual(self.conn.get_project_color("p1"), "")
-
-  def test_save_remote_project_turns_a_409_into_conflict(self) -> None:
-    def stub_open(req, raw=False):
-      raise ServerError("", "stale", status=409)
-
-    self.conn._open = stub_open
-    with self.assertRaises(ServerError) as ctx:
-      self.conn.save_remote_project("p1", 2, {"lines": []})
-    self.assertEqual((ctx.exception.code, ctx.exception.status), ("conflict", 409))
-
-  def test_save_remote_project_reraises_other_failures(self) -> None:
-    def stub_open(req, raw=False):
-      raise ServerError("notFound", "gone", status=404)
-
-    self.conn._open = stub_open
-    with self.assertRaises(ServerError) as ctx:
-      self.conn.save_remote_project("p1", 2, {"lines": []})
-    self.assertEqual(ctx.exception.code, "notFound")
+if __name__ == "__main__":
+  unittest.main()

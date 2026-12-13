@@ -6,7 +6,7 @@ const status = () => `
                 <div class="pair-status" id="pair-status-band" style="display:none">
                     <div class="pair-status-line"><span id="pair-status">Not paired</span>
                         <span class="pair-status-end">
-                            <span class="pair-verify" id="pair-verify-wrap" hidden data-title="Verification code — the host's Pairing window shows these same six digits beside this device. If they differ, someone is between you: disconnect.">Code <strong id="pair-verify"></strong></span>
+                            <span class="pair-verify" id="pair-verify-wrap" hidden data-title="Verification code — the host's Pairing window shows these same eight digits beside this device. If they differ, someone is between you: disconnect.">Code <strong id="pair-verify"></strong></span>
                             <button id="pair-leave" class="danger btn-icon-text" data-title="End the pairing · A host keeps its projects; a guest keeps only what it made its own">${icon('x', { size: 14 })}<span>Disconnect</span></button>
                         </span>
                     </div>

@@ -126,10 +126,7 @@ inline void saveTops(const QString& name, QWidget* win, const QList<QWidget*>& t
 
 // Trigger an action that exec()s a dialog, grab the dialog from inside its own loop, close it.
 inline void grabModal(stencil::gui::MainWindow& win, QAction* act, const QString& name) {
-  if (!act) {
-    std::printf("  %s SKIPPED (no action)\n", qPrintable(name));
-    return;
-  }
+  if (!act) { std::printf("  %s SKIPPED (no action)\n", qPrintable(name)); return; }
   bool done = false;
   QTimer::singleShot(0, [&] {
     QWidget* dlg = nullptr;
@@ -140,7 +137,8 @@ inline void grabModal(stencil::gui::MainWindow& win, QAction* act, const QString
     done = true;
     if (auto* d = qobject_cast<QDialog*>(dlg)) d->reject(); else dlg->close();
   });
-  QTimer::singleShot(8000, [] { if (QWidget* stuck = QApplication::activeModalWidget()) stuck->close(); });
+  QObject safety;   // the timer dies with this scope: it never closes a later capture's window
+  QTimer::singleShot(8000, &safety, [] { if (QWidget* stuck = QApplication::activeModalWidget()) stuck->close(); });
   act->trigger();
   waitUntil([&] { return done; }, 9000);
   pumpFor(200);
@@ -199,6 +197,8 @@ class MainWindowGuiTest {
  public:
   static void windowStates(const QString& theme, const ShotSet& shots);
   static void themeClip();
+  // The skins beside the browser's own (skins/comparison.cpp), each into `dir`: pictures for a comparison, never the docs.
+  static void skinComparison(), aquaComparison(const QString& dir), retrowaveComparison(const QString& dir);
   // windowStates' later shots by feature, each in its turn over the one window.
   static void assistantShots(stencil::gui::MainWindow& win, const ShotSet& shots);
   static void dialogShots(stencil::gui::MainWindow& win, const ShotSet& shots);

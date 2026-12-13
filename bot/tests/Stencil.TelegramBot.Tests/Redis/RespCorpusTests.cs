@@ -6,7 +6,8 @@ using Stencil.TelegramBot.Infrastructure.Redis;
 namespace Stencil.TelegramBot.Tests.Redis;
 
 /// <summary>Walks <c>common/fixtures/redis/commands.json</c> and <c>replies.json</c> (the same frames the Go
-/// server's bus walks) through <c>RespWire</c>, plus the caps only this client sets.</summary>
+/// server's bus walks) through <c>RespWire</c>; a <c>pastCap</c> case is refused with <c>PastCap</c> set, an
+/// <c>invalid</c> one without it.</summary>
 public sealed class RespCorpusTests
 {
     private static readonly string _commands = Path.Combine(SharedFixtures.ConfigFixtureDir("redis"), "commands.json");
@@ -31,11 +32,13 @@ public sealed class RespCorpusTests
     public async Task Should_Decode_Each_Reply_As_The_Corpus_Expects(string name)
     {
         using JsonDocument doc = SharedFixtures.Case(_replies, name);
-        RespWire wire = new(new MemoryStream(Encoding.UTF8.GetBytes(doc.RootElement.GetProperty("wire").GetString()!)));
+        RespWire wire = new(new MemoryStream(WireOf(doc.RootElement.GetProperty("wire"))));
 
-        if (doc.RootElement.TryGetProperty("invalid", out _))
+        bool pastCap = doc.RootElement.TryGetProperty("pastCap", out _);
+        if (pastCap || doc.RootElement.TryGetProperty("invalid", out _))
         {
-            await Assert.ThrowsAnyAsync<IOException>(() => wire.ReadAsync(CancellationToken.None));
+            IOException refused = await Assert.ThrowsAnyAsync<IOException>(() => wire.ReadAsync(CancellationToken.None));
+            Assert.Equal(pastCap, refused is RedisProtocolException { PastCap: true });
             return;
         }
         RespReply reply = await wire.ReadAsync(CancellationToken.None);
@@ -43,20 +46,36 @@ public sealed class RespCorpusTests
         Assert.True(JsonNode.DeepEquals(expect, asCorpus(reply)), $"decoded {asCorpus(reply)?.ToJsonString()}");
     }
 
-    public static TheoryData<string> PastTheCaps =>
-    [
-        $"${RespWire.MAX_BULK_BYTES + 1}\r\n",
-        $"*{RespWire.MAX_ARRAY_LENGTH + 1}\r\n",
-        string.Concat(Enumerable.Repeat("*1\r\n", RespWire.MAX_DEPTH + 1)) + ":1\r\n",
-        "+" + new string('x', RespWire.MAX_LINE_BYTES) + "\r\n",
-    ];
-
-    [Theory]
-    [MemberData(nameof(PastTheCaps))]
-    public async Task Should_Refuse_A_Bulk_Array_Nesting_Or_Line_Past_Its_Cap(string wire)
+    /// <summary>A bulk at its cap fits the reply's byte budget, framed by an array.</summary>
+    [Fact]
+    public async Task Should_Read_A_Bulk_At_Its_Cap_Inside_The_Reply_Budget()
     {
-        RespWire reader = new(new MemoryStream(Encoding.UTF8.GetBytes(wire)));
-        await Assert.ThrowsAsync<RedisProtocolException>(() => reader.ReadAsync(CancellationToken.None));
+        string wire = $"*1\r\n${RespWire.MAX_BULK_BYTES}\r\n" + new string('x', RespWire.MAX_BULK_BYTES) + "\r\n";
+        RespReply reply = await new RespWire(new MemoryStream(Encoding.ASCII.GetBytes(wire))).ReadAsync(CancellationToken.None);
+
+        Assert.Equal(RespWire.MAX_BULK_BYTES, reply.Elements![0].Text!.Length);
+    }
+
+    /// <summary>A replies.json `wire`: a string, or parts — strings and <c>{repeat, times}</c> runs — joined.</summary>
+    internal static byte[] WireOf(JsonElement wire)
+    {
+        if (wire.ValueKind == JsonValueKind.String)
+        {
+            return Encoding.UTF8.GetBytes(wire.GetString()!);
+        }
+        StringBuilder joined = new();
+        foreach (JsonElement part in wire.EnumerateArray())
+        {
+            if (part.ValueKind == JsonValueKind.String)
+            {
+                joined.Append(part.GetString());
+            }
+            else
+            {
+                joined.Insert(joined.Length, part.GetProperty("repeat").GetString(), part.GetProperty("times").GetInt32());
+            }
+        }
+        return Encoding.UTF8.GetBytes(joined.ToString());
     }
 
     // A reply in the corpus's `expect` shape.

@@ -44,12 +44,7 @@ using stencil::net::ConnectionManager;
 #include "../../support/connectNow.hpp"
 #include "../../support/pump.hpp"
 
-inline void pumpUntil(const std::function<bool()>& pred, int timeoutMs = 3000) {
-  QElapsedTimer t;
-  t.start();
-  while (!pred() && t.elapsed() < timeoutMs)
-    QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
-}
+inline const stencil::test::Pump pumpUntil{3000, stencil::test::PACE_10MS};
 
 namespace connectrow {
 

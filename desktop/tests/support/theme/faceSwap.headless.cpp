@@ -27,18 +27,11 @@ using stencil::gui::swapFace;
 
 #include "../../support/check.hpp"
 #include "../pump.hpp"
+#include "../pump.hpp"
 
 // Wait for a condition rather than a clock: an offscreen animation driver ticks at
 // whatever rate the harness gives it, and none of these assertions are about its speed.
-static bool pumpUntil(const std::function<bool()>& done, int budgetMs = 4000) {
-  QElapsedTimer t;
-  t.start();
-  while (t.elapsed() < budgetMs) {
-    if (done()) return true;
-    QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
-  }
-  return done();
-}
+const stencil::test::Pump pumpUntil{4000, stencil::test::PACE_10MS};
 
 static bool near(double a, double b) { return std::fabs(a - b) < 1e-9; }
 

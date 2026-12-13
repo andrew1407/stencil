@@ -77,7 +77,13 @@ export const startSea = (doc, canvas, table = FIELD) => {
   };
   const t0 = view.performance.now();
   const draw = (now) => paintSea(ctx, motes, sprites, (now - t0) / 1000, w, h, spec);
-  const tick = (now) => { draw(now); frame = view.requestAnimationFrame(tick); };
+  // Every mote is repainted a frame: at most one a display's 60 Hz step, however fast the display runs.
+  const frameMs = 16;
+  let painted = -frameMs;
+  const tick = (now) => {
+    if (now - painted >= frameMs) { painted = now; draw(now); }
+    frame = view.requestAnimationFrame(tick);
+  };
   const still = motionReduced();
   const unResize = onWindowResize(() => { fit(); draw(still ? t0 : view.performance.now()); });   // a refit clears the canvas
   fit();

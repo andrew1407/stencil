@@ -3,7 +3,8 @@
 // Each peer hosts, invites and accepts, or joins; counts its lines, draws one, and counts the host's
 // projects it lists; a host sets a guest's access by joining order (§6b), removes a guest (§5) and removes
 // its project (a CLI host, which removes none, leaves instead); a guest says why its pairing ended.
-// The desktop's driver speaks the same, its reason the close code itself.
+// The desktop's driver speaks the same, its reason the close code itself. Each peer holds its page, driver
+// or console too, for a helper that speaks more of its app (helpers/pairing/chat.js).
 import { expect } from '@playwright/test';
 import { gotoApp } from '../boot.js';
 import { openDesktop } from '../desktop/driver.js';
@@ -21,7 +22,7 @@ const browserPeer = async (browser, name) => {
   const js = (fn, arg) => page.evaluate(fn, arg);
   const line = (y) => ({ lines: [{ points: [{ x: 20, y }, { x: 120, y }], color: '#ff0000' }] });
   return {
-    kind: 'browser', name,
+    kind: 'browser', name, page,
     blank: () => js(() => window.stencil.blank('#ff0000', { size: { width: 400, height: 300 } })),
     host: () => js(() => window.stencil.pair.host()),
     invite: async (access = 'edit') => {
@@ -63,7 +64,7 @@ const browserPeer = async (browser, name) => {
 const desktopPeer = async (name) => {
   const d = await openDesktop();
   return {
-    kind: 'desktop', name,
+    kind: 'desktop', name, driver: d,
     blank: () => d.ask({ cmd: 'blank', color: '#ff0000', w: 400, h: 300 }),
     host: () => d.ask({ cmd: 'host' }),
     invite: async (access = 'edit') => {
@@ -96,12 +97,21 @@ const desktopPeer = async (name) => {
   };
 };
 
-const cliPeer = (dir, name) => {
+// A CLI console names a guest by its verification code: the nth row `/pair status` lists.
+const cliCodeOf = async (c, n) => {
+  const from = c.mark();
+  c.send('/pair status');
+  const rows = new RegExp(`hosting "[^\\n]*" · \\d+ guest\\(s\\)[^\\n]*\\n((?: {2}"[^\\n]*" {2}\\S+ {2}verification \\d+\\r?\\n){${n}})`);
+  const [, listed] = await c.until(rows, { nudge: false, from });
+  return [...listed.matchAll(/verification (\d+)/g)][n - 1][1];
+};
+
+const cliPeer = (dir, name, env) => {
   mkdirSync(dir, { recursive: true });
-  const c = openConsole(dir);
+  const c = openConsole(dir, { env });
   let joinedAt = 0;   // where this console's own join starts in what it printed
   return {
-    kind: 'cli', name,
+    kind: 'cli', name, console: c,
     blank: async () => { c.send('/blank 400 300 white'); },
     host: async () => {},   // the first invite hosts the console's picture
     invite: async (access = 'edit') => {
@@ -113,7 +123,7 @@ const cliPeer = (dir, name) => {
         accept: async (answer) => {
           const at = c.mark();
           c.send(`/pair accept ${answer}`);
-          await c.until(/answered — verification \d{6}/, { nudge: false, from: at });
+          await c.until(/answered — verification \d{8}/, { nudge: false, from: at });
         },
       };
     },
@@ -143,9 +153,10 @@ const cliPeer = (dir, name) => {
     },
     remove: async () => { c.send('/pair leave'); },
     setAccess: async (n, level) => {
+      const code = await cliCodeOf(c, n);
       const from = c.mark();
-      c.send(`/pair access ${n} ${level}`);
-      await c.until(/guest \d+ is now/, { nudge: false, from });
+      c.send(`/pair access ${code} ${level}`);
+      await c.until(/\(verification \d+\) is now/, { nudge: false, from });
     },
     access: async () => {
       const from = c.mark();
@@ -159,8 +170,9 @@ const cliPeer = (dir, name) => {
       return Number((await c.until(/hosting "[^\n]*" · (\d+) guest\(s\)/, { nudge: false, from }))[1]);
     },
     removeGuest: async (n) => {
+      const code = await cliCodeOf(c, n);
       const from = c.mark();
-      c.send(`/pair remove ${n}`);
+      c.send(`/pair remove ${code}`);
       await c.until(/removed "/, { nudge: false, from });
     },
     // The console says a pairing's end at its next prompt, so each ask nudges it with a status line.
@@ -177,21 +189,22 @@ const cliPeer = (dir, name) => {
 const OPEN = {
   browser: (browser, name) => browserPeer(browser, name),
   desktop: (browser, name) => desktopPeer(name),
-  cli: (browser, name, dir) => cliPeer(`${dir}/${name.replace(' ', '')}`, name),
+  cli: (browser, name, dir, env) => cliPeer(`${dir}/${name.replace(' ', '')}`, name, env),
 };
 
 export const closePeers = (peers) => Promise.allSettled(peers.map((p) => p.close()));
 
 // Two of each unless `kinds` says otherwise: the browser tabs in contexts of their own, each desktop and
 // console its own process. A peer that fails to open closes the ones already opened; `hold` (the test's
-// fixture) takes each as it opens, so a test that times out mid-way closes them too.
+// fixture) takes each as it opens, so a test that times out mid-way closes them too. `env` goes to each
+// console's process (an assistant at the harness's stub, helpers/pairing/chat.js).
 const ALL = ['browser', 'browser', 'desktop', 'desktop', 'cli', 'cli'];
-export const openPeers = async (browser, dir, kinds = ALL, hold = (p) => p) => {
+export const openPeers = async (browser, dir, kinds = ALL, hold = (p) => p, { env } = {}) => {
   const peers = [];
   try {
     for (const kind of kinds) {
       const name = `${kind} ${peers.filter((p) => p.kind === kind).length + 1}`;
-      peers.push(hold(await OPEN[kind](browser, name, dir)));
+      peers.push(hold(await OPEN[kind](browser, name, dir, env)));
     }
   } catch (err) {
     await closePeers(peers);

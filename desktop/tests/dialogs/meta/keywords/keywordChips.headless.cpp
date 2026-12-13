@@ -79,7 +79,7 @@ int main(int argc, char** argv) {
     // Enter ADDS the typed word; it never accepts the dialog, or a half-typed one is lost.
     input->setText("Gamma");
     pressKey(input, Qt::Key_Return);
-    check(!dlg.isVisible() && chipWords(&dlg) == QStringList({"gamma", "alpha", "beta"}),
+    check(dlg.result() != QDialog::Accepted && chipWords(&dlg) == QStringList({"gamma", "alpha", "beta"}),
           "keywords: Enter adds the word at the front and does not save");
     check(input->text().isEmpty(), "keywords: the input clears after an add");
     // Already held → moves to the front, never a second chip.
@@ -153,6 +153,14 @@ int main(int argc, char** argv) {
     bool still = true;
     for (QFrame* c : chips(&dlg)) still = still && now.value(c) == c->geometry();
     check(still, "keywords: every chip ends where the add laid it out, no late reflow");
+  }
+  {   // ── A keyword is shown as written: a tag in a shared project's keywords is text ──
+    KeywordsDialog dlg({"<b>bold</b><img src='file:///etc/hosts'>"}, &host);
+    bool plain = false;
+    for (QFrame* c : chips(&dlg))
+      for (QLabel* l : c->findChildren<QLabel*>())
+        plain = plain || (l->text().contains("<b>bold</b>") && l->textFormat() == Qt::PlainText);
+    check(plain, "keywords: a chip's word is plain text, never markup");
   }
   std::printf("\n%s (%d failure%s)\n", failures ? "FAILURE" : "SUCCESS", failures,
               failures == 1 ? "" : "s");

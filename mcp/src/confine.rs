@@ -59,10 +59,11 @@ impl Roots {
         self.place_for(field, path, "write")
     }
 
-    /// A local input admitted only from inside the roots (a URL rides unchanged), for a read whose
-    /// bytes leave the machine: `stencil_prompt` sends its input to the LLM endpoint.
+    /// A local input admitted only from inside the roots (an http(s) URL rides unchanged), for a
+    /// read whose bytes leave the machine: `stencil_prompt` sends its input to the LLM endpoint.
+    /// Any other `scheme://` spelling is a path here, since the file system reads it as one.
     pub fn admit_read(&self, field: &str, path: &str) -> Result<String, String> {
-        if is_url(path) {
+        if is_remote(path) {
             return Ok(path.to_string());
         }
         self.place_for(field, path, "read").map(|(_, full)| full.to_string_lossy().into_owned())
@@ -120,7 +121,9 @@ fn rewrite(root: &str, argv: &[Cow<'static, str>], dir_output: bool) -> Option<C
 
     let mut out = absolutize(head);
     out.push(Cow::Borrowed(FLAG_CONFINE_OUTPUT));
-    out.push(Cow::Owned(relative.to_string_lossy().into_owned()));
+    // The CLI has no `--` terminator: a name it would read as a flag is spelled `./-name`.
+    let lead = if relative.to_string_lossy().starts_with('-') { "./" } else { "" };
+    out.push(Cow::Owned(format!("{lead}{}", relative.to_string_lossy())));
     Some(Confined { dir, argv: out })
 }
 
@@ -162,7 +165,7 @@ pub fn rejoin(root: Option<&str>, path: String) -> String {
 
 /// Whether `path` stays under `root` once links resolve, judged at its deepest existing
 /// ancestor (where a write or a mkdir lands); a dangling link resolves nowhere.
-fn links_within(root: &Path, path: &Path) -> bool {
+pub fn links_within(root: &Path, path: &Path) -> bool {
     match (resolve_existing(root), resolve_existing(path)) {
         (Some(root), Some(path)) => path.starts_with(root),
         _ => false,
@@ -208,6 +211,14 @@ fn absolute_from(base: &Path, path: &Path) -> PathBuf {
 
 fn is_url(token: &str) -> bool {
     token.contains("://")
+}
+
+/// What the CLI fetches rather than opens (`cli/src/net.zig` `isUrl`): an http(s) address.
+pub fn is_remote(token: &str) -> bool {
+    let starts = |prefix: &str| {
+        token.as_bytes().get(..prefix.len()).is_some_and(|head| head.eq_ignore_ascii_case(prefix.as_bytes()))
+    };
+    starts("http://") || starts("https://")
 }
 
 /// A relative local path made absolute; URLs and already-absolute paths ride unchanged.

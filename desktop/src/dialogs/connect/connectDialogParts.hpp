@@ -104,7 +104,8 @@ namespace stencil::gui {
   class ElidedLabel : public QLabel {
    public:
     explicit ElidedLabel(const QString& text) : QLabel(text), full(text) {
-      setToolTip(full);
+      // A server's address or a peer's name: data, escaped inside the tip's own html so it is never read as markup.
+      setToolTip(QStringLiteral("<p>%1</p>").arg(full.toHtmlEscaped()));
       setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
     }
     QSize sizeHint() const override { return QSize(40, QLabel::sizeHint().height()); }

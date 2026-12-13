@@ -3,6 +3,7 @@
 #include <QString>
 
 class QCheckBox;
+class QHBoxLayout;
 class QLabel;
 class QPushButton;
 class QWidget;
@@ -38,6 +39,8 @@ namespace stencil::gui {
 
    private:
     void showTelegramFallback();
+    void buildFallbackRow();   // the bot commands + copy chip, hidden until the payload overflows
+    void addTargetButtons(QHBoxLayout* btnRow, bool browserAvailable, bool telegramAvailable);
 
     QString serverUrl;
     QString serverId;

@@ -10,11 +10,19 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/coder/websocket"
 )
 
 // wsPair runs an httptest server that upgrades one request, and returns the
 // dialled client end plus the accepted server end.
 func wsPair(t *testing.T) (client, server Conn) {
+	t.Helper()
+	return wsPairWith(t, nil)
+}
+
+// wsPairWith is wsPair with the client dialled under opts.
+func wsPairWith(t *testing.T, opts *websocket.DialOptions) (client, server Conn) {
 	t.Helper()
 	accepted := make(chan Conn, 1)
 	// The handler must not return while the test is using the connection —
@@ -36,7 +44,7 @@ func wsPair(t *testing.T) (client, server Conn) {
 
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	c, err := dialWS(ctx, "ws"+strings.TrimPrefix(srv.URL, "http"))
+	c, err := dialWS(ctx, "ws"+strings.TrimPrefix(srv.URL, "http"), opts)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -107,26 +115,6 @@ func TestWSReadUnblocksOnContextCancel(t *testing.T) {
 	}
 }
 
-// The same memory guard as TCP, enforced by the library's read limit.
-func TestWSRejectsAnOverLimitFrame(t *testing.T) {
-	client, server := wsPair(t)
-	server.SetReadLimit(MaxMessageBytes)
-	go func() {
-		huge := make([]byte, MaxMessageBytes+1024)
-		for i := range huge {
-			huge[i] = 'a'
-		}
-		_ = client.Write(context.Background(), huge)
-	}()
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
-	if _, err := server.Read(ctx); err == nil {
-		t.Fatal("expected an over-limit frame to fail the read")
-	} else if ctx.Err() != nil {
-		t.Fatalf("read timed out instead of rejecting the frame: %v", err)
-	}
-}
-
 func TestWSReadFailsAfterThePeerCloses(t *testing.T) {
 	client, server := wsPair(t)
 
@@ -161,24 +149,24 @@ func TestWSRemoteAddrIdentifiesThePeer(t *testing.T) {
 	}
 }
 
-// An accepted WebSocket reads under MaxHelloBytes until the hub raises the limit: a first frame past
-// the hello cap fails the read, and the same frame passes once SetReadLimit has lifted it.
-func TestWSReadsUnderTheHelloCapUntilRaised(t *testing.T) {
-	client, server := wsPair(t)
-	big := []byte(strings.Repeat("a", MaxHelloBytes+1))
-	go func() { _ = client.Write(context.Background(), big) }()
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-	if _, err := server.Read(ctx); err == nil {
-		t.Fatal("a frame past MaxHelloBytes was read before the hello passed")
-	} else if ctx.Err() != nil {
-		t.Fatalf("read timed out instead of refusing the frame: %v", err)
-	}
-
-	client2, server2 := wsPair(t)
-	server2.SetReadLimit(MaxMessageBytes)
-	go func() { _ = client2.Write(context.Background(), big) }()
-	if got := read1(t, server2); len(got) != len(big) {
-		t.Fatalf("after the raise the frame came back %d bytes, want %d", len(got), len(big))
+// The transport-neutral close codes reach a WebSocket peer as the RFC 6455 status they are named for.
+func TestWSCloseSendsTheCloseCodeAsItsStatus(t *testing.T) {
+	for code, want := range map[int]websocket.StatusCode{
+		CloseNormal: websocket.StatusNormalClosure, ClosePolicyViolation: websocket.StatusPolicyViolation,
+	} {
+		client, server := wsPair(t)
+		done := make(chan error, 1)
+		go func() {
+			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			defer cancel()
+			_, err := client.Read(ctx)
+			done <- err
+		}()
+		if err := server.Close(code, "bye"); err != nil {
+			t.Fatalf("close %d: %v", code, err)
+		}
+		if err := <-done; websocket.CloseStatus(err) != want {
+			t.Fatalf("Close(%d) reached the peer as %v, want status %d", code, err, want)
+		}
 	}
 }

@@ -15,6 +15,7 @@ const Session = @import("../../src/console/session.zig").Session;
 const console = @import("../../src/console.zig");
 const loop = @import("../../src/console/loop.zig");
 const text = @import("fx_text.zig");
+const pin_writer = @import("../pin_writer.zig");
 const escape = text.escape;
 pub const stripWrappers = text.stripWrappers;
 const testing = std.testing;
@@ -46,6 +47,7 @@ pub const Rig = struct {
     frame: std.ArrayList(u8) = .empty, // bytes since the last wait
     out: std.ArrayList(u8) = .empty, // the golden being built
     writes: usize = 0,
+    left: bool = false, // the test left the full screen itself, or never took it
 
     /// A full-screen console on the fake terminal, entered and seeded, recording from a clean slate.
     pub fn start(self: *Rig, gpa: std.mem.Allocator, rows: u16, cols: u16) !void {
@@ -88,7 +90,7 @@ pub const Rig = struct {
     }
 
     pub fn deinit(self: *Rig) void {
-        self.scr.deinit();
+        if (!self.left) self.scr.deinit();
         self.session.deinit();
         self.frame.deinit(self.gpa);
         self.out.deinit(self.gpa);
@@ -191,7 +193,7 @@ pub const Rig = struct {
         const io = self.threaded.io();
         var pbuf: [128]u8 = undefined;
         const path = try std.fmt.bufPrint(&pbuf, "tests/pins/fx/{s}.txt", .{name});
-        if (updating()) {
+        if (try pin_writer.recording("STENCIL_UPDATE_FX_PINS")) {
             std.Io.Dir.cwd().createDirPath(io, "tests/pins/fx") catch {};
             return std.Io.Dir.cwd().writeFile(io, .{ .sub_path = path, .data = self.out.items });
         }
@@ -212,10 +214,4 @@ pub const Rig = struct {
 fn firstLine(s: []const u8) []const u8 {
     const end = std.mem.indexOfScalar(u8, s, '\n') orelse s.len;
     return s[0..@min(end, 400)];
-}
-
-fn updating() bool {
-    const v = std.c.getenv("STENCIL_UPDATE_FX_PINS") orelse return false;
-    const s = std.mem.span(v);
-    return s.len != 0 and !std.mem.eql(u8, s, "0");
 }

@@ -4,12 +4,14 @@
 #include <QString>
 #include <QVector>
 
+class QColor;
 class QHBoxLayout;
 class QLabel;
 class QLineEdit;
 class QPushButton;
 class QScrollArea;
 class QToolButton;
+class QVBoxLayout;
 class QWidget;
 
 // Shortcut rebinding dialog — the browser's "Keyboard Shortcuts" modal: an Action /
@@ -46,6 +48,12 @@ namespace stencil::gui {
 
    private:
     void reserveHeadGutter();   // pad the pinned head by the scrollbar's slot
+    // The ctor's table: every widget in each keycap column gathers in `KeycapCols` to be fitted.
+    struct KeycapCols { QList<QWidget*> combo, def; };
+    void buildHead(KeycapCols& cols, int padX);   // pinned ABOVE the scrolling rows (the browser's sticky <thead>)
+    void addShortcutRow(const Entry& e, int idx, QWidget* content, QVBoxLayout* layout, int padX, const QColor& muted,
+                        KeycapCols& cols);
+    void addFooter(struct ModalChrome& chrome);   // the how-to hint beside Reset All
 
     struct Row {
       QString id;

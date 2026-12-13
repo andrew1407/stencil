@@ -10,6 +10,7 @@ const inert = @import("../render/inert.zig");
 const Session = @import("../session.zig").Session;
 const projectsTable = @import("../render/projectsTable.zig");
 const remoteEvents = @import("../remoteEvents.zig");
+const pairShare = @import("pair/share.zig");
 
 /// `/projects [url]` — an aligned table (NAME / SIZE / CHANGED, plus SERVER across more than
 /// one). Bare lists every connected server's projects; a URL, just that one.
@@ -112,6 +113,7 @@ pub fn fetchFrom(session: *Session, client: *server.Client, name: []const u8) !v
     };
     try session.loadImage(img, ref.name, true, .png, null);
     try session.setRemote(client.base, ref.id);
+    pairShare.loadedShared(session);
     session.remote_version = ref.version; // seed the LWW guard for live auto-pull
     // Adopt the project's custom name colour so the status header paints "<name>" in it.
     if (client.getProjectColor(ref.id)) |c| {

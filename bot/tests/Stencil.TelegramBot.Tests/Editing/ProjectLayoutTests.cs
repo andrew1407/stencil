@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Stencil.TelegramBot.Application.Servers;
 using Stencil.TelegramBot.Domain.Editing;
 using Stencil.TelegramBot.Domain.Layout;
@@ -15,7 +16,7 @@ public sealed class ProjectLayoutTests
       "imageWidth": 330, "imageHeight": 467,
       "imageFilter": "none", "filterColor": "#7c3aed",
       "rotationQuarters": 1,
-      "cropRect": { "x": 0, "y": 16, "width": 330, "height": 467 },
+      "cropRect": { "x": 0, "y": 16, "w": 330, "h": 467 },
       "lines": [ { "color": "#FFFF00", "style": "solid", "locked": false,
                    "points": [ {"x": 238.3, "y": 165}, {"x": 71.3, "y": 206} ],
                    "fillColor": "transparent" } ]
@@ -29,6 +30,17 @@ public sealed class ProjectLayoutTests
             ProjectLayoutWriter.Build(baseLayout, edits, w, h).ToJsonString());
 
     // ── reading a fetched layout ──
+
+    /// <summary>A line another client stored malformed is skipped: the project still opens with the lines that read.</summary>
+    [Fact]
+    public void Should_Skip_The_Lines_That_Do_Not_Read_And_Keep_The_Rest()
+    {
+        EditState edits = ProjectLayoutMapper.ToEditState(parse(
+            """{"lines":[5,null,{"points":"x"},{"points":[null]},{"thickness":"wide"},{"points":[{"x":1,"y":2},{"x":3,"y":4}]}]}"""), 100, 100);
+
+        LayoutLine line = Assert.Single(edits.Layout!.Lines);
+        Assert.Equal([new LayoutPoint(1, 2), new LayoutPoint(3, 4)], line.Points);
+    }
 
     [Fact]
     public void Should_Map_A_Real_Rotated_And_Cropped_Project()
@@ -62,16 +74,23 @@ public sealed class ProjectLayoutTests
     }
 
     [Fact]
-    public void Should_Read_Canonical_Keys_For_Crop_Rect_And_Let_Canonical_Win()
+    public void Should_Read_W_H_And_The_Legacy_Width_Height_Keys_For_Crop_Rect_And_Write_Them_Canonical()
     {
         // Canonical browser form {x,y,w,h} reads.
         var canonical = parse("""{ "cropRect": {"x":0,"y":16,"w":330,"h":467}, "rotationQuarters": 1, "lines": [] }""");
         Assert.Equal("x1=16px x2=483px y1=0px y2=329px",
             ProjectLayoutMapper.ToEditState(canonical, 500, 330).CropSpec);
-        // Both forms present: canonical wins over the legacy width/height pair.
-        var both = parse("""{ "cropRect": {"x":0,"y":16,"w":330,"h":467,"width":1,"height":1}, "rotationQuarters": 1, "lines": [] }""");
+        // The legacy {width,height} spelling projects saved before the rename carry still reads the same.
+        var old = parse("""{ "cropRect": {"x":0,"y":16,"width":330,"height":467}, "rotationQuarters": 1, "lines": [] }""");
         Assert.Equal("x1=16px x2=483px y1=0px y2=329px",
-            ProjectLayoutMapper.ToEditState(both, 500, 330).CropSpec);
+            ProjectLayoutMapper.ToEditState(old, 500, 330).CropSpec);
+        // Preserved through a save, it goes back out in the canonical keys alone.
+        JsonObject built = ProjectLayoutWriter.Build(
+            """{ "cropRect": {"x":1,"y":2,"width":3,"height":4}, "lines": [] }""", new EditState(), 10, 10);
+        var rect = Assert.IsType<JsonObject>(built["cropRect"]);
+        Assert.Equal(["x", "y", "w", "h"], rect.Select(static kv => kv.Key).ToArray());
+        Assert.Equal(3, (int)rect["w"]!);
+        Assert.Equal(4, (int)rect["h"]!);
     }
 
     [Fact]
@@ -96,7 +115,7 @@ public sealed class ProjectLayoutTests
     [Fact]
     public void Should_Skip_A_Full_Cover_Crop()
     {
-        var layout = parse("""{ "rotationQuarters": 0, "cropRect": {"x":0,"y":0,"width":100,"height":80}, "lines": [] }""");
+        var layout = parse("""{ "rotationQuarters": 0, "cropRect": {"x":0,"y":0,"w":100,"h":80}, "lines": [] }""");
         EditState edits = ProjectLayoutMapper.ToEditState(layout, 100, 80);
         Assert.Null(edits.CropSpec);   // covers the whole original — no crop
         Assert.Equal(0, edits.Rotate);
@@ -104,6 +123,18 @@ public sealed class ProjectLayoutTests
     }
 
     // ── writing it back ──
+
+    /// <summary>The session keeps the base without its lines (they live in the edit state); every save writes the same bytes.</summary>
+    [Fact]
+    public void Should_Keep_A_Session_Base_Without_Lines_That_Builds_The_Same_Layout()
+    {
+        EditState edits = ProjectLayoutMapper.ToEditState(parse(_catLayout), 500, 330);
+        string kept = ProjectLayoutWriter.SessionBase(_catLayout)!;
+
+        Assert.Equal(0, parse(kept).GetProperty("lines").GetArrayLength());
+        Assert.Equal(ProjectLayoutWriter.BuildJson(_catLayout, edits, 330, 467), ProjectLayoutWriter.BuildJson(kept, edits, 330, 467));
+        Assert.Equal("{not json", ProjectLayoutWriter.SessionBase("{not json"));
+    }
 
     [Fact]
     public void Should_Preserve_Crop_And_Page_While_Updating_Bot_Fields()
@@ -113,7 +144,7 @@ public sealed class ProjectLayoutTests
         {
           "imageWidth": 330, "imageHeight": 467,
           "imageFilter": "none", "rotationQuarters": 1,
-          "cropRect": { "x": 0, "y": 16, "width": 330, "height": 467 },
+          "cropRect": { "x": 0, "y": 16, "w": 330, "h": 467 },
           "pageSize": "A4", "allowFormulas": true, "formulaX": "x*2",
           "lines": []
         }
@@ -130,10 +161,8 @@ public sealed class ProjectLayoutTests
         Assert.Equal("A4", el.GetProperty("pageSize").GetString());
         Assert.True(el.GetProperty("allowFormulas").GetBoolean());
         Assert.Equal("x*2", el.GetProperty("formulaX").GetString());
-        // A preserved legacy {width,height} cropRect is re-emitted with the canonical keys.
         Assert.Equal(330, el.GetProperty("cropRect").GetProperty("w").GetInt32());
         Assert.Equal(467, el.GetProperty("cropRect").GetProperty("h").GetInt32());
-        Assert.False(el.GetProperty("cropRect").TryGetProperty("width", out _));
         Assert.Equal("custom", el.GetProperty("imageFilter").GetString());
         Assert.Equal("#ff5623", el.GetProperty("filterColor").GetString());
         Assert.Equal(1, el.GetProperty("rotationQuarters").GetInt32());

@@ -27,7 +27,7 @@ public sealed class ServerProjectFilesTests : ServerServiceTestBase
 
         UserSession session = await _store.GetAsync(UserId);
         Assert.Equal(record.Id, session.ActiveProjectId);
-        Assert.Equal("http://a:8090", session.ActiveServerUrl);
+        Assert.Equal(ServerA, session.ActiveServerUrl);
     }
 
     [Fact]

@@ -6,32 +6,20 @@ package llm
 import (
 	"encoding/json"
 	"errors"
-	"os"
-	"path/filepath"
+	"net/http"
 	"reflect"
 	"regexp"
-	"runtime"
 	"strings"
 	"testing"
 	"unicode/utf8"
 
 	"stencil/server/internal/protocol"
+	"stencil/server/internal/testutil/canon"
 )
 
 func readCorpus(t *testing.T, rel string, into any) {
 	t.Helper()
-	_, here, _, _ := runtime.Caller(0)
-	path := filepath.Join(filepath.Dir(here), "..", "..", "..", "common", "fixtures", "llm", rel)
-	raw, err := os.ReadFile(path)
-	if os.IsNotExist(err) {
-		t.Skipf("%s not present (standalone server checkout)", path)
-	}
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := json.Unmarshal(raw, into); err != nil {
-		t.Fatalf("%s: %v", rel, err)
-	}
+	canon.Fixture(t, "llm/"+rel, into)
 }
 
 var (
@@ -73,7 +61,8 @@ type wireCase struct {
 	Settings struct {
 		BaseURL, Model, APIKey string
 	} `json:"settings"`
-	Chat struct {
+	UnsetBaseURL bool `json:"unsetBaseUrl"`
+	Chat         struct {
 		System   string                `json:"system"`
 		Messages []protocol.LlmMessage `json:"messages"`
 	} `json:"chat"`
@@ -100,7 +89,7 @@ func TestProviderWireFixtures(t *testing.T) {
 	walked := 0
 	for _, file := range []string{"anthropic.json", "ollama.json", "openai.json", "httpErrors.json"} {
 		var cases []wireCase
-		readCorpus(t, filepath.Join("providerWire", file), &cases)
+		readCorpus(t, "providerWire/"+file, &cases)
 		for _, c := range cases {
 			provider, ok := wireProvider[c.Provider]
 			if !ok || c.ExpectNoRequest { // the session-key gate is a client's, not the proxy's
@@ -129,10 +118,17 @@ func walkWireCase(t *testing.T, provider string, c wireCase) {
 	if model == "" && provider == ProviderAnthropic {
 		model = "claude-opus-5" // serverDefaults.model, what LLM_MODEL defaults to
 	}
-	cl := &Client{provider: provider, base: c.Settings.BaseURL, key: c.Settings.APIKey, model: model,
+	base := c.Settings.BaseURL
+	if c.UnsetBaseURL { // LLM_BASE_URL unset: the provider's defaultBaseUrl
+		base = testWires.BaseURL(provider)
+	}
+	cl := &Client{provider: provider, base: base, key: c.Settings.APIKey, model: model,
 		maxTokens: 32768, wires: testWires, http: mock}
 	reply, err := cl.Chat(t.Context(), protocol.LlmChatRequest{System: c.Chat.System, Messages: c.Chat.Messages})
 
+	if mock.req.Method != http.MethodPost || mock.req.Header.Get("Content-Type") != "application/json" {
+		t.Errorf("%s: %s with Content-Type %q, want a JSON POST", c.Name, mock.req.Method, mock.req.Header.Get("Content-Type"))
+	}
 	if got := mock.req.URL.String(); got != c.ExpectURL {
 		t.Errorf("%s: url %q, want %q", c.Name, got, c.ExpectURL)
 	}
@@ -169,7 +165,8 @@ func checkWireOutcome(t *testing.T, c wireCase, reply protocol.LlmChatResponse, 
 			t.Errorf("%s: err %v, want an upstream error with status %d", c.Name, err, c.ErrorResponse.Status)
 			return
 		}
-		if key := c.Settings.APIKey; key != "" && containsSecretFragment(up.ClientMessage(), key) {
+		if key := c.Settings.APIKey; key != "" && (containsSecretFragment(up.ClientMessage(), key) ||
+			len(key) >= secretFragment && strings.Contains(up.ClientMessage(), key)) {
 			t.Errorf("%s: the client message echoes the key", c.Name)
 		}
 		return

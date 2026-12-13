@@ -147,6 +147,25 @@ test "scrubbedEnv drops every STENCIL_LLM_* key and the server tokens, and keeps
     try testing.expectEqual(@as(usize, 2), scrubbed.keys().len);
 }
 
+test "a spawned child's own environment holds the rest and none of the credentials" {
+    if (builtin.os.tag == .windows) return error.SkipZigTest;
+    const a = testing.allocator;
+    var threaded = std.Io.Threaded.init(a, .{});
+    defer threaded.deinit();
+    var env: std.process.Environ.Map = .init(a);
+    defer env.deinit();
+    try env.put("STENCIL_KEPT", "kept-value");
+    try env.put("STENCIL_LLM_API_KEY", "sk-child-must-not-see");
+    try env.put("STENCIL_SERVER_TOKEN", "srv-child-must-not-see");
+    captureEnv(&env);
+    defer parent_env = null;
+    const got = try run(a, threaded.io(), .{ .argv = &.{"/usr/bin/env"} }, helper_timeout_ms, 1 << 16);
+    defer a.free(got.stdout);
+    defer a.free(got.stderr);
+    try testing.expect(std.mem.indexOf(u8, got.stdout, "STENCIL_KEPT=kept-value\n") != null);
+    try testing.expect(std.mem.indexOf(u8, got.stdout, "must-not-see") == null);
+}
+
 test "no captured environment means no replacement map (plain inheritance)" {
     parent_env = null;
     try testing.expect((try scrubbedEnv(testing.allocator)) == null);

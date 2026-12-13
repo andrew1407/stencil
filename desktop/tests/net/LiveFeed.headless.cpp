@@ -1,7 +1,7 @@
 // Headless check for the live push feed (net/liveFeed), driving a real LiveFeed against
 // a mock QTcpServer that speaks the server's NDJSON project-events protocol: the hello
 // frame, projectUpdated filtering, frame reassembly across two TCP writes, the "deleted"
-// flag, and that an https base is declined. Built only when Qt is present.
+// flag, that an https base is declined, and a dropped feed's one paced redial. Built only when Qt is present.
 #include "LiveFeed.hpp"
 #include "ServerClient.hpp"
 #include "fetchGuard.hpp"
@@ -21,15 +21,10 @@
 using namespace stencil::net;
 
 #include "../support/check.hpp"
+#include "../support/pump.hpp"
 
 // Pump the event loop until pred() holds or a watchdog elapses (keeps the test from hanging).
-static void pumpUntil(const std::function<bool()>& pred, int timeoutMs = 3000) {
-  QElapsedTimer t;
-  t.start();
-  while (!pred() && t.elapsed() < timeoutMs) {
-    QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
-  }
-}
+const stencil::test::Pump pumpUntil{3000, stencil::test::PACE_20MS};
 
 int main(int argc, char** argv) {
   QCoreApplication app(argc, argv);
@@ -155,6 +150,28 @@ int main(int argc, char** argv) {
     pumpUntil([] { return false; }, 200);
     check(sent && seen.empty(), "an oversized line drops the feed before any frame after it");
     flood.unsubscribe();
+  }
+
+  // A dropped feed dials again once, after a pause rather than at once, and not at all once unsubscribed.
+  {
+    QTcpServer dropping;
+    check(dropping.listen(QHostAddress::LocalHost, 0), "a dropping server listens");
+    std::vector<qint64> dials;
+    QElapsedTimer clock;
+    clock.start();
+    QObject::connect(&dropping, &QTcpServer::newConnection, [&] {
+      QTcpSocket* s = dropping.nextPendingConnection();
+      dials.push_back(clock.elapsed());
+      QObject::connect(s, &QTcpSocket::readyRead, [s] { s->readAll(); s->disconnectFromHost(); });
+    });
+    LiveFeed feed2;
+    feed2.subscribe(QStringLiteral("http://127.0.0.1:%1").arg(dropping.serverPort() - 1), "tok");
+    pumpUntil([&] { return dials.size() >= 2; }, 6000);
+    check(dials.size() == 2 && dials[1] - dials[0] >= 2500, "a drop dials again once, after its pause");
+    const size_t dialled = dials.size();
+    feed2.unsubscribe();
+    pumpUntil([] { return false; }, 3500);
+    check(dials.size() == dialled, "…and an unsubscribed feed never dials again");
   }
 
   // ── #1 connection-security policy (ServerClient::normalizeBase / isInsecureRemote) ──

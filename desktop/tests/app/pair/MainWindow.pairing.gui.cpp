@@ -102,7 +102,7 @@ class MainWindowGuiTest : public QObject {
     QTRY_COMPARE(dlg.height(), stencil::support::naturalHeight(&dlg));   // the hint lands after the card has gone
   }
 
-  // A card is under the list's cap, so it shows whole: no scrollbar and no cut border, in each skin
+  // A card is under the list's cap, so it shows whole: no scrollbar and no cut border, in each base skin
   // and with its answer focused (user report: Webcore measured it before its font reached it).
   void anInviteCardFitsWithoutAScrollbar() {
     MainWindow win(nullptr, false);

@@ -30,13 +30,17 @@ chrome.storage.onChanged.addListener((changes, area) => {
 // click that wakes a fresh worker finds it. A captured frame is left out: the click recaptures it.
 const SESSION_PREFIX = 'stencil-ctx-';
 const sessionKey = (tabId) => SESSION_PREFIX + tabId;
+// Characters a mirrored field may hold: a URL fits, an inline picture past it stays in the maps only.
+const MIRROR_TEXT_MAX = 65536;
+const fits = (v) => typeof v !== 'string' || v.length <= MIRROR_TEXT_MAX;
 
 export const recordProbe = (tabId, { target = null, video = null, poster = '' }) => {
   lastTargetByTab.set(tabId, target);
   lastVideoByTab.set(tabId, video);
   lastPosterByTab.set(tabId, poster);
-  const kept = target && target.video && String(target.url || '').startsWith('data:') ? { ...target, url: undefined } : target;
-  try { Promise.resolve(chrome.storage.session.set({ [sessionKey(tabId)]: { target: kept, video, poster } })).catch(() => {}); }
+  const frameless = target && target.video && String(target.url || '').startsWith('data:') ? { ...target, url: undefined } : target;
+  const kept = frameless && Object.fromEntries(Object.entries(frameless).filter(([, v]) => fits(v)));
+  try { Promise.resolve(chrome.storage.session.set({ [sessionKey(tabId)]: { target: kept, video, poster: fits(poster) ? poster : '' } })).catch(() => {}); }
   catch { /* no session storage */ }
 };
 

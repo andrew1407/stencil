@@ -6,6 +6,7 @@
 #include "../support/motionPrefs.hpp"
 #include "../support/menu/popupSlide.hpp"
 #include <QApplication>
+#include <QCursor>
 #include <QScreen>
 #include <QPainter>
 #include <QVariantAnimation>
@@ -16,6 +17,7 @@ namespace stencil::gui {
     // Fade fallback; the dust flights ride the shared tip clock (DisintegrateOverlay.hpp
     // TOOLTIP_DUST_IN_MS/TOOLTIP_DUST_OUT_MS/DUST_HOLD), same as AppTooltip's.
     constexpr int FADE_MS = TOOLTIP_FADE_MS;
+    constexpr int SCREEN_EDGE_PX = 10;   // tooltip.js position(): never nearer a screen edge
   }
 
   CanvasTooltip::CanvasTooltip(QWidget* parent) : QFrame(parent) {
@@ -42,10 +44,19 @@ namespace stencil::gui {
       hideTip();
       return;
     }
-    if (next == table && !lay.cols.isEmpty()) return;   // a move over the same target repaints nothing
-    table = next;
+    // Every point of a long line is asked for under Shift: the window stays within the screen under the pointer.
+    TipTable fit = fitTipRows(next, look, roomPx());
+    if (fit == table && !lay.cols.isEmpty()) return;   // a move over the same target repaints nothing
+    table = std::move(fit);
     relayout();
   }
+
+  int CanvasTooltip::roomPx() {
+    const QScreen* under = QGuiApplication::screenAt(QCursor::pos());
+    return (under ? under : QGuiApplication::primaryScreen())->availableGeometry().height() - 2 * SCREEN_EDGE_PX;
+  }
+
+  qsizetype CanvasTooltip::rowsRoom(const TipTable& frame) const { return tipRowsRoom(frame, look, roomPx()); }
 
   void CanvasTooltip::restyle() {
     look = tipLookNow(support::skinDark());
@@ -90,8 +101,8 @@ namespace stencil::gui {
     int top = globalCursor.y() + 15;
     if (left + box.width() > scr.right()) left = globalCursor.x() - box.width() - 15;
     if (top + box.height() > scr.bottom()) top = globalCursor.y() - box.height() - 15;
-    if (left < scr.left() + 10) left = scr.left() + 10;
-    if (top < scr.top() + 10) top = scr.top() + 10;
+    if (left < scr.left() + SCREEN_EDGE_PX) left = scr.left() + SCREEN_EDGE_PX;
+    if (top < scr.top() + SCREEN_EDGE_PX) top = scr.top() + SCREEN_EDGE_PX;
     move(left - lay.box.left(), top - lay.box.top());
 
     // An entrance only on hidden → visible (a follow is a bare move); mid fade-out counts as hidden, or the

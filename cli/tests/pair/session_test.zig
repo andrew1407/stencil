@@ -18,7 +18,7 @@ test "pair session: a guest joins by its secret and edits the host's project as 
     const id = try shareOne(&r);
     r.host.setFocus(true, id, "Shared");
     const l = r.links();
-    try r.host.admitLink(l[0], "s3cret");
+    try r.host.admitLink(l[0], "s3cret", rigMod.code);
     r.host.lock();
     r.host.host.?.guests.items[r.host.host.?.guests.items.len - 1].access = .edit; // as an edit invite leaves it
     r.host.unlock();
@@ -74,7 +74,7 @@ test "pair session: a wrong secret is refused before the guest reaches a route" 
     try r.start();
     defer r.stop();
     const l = r.links();
-    try r.host.admitLink(l[0], "right");
+    try r.host.admitLink(l[0], "right", rigMod.code);
     try r.guest.joinLink(l[1], "wrong");
     try r.waitFor(r.guest, .ended);
     try testing.expectEqual(pair.config.Close.badSecret, r.guest.status().end_code);
@@ -100,11 +100,8 @@ test "pair session: the host's own editor is a guest of its responder, uncharged
 }
 
 fn waitAccess(r: *Rig, want: pair.config.Access) !void {
-    const t0 = std.Io.Clock.now(.awake, r.io()).toMilliseconds();
-    while (r.guest.status().access != want) {
-        if (std.Io.Clock.now(.awake, r.io()).toMilliseconds() - t0 > 5000) return error.Timeout;
-        try r.io().sleep(.fromMilliseconds(10), .awake);
-    }
+    const d = rigMod.Deadline.start(r.io(), 5000);
+    while (r.guest.status().access != want) try d.tick();
 }
 
 test "pair session: a viewer reads, its writes are refused, and the host's change of its access reaches it alone" {
@@ -113,7 +110,7 @@ test "pair session: a viewer reads, its writes are refused, and the host's chang
     defer r.stop();
     const id = try shareOne(&r);
     const l = r.links();
-    try r.host.admitLink(l[0], "s3cret");
+    try r.host.admitLink(l[0], "s3cret", rigMod.code);
     r.host.lock();
     r.host.host.?.guests.items[r.host.host.?.guests.items.len - 1].access = .view; // as a view invite leaves it
     r.host.unlock();
@@ -128,8 +125,8 @@ test "pair session: a viewer reads, its writes are refused, and the host's chang
     try testing.expectError(server.Error.HttpFailed, client.updateProject(id, "{\"lines\":[]}", 2));
     try testing.expectEqual(@as(u32, 403), server.lastReject().?.status);
     try testing.expectEqual(@as(i64, 2), try client.getProjectVersion(id));
-    try testing.expect(r.host.guestAccess(1, .edit));
+    try testing.expect(r.host.guestAccess(rigMod.code, .edit) != null);
     try waitAccess(&r, .edit);
     try client.updateProject(id, "{\"lines\":[]}", 2);
-    try testing.expect(!r.host.guestAccess(2, .view));
+    try testing.expect(r.host.guestAccess("87654321", .view) == null);
 }

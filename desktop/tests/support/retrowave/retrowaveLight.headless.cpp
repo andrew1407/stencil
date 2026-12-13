@@ -4,11 +4,14 @@
 #include "../../../src/support/retrowave/faces.hpp"
 #include "../../../src/support/retrowave/frames.hpp"
 #include "../../../src/support/retrowave/glow.hpp"
+#include "../../../src/support/retrowave/ground.hpp"
+#include "../../../src/support/retrowave/tabs/partLights.hpp"
 #include "../../../src/support/retrowave/lamps.hpp"
 #include "skinPrefs.hpp"
 
 #include <QApplication>
 #include <QDialog>
+#include <QImage>
 #include <QMainWindow>
 #include <QPainter>
 #include <QPushButton>
@@ -23,6 +26,11 @@ using namespace stencil::support;
 
 namespace {
   bool near(double a, double b, double eps = 0.01) { return std::abs(a - b) < eps; }
+  // A strip with one hovered tab, its light `hover` of the way come.
+  struct HoveredTab : QWidget, RwLitParts {
+    double hover = 0;
+    QVector<RwPartLight> rwPartLights() const override { return {{QRect(30, 20, 80, 30), hover, false}}; }
+  };
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -68,10 +76,6 @@ int main(int argc, char** argv) {
     { QPainter p(&a); paintShadows(p, QRect(60, 40, 200, 150), frame.radius, frame.outer); }
     { QPainter p(&b); paintShadows(p, QRect(60, 40, 280, 220), frame.radius, frame.outer); }
     check(rwShadowCacheSize() == before + 1, "two frames of different sizes share one slice");
-    if (const QByteArray dir = qgetenv("STENCIL_GUI_SHOTS"); !dir.isEmpty()) {
-      a.save(QString::fromLocal8Bit(dir) + "/glow-a.png");
-      b.save(QString::fromLocal8Bit(dir) + "/glow-b.png");
-    }
     check(QColor(a.pixel(55, 80)).red() > 30 && QColor(a.pixel(120, 80)).red() == 0, "the light lies outside the box, none inside");
     check(QColor(b.pixel(200, 35)).red() > 30 && near(QColor(b.pixel(200, 35)).red(), QColor(b.pixel(100, 35)).red(), 3),
           "stretched along an edge, it holds its strength");
@@ -142,6 +146,22 @@ int main(int argc, char** argv) {
     lamps.flickerNow();
     lamps.stop();
     check(lamps.poolSize() == pooled - 1, "a destroyed tube leaves the pool");
+  }
+  std::printf("a hovered tab's light (tiles.css .oi-tab:hover):\n");
+  {
+    HoveredTab tab;
+    const auto lightAt = [&](double hover) {
+      tab.hover = hover;
+      QImage img(140, 70, QImage::Format_ARGB32_Premultiplied);
+      img.fill(Qt::transparent);
+      QPainter p(&img);
+      paintPartLights(p, &tab, QPoint(0, 0), dark);
+      return qAlpha(img.pixel(70, 16));   // just above the tab: its outer light
+    };
+    const int full = lightAt(1.0), slices = rwShadowCacheSize();
+    const int half = lightAt(0.5), quarter = lightAt(0.25);
+    check(rwShadowCacheSize() == slices, "the fade reuses the one light painted fainter: no slice per eased step");
+    check(full > 0 && std::abs(2 * half - full) <= 2 && std::abs(4 * quarter - full) <= 4, "…its strength the hover's share, to rounding");
   }
   return failures ? 1 : 0;
 }

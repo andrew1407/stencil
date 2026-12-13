@@ -17,5 +17,7 @@ export declare const placeNewImage: (app: unknown, opts?: { address?: string | n
 export declare const pasteOver: (app: unknown, file: File, confirmReplace: () => Promise<boolean>) => Promise<boolean>;
 /** fillTargetSelect's choices: the targets, named, a guest's starting on its host. */
 export declare const pickerOf: (app: unknown) => { urls: string[]; label: (url: string) => string; pick: string };
+/** Where a linked project's other copy stays: `on the server <address>`, or `with the paired host` (its address is never shown). */
+export declare const staysWhere: (address: string) => string;
 /** A row badge for a paired host's project: `Host · name` while joined, else `Paired host`. */
 export declare const hostBadgeLabel: (app: unknown, url: string) => string;

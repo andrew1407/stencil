@@ -28,6 +28,19 @@ void checkGifClip(const QString& dir) {
   check(line.frameAt(0) == 0 && line.frameAt(133) == 1 && line.frameAt(400) == 2 && line.frameAt(700) == 1,
         "the frame on show at a time, looping");
   check(clip::gifTimeline("not a gif at all").frames() == 0, "anything else has no timeline");
+  // The blocks come off the web: every cut of the stream reads, its frame count growing with the bytes and
+  // never past the whole file's.
+  int seen = 0;
+  bool grows = true;
+  for (qsizetype n = 0; n <= gif.size(); ++n) {
+    const int frames = clip::gifTimeline(QByteArrayView(gif).first(n)).frames();
+    grows = grows && frames >= seen && frames <= 3;
+    seen = frames;
+  }
+  check(grows && seen == 3, "a GIF cut anywhere reads, its frame count growing with the bytes");
+  QByteArray noControl = gif;   // a frame with no graphic control block before it plays at the browsers' 100 ms
+  for (qsizetype i = noControl.indexOf("\x21\xf9"); i >= 0; i = noControl.indexOf("\x21\xf9")) noControl.remove(i, 8);
+  check(clip::gifTimeline(noControl).delaysMs == QVector<int>({100, 100, 100}), "no control block: the default delay");
   check(clip::gifFrame(gif, 1).pixelColor(3, 3) == QColor(Qt::green), "a frame decodes by its index");
 
   const QString path = QDir(dir).filePath(QStringLiteral("clip.gif"));

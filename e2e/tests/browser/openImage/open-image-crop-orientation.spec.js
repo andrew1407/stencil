@@ -3,6 +3,7 @@
 import { test, expect } from '@playwright/test';
 import { pngFile } from '../../../helpers/png.js';
 import { toggle, openModal } from '../../../helpers/openImage.js';
+import { stillBoxes } from '../../../helpers/boot.js';
 
 // An auto-width button resized on every press — "Album" and "Portrait" are different
 // lengths — a visible jump on a toggle that changes no layout otherwise (user report).
@@ -15,7 +16,7 @@ test('the Album/Portrait button keeps one fixed width across the toggle', async 
   await expect(btn).toBeVisible();
   const w1 = await btn.evaluate((el) => el.getBoundingClientRect().width);
   await btn.click();
-  await page.waitForTimeout(700);
+  await stillBoxes(page, '#open-image-modal-overlay');
   const w2 = await btn.evaluate((el) => el.getBoundingClientRect().width);
   expect(w2).toBe(w1);
 });

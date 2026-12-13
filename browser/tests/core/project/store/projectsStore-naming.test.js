@@ -3,17 +3,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert';
 import { ProjectsStore, shouldPersist, baseProjectName } from '../../../../js/core/project/store/projectsStore.js';
-import { createMemoryStorage } from '../../../helpers/memoryStorage.js';
+import { createMemoryStorage, metaRow as meta } from '../../../helpers/memoryStorage.js';
 
 // Map-backed localStorage shim (shared helper): exposes keys() for the store's
 // enumeration, and `throwOnSet` for the QuotaExceededError path.
 const makeShim = (opts = {}) => createMemoryStorage({}, opts);
-
-const meta = (id, over = {}) => ({
-  id, name: over.name ?? id, thumbnail: null,
-  createdAt: over.createdAt ?? 1000, updatedAt: over.updatedAt ?? 1000,
-  hasImage: false, imageW: null, imageH: null, ...over,
-});
 
 test('shouldPersist truth table', () => {
   assert.strictEqual(shouldPersist(null, false), false);

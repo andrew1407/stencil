@@ -7,6 +7,13 @@ import { dropHostProject } from './guestEnd.js';
 // What a guest is told where only the host may replace or remove (desktop app/pair/PairTarget.hpp HOST_OWNS).
 export const HOST_OWNS = 'Only the host can replace or remove the host\'s image';
 
+// A guest's stand-in for its host's project, or the host's project its editor shows (`active`): only the host removes it.
+export const hostOwned = (app, id, active) => {
+  const p = app.pairing;
+  if (!p || p.state.role !== 'guest') return false;
+  return p.links.hosts(id) || (active && !!app.remoteLink?.address && app.remoteLink.address === p.state.address);
+};
+
 export class PairLinks {
   #session; #byLocal = new Map();   // String(local id) -> { id, address, remoteId, own }, `id` as the store keeps it
 

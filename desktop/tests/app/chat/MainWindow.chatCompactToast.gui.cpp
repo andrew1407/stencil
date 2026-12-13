@@ -65,6 +65,28 @@ class MainWindowGuiTest : public QObject {
     beat();
   }
 
+  // The model's words in the toast are text: a tag in a reply is shown as typed, never laid out (no local <img>).
+  void chatToastShowsTheReplyAsText() {
+    MainWindow win(nullptr, false);
+    win.resize(1200, 800);
+    win.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&win));
+    auto* dock = win.findChild<QDockWidget*>("llmChatDock");
+    win.findChild<QAction*>("actChat")->setChecked(false);
+    QTRY_VERIFY(!dock->isVisible());
+    stencil::llm::LlmReply ok;
+    ok.ok = true;
+    ok.text = "{\"version\":1,\"reply\":\"<b>bold</b><img src='file:///etc/hosts'>\",\"actions\":[]}";
+    win.chatSession->onChatReply(ok);
+    auto* toast = win.findChild<QWidget*>("chatToast");
+    QVERIFY(toast);
+    QTRY_VERIFY(toast->isVisible());
+    auto* label = toast->findChild<QLabel*>();
+    QVERIFY(label->text().contains("<b>bold</b>"));
+    QCOMPARE(label->textFormat(), Qt::PlainText);
+    beat();
+  }
+
   // The chat dock's gear opens the DEDICATED assistant dialog (browser llmSettingsModal parity)
   // — provider / base URL / model / key / server only — and saving round-trips the provider.
   void chatGearOpensAssistantOnlySettings() {

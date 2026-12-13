@@ -105,6 +105,29 @@ func TestGoodHelloSpendsNoHelloBudget(t *testing.T) {
 	}
 }
 
+// A first frame that is no hello reaches no token lookup, so it spends none of the failure budget.
+func TestANonHelloFrameSpendsNoHelloBudget(t *testing.T) {
+	h, res := limitedHub(t, 2, nil)
+	addr := startTCP(t, h)
+	for i := 0; i < 5; i++ { // more than the burst of 2
+		c, err := testutil.DialTCP(addr)
+		if err != nil {
+			t.Fatal(err)
+		}
+		send(t, c, protocol.WSMessage{Type: protocol.WSError})
+		expectClosed(t, c, "a first frame that is no hello")
+		c.Close(0, "")
+	}
+	if got := res.lookups.Load(); got != 0 {
+		t.Fatalf("a non-hello frame reached the store (%d lookups)", got)
+	}
+	for i := 0; i < 2; i++ {
+		if code := helloOnce(t, addr, "bad"); code != protocol.CodeUnauthorized {
+			t.Fatalf("failure %d: code %q, want the budget intact (%q)", i+1, code, protocol.CodeUnauthorized)
+		}
+	}
+}
+
 // wsHello opens a WebSocket with the given X-Forwarded-For, sends one hello and
 // returns the error code (testutil.DialWS sets no headers).
 func wsHello(t *testing.T, url, xff, token string) string {

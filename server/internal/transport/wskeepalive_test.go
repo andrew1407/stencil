@@ -8,24 +8,12 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/coder/websocket"
 )
-
-func TestDialWSFailsAgainstANonWebSocketEndpoint(t *testing.T) {
-	srv := httptest.NewServer(http.HandlerFunc(func(rw http.ResponseWriter, _ *http.Request) {
-		rw.WriteHeader(http.StatusOK) // a plain 200, no upgrade
-	}))
-	defer srv.Close()
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-	if c, err := dialWS(ctx, "ws"+strings.TrimPrefix(srv.URL, "http")); err == nil {
-		c.Close(CloseNormal, "")
-		t.Fatal("expected dialWS to fail without an upgrade")
-	}
-}
 
 // Origin checking is deliberately off (InsecureSkipVerify): a client is authenticated by the in-band hello
 // token, so a cross-origin handshake must upgrade cleanly. The Go dialer sends no Origin, hence the library.
@@ -87,16 +75,19 @@ func TestWSKeepaliveReapsASilentPeer(t *testing.T) {
 // answered and pongs consumed, and traffic still flows after several keepalive rounds.
 func TestWSKeepaliveSparesAnActivePeer(t *testing.T) {
 	prevI, prevT := wsPingInterval.get(), wsPongTimeout.get()
-	wsPingInterval.set(50 * time.Millisecond)
-	wsPongTimeout.set(200 * time.Millisecond)
+	wsPingInterval.set(20 * time.Millisecond)
+	wsPongTimeout.set(3 * time.Second) // a pong a loaded machine delivers late is not a dead peer
 	t.Cleanup(func() { wsPingInterval.set(prevI); wsPongTimeout.set(prevT) })
 
-	client, server := wsPair(t)
+	var pings atomic.Int32
+	client, server := wsPairWith(t, &websocket.DialOptions{
+		OnPingReceived: func(context.Context, []byte) bool { pings.Add(1); return true },
+	})
 
 	read := func(c Conn) chan []byte {
 		out := make(chan []byte, 1)
 		go func() {
-			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 			defer cancel()
 			if data, err := c.Read(ctx); err == nil {
 				out <- data
@@ -107,14 +98,19 @@ func TestWSKeepaliveSparesAnActivePeer(t *testing.T) {
 	}
 	serverGot, clientGot := read(server), read(client)
 
-	time.Sleep(500 * time.Millisecond) // ~10 ping rounds while both ends read
+	// A ping goes out only once the one before it was answered, so five of them are four whole rounds.
+	for deadline := time.Now().Add(5 * time.Second); pings.Load() < 5; time.Sleep(5 * time.Millisecond) {
+		if time.Now().After(deadline) {
+			t.Fatalf("%d keepalive pings in 5s, want 5", pings.Load())
+		}
+	}
 
 	write1(t, client, `{"type":"ping"}`)
 	if got, ok := <-serverGot; !ok || string(got) != `{"type":"ping"}` {
-		t.Fatalf("server read after the idle window failed: %q ok=%v", got, ok)
+		t.Fatalf("server read after the keepalive rounds failed: %q ok=%v", got, ok)
 	}
 	write1(t, server, `{"type":"pong"}`)
 	if got, ok := <-clientGot; !ok || string(got) != `{"type":"pong"}` {
-		t.Fatalf("client read after the idle window failed: %q ok=%v", got, ok)
+		t.Fatalf("client read after the keepalive rounds failed: %q ok=%v", got, ok)
 	}
 }

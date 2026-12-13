@@ -15,6 +15,7 @@
 #include <QPointer>
 #include <QPropertyAnimation>
 #include <QTimer>
+#include "../sheets/solidBorders.hpp"
 
 namespace stencil::gui {
 
@@ -48,52 +49,11 @@ namespace stencil::gui {
       }
       return out.join(QLatin1Char(' '));
     }
-  }  // namespace
 
-  void ToastStack::show(const QString& rawText, Level level, int msec, bool special) {
-    if (!host) return;
-    const QString text = squeezeLongTokens(rawText);
-
-    // Browser toast variants: --danger for a failure, --accent for everything else — and gold
-    // for a logo show's own notice (browser .notify-shine). A skin's notice is a system message
-    // box in its own face, the gold one included.
-    const ToastDress dress = toastDress(special, level == Level::ERROR, normalBg, errorBg);
-    const QString sheet = toastSheet(dress, special);
-    // Coalesce: an identical standing message just lives longer (browser parity); one dressed before a skin or
-    // theme change gives way to the new one.
-    for (QLabel* t : liveToasts())
-      if (t->property(TEXT_PROPERTY).toString() == text) {
-        if (t->styleSheet() != sheet) { dismiss(t); break; }
-        if (auto* life = t->findChild<QTimer*>("toastLife")) life->start(msec);
-        return;
-      }
-
-    // A repeat landing while the LAST one is leaving finishes that label outright; its
-    // dust cloud is a separate overlay and keeps playing.
-    for (const QPointer<QLabel>& t : stack) {
-      if (!t || !t->property(LEAVING_PROPERTY).toBool()
-             || t->property(TEXT_PROPERTY).toString() != text)
-        continue;
-      for (QPropertyAnimation* a : t->findChildren<QPropertyAnimation*>()) a->stop();
-      stack.removeAll(t);
-      t->deleteLater();
-      break;   // text is unique among live toasts, but a stale leaving one is a one-off
-    }
-
-    // Cap BEFORE adding; only standing toasts count.
-    const QList<QLabel*> live = liveToasts();
-    for (int i = 0; i < live.size() + 1 - MAX_VISIBLE && i < live.size(); ++i)
-      dismiss(live[i]);
-
-    const QColor& ink = dress.ink;
-    const char* glyph = special ? "egg"
-                       : level == Level::SUCCESS ? "check" : level == Level::ERROR ? "x" : "info";
-
-    auto* toast = new QLabel(host);
-    toast->setTextFormat(Qt::RichText);
-    // Inline image so one widget carries the whole toast (this target links a minimal source set).
-    QByteArray png;
-    {
+    // The toast's glyph as PNG bytes for its inline <img>: the egg art for a show's notice, else the level's line glyph.
+    QByteArray toastGlyphPng(bool special, const char* glyph, const ToastDress& dress) {
+      const QColor& ink = dress.ink;
+      QByteArray png;
       QBuffer buf(&png);
       buf.open(QIODevice::WriteOnly);
       // The dpr-AWARE overload — pixmap(16, 16) would give a soft glyph on hi-dpi.
@@ -115,26 +75,50 @@ namespace stencil::gui {
             .toImage()
             .save(&buf, "PNG");
       }
+      return png;
     }
+
     // A one-row TABLE: Qt aligns an inline image's "middle" to the x-height, not the line
     // centre. The 8px cell padding mirrors the browser's `gap: 8px`.
-    toast->setText(QString(
-        "<table cellspacing=\"0\" cellpadding=\"0\" width=\"100%\"><tr>"
-        "<td style=\"vertical-align: middle;\">"
-        "<img src=\"data:image/png;base64,%1\" width=\"%2\" height=\"%3\"></td>"
-        "<td style=\"vertical-align: middle; padding-left: 8px;\">%4</td>"
-        "</tr></table>")
-                       .arg(QString::fromLatin1(png.toBase64()))
-                       .arg(special ? EGG_W : 16)
-                       .arg(special ? EGG_H : 16)
-                       .arg(text.toHtmlEscaped()));
+    QString toastHtml(const QByteArray& png, bool special, const QString& text) {
+      return QString(
+                 "<table cellspacing=\"0\" cellpadding=\"0\" width=\"100%\"><tr>"
+                 "<td style=\"vertical-align: middle;\">"
+                 "<img src=\"data:image/png;base64,%1\" width=\"%2\" height=\"%3\"></td>"
+                 "<td style=\"vertical-align: middle; padding-left: 8px;\">%4</td>"
+                 "</tr></table>")
+                 .arg(QString::fromLatin1(png.toBase64()))
+                 .arg(special ? EGG_W : 16)
+                 .arg(special ? EGG_H : 16)
+                 .arg(text.toHtmlEscaped());
+    }
+  }  // namespace
+
+  void ToastStack::show(const QString& rawText, Level level, int msec, bool special) {
+    if (!host) return;
+    const QString text = squeezeLongTokens(rawText);
+
+    // Browser toast variants: --danger for a failure, --accent for everything else — and gold
+    // for a logo show's own notice (browser .notify-shine). A skin's notice is a system message
+    // box in its own face, the gold one included.
+    const ToastDress dress = toastDress(special, level == Level::ERROR, normalBg, errorBg);
+    const QString sheet = toastSheet(dress, special);
+    if (makeRoomFor(text, sheet, msec)) return;
+
+    const char* glyph = special ? "egg"
+                       : level == Level::SUCCESS ? "check" : level == Level::ERROR ? "x" : "info";
+
+    auto* toast = new QLabel(host);
+    toast->setTextFormat(Qt::RichText);
+    // Inline image so one widget carries the whole toast (this target links a minimal source set).
+    toast->setText(toastHtml(toastGlyphPng(special, glyph, dress), special, text));
     // The plain message, for anything reading a toast back (the GUI tests).
     toast->setProperty(TEXT_PROPERTY, text);
     toast->setProperty(LEVEL_PROPERTY, static_cast<int>(level));
     toast->setObjectName("toast");
     // A toast outranks an open dialog's backdrop, as #notify-balloon outranks .app-modal-overlay.
     toast->setProperty(support::ModalBackdrop::ABOVE_PROPERTY, true);
-    toast->setStyleSheet(sheet);
+    toast->setStyleSheet(stencil::support::solidSheet(sheet));
     toast->setAttribute(Qt::WA_TransparentForMouseEvents);
     // Resolve the stylesheet before measuring, or adjustSize() sizes the unstyled label.
     toast->ensurePolished();

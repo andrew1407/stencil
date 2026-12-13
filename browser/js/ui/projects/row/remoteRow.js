@@ -1,8 +1,7 @@
 import { icon } from '../../icons.js';
 import { escapeHtml } from '../../base.js';
 import { notify, shortName } from '../../../utils.js';
-import { rowLeave } from '../list/rowMotion.js';
-import { rowLeaveDust, ITEM_DUST_MS } from '../../motion/surface/tiles.js';
+import { leaveThenDelete } from '../list/rowMotion.js';
 import { clearedToast } from '../../../core/project/transferController.js';
 import { copyMenuItem, afterRowCopy } from './copyItem.js';
 import { copyMenuItems } from '../../share/projectMenu.js';
@@ -62,7 +61,8 @@ export function createRemoteRow(deps) {
         thumb.classList.remove('project-thumb-placeholder');
         thumb.appendChild(img);
       };
-      const sourceUrl = /^https?:/i.test(meta.source || '') ? meta.source : '';
+      // A paired host's `source` is a peer's word: no request leaves this browser for it.
+      const sourceUrl = !isPairAddress(meta.serverUrl) && /^https?:/i.test(meta.source || '') ? meta.source : '';
       const conn = app.connections && app.connections.get(meta.serverUrl);
       if (conn) {
         remoteThumbBlob(conn, meta).then((blob) => {
@@ -158,15 +158,9 @@ export function createRemoteRow(deps) {
         if (!(await app.confirm(`Delete server project "${shortName(meta.name || 'Untitled')}"? This cannot be undone.`, { title: 'Delete server project', danger: true, confirmIcon: 'trash' }))) return;
         const conn = app.connections && app.connections.get(meta.serverUrl);
         if (!conn) { notify('Not connected to that server', 'fail'); return; }
-        try {
-          const settle = beginRemoval();
-          const revive = retireKey(remoteKey(meta));
-          await rowLeave(rowById(meta.id), rowLeaveDust(1, 0, ITEM_DUST_MS));
-          await conn.deleteProject(meta.id); invalidateRemotes(); await settle();
-          revive();
-          notify(clearedToast(1), 'ok');
-        }
-        catch (err) { notify(`Could not delete — ${err.message}`, 'fail'); }
+        const failed = await leaveThenDelete({ row: rowById(meta.id), beginRemoval, retire: () => retireKey(remoteKey(meta)),
+          remove: async () => { await conn.deleteProject(meta.id); invalidateRemotes(); } });
+        notify(failed ? `Could not delete — ${failed.message}` : clearedToast(1), failed ? 'fail' : 'ok');
       };
 
       // The "⋯" overflow menu, shared with the row's right-click menu (as local rows).

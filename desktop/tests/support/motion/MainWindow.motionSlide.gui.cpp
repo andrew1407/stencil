@@ -78,8 +78,20 @@ class MainWindowGuiTest : public QObject {
     QCOMPARE(landed, 10);
   }
 
+  // The rule the ghost below is placed by: past the host's edge it is a window on a real screen, a child
+  // inside the host or on the offscreen platform, and a window under a floating surface everywhere.
+  void theSlideGhostEscapesTheHostOnlyWhereItMust() {
+    const QRect host(200, 300, 900, 600);
+    const QRect inside(300, 400, 200, 200), pastTop(300, 150, 400, 500);
+    using stencil::support::modalGhostIsWindow;
+    QVERIFY2(!modalGhostIsWindow(host, inside, false, false), "a flight inside the host stays a child");
+    QVERIFY2(modalGhostIsWindow(host, pastTop, false, false), "a flight past the host's edge is a window");
+    QVERIFY2(!modalGhostIsWindow(host, pastTop, false, true), "…except on the offscreen platform");
+    QVERIFY2(modalGhostIsWindow(host, inside, true, true), "under a floating surface it is a window everywhere");
+  }
+
+  // The real flight, on whatever platform runs it: the ghost is placed by the rule above.
   void aSlideGhostPastTheWindowEdgeIsNotClipped() {
-    if (QGuiApplication::platformName() == QLatin1String("offscreen")) QSKIP("needs a real screen");
     const auto motion = withMotion();
     MainWindow win(nullptr, false);
     win.setGeometry(200, 300, 900, 600);
@@ -96,7 +108,9 @@ class MainWindowGuiTest : public QObject {
       ghost = modalGhost(&win);
     }
     QVERIFY2(ghost, "the open flight played");
-    QVERIFY2(ghost->isWindow(), "a ghost reaching past the editor is a window, not a clipped child");
+    const bool offscreen = QGuiApplication::platformName() == QLatin1String("offscreen");
+    QVERIFY2(ghost->isWindow() != offscreen, offscreen ? "offscreen keeps the ghost a child of the host"
+                                                       : "a ghost reaching past the editor is a window, not a clipped child");
     dlg.hide();
     QTest::qWait(500);
     stencil::support::setMotionMode(stencil::support::MotionMode::PARTICLES);

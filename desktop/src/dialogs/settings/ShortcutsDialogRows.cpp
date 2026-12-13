@@ -32,7 +32,16 @@ namespace stencil::gui {
     });
   }
 
-  void ShortcutsDialog::captured(int rowIndex, const QString& seq) {
+  // A key the keypad flags (every arrow on macOS) is the same combination as its plain spelling: Qt's
+  // shortcut map falls back to the plain binding, so "Num+Up" kept beside "Up" would be two actions on one key.
+  static QString withoutKeypad(const QString& seq) {
+    const QKeySequence k(seq);
+    if (k.count() != 1 || !(k[0].keyboardModifiers() & Qt::KeypadModifier)) return seq;
+    return portable(QKeySequence(QKeyCombination(k[0].keyboardModifiers() & ~Qt::KeypadModifier, k[0].key())));
+  }
+
+  void ShortcutsDialog::captured(int rowIndex, const QString& pressed) {
+    const QString seq = withoutKeypad(pressed);
     Row& row = rows[rowIndex];
     if (seq == row.lastSeq) return;
     if (!seq.isEmpty()) {

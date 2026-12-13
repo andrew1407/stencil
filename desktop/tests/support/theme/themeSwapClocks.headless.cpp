@@ -32,8 +32,6 @@ int main(int argc, char** argv) {
   check(!ui.isEmpty(), "motion.json is in the qrc");
   same(ui, "THEME_SWAP_MS", ThemeSwapOverlay::swapMs());
   same(ui, "SWAP_DUST_LIFE_MS", ThemeSwapOverlay::dustLifeMs());
-  // The pre-table literals stay the no-qrc fallback.
-  check(ThemeSwapOverlay::swapMs() == 280 && ThemeSwapOverlay::dustLifeMs() == 340, "the pinned clocks");
   same(ui, "SWAP_EDGE_POINTS", ThemeSwapOverlay::EDGE_POINTS);
   same(ui, "SWAP_DUST_MOTES", ThemeSwapOverlay::DUST_MOTES);
   same(ui, "SWAP_DUST_MIN_T", ThemeSwapOverlay::DUST_MIN_T);

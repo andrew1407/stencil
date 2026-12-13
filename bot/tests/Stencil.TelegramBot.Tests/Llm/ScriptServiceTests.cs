@@ -64,7 +64,10 @@ public sealed class ScriptServiceTests : ScriptServiceTestBase
         string? input = _cli.LastScriptCall!.Value.Input;
         UserSession session = await _store.GetAsync(UserId);
         Assert.NotNull(input);
-        Assert.NotEqual(Path.GetFileName(session.OriginalImagePath), input);
+        Assert.NotEqual(session.OriginalImagePath, input);
+        // Rendered for the probe alone, so it is gone once the script has run.
+        Assert.False(File.Exists(input));
+        Assert.True(File.Exists(session.OriginalImagePath));
     }
 
     /// <summary>The CLI only header-probes the frame, so an edit state that leaves the size alone is probed on the base image itself — no render is spawned for a size the session already knows.</summary>

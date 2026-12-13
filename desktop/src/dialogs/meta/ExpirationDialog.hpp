@@ -9,6 +9,7 @@ class QGridLayout;
 class QLabel;
 class QPushButton;
 class QToolButton;
+class QVBoxLayout;
 class QWidget;
 
 // Project-expiration editor, mirroring browser/js/ui/meta/expirationModal.js chrome and all:
@@ -31,6 +32,9 @@ namespace stencil::gui {
 
    private:
     bool keep() const;                  // keep-forever — the checkbox IS the state
+    void buildExpiryRows(QVBoxLayout* body);   // keep-forever, the period select, auto-refresh
+    void buildCalendarCard(QVBoxLayout* body, const QColor& ink);
+    void wireControls();                      // after the seeding, so setup seeds nothing
     void seedFromPeriod();              // expiresAt = now + selected period
     void toggleKeepForever();
     bool atFloor() const;               // the view month is the current one (or earlier)

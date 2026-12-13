@@ -7,15 +7,17 @@ const testing = std.testing;
 
 const c = @import("cApi.zig");
 
-/// What a layout may hold (constants.json LIMITS): lines kept, points per line, points in all.
-pub const LayoutCaps = struct { lines: usize, line_points: usize, points: usize };
+/// What a layout may hold (constants.json LIMITS): lines kept, points per line, points in all, and
+/// the bytes of a document read at all (`bytes`; past it the document is refused unread).
+pub const LayoutCaps = struct { lines: usize, line_points: usize, points: usize, bytes: usize = std.math.maxInt(usize) };
 
 pub fn layoutCaps() LayoutCaps {
     var lines: c_int = 0;
     var line_points: c_int = 0;
     var points: c_int = 0;
-    c.stencil_cli_layoutCaps(&lines, &line_points, &points);
-    return .{ .lines = @intCast(lines), .line_points = @intCast(line_points), .points = @intCast(points) };
+    var bytes: c_int = 0;
+    c.stencil_cli_layoutCaps(&lines, &line_points, &points, &bytes);
+    return .{ .lines = @intCast(lines), .line_points = @intCast(line_points), .points = @intCast(points), .bytes = @intCast(bytes) };
 }
 
 /// Doubles before a line's points: count, thickness, pointSize, locked, hidden, five text lengths.

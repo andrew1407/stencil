@@ -101,3 +101,16 @@ test('a relabel with the same option count fits again, to the new widest label',
   face.fitToWidestOption();
   assert.equal(face.cur.style.minWidth, `${'A3 (11.69 × 16.54)'.length * 8}px`, 'cm → in: the wider labels widen the box');
 });
+
+// An option's label can carry a paired host's name ("Host · <name>"): the measuring face takes it as text.
+test('a hostile option label is measured as text, never as markup', () => {
+  const hostile = 'Host · <img src=x onerror=alert(1)>';
+  const face = buildSelectFace(select(['Local', hostile]));
+  const seen = [];
+  let html = '';
+  Object.defineProperty(face.cur, 'innerHTML', { get: () => html, set: (v) => { html = String(v); seen.push(html); } });
+  face.cur.getBoundingClientRect = () => ({ width: 80 });
+  face.fitToWidestOption();
+  assert.ok(seen.includes('Local<br>Host · &lt;img src=x onerror=alert(1)&gt;'), 'the labels, escaped, a line each');
+  assert.ok(seen.every((m) => !m.includes('<img')), 'no element is made from a label');
+});

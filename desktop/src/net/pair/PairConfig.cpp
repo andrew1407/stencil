@@ -18,6 +18,7 @@ namespace stencil::net::pair {
       c.maxFrameBytes = n("maxFrameBytes");
       c.maxJsonBytes = n("maxJsonBytes");
       c.maxJsonDepth = int(n("maxJsonDepth"));
+      c.maxJsonValues = n("maxJsonValues");
       c.maxHeadBytes = n("maxHeadBytes");
       c.maxBodyBytes = n("maxBodyBytes");
       c.maxStreams = int(n("maxStreams"));

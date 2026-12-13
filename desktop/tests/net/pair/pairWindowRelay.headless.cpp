@@ -21,22 +21,14 @@
 #include <vector>
 
 #include "../../support/check.hpp"
+#include "../../support/pump.hpp"
 
 using stencil::net::pair::WindowRelay;
 using Failure = WindowRelay::Failure;
 
 namespace {
 
-  bool pumpUntil(const std::function<bool()>& ready, int ms = 4000) {
-    QElapsedTimer t;
-    t.start();
-    while (!ready() && t.elapsed() < ms) {
-      QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
-      QThread::msleep(2);
-    }
-    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
-    return ready();
-  }
+  const stencil::test::Pump pumpUntil{4000, stencil::test::PACE_THREADED_FLUSH};
 
   QList<WindowRelay::Window> rollOf(WindowRelay& r) {
     QList<WindowRelay::Window> got;
@@ -78,6 +70,13 @@ int main(int argc, char** argv) {
     WindowRelay a(dir), b(dir);
     b.name = [] { return QStringLiteral("Bee"); };
     check(a.available() && b.available() && a.id() != b.id() && QFile::exists(dir + "/" + a.id()), "two relays listen, each named in the folder");
+#ifndef Q_OS_WIN
+    const QFileDevice::Permissions others = QFileDevice::ReadGroup | QFileDevice::WriteGroup | QFileDevice::ExeGroup |
+                                            QFileDevice::ReadOther | QFileDevice::WriteOther | QFileDevice::ExeOther;
+    const QFileDevice::Permissions mode = QFile::permissions(dir);
+    check((mode & QFileDevice::ReadOwner) && (mode & QFileDevice::WriteOwner) && (mode & QFileDevice::ExeOwner) && !(mode & others),
+          "the folder of window names is the user's alone (0700)");
+#endif
     QFile stale(dir + QStringLiteral("/zzzzzzzzzz"));
     check(stale.open(QIODevice::WriteOnly), "a stale name is planted");
     stale.close();
@@ -188,6 +187,20 @@ int main(int argc, char** argv) {
     d.reset();
     check(pumpUntil([&] { return held->state() == QLocalSocket::UnconnectedState; }) && !toClosing.isDone,
           "a relay closing with an offer held and an invite out closes both and calls back nothing");
+  }
+  {
+    // An answer sent before the withdrawal reaches the guest's window crosses it: the host's invite stays withdrawn.
+    WindowRelay a(dir), b(dir);
+    QList<int> offered;
+    QObject::connect(&b, &WindowRelay::offered, &b, [&](int id, const QString&, const QString&) { offered << id; });
+    int settled = 0;
+    Result r;
+    a.invite(b.id(), QStringLiteral("OFFER-X"), QString(), [&](const QString& ans, std::optional<Failure> f) { ++settled; r = {true, ans, f}; }, 4000);
+    check(pumpUntil([&] { return offered.size() == 1; }), "an invite to cross is offered");
+    a.withdraw(b.id());
+    b.answer(offered.first(), QStringLiteral("ANSWER-LATE"));
+    pumpUntil([] { return false; }, 300);
+    check(settled == 1 && r.failure == Failure::CANCELLED && r.answer.isEmpty(), "an answer that crossed the withdrawal settles nothing again");
   }
   check(QDir(dir).entryList(QDir::Files).isEmpty(), "every relay took its name back on close");
   return failures ? 1 : 0;

@@ -49,7 +49,8 @@ void MainWindowGuiTest::accentShot(MainWindow& win, const ShotSet& shots) {
     done = true;
     dismiss();
   });
-  QTimer::singleShot(8000, dismiss);
+  QObject safety;
+  QTimer::singleShot(8000, &safety, dismiss);
   emit win.tools.logoBtn->customContextMenuRequested(QPoint(4, 4));
   waitUntil([&] { return done; }, 9000);
   pumpFor(300);
@@ -100,7 +101,8 @@ void MainWindowGuiTest::windowStates(const QString& theme, const ShotSet& shots)
       saveOver("context-menu", &win, menu);
       menu->close();
     });
-    QTimer::singleShot(3000, [] { if (QWidget* stuck = QApplication::activePopupWidget()) stuck->close(); });
+    QObject safety;
+    QTimer::singleShot(3000, &safety, [] { if (QWidget* stuck = QApplication::activePopupWidget()) stuck->close(); });
     if (area) QTest::mouseClick(area->viewport(), Qt::RightButton, {}, QPoint(40, 40));
     waitUntil([&] { return opened; }, 2500);
     pumpFor(100);

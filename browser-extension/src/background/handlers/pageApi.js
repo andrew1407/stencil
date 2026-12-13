@@ -1,6 +1,6 @@
 // Page-API (window.stencil) relays + two small utility messages. Fire-and-forget
 // handlers: the page asks, the worker does it, the port closes.
-import { fetchAsDataUrl, isImageDataUrl, filenameFromUrl, openEditorTab, launchEditorModal, launchCrop, getSettings, buildHandoff } from '../../lib/stencil.js';
+import { fetchAsDataUrl, isImageDataUrl, filenameFromUrl, openEditorTab, launchEditorModal, launchCrop, getSettings, buildHandoff, MAX_PAYLOAD } from '../../lib/stencil.js';
 import { buildStencilSchemeUrl, INLINE_MAX_CHARS } from '../../lib/menu/openIn.js';
 import { pruneLedger } from '../../lib/prefs/ledger.js';
 import { setPinned, siteOf } from '../../lib/prefs/pins.js';
@@ -10,6 +10,9 @@ import { MSG } from '../../lib/messages.js';
 // Characters: a pin's source and page are URLs, its name a label.
 const PIN_TEXT_MAX = 8192, PIN_NAME_MAX = 256;
 const PAGE_KINDS = new Set(['image', 'background', 'video']);
+// What a page may hand the crop tool: an http(s) URL, or an inline picture a launch fragment could carry.
+const cropSource = (s) => typeof s === 'string'
+  && (isImageDataUrl(s) ? s.length <= MAX_PAYLOAD : /^https?:\/\//i.test(s) && s.length <= PIN_TEXT_MAX);
 
 export const pageApiHandlers = {
   // The in-page editor overlay asks us to open a real tab when its iframe is CSP-blocked: the
@@ -64,6 +67,8 @@ export const pageApiHandlers = {
       if (!msg.pin && msg.resource && isEditorTab(sender.tab?.url || '', (await getSettings()).editorUrl)) resource = String(msg.resource);
       const source = String(msg.source || msg.url || '');
       if (!source || source.length > PIN_TEXT_MAX || resource.length > PIN_TEXT_MAX) return;
+      // A pin is a media source: a page cannot store another scheme for the pin list to open.
+      if (msg.pin && !/^(https?:|blob:|data:(image|video)\/)/i.test(source)) return;
       await setPinned({
         source, site: siteOf(resource), resource,
         name: String(msg.name || filenameFromUrl(source || 'image')).slice(0, PIN_NAME_MAX),
@@ -75,7 +80,9 @@ export const pageApiHandlers = {
   [MSG.PAGE_CROP]: (msg, sender) => {
     if (msg.dataUrl && !isImageDataUrl(msg.dataUrl)) return;
     const src = msg.dataUrl || msg.url;
-    if (src) launchCrop({ src, source: msg.source || msg.url || '', resource: sender.tab?.url || msg.resource || '', tabId: sender.tab?.id });
+    if (!cropSource(src)) return;
+    const source = String(msg.source || msg.url || '');
+    launchCrop({ src, source: source.length > PIN_TEXT_MAX ? '' : source, resource: sender.tab?.url || String(msg.resource || ''), tabId: sender.tab?.id });
   },
   // The API's `stencil.enabled = false` — turn the feature off.
   [MSG.PAGE_DISABLE]: () => {

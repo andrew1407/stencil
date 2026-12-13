@@ -28,6 +28,9 @@ public sealed class DrawArgumentsTests
     [InlineData("10")]      // missing the y component
     [InlineData("a,b")]     // non-numeric
     [InlineData("10,")]     // empty component
+    [InlineData("NaN,NaN")] // double.TryParse reads these; no render or session JSON survives one
+    [InlineData("5,Infinity")]
+    [InlineData("-Infinity%,5")]
     public void Should_Reject_Malformed_Tokens(string token)
     {
         bool ok = DrawArguments.TryParsePoints([token], 100, 100, out _, out var error);

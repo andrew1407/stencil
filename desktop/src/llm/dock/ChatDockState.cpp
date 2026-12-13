@@ -18,6 +18,7 @@
 #include <QLayout>
 #include <QScrollBar>
 #include <QTextCursor>
+#include "../../support/sheets/solidBorders.hpp"
 
 namespace stencil::gui {
 
@@ -78,10 +79,10 @@ namespace stencil::gui {
     textCache = pal.textMain;
     dangerCache = pal.danger;
     mutedCache = pal.textMuted;
-    setStyleSheet(
+    setStyleSheet(stencil::support::solidSheet(
         support::chatDockSheet(pal)
         // The bubbles come from the SHARED sheet the context menu's panel applies too.
-        + support::chatCardStyleSheet(pal, chatSwapSides));
+        + support::chatCardStyleSheet(pal, chatSwapSides)));
     // The tails are painted, not styled: a theme change recolours them here.
     applyChatSwapToCards(log.transcript, log.transcriptLayout, chatSwapSides, accentCache,
                          chipCache, borderCache, dangerCache, pal.bgControls);
@@ -128,20 +129,20 @@ namespace stencil::gui {
     }
     if (cmp.dropCue) {
       // SOLID, blended: a translucent slab let the placeholder text show through.
-      cmp.dropCue->setStyleSheet(
-          support::chatDropCueSheet(pal.accent, blendColors(pal.accent, pal.inputBg, 0.16)));
+      cmp.dropCue->setStyleSheet(stencil::support::solidSheet(
+          support::chatDropCueSheet(pal.accent, blendColors(pal.accent, pal.inputBg, 0.16))));
       if (cmp.dropCueIcon) cmp.dropCueIcon->setPixmap(themedIcon("image", pal.accent, 16).pixmap(16, 16));
       if (cmp.dropCueText)
-        cmp.dropCueText->setStyleSheet(support::chatDropCueTextSheet(pal.accent));
+        cmp.dropCueText->setStyleSheet(stencil::support::solidSheet(support::chatDropCueTextSheet(pal.accent)));
     }
     // Webcore's and vice's title inks are their sheets' (qss/<skin>/), which a local sheet would beat.
-    chrome.headerTitle->setStyleSheet(support::skinTraits().hasPlainChatHeader ? QString() : support::chatHeaderTitleSheet(pal.textMain));
+    chrome.headerTitle->setStyleSheet(stencil::support::solidSheet(support::skinTraits().hasPlainChatHeader ? QString() : support::chatHeaderTitleSheet(pal.textMain)));
     if (log.jumpTop && log.jumpBottom) {
       const QString jumpQss = support::chatJumpButtonSheet(pal);
       log.jumpTop->setIcon(themedIcon("chevron-up", pal.textMuted, 14));
       log.jumpBottom->setIcon(themedIcon("chevron-down", pal.textMuted, 14));
-      log.jumpTop->setStyleSheet(jumpQss);
-      log.jumpBottom->setStyleSheet(jumpQss);
+      log.jumpTop->setStyleSheet(stencil::support::solidSheet(jumpQss));
+      log.jumpBottom->setStyleSheet(stencil::support::solidSheet(jumpQss));
     }
     styleSuggestionChips(cmp.suggest, pal);
   }

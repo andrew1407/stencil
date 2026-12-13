@@ -5,9 +5,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { gelTokens } from '../../../src/lib/aqua/rules.js';
 import { AQUA_ACCENT } from '../../../src/lib/aqua/skin.js';
-import { installSkins } from '../../../src/lib/skin/install.js';
+import { installSkins, loadSkinPainters } from '../../../src/lib/skin/install.js';
 import { heldSkin } from '../../../src/lib/skin/hold.js';
 import { HEX, fakePage } from '../../helpers/aquaPage.js';
+
+await loadSkinPainters('aqua');   // fetched on a skin's first wear; here, before the pages are built
 
 const skinOff = (p) => { p.root.removeAttribute('data-skin'); p.fire(); };
 const picked = (p, key) => {

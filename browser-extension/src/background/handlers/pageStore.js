@@ -4,8 +4,8 @@
 // stay out of every page's reach.
 import { MSG } from '../../lib/messages.js';
 import { answers } from '../editorRelay.js';
-import { PINS_KEY } from '../../lib/prefs/pins.js';
-import { LEDGER_KEY } from '../../lib/prefs/ledger.js';
+import { PINS_KEY, siteOf } from '../../lib/prefs/pins.js';
+import { LEDGER_KEY, originOf } from '../../lib/prefs/ledger.js';
 import { FILTERS_KEY } from '../../lib/highlight/filterUi.js';
 import { ACCENT_STORAGE_KEY } from '../../lib/highlight/color.js';
 import { THEME_STORAGE_KEY, RESOLVED_STORAGE_KEY } from '../../lib/prefs/shellTheme.js';
@@ -63,13 +63,24 @@ export const contentChanges = (changes, area) => {
   return keys.length ? Object.fromEntries(keys.map((k) => [k, changes[k]])) : null;
 };
 
+// A tab's bridge keeps its own site's pins and opened entries alone, so only those are sent to it.
+const ownRows = (change, keep) => ({ newValue: (Array.isArray(change.newValue) ? change.newValue : []).filter((e) => e && keep(e)) });
+export const changesForTab = (changes, tabUrl) => {
+  const site = siteOf(tabUrl);
+  const out = { ...changes };
+  if (out[PINS_KEY]) out[PINS_KEY] = ownRows(out[PINS_KEY], (e) => e.site === site);
+  if (out[LEDGER_KEY]) out[LEDGER_KEY] = ownRows(out[LEDGER_KEY], (e) => originOf(e.resource) === site);
+  return out;
+};
+
 // Every frame of every tab hears it; a tab with no listener refuses, and that refusal is dropped.
 export const watchPageStore = () => chrome.storage.onChanged.addListener((changes, area) => {
   const kept = contentChanges(changes, area);
   if (!kept) return;
-  const message = { type: MSG.STORE_CHANGED, area, changes: kept };
+  const perSite = area === 'local' && (kept[PINS_KEY] || kept[LEDGER_KEY]);
   Promise.resolve(chrome.tabs.query({})).then((tabs) => {
     for (const tab of tabs || []) {
+      const message = { type: MSG.STORE_CHANGED, area, changes: perSite ? changesForTab(kept, tab.url) : kept };
       try { Promise.resolve(chrome.tabs.sendMessage(tab.id, message)).catch(() => {}); } catch { /* tab gone */ }
     }
   }).catch(() => {});

@@ -96,9 +96,4 @@ test('the rect tool starts its sweep on the press, turning drawing on by itself'
     const declined = await pressRect({ drawing: false, grants: false });
     assert.deepEqual([declined.log, declined.sweeping], [[], false]);
     assert.equal(declined.asked, 2, 'the press tried the start, which declined');
-    // The desktop press does the same, so the two tools behave alike.
-    const cpp = readFileSync(new URL('../../../desktop/src/canvas/draw/CanvasDrawClick.cpp', import.meta.url), 'utf8');
-    const dbranch = cpp.slice(cpp.indexOf('// rect-draw press'), cpp.indexOf('// when not drawing, a left-click'));
-    assert.match(dbranch, /if \(drawMode == DrawMode::RECT && mods == Qt::NoModifier\)/);
-    assert.match(dbranch, /if \(!isDrawing\) startDrawingMode\(\);/);
 });

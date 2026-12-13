@@ -51,23 +51,42 @@ namespace stencil::gui {
     }
   }  // namespace
 
-  void ThemePainter::styleActionIcons(bool dark, const QColor& iconColor) {
-    hooks.painted->iconColor = iconColor;
-    const int s = TOOL_ICON;
-    auto set = [&](QAction* a, const char* name) {
-      if (!a) return;
-      a->setIcon(themedIcon(QString::fromLatin1(name), iconColor, s));
-      hooks.painted->iconNames.insert(a, QString::fromLatin1(name));
-      hooks.tools->dangerIcons.remove(a);
-    };
+  void ThemePainter::setActionIcon(QAction* a, const char* name, const QColor& ink, bool danger) {
+    if (!a) return;
+    a->setIcon(themedIcon(QString::fromLatin1(name), ink, TOOL_ICON));
+    hooks.painted->iconNames.insert(a, QString::fromLatin1(name));
     // Destructive actions carry the neutral menu glyph (browser: .ctx-icon is --text-muted);
     // dangerIcons drives the button fill.
-    auto setDanger = [&](QAction* a, const char* name) {
-      if (!a) return;
-      a->setIcon(themedIcon(QString::fromLatin1(name), iconColor, s));
-      hooks.painted->iconNames.insert(a, QString::fromLatin1(name));
-      hooks.tools->dangerIcons.insert(a);
+    if (danger) hooks.tools->dangerIcons.insert(a);
+    else hooks.tools->dangerIcons.remove(a);
+  }
+
+  void ThemePainter::styleActionIcons(bool dark, const QColor& iconColor) {
+    hooks.painted->iconColor = iconColor;
+    styleEditActionIcons(iconColor);
+    styleViewActionIcons(dark, iconColor);
+    // Toolbuttons without a QAction. The ✓/✗ take the same accent-filled chip as the ✎/🎨 they
+    // replace; a QIcon is the only way in.
+    const QColor affordanceInk = chipInk(iconColor, themePalette(dark, hooks.settings->accentColor).onAccent);
+    const auto affordanceIcon = [&](const char* glyph) {
+      // A plain themedIcon, not a composed pixmap: the icon-motion filter finds it by QIcon::cacheKey.
+      return themedIcon(glyph, affordanceInk, NAME_CHIP_GLYPH);
     };
+    if (hooks.nameBar->edit) hooks.nameBar->edit->setIcon(affordanceIcon("pencil"));
+    if (hooks.nameBar->colorBtn) hooks.nameBar->colorBtn->setIcon(affordanceIcon("palette"));
+    if (hooks.nameBar->copyBtn) hooks.nameBar->copyBtn->setIcon(affordanceIcon("copy"));
+    if (hooks.nameBar->accept) hooks.nameBar->accept->setIcon(affordanceIcon("check"));
+    if (hooks.nameBar->cancel) hooks.nameBar->cancel->setIcon(affordanceIcon("x"));
+    // blankColorBtn's icon is a live swatch; the Draw toggles repaint through their face
+    // (support/theme/faceSwap.hpp).
+    syncDrawModeFace(hooks.canvas() && hooks.canvas()->getDrawMode() == CanvasWidget::DrawMode::RECT, false);
+    styleDangerToolButtons();          // filled-red trash buttons (browser .danger parity)
+    restyleContextToggles(iconColor);  // theme-text (not accent) checkbox/radio indicators
+  }
+
+  void ThemePainter::styleEditActionIcons(const QColor& iconColor) {
+    const auto set = [&](QAction* a, const char* name) { setActionIcon(a, name, iconColor); };
+    const auto setDanger = [&](QAction* a, const char* name) { setActionIcon(a, name, iconColor, true); };
     set(hooks.acts->open, "image");
     set(hooks.acts->openAnother, "external");
     set(hooks.acts->links, "link");
@@ -92,9 +111,6 @@ namespace stencil::gui {
     set(hooks.acts->uploadJson, "file-up");
     set(hooks.acts->console, "terminal");
     set(hooks.acts->script, "script");
-    setDanger(hooks.acts->clearProject, "trash");
-    set(hooks.acts->settings, "palette");
-    set(hooks.acts->info, "help");
     set(hooks.acts->redo, "redo");
     set(hooks.acts->deleteLast, "minus");
     setDanger(hooks.acts->deleteLine, "trash");
@@ -118,6 +134,11 @@ namespace stencil::gui {
         QObject::connect(a, &QAction::toggled, &w, tick);
       }
     }
+  }
+
+  void ThemePainter::styleViewActionIcons(bool dark, const QColor& iconColor) {
+    const auto set = [&](QAction* a, const char* name) { setActionIcon(a, name, iconColor); };
+    const auto setDanger = [&](QAction* a, const char* name) { setActionIcon(a, name, iconColor, true); };
     set(hooks.acts->panel, hooks.acts->panel && hooks.acts->panel->isChecked() ? "chevron-right" : "chevron-left");
     set(hooks.acts->toolbars, "chevron-up");   // top-menu (toolbars) show/hide, View menu only
     set(hooks.acts->chat, "sparkle");          // AI Assistant chat dock (browser sparkle parity)
@@ -144,11 +165,6 @@ namespace stencil::gui {
     setDanger(hooks.acts->clearProject, "trash");
     set(hooks.acts->closeProject, "x");           // closes, removes nothing: no danger tint
     set(hooks.acts->saveSession, "clipboard");
-    set(hooks.acts->downloadJson, "file-down");
-    set(hooks.acts->uploadJson, "file-up");
-    set(hooks.acts->console, "terminal");
-    set(hooks.acts->script, "script");
-    set(hooks.acts->copyLayout, "clipboard");
     set(hooks.acts->pasteLayout, "paste");
     // Always the "Current" glyph, whichever variant they perform (browser: export/optionsMenu.js
     // VARIANT_ICONS).
@@ -172,27 +188,9 @@ namespace stencil::gui {
     set(hooks.acts->quit, "power"), set(hooks.acts->closeWindow, "x");
     set(hooks.ctxMenu->drawLineNow, "line");
     set(hooks.ctxMenu->drawRectNow, "rect");
-    set(hooks.acts->theme, dark ? "sun" : "moon");
     // Shows the destination scheme. Through `set`, not setIcon: only a registered glyph gets the
     // white-on-fill pass.
-
-    // Toolbuttons without a QAction. The ✓/✗ take the same accent-filled chip as the ✎/🎨 they
-    // replace; a QIcon is the only way in.
-    const QColor affordanceInk = chipInk(iconColor, themePalette(dark, hooks.settings->accentColor).onAccent);
-    const auto affordanceIcon = [&](const char* glyph) {
-      // A plain themedIcon, not a composed pixmap: the icon-motion filter finds it by QIcon::cacheKey.
-      return themedIcon(glyph, affordanceInk, NAME_CHIP_GLYPH);
-    };
-    if (hooks.nameBar->edit) hooks.nameBar->edit->setIcon(affordanceIcon("pencil"));
-    if (hooks.nameBar->colorBtn) hooks.nameBar->colorBtn->setIcon(affordanceIcon("palette"));
-    if (hooks.nameBar->copyBtn) hooks.nameBar->copyBtn->setIcon(affordanceIcon("copy"));
-    if (hooks.nameBar->accept) hooks.nameBar->accept->setIcon(affordanceIcon("check"));
-    if (hooks.nameBar->cancel) hooks.nameBar->cancel->setIcon(affordanceIcon("x"));
-    // blankColorBtn's icon is a live swatch; the Draw toggles repaint through their face
-    // (support/theme/faceSwap.hpp).
-    syncDrawModeFace(hooks.canvas() && hooks.canvas()->getDrawMode() == CanvasWidget::DrawMode::RECT, false);
-    styleDangerToolButtons();          // filled-red trash buttons (browser .danger parity)
-    restyleContextToggles(iconColor);  // theme-text (not accent) checkbox/radio indicators
+    set(hooks.acts->theme, dark ? "sun" : "moon");
   }
 
 }  // namespace stencil::gui

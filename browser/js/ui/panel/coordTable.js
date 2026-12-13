@@ -159,16 +159,30 @@ export class CoordTable {
     inp.focus();
     inp.select();
 
+    const was = point[axis];   // the stored value an arrow step previews over
+    let cancelled = false;
+    const restore = () => {
+      const stepped = lineAt(this.app, lineIdx)?.points[index];
+      if (stepped && stepped[axis] !== was) { stepped[axis] = was; this.app.renderer.redraw(); }
+    };
+    // The number shown, or none, changes nothing: the stored value stands, fraction and all, and no undo step is made.
     const commit = () => {
+      if (cancelled) return;
       const newVal = parseInt(inp.value, 10);
-      if (!isNaN(newVal)) { setPointCoord(this.app, lineIdx, index, axis, newVal); return; }
+      if (!isNaN(newVal) && newVal !== curVal) { setPointCoord(this.app, lineIdx, index, axis, newVal); return; }
+      restore();
       const line = lineAt(this.app, lineIdx);
       this.update(line ? line.points : null, lineIdx);
     };
     inp.addEventListener('blur', commit);
     inp.addEventListener('keydown', ev => {
       if (ev.key === 'Enter') inp.blur();
-      if (ev.key === 'Escape') { ev.stopPropagation(); cell.textContent = curVal; }   // the editor's own: fullscreen stays up
+      if (ev.key === 'Escape') {
+        ev.stopPropagation();   // the editor's own: fullscreen stays up
+        cancelled = true;
+        restore();
+        cell.textContent = curVal;
+      }
       if (ev.key === 'ArrowUp' || ev.key === 'ArrowDown') {
         ev.preventDefault();
         const step = ev.shiftKey ? 10 : 1;

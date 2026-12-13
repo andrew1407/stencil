@@ -1,179 +1,144 @@
 import { test } from 'node:test';
 import assert from 'node:assert';
 import { normalizeKey, parseHotkey, matchHotkey, comboFromEvent, isTypingTarget,
-    isMacPlatform, platformizeCombo, formatCombo } from '../../../js/utils.js';
+    isMacPlatform, platformizeCombo, formatCombo, sameCombo } from '../../../js/utils.js';
 
-test('normalizeKey strips Key/Digit prefixes, passes others', () => {
-    assert.strictEqual(normalizeKey('KeyA', 'a'), 'A');
-    assert.strictEqual(normalizeKey('Digit0', '0'), '0');
-    assert.strictEqual(normalizeKey('ArrowUp', 'ArrowUp'), 'ArrowUp');
-    assert.strictEqual(normalizeKey('', 'x'), 'x');
-});
-
-test('parseHotkey parses modifiers + key', () => {
-    assert.deepStrictEqual(parseHotkey('Ctrl+Shift+Z'),
-        { ctrl: true, shift: true, alt: false, meta: false, key: 'Z' });
-    assert.strictEqual(parseHotkey(''), null);
-    assert.strictEqual(parseHotkey('Alt+ArrowUp').key, 'ArrowUp');
-});
-
-test('matchHotkey true when ctrlKey + code KeyC', () => {
-    assert.strictEqual(matchHotkey({ ctrlKey: true, code: 'KeyC', key: 'c' }, 'Ctrl+C'), true);
-});
-
-test('matchHotkey false when extra modifier present', () => {
-    assert.strictEqual(matchHotkey({ ctrlKey: true, shiftKey: true, code: 'KeyC', key: 'c' }, 'Ctrl+C'), false);
-});
-
-test('matchHotkey takes function keys with Shift (the context-menu chord)', () => {
-    const f10 = { shiftKey: true, code: 'F10', key: 'F10' };
-    assert.strictEqual(matchHotkey(f10, 'Shift+F10'), true);
-    assert.strictEqual(matchHotkey({ code: 'F10', key: 'F10' }, 'Shift+F10'), false);
-    assert.strictEqual(matchHotkey({ ...f10, altKey: true }, 'Shift+F10'), false);
-});
-
-test('matchHotkey is case-insensitive on key', () => {
-    assert.strictEqual(matchHotkey({ ctrlKey: true, code: 'KeyC', key: 'C' }, 'ctrl+c'), true);
-});
-
-test('comboFromEvent returns null for pure modifier keys', () => {
-    assert.strictEqual(comboFromEvent({ key: 'Control' }), null);
-    assert.strictEqual(comboFromEvent({ key: 'Shift' }), null);
-    assert.strictEqual(comboFromEvent({ key: 'Alt' }), null);
-    assert.strictEqual(comboFromEvent({ key: 'Meta' }), null);
-});
-
-test('comboFromEvent builds canonical Ctrl,Alt,Shift,Meta order', () => {
-    assert.strictEqual(
-        comboFromEvent({ key: 'ArrowUp', altKey: true, shiftKey: true, code: 'ArrowUp' }),
-        'Alt+Shift+ArrowUp');
+// ── The pure key helpers: [helper, args, expected] ──────────────
+const HELPERS = [
+    // normalizeKey strips Key/Digit prefixes, passes others.
+    [normalizeKey, ['KeyA', 'a'], 'A'],
+    [normalizeKey, ['Digit0', '0'], '0'],
+    [normalizeKey, ['ArrowUp', 'ArrowUp'], 'ArrowUp'],
+    [normalizeKey, ['', 'x'], 'x'],
+    // parseHotkey parses modifiers + key.
+    [parseHotkey, ['Ctrl+Shift+Z'], { ctrl: true, shift: true, alt: false, meta: false, key: 'Z' }],
+    [parseHotkey, [''], null],
+    [(s) => parseHotkey(s).key, ['Alt+ArrowUp'], 'ArrowUp'],
+    // comboFromEvent: null for pure modifier keys, canonical Ctrl,Alt,Shift,Meta order.
+    [comboFromEvent, [{ key: 'Control' }], null],
+    [comboFromEvent, [{ key: 'Shift' }], null],
+    [comboFromEvent, [{ key: 'Alt' }], null],
+    [comboFromEvent, [{ key: 'Meta' }], null],
+    [comboFromEvent, [{ key: 'ArrowUp', altKey: true, shiftKey: true, code: 'ArrowUp' }], 'Alt+Shift+ArrowUp'],
+    // isTypingTarget: text fields and editables type; checkable, file, colour and button inputs do not.
+    [isTypingTarget, [{ tagName: 'TEXTAREA' }], true],
+    [isTypingTarget, [{ tagName: 'SELECT' }], true],
+    [isTypingTarget, [{ tagName: 'INPUT', type: 'text' }], true],
+    [isTypingTarget, [{ tagName: 'INPUT', type: 'checkbox' }], false],
+    [isTypingTarget, [{ tagName: 'INPUT', type: 'radio' }], false],
+    [isTypingTarget, [{ tagName: 'INPUT', type: 'file' }], false],
+    [isTypingTarget, [{ tagName: 'INPUT', type: 'color' }], false],
+    [isTypingTarget, [{ tagName: 'INPUT', type: 'button' }], false],
+    [isTypingTarget, [{ tagName: 'DIV', isContentEditable: true }], true],
+    [isTypingTarget, [null], false],
+    // sameCombo: the same keys whatever the modifier order or key case; a missing binding matches only another.
+    [sameCombo, ['Shift+Meta+Z', 'Meta+Shift+Z'], true],
+    [sameCombo, ['Ctrl+Alt+Shift+C', 'Ctrl+Shift+Alt+c'], true],
+    [sameCombo, ['Ctrl+Alt+C', 'Ctrl+Shift+Alt+C'], false],
+    [sameCombo, ['Ctrl+C', 'Ctrl+V'], false],
+    [sameCombo, [null, 'Alt+X'], false],
+    [sameCombo, ['', null], true],
+];
+test('key helpers: normalizeKey, parseHotkey, comboFromEvent, isTypingTarget and sameCombo per row', () => {
+    for (const [fn, args, want] of HELPERS) {
+        assert.deepStrictEqual(fn(...args), want, `${fn.name || 'parseHotkey().key'}(${JSON.stringify(args)})`);
+    }
 });
 
-// ── Platform detection ──────────────────────────────────────────
-test('isMacPlatform true via userAgentData.platform', () => {
-    assert.strictEqual(isMacPlatform({ userAgentData: { platform: 'macOS' } }), true);
+// ── matchHotkey: [name, event, combo, expected] ─────────────────
+const MAC_DELETE = platformizeCombo('Alt+Delete', true); // 'Alt+Backspace'
+const MAC_COPY = platformizeCombo('Ctrl+C', true); // 'Meta+C'
+const MAC_CMD_C = { metaKey: true, ctrlKey: false, code: 'KeyC', key: 'c' };
+const F10 = { shiftKey: true, code: 'F10', key: 'F10' };
+const MATCHES = [
+    ['ctrlKey + code KeyC', { ctrlKey: true, code: 'KeyC', key: 'c' }, 'Ctrl+C', true],
+    ['an extra modifier present', { ctrlKey: true, shiftKey: true, code: 'KeyC', key: 'c' }, 'Ctrl+C', false],
+    // Function keys take Shift (the context-menu chord).
+    ['Shift+F10', F10, 'Shift+F10', true],
+    ['F10 without Shift', { code: 'F10', key: 'F10' }, 'Shift+F10', false],
+    ['Alt+Shift+F10', { ...F10, altKey: true }, 'Shift+F10', false],
+    ['case-insensitive on key', { ctrlKey: true, code: 'KeyC', key: 'C' }, 'ctrl+c', true],
+    // The Mac delete-key analogue, and the canonical combo off-Mac.
+    ['Mac ⌥+delete vs the platformized Alt+Backspace', { altKey: true, code: 'Backspace', key: 'Backspace' }, MAC_DELETE, true],
+    ['non-Mac Alt+Delete vs the canonical combo', { altKey: true, code: 'Delete', key: 'Delete' }, 'Alt+Delete', true],
+    // The Mac ⌘ bug: ⌘C matches the platformized Meta+C, and the old Ctrl+C combo does NOT match a ⌘ press.
+    ['Mac ⌘C vs the platformized Meta+C', MAC_CMD_C, MAC_COPY, true],
+    ['Mac ⌘C vs the unplatformized Ctrl+C', MAC_CMD_C, 'Ctrl+C', false],
+];
+test('matchHotkey: modifiers exact, key case-insensitive, Shift+function keys and the platformized Mac combos', () => {
+    for (const [name, event, combo, want] of MATCHES) assert.strictEqual(matchHotkey(event, combo), want, name);
 });
-test('isMacPlatform true via navigator.platform MacIntel', () => {
-    assert.strictEqual(isMacPlatform({ platform: 'MacIntel' }), true);
-});
-test('isMacPlatform: empty userAgentData.platform falls through to navigator.platform', () => {
+
+// ── Platform detection and display ──────────────────────────────
+const MAC_UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36';
+const PLATFORMS = [
+    ['userAgentData.platform macOS', { userAgentData: { platform: 'macOS' } }, true],
+    ['navigator.platform MacIntel', { platform: 'MacIntel' }, true],
     // Some Chromium builds report platform === '' (reduced UA-CH) even on macOS —
-    // the empty string must not short-circuit to a false negative.
-    assert.strictEqual(isMacPlatform({ userAgentData: { platform: '' }, platform: 'MacIntel' }), true);
-    assert.strictEqual(isMacPlatform({
-        userAgentData: { platform: '' },
-        userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36',
-    }), true);
-    // …and still correctly false on a non-Mac with an empty platform hint.
-    assert.strictEqual(isMacPlatform({ userAgentData: { platform: '' }, platform: 'Win32' }), false);
-});
-test('isMacPlatform true via Mac userAgent string', () => {
-    assert.strictEqual(isMacPlatform({
-        userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36',
-    }), true);
-});
-test('isMacPlatform false for Windows / Linux', () => {
-    assert.strictEqual(isMacPlatform({ userAgentData: { platform: 'Windows' } }), false);
-    assert.strictEqual(isMacPlatform({ platform: 'Win32' }), false);
-    assert.strictEqual(isMacPlatform({ platform: 'Linux x86_64' }), false);
-    assert.strictEqual(isMacPlatform({
-        userAgent: 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36',
-    }), false);
-});
-test('isMacPlatform false / no-throw for empty / nullish navigator-like', () => {
-    // An empty navigator object has no Mac hints → false.
-    assert.strictEqual(isMacPlatform({}), false);
-    // Explicit nullish args bypass the globalThis.navigator default → false, no throw.
-    assert.strictEqual(isMacPlatform(null), false);
-    assert.doesNotThrow(() => isMacPlatform(null));
-    assert.doesNotThrow(() => isMacPlatform({}));
-    // Empty userAgentData/strings must not match.
-    assert.strictEqual(isMacPlatform({ platform: '', userAgent: '' }), false);
-});
+    // the empty string must not short-circuit to a false negative…
+    ['empty userAgentData.platform falls through to navigator.platform',
+        { userAgentData: { platform: '' }, platform: 'MacIntel' }, true],
+    ['empty userAgentData.platform falls through to the userAgent',
+        { userAgentData: { platform: '' }, userAgent: MAC_UA }, true],
+    // …and is still false on a non-Mac with an empty platform hint.
+    ['empty userAgentData.platform on Win32', { userAgentData: { platform: '' }, platform: 'Win32' }, false],
+    ['Mac userAgent string', { userAgent: MAC_UA }, true],
+    ['userAgentData.platform Windows', { userAgentData: { platform: 'Windows' } }, false],
+    ['navigator.platform Win32', { platform: 'Win32' }, false],
+    ['navigator.platform Linux', { platform: 'Linux x86_64' }, false],
+    ['Linux userAgent', { userAgent: 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36' }, false],
+    ['an empty navigator object has no Mac hints', {}, false],
+    // Explicit null bypasses the globalThis.navigator default: false, no throw.
+    ['null navigator', null, false],
+    ['empty platform and userAgent strings', { platform: '', userAgent: '' }, false],
+];
 
-// ── platformizeCombo ────────────────────────────────────────────
-test('platformizeCombo swaps Ctrl->Meta on Mac (single + multi modifier)', () => {
-    assert.strictEqual(platformizeCombo('Ctrl+Z', true), 'Meta+Z');
-    assert.strictEqual(platformizeCombo('Ctrl+Shift+Z', true), 'Meta+Shift+Z');
-    assert.strictEqual(platformizeCombo('Ctrl+C', true), 'Meta+C');
-});
-test('platformizeCombo leaves Alt-only / Shift-only combos alone on Mac', () => {
-    assert.strictEqual(platformizeCombo('Alt+J', true), 'Alt+J');
-    assert.strictEqual(platformizeCombo('Shift+ArrowUp', true), 'Shift+ArrowUp');
-    assert.strictEqual(platformizeCombo('Alt+0', true), 'Alt+0');
-});
-test('platformizeCombo is a no-op when isMac is false', () => {
-    assert.strictEqual(platformizeCombo('Ctrl+Z', false), 'Ctrl+Z');
-    assert.strictEqual(platformizeCombo('Ctrl+Shift+Z', false), 'Ctrl+Shift+Z');
-});
-test('platformizeCombo is idempotent (apply twice == once)', () => {
-    const once = platformizeCombo('Ctrl+Shift+Z', true);
-    assert.strictEqual(platformizeCombo(once, true), once);
-    assert.strictEqual(once, 'Meta+Shift+Z');
-});
-test('platformizeCombo is case-insensitive on the Ctrl token', () => {
-    assert.strictEqual(platformizeCombo('ctrl+z', true), 'Meta+z');
-    assert.strictEqual(platformizeCombo('CTRL+Shift+Z', true), 'Meta+Shift+Z');
-});
-test('platformizeCombo swaps Delete->Backspace on Mac (the ⌫ delete key)', () => {
-    assert.strictEqual(platformizeCombo('Alt+Delete', true), 'Alt+Backspace');
-    assert.strictEqual(platformizeCombo('Alt+Shift+Delete', true), 'Alt+Shift+Backspace');
-    // Unchanged off-Mac.
-    assert.strictEqual(platformizeCombo('Alt+Delete', false), 'Alt+Delete');
-});
+const PLATFORMIZE = [
+    // Ctrl → Meta on Mac, single and multi modifier, any case of the Ctrl token.
+    ['Ctrl+Z', true, 'Meta+Z'],
+    ['Ctrl+Shift+Z', true, 'Meta+Shift+Z'],
+    ['Ctrl+C', true, 'Meta+C'],
+    ['ctrl+z', true, 'Meta+z'],
+    ['CTRL+Shift+Z', true, 'Meta+Shift+Z'],
+    // Alt-only / Shift-only combos stay on Mac.
+    ['Alt+J', true, 'Alt+J'],
+    ['Shift+ArrowUp', true, 'Shift+ArrowUp'],
+    ['Alt+0', true, 'Alt+0'],
+    // Delete → Backspace on Mac (the ⌫ delete key).
+    ['Alt+Delete', true, 'Alt+Backspace'],
+    ['Alt+Shift+Delete', true, 'Alt+Shift+Backspace'],
+    // A no-op off-Mac.
+    ['Ctrl+Z', false, 'Ctrl+Z'],
+    ['Ctrl+Shift+Z', false, 'Ctrl+Shift+Z'],
+    ['Alt+Delete', false, 'Alt+Delete'],
+];
 
-// ── formatCombo (display) ───────────────────────────────────────
-test('formatCombo renders Apple symbols on Mac', () => {
-    assert.strictEqual(formatCombo('Meta+C', true), '⌘C');
-    assert.strictEqual(formatCombo('Meta+Shift+Z', true), '⇧⌘Z');
-    assert.strictEqual(formatCombo('Ctrl+Shift+Z', true), '⌃⇧Z');
-    assert.strictEqual(formatCombo('Alt+J', true), '⌥J');
-});
-test('formatCombo renders arrow keys on Mac', () => {
-    assert.strictEqual(formatCombo('Alt+ArrowUp', true), '⌥↑');
-    assert.strictEqual(formatCombo('Shift+ArrowLeft', true), '⇧←');
-    assert.strictEqual(formatCombo('Meta+ArrowRight', true), '⌘→');
-    assert.strictEqual(formatCombo('ArrowDown', true), '↓');
-});
-test('formatCombo returns canonical string unchanged on non-Mac', () => {
-    assert.strictEqual(formatCombo('Ctrl+Shift+Z', false), 'Ctrl+Shift+Z');
-    assert.strictEqual(formatCombo('Alt+ArrowUp', false), 'Alt+ArrowUp');
-});
-test('formatCombo renders ⌫/⌦ delete glyphs on Mac', () => {
-    assert.strictEqual(formatCombo('Alt+Backspace', true), '⌥⌫');
-    assert.strictEqual(formatCombo('Alt+Shift+Backspace', true), '⌥⇧⌫');
-    assert.strictEqual(formatCombo('Alt+Delete', true), '⌥⌦');
-});
+const FORMATS = [
+    // Apple symbols on Mac.
+    ['Meta+C', true, '⌘C'],
+    ['Meta+Shift+Z', true, '⇧⌘Z'],
+    ['Ctrl+Shift+Z', true, '⌃⇧Z'],
+    ['Alt+J', true, '⌥J'],
+    // Arrow keys on Mac.
+    ['Alt+ArrowUp', true, '⌥↑'],
+    ['Shift+ArrowLeft', true, '⇧←'],
+    ['Meta+ArrowRight', true, '⌘→'],
+    ['ArrowDown', true, '↓'],
+    // ⌫/⌦ delete glyphs on Mac.
+    ['Alt+Backspace', true, '⌥⌫'],
+    ['Alt+Shift+Backspace', true, '⌥⇧⌫'],
+    ['Alt+Delete', true, '⌥⌦'],
+    // The canonical string unchanged off-Mac.
+    ['Ctrl+Shift+Z', false, 'Ctrl+Shift+Z'],
+    ['Alt+ArrowUp', false, 'Alt+ArrowUp'],
+];
 
-// ── Integration: the Mac delete-key analogue ────────────────────
-test('Mac ⌥+delete event matches the platformized Alt+Backspace combo', () => {
-    const combo = platformizeCombo('Alt+Delete', true); // 'Alt+Backspace'
-    const macEvent = { altKey: true, code: 'Backspace', key: 'Backspace' };
-    assert.strictEqual(matchHotkey(macEvent, combo), true);
-});
-test('non-Mac Alt+Delete event matches the canonical combo', () => {
-    const winEvent = { altKey: true, code: 'Delete', key: 'Delete' };
-    assert.strictEqual(matchHotkey(winEvent, 'Alt+Delete'), true);
-});
-
-// ── Integration: the Mac ⌘ bug being fixed ──────────────────────
-test('Mac ⌘C event matches the platformized Meta+C combo', () => {
-    const combo = platformizeCombo('Ctrl+C', true); // 'Meta+C'
-    const macEvent = { metaKey: true, ctrlKey: false, code: 'KeyC', key: 'c' };
-    assert.strictEqual(matchHotkey(macEvent, combo), true);
-    // Documents the bug: the old Ctrl+C combo does NOT match a ⌘ press.
-    assert.strictEqual(matchHotkey(macEvent, 'Ctrl+C'), false);
-});
-
-test('isTypingTarget', () => {
-    assert.strictEqual(isTypingTarget({ tagName: 'TEXTAREA' }), true);
-    assert.strictEqual(isTypingTarget({ tagName: 'SELECT' }), true);
-    assert.strictEqual(isTypingTarget({ tagName: 'INPUT', type: 'text' }), true);
-    assert.strictEqual(isTypingTarget({ tagName: 'INPUT', type: 'checkbox' }), false);
-    assert.strictEqual(isTypingTarget({ tagName: 'INPUT', type: 'radio' }), false);
-    assert.strictEqual(isTypingTarget({ tagName: 'INPUT', type: 'file' }), false);
-    assert.strictEqual(isTypingTarget({ tagName: 'INPUT', type: 'color' }), false);
-    assert.strictEqual(isTypingTarget({ tagName: 'INPUT', type: 'button' }), false);
-    assert.strictEqual(isTypingTarget({ tagName: 'DIV', isContentEditable: true }), true);
-    assert.strictEqual(isTypingTarget(null), false);
+test('platform: isMacPlatform per hint, platformizeCombo Mac-only and idempotent, formatCombo glyphs on Mac only', () => {
+    for (const [name, nav, mac] of PLATFORMS) assert.strictEqual(isMacPlatform(nav), mac, `isMacPlatform: ${name}`);
+    for (const [combo, mac, want] of PLATFORMIZE) {
+        const once = platformizeCombo(combo, mac);
+        assert.strictEqual(once, want, `platformizeCombo ${combo} (mac ${mac})`);
+        assert.strictEqual(platformizeCombo(once, mac), once, `platformizeCombo ${combo} (mac ${mac}) twice == once`);
+    }
+    for (const [combo, mac, want] of FORMATS) assert.strictEqual(formatCombo(combo, mac), want, `formatCombo ${combo} (mac ${mac})`);
 });

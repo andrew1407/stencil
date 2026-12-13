@@ -94,6 +94,13 @@ class MainWindowGuiTest : public QObject {
     win.chatSession->onChatSend("make it sepia");
     QTRY_VERIFY(assistantBubbleTexts(dock).contains(QStringLiteral("Sepia it is.")));
     QVERIFY2(!win.chatSession->planRunning, "the settled turn left the plan gate held");
+    // A send while a plan runs posts nothing; its text goes back to the composer, not lost.
+    const auto posted = mock.allBodies.size();
+    win.chatSession->planRunning = true;
+    win.chatSession->onChatSend("and again");
+    win.chatSession->planRunning = false;
+    QCOMPARE(mock.allBodies.size(), posted);
+    QVERIFY2(dock->hasComposerText(), "the held send's text went back to the composer");
     beat();
   }
 
@@ -178,6 +185,30 @@ class MainWindowGuiTest : public QObject {
     beat();
   }
 
+  // llm-contract §7: opening a project mid-turn stops the turn, unless the running plan opened it.
+  void projectOpenMidTurnStopsIt() {
+    MainWindow win(nullptr, false);
+    CanvasWidget* canvas = openLoaded(win);
+    QTRY_VERIFY_WITH_TIMEOUT(canvas->hasImage(), 5000);
+    win.projectHost.adoptCanvasAsLocalProject();
+    const QString projectId = win.projectHost.activeProjectId;
+    win.chatDock->showPending();
+    win.chatDock->setBusy(true);
+    win.chatSession->planRunning = true;
+    QVERIFY(win.projectHost.loadProjectIntoCanvas(projectId, false, {}));
+    QVERIFY2(!win.chatSession->chatStopRequested, "the plan's own openProject stopped its turn");
+    win.chatSession->planRunning = false;
+    QVERIFY(win.projectHost.loadProjectIntoCanvas(projectId, false, {}));
+    QVERIFY(win.chatSession->chatStopRequested);
+    win.chatSession->chatStopRequested = false;
+    win.chatDock->setBusy(false);
+    dismissModal("OK");
+    QAction* clear = actionByText(&win, "Clear Project");
+    QVERIFY(clear);
+    clear->trigger();
+    QTRY_VERIFY_WITH_TIMEOUT(!canvas->hasImage(), 5000);
+    beat();
+  }
 };
 
 STENCIL_GUI_SUITE(MainWindowGuiTest)

@@ -1,10 +1,11 @@
 // The directory a relative path in a Bash command is written from, starting where the shell stands (the payload's cwd,
 // else the repo root). cwdAt follows only a `cd DIR && …` chain it is sure ran; cwdsAt lists every directory the write
-// may run in (each plain cd before it run or not), so a write is judged from all of them. A cd it cannot read: the start.
+// may run in (each cd before it run or not, in a group too), so a write is judged from all of them.
 
 import path from 'node:path';
 import { resolveAbs } from '../paths.mjs';
 import { shellMask } from './mask.mjs';
+import { expandVars, varsAt } from './vars.mjs';
 
 // The shell's list operators, kept by the split; `&` only where it is not part of `>&` / `&>` / `|&`.
 export const OPS = /(&&|\|\||;|\n|\|(?!\|)|(?<![<>&|])&(?![>&]))/;
@@ -41,24 +42,36 @@ export function cwdAt(cmd, index, ctx) {
 }
 
 const MAX_PLACES = 16;
-// Every directory the text at `index` may run in: a cd joined to it by `&&` and pipes alone always moves it, any other may not.
-// Anything the guard cannot read (a group, a substitution, an unnamed or piped cd, too many branches) is cwdAt's one answer.
+// A place the guard could not name: a relative path written from it may land anywhere.
+export const UNKNOWN = null;
+const CD_TARGET = /^\s*cd(?:\s+--)?(?:\s+(?:"([^"]*)"|'([^']*)'|(\S+)))?\s*$/;
+// Inside a group or a substitution every statement boundary counts, and no cd is sure to have run.
+const LOOSE = /(&&|\|\||[;|\n&(){}`]|\$\()/;
+
+// Every directory the text at `index` may run in: a cd joined to it by `&&` and pipes alone always moves it, any other
+// may not. A quoted target and a variable the command set itself are read; a cd that still cannot be named adds UNKNOWN.
 export function cwdsAt(cmd, index, ctx) {
-  const sure = [cwdAt(cmd, index, ctx)];
-  const before = shellMask(cmd).slice(0, index);
-  if (GROUPING.test(before)) return sure;
-  const parts = before.split(OPS);
+  const text = String(cmd);
+  const before = shellMask(text).slice(0, index);
+  const grouped = GROUPING.test(before);
+  const parts = before.split(grouped ? LOOSE : OPS);
   let places = [startOf(ctx)];
+  let unknown = false;
+  let at = 0;
   for (let i = 0; i < parts.length - 1; i += 2) {
+    const from = at;
+    at += parts[i].length + parts[i + 1].length;
     if (!/^\s*cd(\s|$)/.test(parts[i])) continue;
-    const m = parts[i].match(CD);
-    if (!m || !plain(m[1]) || parts[i - 1] === '|' || parts[i + 1] === '|') return sure;
-    const moved = places.map((dir) => resolveAbs(m[1], { ...ctx, repoRoot: dir }));
-    const always = parts.slice(i + 1).every((p, k) => k % 2 === 1 || p === '&&' || p === '|');
+    if (parts[i - 1] === '|' || parts[i + 1] === '|') continue;   // a pipeline's cd moves only its own subshell
+    const m = CD_TARGET.exec(text.slice(from, from + parts[i].length));
+    const target = m && expandVars(m[1] ?? m[2] ?? m[3] ?? '~', varsAt(text, from), ctx.env);
+    if (!target || !plain(target)) { unknown = true; continue; }
+    const moved = places.map((dir) => resolveAbs(target, { ...ctx, repoRoot: dir }));
+    const always = !grouped && parts.slice(i + 1).every((p, k) => k % 2 === 1 || p === '&&' || p === '|');
     places = [...new Set(always ? moved : [...places, ...moved])];
-    if (places.length > MAX_PLACES) return sure;
+    if (places.length > MAX_PLACES) { unknown = true; break; }
   }
-  return places;
+  return unknown ? [...places.slice(0, MAX_PLACES), UNKNOWN] : places;
 }
 
-const isAbsoluteish = (d) => path.isAbsolute(d) || /^(~|\$HOME|\$\{HOME\})(\/|$)/.test(d);
+export const isAbsoluteish = (d) => path.isAbsolute(d) || /^(~|\$HOME|\$\{HOME\})(\/|$)/.test(d);

@@ -15,21 +15,16 @@
 using namespace stencil::gui;
 namespace pair = stencil::net::pair;
 
+using stencil::guitest::PairPlan;
+
 class MainWindowGuiTest : public QObject {
   Q_OBJECT
 
   // `host` shares its open local project (a white picture); `guest` joins and follows it.
+  static bool pairOver(MainWindow& host, MainWindow& guest, const stencil::guitest::PairPlan& plan, QString* sharedId = nullptr);
   static QString pairUp(MainWindow& host, MainWindow& guest) {
-    PairFollow::writeOn(true);
-    host.show();
-    guest.show();
-    host.loadImageWithLayout(QImage::fromData(stencil::guitest::pngOf(Qt::white)), stencil::guitest::layoutOf({}));
-    host.projectHost.createLocalProject(QStringLiteral("shared %1").arg(QDateTime::currentMSecsSinceEpoch()), false);
-    const QString id = host.projectHost.activeProjectId;
-    // an editor guest, as an edit invite makes it
-    if (!linkPair(*host.pairing, *guest.pairing, QStringLiteral("edit"), QStringLiteral("end-secret")))
-      return QString();
-    return waitFor([&] { return guest.remote.session->getLink().id == id && guest.canvas->hasImage(); }) ? id : QString();
+    QString id;   // an editor guest, as an edit invite makes it
+    return pairOver(host, guest, {"edit", "end-secret", "shared", PairPlan::LINKED_IMAGE}, &id) ? id : QString();
   }
 
   static bool stored(const QString& id) {
@@ -148,6 +143,7 @@ class MainWindowGuiTest : public QObject {
 
   // A shared project the host deletes is unshared: a guest on it clears with a notice.
   void aProjectTheHostDeletesLeavesItsGuests() {
+    const auto follow = qScopeGuard([] { PairFollow::writeOn(true); });   // on a failure too
     MainWindow host(nullptr, false), guest(nullptr, false);
     const QString id = pairUp(host, guest);
     QVERIFY(!id.isEmpty());
@@ -158,11 +154,11 @@ class MainWindowGuiTest : public QObject {
     QVERIFY(toastSays(guest, QStringLiteral("The host stopped sharing this project")));
     QVERIFY2(guest.pairing->isActive() && host.pairing->isActive(), "the pairing goes on");
     host.pairing->leave();
-    PairFollow::writeOn(true);
   }
 
   // The guest's own project the host stops sharing stays open, unlinked, its own.
   void anOwnProjectTheHostUnsharesStays() {
+    const auto follow = qScopeGuard([] { PairFollow::writeOn(true); });   // on a failure too
     MainWindow host(nullptr, false), guest(nullptr, false);
     QVERIFY(!pairUp(host, guest).isEmpty());
     host.pairing->setFollowing(false);
@@ -181,9 +177,10 @@ class MainWindowGuiTest : public QObject {
     QVERIFY2(!guest.pairing->links.all().contains(mine), "unlinked");
     QVERIFY(toastSays(guest, QStringLiteral("it stays here as your own")));
     host.pairing->leave();
-    PairFollow::writeOn(true);
   }
 };
+
+#include "../../MainWindowPairUp.gui.hpp"
 
 STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.pairEnd.gui.moc"

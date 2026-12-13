@@ -52,6 +52,12 @@ namespace stencil::gui {
     QPushButton* unchainBtn = nullptr;
     QFrame* fillSep = nullptr;   // the hairline that introduces the fill group
     void refitHeight();
+    // The ctor's runs (SelectedLineBar.cpp); LineBarRow is the card's flow and its separator/field builders.
+    struct LineBarRow;
+    void buildColorFields(LineBarRow& row);
+    void buildGeometryFields(LineBarRow& row);
+    void buildFillGroup();
+    void wireControls();
     // SelectedLineBarAlpha.cpp: a well's 0-255 box, and the three boxes re-read from the colours.
     QSpinBox* alphaBox(QPushButton* well, QColor& current, const QString& what,
                        std::function<void(const QString&)> send);

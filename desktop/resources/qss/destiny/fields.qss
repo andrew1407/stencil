@@ -3,8 +3,7 @@
         background: %DS_WELL%; color: %DS_INK%; border: 1px solid %DS_RULE%; border-radius: 0; font-family: %DS_HEAD%;
         selection-background-color: %DS_SELECTION%; selection-color: %DS_INK%;
       }
-      QLineEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus, QComboBox:editable:focus, QPlainTextEdit:focus,
-      QTextEdit:focus { border: 1px solid %DS_GLOW%; }
+      %FIELDS_FOCUS% { border: 1px solid %DS_GLOW%; }
       /* The search field is a field like the rest: its 1px rule held on hover and focus (app/dialogs.qss widens it). */
       QLineEdit#modalSearch, QLineEdit#modalSearch:hover:enabled { padding: 8px 10px; border: 1px solid %DS_RULE%; border-radius: 0; }
       QLineEdit#modalSearch:focus { padding: 8px 10px; border: 1px solid %DS_GLOW%; }
@@ -12,8 +11,8 @@
       QLineEdit#projectNameField:read-only, QLineEdit#projectNameField:disabled { background: transparent; border-color: transparent; }
       QSpinBox QLineEdit, QDoubleSpinBox QLineEdit, QComboBox QLineEdit { border: 0; background: transparent; }
       QCheckBox, QRadioButton { color: %DS_INK%; }
-      QCheckBox::indicator, QListWidget#projectsList::indicator, QListWidget#pairShareList::indicator { width: 13px; height: 13px; border: 1px solid %DS_RULE_HI%; border-radius: 0; background: %DS_WELL%; }
-      QCheckBox::indicator:checked, QListWidget#projectsList::indicator:checked, QListWidget#pairShareList::indicator:checked { border-color: %DS_GLOW%; background: %DS_FILL%; }
+      %CHECK_MARKS% { width: 13px; height: 13px; border: 1px solid %DS_RULE_HI%; border-radius: 0; background: %DS_WELL%; }
+      %CHECK_MARKS_ON% { border-color: %DS_GLOW%; background: %DS_FILL%; }
       QListWidget#projectsList::indicator:hover, QListWidget#pairShareList::indicator:hover { border-color: %DS_RULE_HI%; }
       QListWidget#projectsList::indicator:checked:hover, QListWidget#pairShareList::indicator:checked:hover { border-color: %DS_GLOW%; }
       QCheckBox::indicator:disabled { border-color: %DS_DEAD_EDGE%; background: %DS_TILE2%; }
@@ -25,10 +24,10 @@
       }
       QRadioButton::indicator:hover, QMenu::indicator:exclusive:selected { border-color: %DS_GLOW%; }
       /* tiles.css input[type="range"]: every slider, the named ones too (app/fields.qss) — no lit run. */
-      QSlider::groove:horizontal, QSlider#oiFrameScrub::groove:horizontal, QSlider#motionSpeedSlider::groove:horizontal, QSlider#consoleSpeedSlider::groove:horizontal { height: 6px; background: %DS_WELL%; border: 1px solid %DS_TRACK_RULE%; border-radius: 0; }
+      %SLIDER_GROOVES% { height: 6px; background: %DS_WELL%; border: 1px solid %DS_TRACK_RULE%; border-radius: 0; }
       QSlider#oiFrameScrub::groove:horizontal:hover { background: %DS_WELL%; }
-      QSlider::sub-page:horizontal, QSlider#oiFrameScrub::sub-page:horizontal, QSlider#motionSpeedSlider::sub-page:horizontal, QSlider#consoleSpeedSlider::sub-page:horizontal { background: transparent; border: 0; }
-      QSlider::handle:horizontal, QSlider#oiFrameScrub::handle:horizontal, QSlider#motionSpeedSlider::handle:horizontal, QSlider#consoleSpeedSlider::handle:horizontal { width: 26px; height: 6px; margin: 0; border: 0; border-radius: 1px; background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #f1f0ea, stop:1 #bdbdb6); }
+      %SLIDER_FILLS% { background: transparent; border: 0; }
+      %SLIDER_KNOBS% { width: 26px; height: 6px; margin: 0; border: 0; border-radius: 1px; background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #f1f0ea, stop:1 #bdbdb6); }
       QTextEdit#consoleOutput, QLineEdit#consolePrompt, QLineEdit#consolePrompt:focus { background: transparent; color: %DS_INK%; border: 0; }
       QLineEdit#consolePrompt[word="cmd"], QLabel#consolePromptMark { color: %DS_LABEL%; }
       QFrame#consoleBox { background: %DS_SHEET%; border: 1px solid %DS_RULE_HI%; border-radius: 0; }
@@ -39,7 +38,6 @@
       QFrame#scriptEditorGlow, QFrame#scriptMenuGlow { border-radius: 0; }
       QFrame#scriptEditorGlow[hovered="true"], QFrame#scriptMenuGlow[hovered="true"] { border-color: transparent; }
       QFrame#scriptEditorGlow[focused="true"], QFrame#scriptMenuGlow[focused="true"] { border-color: transparent; }
-      QPlainTextEdit#scriptText, QPlainTextEdit#scriptMenuText, QPlainTextEdit#scriptText:focus, QPlainTextEdit#scriptMenuText:focus,
-      QPlainTextEdit#scriptText:hover, QPlainTextEdit#scriptMenuText:hover {
+      %SCRIPT_FIELDS% {
         background: transparent; border: 1px solid transparent; font-family: Menlo, Consolas, "DejaVu Sans Mono", monospace;
       }

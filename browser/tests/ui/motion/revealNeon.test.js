@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { installMemoryStorage } from '../../helpers/memoryStorage.js';
 import { paintRecorder } from '../../helpers/recordingCtx.js';
+import { installDom, createStubElement } from '../../helpers/dom.js';
 
 installMemoryStorage();
 const { paintRevealNeon, neonReveal } = await import('../../../js/ui/motion/control/revealNeon.js');
@@ -36,21 +37,59 @@ test('nothing plays without a page to paint on', () => {
   assert.equal(neonReveal({ getBoundingClientRect: () => ({ left: 0, top: 0, width: 40, height: 20 }) }, true), false);
 });
 
-test('under Neon a group reveal and the name buttons\' hover play it', () => {
-  const reveal = readFileSync(new URL('../../../js/ui/motion/control/revealControls.js', import.meta.url), 'utf8');
-  assert.match(reveal, /neonMotion\(\) \? neonFx/, 'Neon picks its own light before Sliding\'s flow');
-  assert.match(reveal, /neonReveal\(el, dir === 'in', \{ ms, r, live: !whole, whole, from \}\)/, 'a sliding group\'s rim follows its live box, a badge\'s frames it whole');
+// A page the light can be painted on: each light is a canvas of the reveal-neon class in the body.
+const lightPage = () => {
+  const doc = installDom({}, { requestAnimationFrame: () => 1, cancelAnimationFrame() {},
+    getComputedStyle: () => ({ getPropertyValue: () => '', borderRadius: '6px', display: 'inline-flex', width: '80px', height: '24px' }) });
+  doc.createElement = (tag) => createStubElement(tag, tag === 'canvas' ? { getContext: () => paintRecorder() } : {});
+  doc.querySelectorAll = () => [];
+  const lights = () => doc.body.children.filter((c) => c.className === 'reveal-neon').length;
+  const control = (display = 'inline-flex') => {
+    const el = createStubElement('span', { getBoundingClientRect: () => ({ left: 10, top: 10, width: 80, height: 24, right: 90, bottom: 34 }),
+      animate: () => ({ cancel() {}, finished: Promise.resolve(), addEventListener() {} }), isConnected: true, querySelectorAll: () => [] });
+    el.style.display = display;
+    return el;
+  };
+  return { doc, lights, control };
+};
+
+test('under Neon a control shown or hidden in place is traced in light, before Sliding\'s or Transition\'s own flow', async () => {
+  const { setMotionPrefs } = await import('../../../js/ui/motion/motionPrefs.js');
+  const { revealInPlace } = await import('../../../js/ui/motion/control/modeGhost.js');
+  const page = lightPage();
+  try {
+    setMotionPrefs({ mode: 'neon' });
+    assert.equal(revealInPlace(page.control(), true), true);
+    assert.equal(revealInPlace(page.control(), false, { brisk: true }), true);
+    assert.equal(page.lights(), 2, 'one light each way');
+    for (const mode of ['slide', 'transition']) {
+      setMotionPrefs({ mode });
+      revealInPlace(page.control(), true);
+      assert.equal(page.lights(), 2, `${mode} plays its own flow, no light`);
+    }
+  } finally { setMotionPrefs({ mode: 'none' }); page.doc.restore(); }
+});
+
+test('under Neon a group\'s reveal is traced in light where Sliding would slide it', async () => {
+  const { setMotionPrefs } = await import('../../../js/ui/motion/motionPrefs.js');
+  const { revealControls } = await import('../../../js/ui/motion/control/revealControls.js');
+  const page = lightPage();
+  try {
+    setMotionPrefs({ mode: 'neon' });
+    revealControls(page.control('none'), true, 'inline-flex', { dust: false });
+    assert.equal(page.lights(), 1);
+  } finally { setMotionPrefs({ mode: 'none' }); page.doc.restore(); }
+});
+
+// Call-site arguments with no behaviour of their own to observe in this rig: the formula inputs led out of their pill
+// (the `from` a group's light starts at) and the name buttons' brisk dust.
+test('the formula inputs are led out of the f(x,y) pill, and the name buttons\' hover reveals in place, briskly', () => {
   const mirrors = readFileSync(new URL('../../../js/ui/settings/settingMirrors.js', import.meta.url), 'utf8');
   assert.match(mirrors, /revealControls\(el\('formula-inputs'\), checked, 'inline-flex', \{ from: /, 'the formula inputs are led out of the f(x,y) pill');
   const name = readFileSync(new URL('../../../js/ui/bindings/controls/projectNameField.js', import.meta.url), 'utf8');
   assert.match(name, /revealInPlace\(b, true, \{ brisk: true \}\)/);
   assert.match(name, /revealInPlace\(b, false, \{ brisk: true \}\)/);
-  const inPlace = readFileSync(new URL('../../../js/ui/motion/control/modeGhost.js', import.meta.url), 'utf8');
-  assert.match(inPlace, /if \(neonMotion\(\)\) return neonReveal\(el, show, \{ ms, r: show \? null : r \}\)/, 'Neon before Sliding\'s flow, a hide lit where it stood');
-  assert.match(inPlace, /flow === 'transition'\) return growInPlace\(el, show, ms\)/, 'Transition grows the control');
-  assert.match(inPlace, /slideGhost\(el, r, \{ opening: show, ms, live: show \}\)/, 'Sliding slides its picture');
 });
-
 // A checkbox's light, on a 16px box.
 const CHECK_BOX = { x: 12, y: 12, w: 16, h: 16 };
 const strokes = (on, t) => { const ctx = recorder(); paintCheckNeon(ctx, CHECK_BOX, on, t, look); return ctx.calls.filter((c) => c === 'stroke').length; };

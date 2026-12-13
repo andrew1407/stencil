@@ -2,7 +2,8 @@
 // The creed skin's ground and glass without a QGraphicsEffect (browser css/creed/ground.css, js/ui/creed/sky.js): one
 // application-wide paint filter. The editor's ground is the moving sky (sky.hpp), painted over its own paint and
 // redrawn on the one frame clock while shown and motion runs (at most every other 60 Hz beat: the sea costs a full
-// repaint); the toolbar box and the points panel are dark glass in a thin gold frame on their host, under the children.
+// repaint, beside any other motion); the toolbar box and the points panel are dark glass in a thin gold frame on their
+// host, under the children.
 #include "../vsync/GroundBeat.hpp"
 
 #include <QObject>

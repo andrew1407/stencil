@@ -27,6 +27,21 @@ test "a transcript keeps its newest entries, an id replaced in place of a second
     try testing.expectEqual(@as(u32, 2), c.entries.items[0].id);
 }
 
+test "a replaced entry keeps its place in the transcript; the oldest still goes first past the cap" {
+    const a = testing.allocator;
+    var c = Chat{ .gpa = a, .io = testing.io, .caps = .{ .maxChatEntries = 3 } };
+    defer c.deinit();
+    _ = try c.keep(.{ .id = 1, .role = .user, .text = "draw it", .by = "Ann" });
+    _ = try c.keep(.{ .id = 2, .role = .assistant, .text = "…", .pending = true });
+    _ = try c.keep(.{ .id = 3, .role = .user, .text = "tint it", .by = "Ann" });
+    _ = try c.keep(.{ .id = 2, .role = .assistant, .text = "Drawn." });
+    try testing.expectEqual(@as(u32, 2), c.entries.items[1].id);
+    try testing.expectEqualStrings("Drawn.", c.entries.items[1].text);
+    _ = try c.keep(.{ .id = 4, .role = .assistant, .text = "Tinted." });
+    try testing.expectEqual(@as(u32, 2), c.entries.items[0].id);
+    try testing.expectEqual(@as(u32, 4), c.entries.items[2].id);
+}
+
 test "guests' messages wait up to caps.maxChatPending, the one being answered among them" {
     const a = testing.allocator;
     var c = Chat{ .gpa = a, .io = testing.io, .caps = .{ .maxChatPending = 2 } };
@@ -75,7 +90,7 @@ test "an entry's pictures are held under their own ids, read by a viewer, and go
     const path = try std.fmt.allocPrint(a, "/pair/chat/images/{s}", .{id});
     defer a.free(path);
     const res = try get(&c, &tokens, bearer, path);
-    defer a.free(res.body);
+    defer res.deinit(a); // the picture's bytes are shared with the store, not a copy
     try testing.expectEqual(@as(u16, 200), res.status);
     try testing.expectEqualStrings("image/jpeg", res.content_type);
     try testing.expect(res.nosniff);

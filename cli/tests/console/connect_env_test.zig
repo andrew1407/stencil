@@ -1,12 +1,15 @@
 //! `/connect` against a gated server on loopback: with no token typed, the URL's
 //! `STENCIL_SERVER_TOKENS` entry (else `STENCIL_SERVER_TOKEN`) is what it dials with, a typed
-//! token still wins, and the token itself never reaches the console's output.
+//! token still wins, and the token itself never reaches the console's output — nor its echo or
+//! history; a launch link's token unlike the saved one is asked about first.
 const std = @import("std");
 const console = @import("../../src/console.zig");
 const args = @import("../../src/args.zig");
 const logo = @import("../../src/app/logo.zig");
 const Capture = @import("console_harness.zig").Capture;
 const connections = @import("../../src/console/handlers/connections.zig");
+const hooks = @import("../../src/console/hooks.zig");
+const loopback = @import("../net/loopback.zig");
 const testing = std.testing;
 
 /// A server that knows one session token, `good`, and mints for nobody: a connection
@@ -14,61 +17,38 @@ const testing = std.testing;
 const Gate = struct {
     const good = "env-secret-tok";
 
-    threaded: std.Io.Threaded,
-    listener: std.Io.net.Server,
+    srv: loopback.Serving(Gate),
     port: u16,
-    thread: std.Thread = undefined,
-    stopping: std.atomic.Value(bool) = .init(false),
 
+    /// `start` sets every field the serve loop reads (`stopping` included), so a rig declared
+    /// `undefined` on a stack an earlier test's gate used starts clean.
     fn start(self: *Gate) !void {
-        // The rig is declared `undefined`, so no field default applies: a stale `stopping` from the
-        // last test's gate on the same stack would end this one's serve loop at its first accept.
-        self.stopping = .init(false);
-        self.threaded = std.Io.Threaded.init(testing.allocator, .{});
-        const io = self.threaded.io();
-        self.port = 40121;
-        self.listener = while (self.port < 40200) : (self.port += 1) {
-            var addr = std.Io.net.IpAddress.parse("127.0.0.1", self.port) catch unreachable;
-            break addr.listen(io, .{ .reuse_address = true }) catch continue;
-        } else return error.NoFreePort;
-        self.thread = try std.Thread.spawn(.{}, serve, .{self});
+        try self.srv.start(self, answer, 40121, 40200, false);
+        self.port = self.srv.port;
     }
 
     fn stop(self: *Gate) void {
-        const io = self.threaded.io();
-        self.stopping.store(true, .release);
-        // One loopback dial wakes the accept on every OS: Windows refuses shutdown on a listener.
-        const wake = std.Io.net.IpAddress.parse("127.0.0.1", self.port) catch unreachable;
-        if (wake.connect(io, .{ .mode = .stream })) |s| s.close(io) else |_| {}
-        self.thread.join();
-        self.listener.deinit(io);
-        self.threaded.deinit();
+        self.srv.stop();
     }
 
-    fn serve(self: *Gate) void {
-        const io = self.threaded.io();
-        while (true) {
-            const stream = self.listener.accept(io) catch return;
-            defer stream.close(io);
-            if (self.stopping.load(.acquire)) return;
-            var rbuf: [4096]u8 = undefined;
-            var reader = stream.reader(io, &rbuf);
-            var probe = false;
-            var authorized = false;
-            while (reader.interface.takeDelimiterInclusive('\n')) |line| {
-                if (line.len <= 2) break; // the blank line ending the request head
-                if (std.mem.startsWith(u8, line, "GET /auth/session ")) probe = true;
-                if (std.ascii.startsWithIgnoreCase(line, "authorization: Bearer " ++ good ++ "\r")) authorized = true;
-            } else |_| {}
-            const ok = probe and authorized;
-            const body = if (ok) "{\"sessionId\":\"s1\",\"expiresAt\":1}" else "{\"code\":\"unauthorized\",\"message\":\"no\"}";
-            var wbuf: [512]u8 = undefined;
-            var writer = stream.writer(io, &wbuf);
-            writer.interface.print("HTTP/1.1 {s}\r\nContent-Type: application/json\r\nContent-Length: {d}\r\nConnection: close\r\n\r\n{s}", .{
-                if (ok) "200 OK" else "401 Unauthorized", body.len, body,
-            }) catch continue;
-            writer.interface.flush() catch {};
-        }
+    fn answer(_: *Gate, io: std.Io, stream: std.Io.net.Stream, _: *const std.atomic.Value(bool)) void {
+        var rbuf: [4096]u8 = undefined;
+        var reader = stream.reader(io, &rbuf);
+        var probe = false;
+        var authorized = false;
+        while (reader.interface.takeDelimiterInclusive('\n')) |line| {
+            if (line.len <= 2) break; // the blank line ending the request head
+            if (std.mem.startsWith(u8, line, "GET /auth/session ")) probe = true;
+            if (std.ascii.startsWithIgnoreCase(line, "authorization: Bearer " ++ good ++ "\r")) authorized = true;
+        } else |_| {}
+        const ok = probe and authorized;
+        const body = if (ok) "{\"sessionId\":\"s1\",\"expiresAt\":1}" else "{\"code\":\"unauthorized\",\"message\":\"no\"}";
+        var wbuf: [512]u8 = undefined;
+        var writer = stream.writer(io, &wbuf);
+        writer.interface.print("HTTP/1.1 {s}\r\nContent-Type: application/json\r\nContent-Length: {d}\r\nConnection: close\r\n\r\n{s}", .{
+            if (ok) "200 OK" else "401 Unauthorized", body.len, body,
+        }) catch return;
+        writer.interface.flush() catch {};
     }
 };
 
@@ -135,6 +115,79 @@ test "a launch link's server never gets STENCIL_SERVER_TOKEN; its own STENCIL_SE
     try testing.expect(!try linkConnects(io, url, .{ .single = Gate.good })); // the unscoped token stays home
     try testing.expect(try linkConnects(io, url, .{ .per_origin = map }));
     try testing.expect(std.mem.indexOf(u8, out.text(), Gate.good) == null);
+}
+
+/// A confirm that answers `yes` and counts the questions.
+const Answer = struct {
+    yes: bool,
+    asked: usize = 0,
+    fn ask(ctx: ?*anyopaque, _: []const u8) bool {
+        const self: *Answer = @ptrCast(@alignCast(ctx.?));
+        self.asked += 1;
+        return self.yes;
+    }
+};
+
+/// Whether `/open <app>#connect=<url>&token=<token>` stands, saved `per_origin`, answered by `answer` (null: nobody to ask).
+fn linkWithToken(io: std.Io, url: []const u8, per_origin: []const u8, token: []const u8, answer: ?*Answer) !bool {
+    var session = console.Session{ .gpa = testing.allocator, .server_tokens = .{ .per_origin = per_origin } };
+    defer session.deinit();
+    if (answer) |ans| {
+        session.confirm_fn = Answer.ask;
+        session.confirm_ctx = ans;
+    }
+    var line_buf: [200]u8 = undefined;
+    _ = try console.handle(&session, io, try std.fmt.bufPrint(&line_buf, "/open https://app.example/#connect={s}&token={s}", .{ url, token }));
+    return session.servers.items.len == 1;
+}
+
+test "a launch link's token unlike the saved one is asked about first; declined or unasked, nothing connects" {
+    var gate: Gate = undefined;
+    try gate.start();
+    defer gate.stop();
+    var threaded = std.Io.Threaded.init(testing.allocator, .{});
+    defer threaded.deinit();
+    const io = threaded.io();
+    var out = Capture.init(testing.allocator);
+    defer out.deinit();
+    out.install();
+    defer logo.clearSink();
+
+    var url_buf: [64]u8 = undefined;
+    const url = try std.fmt.bufPrint(&url_buf, "http://127.0.0.1:{d}", .{gate.port});
+    var map_buf: [160]u8 = undefined;
+    const stale = try std.fmt.bufPrint(&map_buf, "{s}=stale-saved-tok", .{url});
+    var same_buf: [160]u8 = undefined;
+    const same = try std.fmt.bufPrint(&same_buf, "{s}={s}", .{ url, Gate.good });
+
+    try testing.expect(!try linkWithToken(io, url, stale, Gate.good, null)); // non-interactive: refused
+    var no = Answer{ .yes = false };
+    try testing.expect(!try linkWithToken(io, url, stale, Gate.good, &no));
+    try testing.expectEqual(@as(usize, 1), no.asked);
+    var yes = Answer{ .yes = true };
+    try testing.expect(try linkWithToken(io, url, stale, Gate.good, &yes)); // agreed: the link's token, this session
+    try testing.expectEqual(@as(usize, 1), yes.asked);
+    var unasked = Answer{ .yes = false };
+    try testing.expect(try linkWithToken(io, url, same, Gate.good, &unasked)); // the saved token itself: no question
+    try testing.expect(try linkWithToken(io, url, "", Gate.good, &unasked)); // nothing saved: no question
+    try testing.expectEqual(@as(usize, 0), unasked.asked);
+    try testing.expect(std.mem.indexOf(u8, out.text(), "left unconnected") != null);
+    try testing.expect(std.mem.indexOf(u8, out.text(), Gate.good) == null);
+}
+
+test "a token typed after a /connect URL is echoed as the mask and left out of the history" {
+    var mb: hooks.MaskBuf = undefined;
+    const m = hooks.maskOf("/connect https://a.example tok-1, b.example:8080 https://c.example tok-3", &mb).?;
+    try testing.expectEqualStrings("/connect https://a.example •••••••• b.example:8080 https://c.example ••••••••", m.echo);
+    try testing.expectEqualStrings("/connect https://a.example b.example:8080 https://c.example", m.history);
+    try testing.expect(hooks.maskOf("/connect https://a.example b.example", &mb) == null); // no token typed
+    try testing.expect(hooks.maskOf("/connections admin", &mb) == null);
+    var long_buf: [3100]u8 = undefined; // every other word a token: past the echo's room
+    @memcpy(long_buf[0..19], "/connect a.example ");
+    for (0..1500) |i| @memcpy(long_buf[19 + 2 * i ..][0..2], "x ");
+    const lm = hooks.maskOf(long_buf[0 .. 19 + 3000], &mb).?;
+    try testing.expectEqualStrings("/connect ••••••••", lm.echo);
+    try testing.expect(std.mem.indexOf(u8, lm.history, "x") != null); // a lone word after a token is a URL entry
 }
 
 test "parseConnFilter: blank/all lists everything, admin+session filter, junk = usage" {

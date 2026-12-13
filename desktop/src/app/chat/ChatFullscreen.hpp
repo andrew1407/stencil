@@ -51,6 +51,10 @@ namespace stencil::gui {
     // Unpinned and in, it lies over the canvas (which keeps its place under it) rather than beside it.
     bool overCanvas() const;
 
+   protected:
+    // The chat toggle's shortcut while the chat is away brings it in and focuses the composer, instead of closing it.
+    bool eventFilter(QObject* watched, QEvent* event) override;
+
    private:
     void setAway(bool on, bool animate);
     // The chat and its partners at `side` in or out together, as one picture from the window edge while the motion
@@ -58,6 +62,10 @@ namespace stencil::gui {
     bool flyGroup(FsChat::Side side, bool show);
     void paint();
     bool pointerOnChat() const;
+    // Its composer has the focus: the pointer leaving never takes the chat, which goes by the ordinary rule once the
+    // focus leaves (browser fullscreen/zones.js composing).
+    bool composing() const;
+    void composerLeft(QWidget* old, QWidget* now);
 
     QMainWindow* window;
     QPointer<ChatDock> dock;

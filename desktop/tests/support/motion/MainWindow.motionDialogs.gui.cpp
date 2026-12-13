@@ -11,9 +11,7 @@ class MainWindowGuiTest : public QObject {
   // Clicking the "＋ Blank image" card opens the dialog out of THE CARD, not the toolbar
   // icon the same command flies from when picked there.
   void blankImageDialogFliesFromTheCard() {
-    const QByteArray noAnim = qgetenv("STENCIL_NO_ANIM");
-    qunsetenv("STENCIL_NO_ANIM");
-    const auto restoreAnim = qScopeGuard([&] { if (!noAnim.isEmpty()) qputenv("STENCIL_NO_ANIM", noAnim); });
+    const auto motion = withMotion();
     MainWindow win;
     win.resize(1200, 800);
     win.show();

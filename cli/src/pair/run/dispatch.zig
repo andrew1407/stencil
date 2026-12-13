@@ -2,7 +2,7 @@
 //! WebRTC hand-over its id names, and run every timer (pings, hello and request timeouts, gather
 //! and open deadlines, an invite's time to live). Twin: the event wiring of controller.js.
 const config = @import("../config.zig");
-const inboxMod = @import("inbox.zig");
+const inboxMod = @import("../link/inbox.zig");
 const endpoint = @import("../link/endpoint.zig");
 const rtc = @import("../link/rtc.zig");
 const Link = @import("../link/link.zig").Link;

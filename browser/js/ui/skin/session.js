@@ -10,23 +10,28 @@ import { settleSkinScene } from './scene.js';
 import { storeSkin } from './stored.js';
 import { adoptLook } from './adopt.js';
 import { joinSwap, themeSwap, originOf } from '../motion/surface/themeSwapPlay.js';
+import { MOTION_EVENT, motionReduced } from '../motion/motionPrefs.js';
 
 export const SKIN_ATTR = 'data-skin';
 // Stamped beside it by a skin whose interface stands still (css/skin/still.css); inert while the skin is lifted.
 export const STILL_ATTR = 'data-skin-still';
+// Stamped beside it by a skin dressed in the shared tile layer (css/skin/tiles.css); inert while the skin is lifted.
+export const TILES_ATTR = 'data-skin-tiles';
 
-// The skin lifted off the page under the CLI stage, which looks the same under every skin.
+// The skin lifted off the page under the CLI stage, which looks the same under every skin. Its moving ground
+// (`pause` / `resume`, a skin's own) stops with it: hidden, it would still paint every frame.
 let held = null;
+const skins = new Map();
 export const activeSkin = (doc = document) => held ?? doc.documentElement.getAttribute(SKIN_ATTR);
 export const holdSkin = (doc) => {
   const root = doc?.documentElement;
   held = root?.getAttribute?.(SKIN_ATTR) ?? null;
-  if (held) root.removeAttribute(SKIN_ATTR);
+  if (held) { root.removeAttribute(SKIN_ATTR); skins.get(held)?.pause?.(doc); }
   return held;
 };
 export const releaseSkin = (doc) => {
   const root = doc?.documentElement;
-  if (held && root && !root.getAttribute(SKIN_ATTR)) root.setAttribute(SKIN_ATTR, held);
+  if (held && root && !root.getAttribute(SKIN_ATTR)) { root.setAttribute(SKIN_ATTR, held); skins.get(held)?.resume?.(doc); }
   held = null;
 };
 
@@ -53,6 +58,7 @@ export const activeLook = (doc = document) => looks.get(activeSkin(doc)) ?? null
 
 export const createSkinSession = (skin) => {
   looks.set(skin.name, skin.look);
+  skins.set(skin.name, skin);
   let unwatch = [], giveBack = null;
   // The flood whose write (the stamp) has not run yet, and the toggles waiting behind it: under a flood the stamp is
   // written a frame later, and a second `on` that read it as off adopted the skin's own look as the user's.
@@ -66,7 +72,7 @@ export const createSkinSession = (skin) => {
   const active = (doc = document) => activeSkin(doc) === skin.name;
   const shed = (app, doc, store) => {
     doc.documentElement.removeAttribute(SKIN_ATTR);
-    doc.documentElement.removeAttribute(STILL_ATTR);
+    for (const attr of [STILL_ATTR, TILES_ATTR]) doc.documentElement.removeAttribute(attr);
     if (held === skin.name) held = null;
     for (const stop of unwatch) stop();
     unwatch = [];
@@ -89,12 +95,16 @@ export const createSkinSession = (skin) => {
     await dress(app, doc, () => {
       doc.documentElement.setAttribute(SKIN_ATTR, skin.name);
       if (skin.still) doc.documentElement.setAttribute(STILL_ATTR, ''); else doc.documentElement.removeAttribute(STILL_ATTR);
+      doc.documentElement.toggleAttribute(TILES_ATTR, !!skin.tiles);
       if (store) storeSkin(skin.name);
       giveBack = entered ? adoptLook(app, skin.look) : null;
       painted = currentHex(app);
       skin.wear(app, doc, look());
     }, entered && store && flood, landing());
+    let still = motionReduced();
     unwatch = [
+      // Motion turned off or back on: a ground that moves is repainted standing, or set moving again.
+      subscribe(MOTION_EVENT, () => { if (motionReduced() !== still) { still = !still; skin.repaint(doc, look()); } }),
       // An accent is announced as its flood starts; the skin's ground is the flood's new look, painted with it.
       subscribe(EVENTS.accentChanged, (e) => { painted = markHex(e.detail); joinSwap(() => skin.repaint(doc, look())); }),
       subscribe(EVENTS.themeChanged, () => { (skin.onTheme ?? skin.repaint)(doc, look()); paintFavicon(app); }),

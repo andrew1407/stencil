@@ -89,6 +89,7 @@ class _PlanHooks:
     try:
       self._editor.load(url)
     except (OSError, ValueError, RuntimeError, codecs.CodecError) as e:
+      self._load_missed = True  # §7: a load that never landed ends the turn, never re-sent
       return 'skipped openUrl — could not load "%s" (%s)' % (url, e)
     # The conversation survives: the load happened inside it, at the user's ask.
     self._remote = None

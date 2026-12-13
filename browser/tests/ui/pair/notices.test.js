@@ -7,6 +7,7 @@ import { wireNotices, HOST_TAB } from '../../../js/ui/pair/peers.js';
 import { ConnectionManager } from '../../../js/net/connectionManager.js';
 import { loopbackPair } from '../../../js/net/pair/link.js';
 import { PairSession } from '../../../js/net/pair/session.js';
+import { until } from '../../helpers/timers.js';
 
 const IDLE = { role: '', status: 'idle', peerName: '', access: 'edit', endCode: '', peers: [], left: false };
 const rig = (tabNames) => {
@@ -99,9 +100,9 @@ test('a hosting session tells each guest\'s coming, access and going, never the 
   const [annId, boId] = host.peers.map((p) => p.id);
   host.setGuestAccess(annId, 'edit');
   host.removeGuest(boId);
-  await new Promise((r) => setTimeout(r, 30));
+  await until(() => events.length === 4, 'the removal is announced');
   host.leave();
-  await new Promise((r) => setTimeout(r, 30));
+  await until(() => ann.status === 'ended', 'the guest hears the host leave');
   assert.deepEqual(events, ['joined:Ann:view', 'joined:Bo:view', 'access:Ann:edit', 'left:Bo:view:removed']);
   assert.equal(ann.status, 'ended');
 });

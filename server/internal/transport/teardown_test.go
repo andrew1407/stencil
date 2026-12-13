@@ -48,7 +48,7 @@ func TestAWebSocketTeardownStopsItsKeepalive(t *testing.T) {
 	}))
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	c, err := dialWS(ctx, "ws"+strings.TrimPrefix(srv.URL, "http"))
+	c, err := dialWS(ctx, "ws"+strings.TrimPrefix(srv.URL, "http"), nil)
 	if err != nil {
 		t.Fatal(err)
 	}

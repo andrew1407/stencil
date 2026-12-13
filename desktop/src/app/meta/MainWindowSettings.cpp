@@ -92,6 +92,65 @@ namespace stencil::gui {
     SiblingWindows::noteClosed(this);
   }
 
+  namespace {
+    // The view toggles and the formula row take the settings under blockers, so nothing re-persists.
+    void seedViewToggles(const WindowActions& acts, const ToolbarControls& tools, const Settings& s) {
+      QSignalBlocker bp(acts.showPoints);
+      QSignalBlocker bl(acts.showLines);
+      QSignalBlocker bt(acts.tooltip);
+      acts.showPoints->setChecked(s.showPoints);
+      acts.showLines->setChecked(s.showLines);
+      acts.tooltip->setChecked(s.tooltipEnabled);
+      // The blocked actions never tell the toolbar's bound checkboxes, so they are set here too.
+      for (auto [box, on] : {std::pair{tools.showPointsCheck, s.showPoints}, std::pair{tools.showLinesCheck, s.showLines}})
+        if (box) { QSignalBlocker bb(box); box->setChecked(on); }
+    }
+
+    void seedFormulaRow(const WindowActions& acts, const ToolbarControls& tools, const Settings& s) {
+      if (tools.allowFormulas) {
+        QSignalBlocker ba(tools.allowFormulas);
+        QSignalBlocker bx(tools.formulaX);
+        QSignalBlocker by(tools.formulaY);
+        tools.allowFormulas->setChecked(s.allowFormulas);
+        tools.formulaX->setText(s.formulaX);
+        tools.formulaY->setText(s.formulaY);
+        revealControls(tools.formulaGroup, s.allowFormulas, true, tools.allowFormulas);
+        tools.formulaError->setVisible(false);
+        if (acts.allowFormulas) {
+          QSignalBlocker baf(acts.allowFormulas);
+          acts.allowFormulas->setChecked(s.allowFormulas);
+        }
+      }
+    }
+
+    // The style row's seeds, under signal blockers so seeding does not re-persist; the filter is applied once at
+    // the end, and the chips are repainted by applyTheme(): `settings = s` already holds the new theme, and
+    // painting now bakes it into the wipe's snapshot.
+    void seedStyleControls(ToolbarControls& tools, const Settings& s) {
+      tools.lineColorValue = QColor(s.defaultColor);
+      tools.filterColorValue = QColor(s.filterColor);
+      if (tools.lineThickness) {
+        QSignalBlocker bt(tools.lineThickness);
+        tools.lineThickness->setValue(qRound(s.defaultThickness));
+      }
+      if (tools.pointSize) {
+        QSignalBlocker bm(tools.pointSize);
+        tools.pointSize->setValue(qRound(s.defaultPointSize));
+      }
+      if (tools.lineStyle) {
+        QSignalBlocker bs(tools.lineStyle);
+        const int idx = tools.lineStyle->findData(s.defaultStyle);
+        tools.lineStyle->setCurrentIndex(idx < 0 ? 0 : idx);
+      }
+      if (tools.imageFilter) {
+        QSignalBlocker bf(tools.imageFilter);
+        const int idx = tools.imageFilter->findData(s.imageFilter);
+        tools.imageFilter->setCurrentIndex(idx < 0 ? 0 : idx);
+      }
+      if (tools.filterColorBtn) tools.filterColorBtn->setVisible(s.imageFilter == "custom");
+    }
+  }  // namespace
+
 
   void MainWindow::applySettings(const Settings& s, bool persist) {
     // A new line colour never recolours points that were following it (ToolbarBuilderStyle.cpp).
@@ -137,17 +196,7 @@ namespace stencil::gui {
     canvas->setHighlightColors(QColor(s.selGlowColor), QColor(s.hoverRingColor),
                                 QColor(s.focusRingColor));
     selectedLineBar->setDefaultFillColor(QColor(s.defaultFillColor));
-    {
-      QSignalBlocker bp(acts.showPoints);
-      QSignalBlocker bl(acts.showLines);
-      QSignalBlocker bt(acts.tooltip);
-      acts.showPoints->setChecked(s.showPoints);
-      acts.showLines->setChecked(s.showLines);
-      acts.tooltip->setChecked(s.tooltipEnabled);
-      // The blocked actions never tell the toolbar's bound checkboxes, so they are set here too.
-      for (auto [box, on] : {std::pair{tools.showPointsCheck, s.showPoints}, std::pair{tools.showLinesCheck, s.showLines}})
-        if (box) { QSignalBlocker bb(box); box->setChecked(on); }
-    }
+    seedViewToggles(acts, tools, s);
     parts.view.syncUnitControls();
     parts.view.applyUnitToPageCombo();  // page-format labels in the restored unit
     canvas->setShowPoints(s.showPoints);
@@ -161,44 +210,8 @@ namespace stencil::gui {
       parts.view.applyUnitToPageInputs();
       revealControls(units.customGroup, s.pageSize == "custom");
     }
-    if (tools.allowFormulas) {
-      QSignalBlocker ba(tools.allowFormulas);
-      QSignalBlocker bx(tools.formulaX);
-      QSignalBlocker by(tools.formulaY);
-      tools.allowFormulas->setChecked(s.allowFormulas);
-      tools.formulaX->setText(s.formulaX);
-      tools.formulaY->setText(s.formulaY);
-      revealControls(tools.formulaGroup, s.allowFormulas, true, tools.allowFormulas);
-      tools.formulaError->setVisible(false);
-      if (acts.allowFormulas) {
-        QSignalBlocker baf(acts.allowFormulas);
-        acts.allowFormulas->setChecked(s.allowFormulas);
-      }
-    }
-    // Under signal blockers so seeding does not re-persist; the filter is applied once at the end.
-    tools.lineColorValue = QColor(s.defaultColor);
-    tools.filterColorValue = QColor(s.filterColor);
-    // The chips are repainted by applyTheme() at the end, not here: `settings = s` already holds
-    // the new theme, and painting now bakes it into the wipe's snapshot.
-    if (tools.lineThickness) {
-      QSignalBlocker bt(tools.lineThickness);
-      tools.lineThickness->setValue(qRound(s.defaultThickness));
-    }
-    if (tools.pointSize) {
-      QSignalBlocker bm(tools.pointSize);
-      tools.pointSize->setValue(qRound(s.defaultPointSize));
-    }
-    if (tools.lineStyle) {
-      QSignalBlocker bs(tools.lineStyle);
-      const int idx = tools.lineStyle->findData(s.defaultStyle);
-      tools.lineStyle->setCurrentIndex(idx < 0 ? 0 : idx);
-    }
-    if (tools.imageFilter) {
-      QSignalBlocker bf(tools.imageFilter);
-      const int idx = tools.imageFilter->findData(s.imageFilter);
-      tools.imageFilter->setCurrentIndex(idx < 0 ? 0 : idx);
-    }
-    if (tools.filterColorBtn) tools.filterColorBtn->setVisible(s.imageFilter == "custom");
+    seedFormulaRow(acts, tools, s);
+    seedStyleControls(tools, s);
     canvas->setImageFilter(s.imageFilter, tools.filterColorValue);
     if (chatDock && llmChanged) chatSession->refreshLlmStatus();  // re-describe + re-probe the AI provider
     parts.menuBuilder.placeMenuBar(persist);   // before the theme pass, whose macOS retint reads it

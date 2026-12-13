@@ -1,13 +1,11 @@
 #include "doctest.h"
 #include "rasterize.hpp"
+#include "../repoFiles.hpp"
 
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
-#include <filesystem>
-#include <fstream>
 #include <limits>
-#include <sstream>
 #include <string>
 #include <utility>
 #include <vector>
@@ -44,13 +42,7 @@ namespace {
   }
   // The `[on, off]` of one STROKE_DASH row in common/config/constants.json, the canon.
   std::vector<double> canonicalDash(const std::string& style) {
-    namespace fs = std::filesystem;
-    fs::path p = fs::current_path();
-    while (!fs::exists(p / "CLAUDE.md") && p.has_parent_path() && p.parent_path() != p)
-      p = p.parent_path();
-    std::stringstream src;
-    src << std::ifstream(p / "common/config/constants.json").rdbuf();
-    const std::string json = src.str();
+    const std::string json = repoFiles::constantsJson();
     const std::size_t table = json.find("\"STROKE_DASH\"");
     const std::size_t row = json.find("\"" + style + "\"", table);
     if (table == std::string::npos || row == std::string::npos) return {};

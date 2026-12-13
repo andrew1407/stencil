@@ -62,7 +62,8 @@ export const sessionHandlers = ({ app, stencil }) => ({
     if (local) { app.projectTransfer.openProjectInNewTab(local.id); return `opened ${local.name} in a new tab`; }
     const remote = await remoteProject(stencil, arg);
     if (!remote) throw new Error(`no project called '${arg}' — '/projects' lists them`);
-    app.projectTransfer.openRemoteProjectInNewTab({ ...remote, address: remote.serverUrl, remoteId: remote.id });
+    if (!app.projectTransfer.openRemoteProjectInNewTab({ ...remote, address: remote.serverUrl, remoteId: remote.id }))
+      throw new Error(`a paired host's project opens in this tab only — '/open ${remote.name}'`);
     return `opened ${remote.name} in a new tab`;
   },
   async fetch(arg) {

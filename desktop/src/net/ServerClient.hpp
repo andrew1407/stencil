@@ -160,14 +160,14 @@ namespace stencil::net {
                       const QString& contentType,
                       std::function<void(int status, QByteArray body)> done,
                       bool retried = false, const QByteArray& ifNoneMatch = QByteArray());
+    bool failConnect(int http, bool warn);   // refused (401/403): EXPIRED, else ERROR; the token dropped; false
+    bool adoptMinted(const QByteArray& body, CredentialKind k);   // a /auth/token answer: CONNECTED as `k`, or ERROR
     // A 409 arrives as the third `done` arg (conflict).
     void putGuarded(const QString& id, QJsonObject obj, qint64 version,
                     std::function<void(bool, qint64, bool)> done);
 
     std::unique_ptr<RequestTransport> transport;
-    QString base;
-    QString token;
-    QString credential;
+    QString base, token, credential;
     CredentialKind kind = CredentialKind::NONE;
     QString err;
     Status status = Status::CONNECTING;

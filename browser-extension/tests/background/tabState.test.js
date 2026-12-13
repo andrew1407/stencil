@@ -27,3 +27,16 @@ test('a probe survives the worker\'s maps, leaves its captured frame out, and go
     assert.deepEqual(Object.keys(stub.peekSession()), ['stencil-ctx-5']);
   } finally { stub.restore(); }
 });
+
+test('an inline picture too long to be a URL stays out of the session mirror, and the worker still holds it', async () => {
+  const stub = installChromeStub();
+  chrome.tabs = { onRemoved: { addListener() {} } };
+  try {
+    const ts = await import('../../src/background/tabState.js?bound');
+    const big = `data:image/png;base64,${'A'.repeat(200_000)}`;
+    ts.recordProbe(8, { target: { url: big, imgUrl: big, rect: { x: 1 } }, video: null, poster: big });
+    await new Promise((r) => setTimeout(r, 0));
+    assert.equal((await ts.probeFor(8)).target.url, big);
+    assert.deepEqual(stub.peekSession()['stencil-ctx-8'], { target: { rect: { x: 1 } }, video: null, poster: '' });
+  } finally { stub.restore(); }
+});

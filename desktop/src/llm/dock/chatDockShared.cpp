@@ -138,6 +138,12 @@ namespace stencil::gui::chatdock {
 
 namespace stencil::gui::chatdock {
 
+  void sendMarked(QObject* dock, bool untyped, const std::function<void()>& send) {
+    dock->setProperty(NEXT_UNTYPED_PROPERTY, untyped);
+    send();
+    dock->setProperty(NEXT_UNTYPED_PROPERTY, QVariant());
+  }
+
   QPixmap coverThumb(const QImage& image, int edge, int radius, const QColor& border, qreal dpr) {
     QPixmap pm(QSize(edge, edge) * dpr);
     pm.setDevicePixelRatio(dpr);

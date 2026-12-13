@@ -43,12 +43,6 @@ class RasterBandsTests(unittest.TestCase):
     self.core.apply_filter("sepia", banded, w * h)
     self.assertEqual(banded, whole)
 
-  def test_bands_cover_every_row_once(self) -> None:
-    for w, h in ((2000, 1000), (5000, 7), (10, 10)):
-      bands = parallel.row_bands(w, h)
-      rows = [y for a, b in bands for y in range(a, b)]
-      self.assertEqual(rows, list(range(h)))
-
   def test_an_empty_picture_is_a_no_op_not_a_raise(self) -> None:
     self.assertEqual(parallel.row_bands(5, 0), [])
     self.assertEqual(self.core.crop_image_rgba(bytes(16), 2, 2, 0, 0, 2, 0), bytearray())
@@ -58,6 +52,14 @@ class RasterBandsTests(unittest.TestCase):
     empty = bytearray()
     self.core.apply_filter("sepia", empty, 0)
     self.assertEqual(empty, bytearray())
+
+
+class RowBandsTests(unittest.TestCase):
+  def test_bands_cover_every_row_once(self) -> None:
+    for w, h in ((2000, 1000), (5000, 7), (10, 10)):
+      bands = parallel.row_bands(w, h)
+      rows = [y for a, b in bands for y in range(a, b)]
+      self.assertEqual(rows, list(range(h)))
 
 
 if __name__ == "__main__":

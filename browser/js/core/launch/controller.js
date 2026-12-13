@@ -3,6 +3,7 @@
 import { notify, shortName } from '../../utils.js';
 import { normalizeLaunchPayload, LAUNCH_DATA_URL_MAX, readOpenProjectId } from './deepLink.js';
 import { parseLaunchQuery } from './query.js';
+import { claimHandoff } from './handoff.js';
 import { waitForImage, loadImageFromFile } from '../image/loadFlow.js';
 import { normalizePageSize } from '../settings/units.js';
 import { normalizeUrl } from '../connection/urlRules.js';
@@ -92,6 +93,15 @@ export const applyExternalLaunch = (app) => {
     notify('Stencil: could not read the shared image', 'fail');
     return Promise.resolve();
   }
+  if (payload && typeof payload.handoff === 'string') {
+    if (payload.incognito) enterIncognito(app);
+    return claimHandoff(payload.handoff).then(full => (full && typeof full === 'object' && !full.handoff
+      ? launchPayload(app, full) : notify('Stencil: the tab that sent this image is gone', 'fail')));
+  }
+  return launchPayload(app, payload);
+};
+
+const launchPayload = (app, payload) => {
 // Read before the image check: a script-only hand-off carries no picture at all, so it
 // normalizes to nothing — and its incognito flag would go with it.
   app.pendingLaunchScript = launchScript(payload);
@@ -171,8 +181,14 @@ export const ensureLaunchConnection = async (app, rawUrl, { token = '', intent =
     { title: intent.title, confirmLabel: 'Connect', confirmIcon: 'link' }))) {
     return null;
   }
-  // A link never replaces a saved credential: a differing token connects for this session only.
+  // A link never replaces a saved credential: a differing token connects for this session only,
+  // and only once the user agrees to act as the link's identity rather than their own.
   const differs = saved && token && token !== saved.token;
+  if (differs && !(await app.confirm(
+    `This link signs in to ${url} with a token other than the one saved for it. Connect with the link's token for this session?`,
+    { title: 'Connect with another token', confirmLabel: 'Connect', confirmIcon: 'link' }))) {
+    return null;
+  }
   try {
     await app.connections.connect(differs
       ? { url, token, saved: { token: saved.token || '', kind: saved.kind || '' } }

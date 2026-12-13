@@ -10,7 +10,8 @@ export function wireArrowPan(app) {
   const ARROW_KEYS = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
   const arrowPanTick = () => {
     const vp = document.getElementById('canvas-viewport');
-    if (!vp || arrowsHeld.size === 0) { arrowPanRaf = null; return; }
+    // Shift only sets the speed: held alone, it keeps no frame loop running.
+    if (!vp || !ARROW_KEYS.some((k) => arrowsHeld.has(k))) { arrowPanRaf = null; return; }
     const speed = arrowsHeld.has('Shift') ? 22 : 7;
     let dx = 0;
     let dy = 0;

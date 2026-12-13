@@ -109,8 +109,8 @@ const askCustomRow = (ask, { name, multi, inputs, sync }) => {
   return { row, customBox, customText };
 };
 
-// §11 choice card: submitting sends the answer as the user's NEXT turn — nothing applies on
-// click, and answered cards lock. Model text is DATA: textContent throughout.
+// §11 choice card: submitting sends the answer as the user's NEXT turn — `card` when it is the picked labels,
+// not text typed here. Nothing applies on click; answered cards lock. Model text is DATA: textContent.
 const renderAsk = (ask, { getItems, state, appendEntry }) => {
   const wrap = document.createElement('div');
   wrap.className = 'chat-ask';
@@ -163,7 +163,7 @@ const renderAsk = (ask, { getItems, state, appendEntry }) => {
     sent.textContent = answer;
     actions.appendChild(sent);
     wrap.classList.add('chat-ask-answered');
-    state.send(answer);
+    state.send(answer, [], { card: !typed() });
   });
   appendEntry(wrap);
 };

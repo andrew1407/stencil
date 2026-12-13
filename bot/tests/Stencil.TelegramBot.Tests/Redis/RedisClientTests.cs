@@ -77,8 +77,12 @@ public sealed class RedisClientTests : IAsyncDisposable
         using CancellationTokenSource cts = new(TimeSpan.FromMilliseconds(100));
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => redis.GetAsync("k", cts.Token));
+        // The abandoned command's reply may still arrive, so its connection must not serve the next one.
+        await waitForAsync(() => _server.OpenConnections == 0);
+        int before = _server.Commands.Count;
         _server.Silent = false;
         Assert.Equal("v", await redis.GetAsync("k", CancellationToken.None));
+        Assert.Contains(_server.Commands.Skip(before), static c => c[0] == "AUTH");
     }
 
     [Fact]

@@ -5,6 +5,8 @@
 #include "../../MainWindow.gui.hpp"
 #include "ChatFullscreen.hpp"
 
+#include <QShortcutEvent>
+
 class MainWindowGuiTest : public QObject {
   Q_OBJECT
 
@@ -166,6 +168,51 @@ class MainWindowGuiTest : public QObject {
     s.fsEdgeReveal = true;
     win.applySettings(s, false);
     QVERIFY(!lockOf(win)->isHidden());
+  }
+
+  // Away, the chat is out of reach (hidden, so nothing focuses or tabs into it); its shortcut brings it in and
+  // focuses the composer rather than closing it unseen, and going away again lets the focus go at once.
+  // Browser twin: browser/tests/ui/fullscreen/chatInert.test.js.
+  void theChatShortcutBringsAnAwayChatInAndFocusesTheComposer() {
+    MainWindow win(nullptr, false);
+    if (!enter(win, Qt::LeftDockWidgetArea)) QSKIP("the pointer cannot be warped here");
+    lockOf(win)->click();
+    pointAt(win, QPoint(win.width() / 2, win.height() / 2));
+    QTRY_VERIFY(win.parts.fullscreen.state.chat->isAway() && !win.chatDock->isVisible());
+    QShortcutEvent press(win.acts.chat->shortcut());
+    QCoreApplication::sendEvent(win.acts.chat, &press);
+    QVERIFY2(win.acts.chat->isChecked(), "the press did not close the open chat");
+    QTRY_VERIFY2(win.chatDock->isVisible() && !win.parts.fullscreen.state.chat->isAway(), "it came in from its edge");
+    QVERIFY2(win.chatDock->isAncestorOf(win.focusWidget()), "and the composer has the focus");
+    pointAt(win, QPoint(win.width() / 2, win.height() / 2));
+    QVERIFY2(!win.parts.fullscreen.state.chat->isAway(), "it stays until the pointer has been on it");
+    const QRect chat(win.chatDock->mapTo(&win, QPoint(0, 0)), win.chatDock->size());
+    pointAt(win, chat.center());
+    lockOf(win)->setFocus();   // off the composer, which would keep it, but still inside the chat
+    pointAt(win, QPoint(win.width() / 2, win.height() / 2));
+    QTRY_VERIFY(win.parts.fullscreen.state.chat->isAway());
+    QVERIFY2(!win.chatDock->isAncestorOf(QApplication::focusWidget()), "away again, nothing in it holds the focus");
+  }
+
+  // Typing, the chat stays though the pointer leaves it; once the composer lets the focus go it slides away by the
+  // ordinary rule, with no pointer move needed. Browser twin: browser/tests/ui/fullscreen/chatInert.test.js.
+  void aFocusedComposerKeepsAnUnpinnedChatUntilItsFocusLeaves() {
+    MainWindow win(nullptr, false);
+    if (!enter(win, Qt::LeftDockWidgetArea)) QSKIP("the pointer cannot be warped here");
+    win.activateWindow();
+    if (!QTest::qWaitForWindowActive(&win)) QSKIP("the window cannot take the focus here");
+    lockOf(win)->click();
+    pointAt(win, QPoint(3, win.height() / 2));
+    QTRY_VERIFY(win.chatDock->isVisible() && !win.parts.fullscreen.state.chat->isAway());
+    const QRect chat(win.chatDock->mapTo(&win, QPoint(0, 0)), win.chatDock->size());
+    pointAt(win, chat.center());
+    win.chatDock->focusInput();
+    QTRY_VERIFY2(win.chatDock->isAncestorOf(QApplication::focusWidget()), "the composer has the focus");
+    pointAt(win, QPoint(win.width() / 2, win.height() / 2));
+    pointAt(win, QPoint(win.width() / 2 + 40, win.height() / 2));
+    QVERIFY2(!win.parts.fullscreen.state.chat->isAway() && win.chatDock->isVisible(), "typing, the pointer leaving keeps it");
+    win.setFocus();
+    QTRY_VERIFY2(win.parts.fullscreen.state.chat->isAway(), "the focus gone from the composer, it slides away");
   }
 
 };

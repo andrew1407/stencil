@@ -23,7 +23,7 @@ namespace stencil::gui {
   void ReplyPictureView::setImage(const QImage& img) {
     const bool resized = img.size() != image.size();
     image = img;
-    scaled = QPixmap();
+    scaledFor = QSize();
     if (resized) {
       updateGeometry();
       remeasureChatCard(this);
@@ -50,7 +50,9 @@ namespace stencil::gui {
   void ReplyPictureView::paintEvent(QPaintEvent*) {
     if (image.isNull()) return;
     const QSize px = size() * devicePixelRatioF();
-    if (scaled.size() != px) {
+    // Asked by the widget's size: the aspect-kept copy is a pixel short of it on one side as often as not.
+    if (scaledFor != px) {
+      scaledFor = px;
       scaled = QPixmap::fromImage(image.scaled(px, Qt::KeepAspectRatio, Qt::SmoothTransformation));
       scaled.setDevicePixelRatio(devicePixelRatioF());
     }

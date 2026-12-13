@@ -1,4 +1,4 @@
-// MainWindow GUI e2e — The theme lens's release (app/theme/ThemePainterLens.cpp; browser twin
+// MainWindow GUI e2e — The theme lens's release (app/theme/lens/ThemePainterLens.cpp; browser twin
 // ui/drag/themeLens.js): let go anywhere, the lens shrinks away and the theme stays, nothing wiped
 // and nothing stored; back on the switch, nothing happens; a plain click still toggles. Shared
 // ground is in themeLensGui.hpp.

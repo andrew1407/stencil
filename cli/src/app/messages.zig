@@ -170,9 +170,8 @@ pub const filelink_gone = "the linked file {s} is gone — unlinked\n";
 pub const filelink_conflict = "{s} changed on disk while you edited; your edits are written over it\n";
 pub const filelink_reloaded = "↺ took the desktop's change from {s}\n";
 pub const filelink_reload_failed = "could not read {s} ({s})\n";
-
-// A launch link (contracts/launch/launch-uri.md): as the one-shot input (main.zig), or pasted at
-// /open (console/handlers/apps/inbound.zig).
+// A launch link (contracts/launch/launch-uri.md): the one-shot input (main.zig) or /open (console/handlers/apps/inbound.zig).
+pub const launch_links_off = "a launch link is not read with --no-launch-links — pass the picture's own URL, or --server <url> -i <project>\n";
 pub const launch_source_clash = "a launch link names a source of its own — it does not ride with --blank or --source-site\n";
 pub const launch_secret_in_query = "launch link: \"{s}\" is ignored in the ?query — put it in the #fragment\n";
 pub const launch_bad_value = "launch link: \"{s}\" has an unusable value\n";
@@ -184,9 +183,10 @@ pub const launch_bad_ref = "launch link: the project's id or name holds a contro
 pub const launch_project_needs_server = "launch link: project '{s}' names no server, and this console keeps no local projects — left out\n";
 pub const launch_needs_server_project = "launch link: {s} need a fetched server project — left out\n";
 pub const launch_llm_secret_dropped = "launch link: the assistant now points at {s} — the {s} held for the old endpoint was dropped\n";
-
+pub const launch_token_differs = "launch link: its token for {s} is not the one saved for that server — connect as that identity for this session?";
+pub const launch_token_declined = "launch link: {s} was left unconnected — its token differs from the saved one\n";
 // Direct pairing (contracts/pair/pair-contract.md), console/handlers/pair/.
-pub const pair_usage = "usage: /pair host | invite [view|edit] | accept <answer code> | join <invite code> | status | access <guest #> view|edit | remove <guest #> | lead [on|off] | chat [on|off] | stun [url|off] | turn [turn:host[:port] <username>|off] | leave\n";
+pub const pair_usage = "usage: /pair host | invite [view|edit] | accept <answer code> | join <invite code> | status | access <verification code> view|edit | remove <verification code> | lead [on|off] | chat [on|off] | stun [url|off] | turn [turn:host[:port] <username>|off] | leave\n";
 pub const pair_unavailable = "this build cannot pair over WebRTC — build it with -Dpair (the default)\n";
 pub const pair_failed = "pairing: {s}\n";
 pub const pair_code_invalid = "invalid pairing code ({s}) — paste the whole code\n";
@@ -206,14 +206,14 @@ pub const pair_ended_cleared = "pairing ended ({s}) — the host's picture was c
 pub const pair_status_idle = "not pairing\n";
 pub const pair_status_joining = "joining — waiting for the host to accept your answer code\n";
 pub const pair_status_host = "hosting \"{s}\" · {d} guest(s) · {d} invite(s) open · leading {s}\n";
-pub const pair_status_guest_row = "  {d}. \"{s}\"  {s}  verification {s}\n";
+pub const pair_status_guest_row = "  \"{s}\"  {s}  verification {s}\n";
 pub const pair_status_joined = "joined \"{s}\" · {s}\n";
-pub const pair_access_set = "guest {d} is now {s}\n";
+pub const pair_access_set = "\"{s}\" (verification {s}) is now {s}\n";
 pub const pair_guest_removed = "removed \"{s}\" — {d} paired now\n";
 pub const pair_invite_open = "an invite is still unanswered — '/pair accept <its answer code>' first, or wait for it to expire\n";
 pub const pair_use_pair = "{s} is a pairing's address, reached only through '/pair' — it is never connected to as a server\n";
 pub const pair_invite_viewer = "its guest joins as a viewer: it can look, not edit\n";
-pub const pair_no_such_guest = "no guest {d} — '/pair status' numbers them\n";
+pub const pair_no_such_guest = "no one guest has verification {s} — '/pair status' lists each guest's\n";
 pub const pair_follow_ask = "\"{s}\" is editing \"{s}\". Open it here?";
 pub const pair_follow_kept = "kept your picture — '/pair status' shows the host; '/projects' lists its projects\n";
 pub const pair_lead_state = "leading guests: {s}\n";

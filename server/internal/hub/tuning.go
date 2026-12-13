@@ -15,7 +15,8 @@ type Tuning struct {
 	NoticeTimeout time.Duration // one goodbye write (shutdown, token expiry), so a wedged peer cannot stall
 	FeedBuffer    int           // events queued per connection before one drops (BUS_SUB_BUFFER)
 	ReverifyEvery time.Duration // how often live sessions are re-verified against the store
-	ReverifyBatch int           // sessions re-verified per tick, one lookup at a time
+	ReverifyBatch int           // fewest sessions re-verified per tick, one lookup at a time
+	ReverifyPass  time.Duration // a full pass over every live session ends within this; the batch grows to fit
 }
 
 var defaultTuning = Tuning{
@@ -25,6 +26,7 @@ var defaultTuning = Tuning{
 	FeedBuffer:    eventbus.DefaultSubBuffer,
 	ReverifyEvery: 30 * time.Second,
 	ReverifyBatch: 64,
+	ReverifyPass:  10 * time.Minute,
 }
 
 // The connection caps a hub built without WithMaxConnsPerIP / WithMaxConns keeps.
@@ -63,6 +65,9 @@ func WithTuning(t Tuning) Option {
 		}
 		if t.ReverifyBatch > 0 {
 			h.tune.ReverifyBatch = t.ReverifyBatch
+		}
+		if t.ReverifyPass > 0 {
+			h.tune.ReverifyPass = t.ReverifyPass
 		}
 	}
 }

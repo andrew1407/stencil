@@ -59,4 +59,6 @@ test('normalizePageSize: case-insensitive over the whole ISO table, else null', 
   assert.equal(normalizePageSize('Custom'), 'custom');
   assert.equal(normalizePageSize('D4'), null);
   assert.equal(normalizePageSize(''), null);
+  for (const inherited of ['constructor', '__proto__', 'toString', 'hasOwnProperty'])
+    assert.equal(normalizePageSize(inherited), null, `${inherited} names no page`);
 });

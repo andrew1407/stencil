@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import struct
 import unittest
 
 from pystencil import codecs
@@ -10,71 +9,35 @@ from pystencil.sitesource import format_of, scan_html
 from tests.helpers.servedsite import _solid_png
 
 class FormatOfTests(unittest.TestCase):
-  def test_extension_lowercased(self):
-    self.assertEqual(format_of("http://h/a.PNG"), "png")
-
-  def test_query_and_fragment_stripped(self):
-    self.assertEqual(format_of("http://h/pic.jpg?v=2#frag"), "jpg")
-
-  def test_jpeg_normalized_to_jpg(self):
-    self.assertEqual(format_of("http://h/photo.jpeg"), "jpg")
-
-  def test_quicktime_and_mov(self):
-    self.assertEqual(format_of("http://h/clip.MOV"), "mov")
-    self.assertEqual(format_of("data:video/quicktime;base64,AA"), "mov")
-
-  def test_data_uri_image(self):
-    self.assertEqual(format_of("data:image/jpeg;base64,AAAA"), "jpg")
-
-  def test_svg_xml_normalized(self):
-    self.assertEqual(format_of("data:image/svg+xml,<svg/>"), "svg")
-
-  def test_double_extension_takes_last(self):
-    self.assertEqual(format_of("http://h/archive.tar.gz"), "gz")
-
-  def test_no_extension(self):
-    self.assertEqual(format_of("http://h/noext"), "")
-
-  def test_empty(self):
-    self.assertEqual(format_of(""), "")
+  def test_format_of(self):
+    for url, want in (
+      ("http://h/a.PNG", "png"),                          # extension lowercased
+      ("http://h/pic.jpg?v=2#frag", "jpg"),               # query and fragment stripped
+      ("http://h/photo.jpeg", "jpg"),                     # jpeg normalized to jpg
+      ("http://h/clip.MOV", "mov"),
+      ("data:video/quicktime;base64,AA", "mov"),
+      ("data:image/jpeg;base64,AAAA", "jpg"),             # data URI by its media type
+      ("data:image/svg+xml,<svg/>", "svg"),               # svg+xml normalized
+      ("http://h/archive.tar.gz", "gz"),                  # double extension takes the last
+      ("http://h/noext", ""),
+      ("", ""),
+    ):
+      with self.subTest(url=url):
+        self.assertEqual(format_of(url), want)
 
 
 class ImageDimensionsTests(unittest.TestCase):
-  def test_png(self):
-    self.assertEqual(codecs.image_dimensions(_solid_png(13, 7)), (13, 7))
+  """The header rules (each format, truncation, an unknown signature) are walked from
+  common/fixtures/imageHeader by tests/fixtures/test_fixture_imageheader.py; this holds the
+  sniffer to what pystencil's own encoders write."""
 
-  def test_bmp(self):
-    bmp = codecs.encode_bmp(9, 4, bytearray(9 * 4 * 4))
-    self.assertEqual(codecs.image_dimensions(bmp), (9, 4))
-
-  def test_gif(self):
-    gif = b"GIF89a" + struct.pack("<HH", 320, 240) + b"\x00" * 8
-    self.assertEqual(codecs.image_dimensions(gif), (320, 240))
-
-  def test_jpeg_sof0(self):
-    jpeg = (
-      b"\xff\xd8"
-      + b"\xff\xe0" + struct.pack(">H", 16) + b"JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00"
-      + b"\xff\xc0" + struct.pack(">H", 17) + b"\x08" + struct.pack(">HH", 480, 640)
-      + b"\x03\x01\x22\x00\x02\x11\x01\x03\x11\x01"
-    )
-    self.assertEqual(codecs.image_dimensions(jpeg), (640, 480))
-
-  def test_webp_vp8x(self):
-    webp = (
-      b"RIFF" + struct.pack("<I", 0) + b"WEBP"
-      + b"VP8X" + struct.pack("<I", 10)
-      + b"\x00" + b"\x00\x00\x00"
-      + struct.pack("<I", 800 - 1)[:3]
-      + struct.pack("<I", 600 - 1)[:3]
-    )
-    self.assertEqual(codecs.image_dimensions(webp), (800, 600))
-
-  def test_unrecognized_returns_none(self):
-    self.assertIsNone(codecs.image_dimensions(b"not an image at all"))
-
-  def test_truncated_png_returns_none(self):
-    self.assertIsNone(codecs.image_dimensions(b"\x89PNG\r\n\x1a\n"))
+  def test_own_encoders_measure(self):
+    for name, raw, want in (
+      ("png", _solid_png(13, 7), (13, 7)),
+      ("bmp", codecs.encode_bmp(9, 4, bytearray(9 * 4 * 4)), (9, 4)),
+    ):
+      with self.subTest(name):
+        self.assertEqual(codecs.image_dimensions(raw), want)
 
 
 class ScanHtmlTests(unittest.TestCase):

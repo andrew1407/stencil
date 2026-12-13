@@ -1,18 +1,26 @@
 // Headless check for the untrusted-fetch SSRF guard (net/fetchGuard) — the desktop port of
-// cli/src/net.zig: the host spellings the shared corpus lacks, URLs, a name that does not resolve
-// refused, and the request the guard hands out carrying the house timeout and following no
-// redirect. The corpus itself is walked by hostsFixtures.headless.cpp. Nothing is fetched.
+// cli/src/net.zig: the host spellings the shared corpus lacks, URLs, the DNS leg over a stub resolver
+// (a name that does not resolve refused), the request the guard hands out carrying the house timeout and following no redirect,
+// and get() against a loopback server: the body cap, the deadline, a context gone mid-request.
+// The corpus itself is walked by hostsFixtures.headless.cpp.
 #include "fetchGuard.hpp"
 
 #include <QCoreApplication>
+#include <QElapsedTimer>
+#include <QPointer>
+#include <QTcpServer>
+#include <QTcpSocket>
+#include <QTimer>
 #include <QEventLoop>
 #include <QFile>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QNetworkRequest>
+#include <QStringList>
 #include <QUrl>
 #include <cstdio>
 #include <iterator>
+#include <memory>
 
 #include "../support/check.hpp"
 
@@ -129,22 +137,88 @@ int main(int argc, char** argv) {
             guard::maxFetchBytes() == net.value("fetchBodyMaxBytes").toInteger(),
         "the body cap is constants.json NETWORK.fetchBodyMaxBytes, every surface's");
 
-  // The DNS leg, exercised on the one name every machine resolves internally.
+  // The DNS leg, over the resolver seam: no real lookup, so it runs offline and never waits on a resolver.
   std::printf("resolution:\n");
-  check(guard::resolvesToBlocked("localhost", true),
-        "a name resolving to loopback is refused when strict");
-  check(!guard::resolvesToBlocked("localhost", false),
-        "…and allowed when not");
-  check(guard::resolvesToBlocked("stencil.invalid", false),
-        "a name that resolves to nothing is refused, not left to the fetch");
-  bool settled = false;
-  QString why;
-  guard::checkAsync(&app, QUrl("http://stencil.invalid/a.png"), false, [&](const QString& reason) {
-    settled = true;
-    why = reason;
-  });
-  for (int spins = 0; !settled && spins < 2000; ++spins) QCoreApplication::processEvents(QEventLoop::WaitForMoreEvents, 10);
-  check(settled && why.contains(QLatin1String("does not resolve")), "…and so is a URL naming it, before any request");
+  {
+    QStringList asked;
+    guard::setResolver([&asked](const QString& host) {
+      asked << host;
+      if (host == QLatin1String("loop.test")) return QList<QHostAddress>{QHostAddress::LocalHost};
+      if (host == QLatin1String("intranet.test")) return QList<QHostAddress>{QHostAddress("93.184.216.34"), QHostAddress("10.0.0.7")};
+      if (host == QLatin1String("public.test")) return QList<QHostAddress>{QHostAddress("93.184.216.34")};
+      return QList<QHostAddress>{};
+    });
+    check(guard::resolvesToBlocked("loop.test", true), "a name resolving to loopback is refused when strict");
+    check(!guard::resolvesToBlocked("loop.test", false), "…and allowed when not");
+    check(guard::resolvesToBlocked("intranet.test", false), "one private address among public ones refuses the name");
+    check(!guard::resolvesToBlocked("public.test", true), "a name resolving only to public addresses passes");
+    check(guard::resolvesToBlocked("nothing.test", false), "a name that resolves to nothing is refused, not left to the fetch");
+    const auto verdict = [&app](const char* url) {
+      bool settled = false;
+      QString why;
+      guard::checkAsync(&app, QUrl(QString::fromLatin1(url)), false, [&](const QString& reason) {
+        settled = true;
+        why = reason;
+      });
+      for (int spins = 0; !settled && spins < 200; ++spins) QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+      return settled ? why : QStringLiteral("(never settled)");
+    };
+    check(verdict("http://nothing.test/a.png").contains(QLatin1String("does not resolve")),
+          "…and so is a URL naming it, before any request");
+    check(verdict("http://intranet.test/a.png").contains(QLatin1String("internal/blocked host")), "checkAsync refuses a private answer");
+    check(verdict("http://public.test/a.png").isEmpty(), "…and passes a public one");
+    asked.clear();
+    check(verdict("http://10.0.0.7/a.png").contains(QLatin1String("internal/blocked host")) && asked.isEmpty(),
+          "a literal is judged as written, never looked up");
+    guard::setResolver({});
+  }
+
+  // get() against a loopback server (the loose tier admits loopback): "ok" answers, "big" claims a body
+  // past the cap, "mute" never answers.
+  std::printf("get:\n");
+  {
+    QTcpServer server;
+    check(server.listen(QHostAddress::LocalHost, 0), "a loopback server listens");
+    QByteArray mode;
+    QObject::connect(&server, &QTcpServer::newConnection, [&] {
+      while (QTcpSocket* sock = server.nextPendingConnection())
+        QObject::connect(sock, &QTcpSocket::readyRead, sock, [sock, &mode] {
+          sock->readAll();
+          if (mode == "ok") sock->write("HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok");
+          if (mode == "big")
+            sock->write("HTTP/1.1 200 OK\r\nContent-Length: " + QByteArray::number(guard::maxFetchBytes() + 1) + "\r\n\r\n" +
+                        QByteArray(64 * 1024, 'x'));
+        });
+    });
+    const QUrl url(QStringLiteral("http://127.0.0.1:%1/a.png").arg(server.serverPort()));
+    struct Got { bool fired = false; QByteArray body; QString error; qint64 ms = 0; };
+    const auto fetch = [&](QObject* ctx, int deadlineMs, int waitMs) {
+      auto got = std::make_shared<Got>();
+      QElapsedTimer t;
+      t.start();
+      guard::get(ctx, url, false, [got, t](QByteArray body, QString error) {
+        *got = {true, body, error, t.elapsed()};
+      }, deadlineMs);
+      while (!got->fired && t.elapsed() < waitMs) QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+      return got;
+    };
+    mode = "ok";
+    const auto ok = fetch(&app, 5000, 5000);
+    check(ok->fired && ok->body == "ok" && ok->error.isEmpty(), "the rig answers: a small body comes back whole");
+    mode = "big";
+    const auto big = fetch(&app, 5000, 5000);
+    check(big->fired && big->body.isEmpty() && !big->error.isEmpty() && big->ms < 2000,
+          "a body claimed past the cap is refused on its headers, not buffered to the deadline");
+    mode = "mute";
+    const auto late = fetch(&app, 300, 5000);
+    check(late->fired && late->body.isEmpty() && !late->error.isEmpty() && late->ms < 3000,
+          "a server that never answers ends at the deadline, with a reason");
+    auto* ctx = new QObject;
+    QPointer<QObject> alive(ctx);
+    QTimer::singleShot(50, [ctx] { delete ctx; });
+    const auto orphan = fetch(ctx, 300, 800);
+    check(!alive && !orphan->fired, "a context gone mid-request is never answered");
+  }
 
   checkHostsCorpus();
 

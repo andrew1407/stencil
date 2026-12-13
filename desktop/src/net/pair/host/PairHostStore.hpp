@@ -61,6 +61,7 @@ namespace stencil::net::pair {
     bool has(const QString& id) const { return indexOf(id) >= 0; }
 
     // An id already shared keeps its entry: one version counter per project for the pairing's life (§1).
+    // A record past caps.maxRecordBytes could ride no event, so it is refused: an empty object, nothing shared (§6).
     QJsonObject share(const PairEntry& entry);
     bool unshare(const QString& id);
     QJsonArray list() const;

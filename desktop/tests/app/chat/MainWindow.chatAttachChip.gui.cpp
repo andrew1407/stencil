@@ -75,6 +75,12 @@ class MainWindowGuiTest : public QObject {
     QCOMPARE(preview->x(), std::max(r.left(), win.mapToGlobal(QPoint(8, 0)).x()));
     qWarning("CHIP %s chip %dx%d preview %dx%d", qPrintable(word), chip->width(), chip->height(), preview->width(), preview->height());
     keepForCompare(preview->grab().toImage(), QStringLiteral("preview_%1.png").arg(word.isEmpty() ? "plain" : word));
+    // An Alt press re-measures the preview once, though the key passes the app's filters once per ancestor.
+    QTest::keyPress(thumb, Qt::Key_Alt);
+    int previews = 0;
+    for (QWidget* w : QApplication::topLevelWidgets()) previews += w->objectName() == QLatin1String("chatThumbPreview");
+    QCOMPARE(previews, 2);   // the one it replaced, until its deleteLater runs, and the new one
+    QTest::keyRelease(thumb, Qt::Key_Alt);
     QEvent out(QEvent::Leave);
     QCoreApplication::sendEvent(thumb, &out);
   }

@@ -17,8 +17,6 @@
     border-top-color: color-mix(in srgb, var(--rw-b) calc(35% + 65% * var(--rw-on)), transparent) !important;
     background-image: linear-gradient(180deg, color-mix(in srgb, var(--rw-a) 12%, transparent), transparent 140px);
 }
-:root[data-skin="retrowave"] .app-modal-overlay:not(.modal-popover),
-:root[data-skin="retrowave"] #chat-backdrop { background: color-mix(in srgb, var(--rw-night) 55%, transparent); }
 :root[data-skin="retrowave"] :is(.settings-header, .chat-header) {
     border-bottom: 1px solid color-mix(in srgb, var(--rw-a) calc(25% + 30% * var(--rw-on)), transparent);
     box-shadow: 0 1px 10px var(--rw-haze);

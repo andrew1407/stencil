@@ -2,7 +2,7 @@
 // its points at screen resolution (desktop drawLineScaled), drawing in image px through a scale.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { recordingCtx } from '../../helpers/recordingCtx.js';
+import { layeredStage } from '../../helpers/drawStageRig.js';
 import { PixelCanvas, gradientImage } from '../../helpers/pixelCanvas.js';
 
 globalThis.OffscreenCanvas = PixelCanvas;
@@ -16,12 +16,7 @@ const stage = (scale) => {
     showLines: true, showPoints: true, pointSize: 4, strokeFx: RESTING, selectedLines: [], selectedLineIdx: -1,
     coordLineIdx: -1, compareMode: 'none', scale,
   };
-  app.ctx = recordingCtx(app.canvas).ctx;
-  const overlay = { width: 0, height: 0 };
-  const top = recordingCtx(overlay);
-  overlay.getContext = () => top.ctx;
-  const r = new Renderer(app);
-  r.useOverlay(overlay);
+  const { r, overlay, top } = layeredStage(Renderer, app, { imageAtAttach: true });
   return { app, r, overlay, calls: top.calls };
 };
 

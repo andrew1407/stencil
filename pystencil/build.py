@@ -69,6 +69,7 @@ STENCIL_CORE_SOURCES = [
   "state/HistoryStack.cpp",
   "state/lineMerge.cpp",
   "state/ProjectsStore.cpp",
+  "state/nameFold.cpp",
   "state/zoomPan.cpp",
   "state/holdDraw.cpp",
   "script/diagnostics.cpp",
@@ -114,10 +115,9 @@ CODEC_SOURCES = [
   STB_DIR / "shim.c",
 ]
 
-# Include dirs mirror STENCIL_CORE_INCLUDE_DIRS: the core root (for models.hpp + the ABI
-# headers) plus each concern group, so headers are included bare regardless of group.
+# Include dirs mirror STENCIL_CORE_INCLUDE_DIRS: the core root plus each group, so headers include bare.
 INCLUDE_DIRS = [".", "abi", "geometry", "raster", "color", "parse", "page", "format",
-                "state", "script", "script/program", "json", "opplan"]
+                "state", "state/generated", "script", "script/program", "json", "opplan"]
 
 
 def lib_filename() -> str:

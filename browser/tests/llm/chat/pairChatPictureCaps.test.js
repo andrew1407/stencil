@@ -43,17 +43,17 @@ test('a guest\'s picture that does not decode is dropped, never handed to the mo
   assert.deepEqual(await peerAttachments([{ type: 'image/png', bytes: png(64, 64) }], async () => 'not a data url'), []);
 });
 
-test('as host, a guest\'s bomb reaches neither its row nor the model; the message is still answered', async () => {
+test('as host, a guest\'s bomb reaches neither its row nor the model; the message is still answered', async (t) => {
   const { app, asked } = pairChatApp();
   const ctl = fakePairCtl({ role: 'host', status: 'hosting', chatShare: true, peers: [{ id: 'g2', name: 'Ann', access: 'edit' }] });
   const d = decoder();
   const off = wirePairChat(app, ctl, { probe: async () => ({ ok: true }), prepare: (images) => peerAttachments(images, d.downscale, d.thumb) });
+  t.after(off);
   ctl.set({});
   await new Promise((done) => ctl.emit('chatPost', { guest: { id: 'g2', name: 'Ann' }, text: 'look', images: [{ type: 'image/png', bytes: BOMBS['a 20000 px square'] }], done }));
   assert.deepEqual(asked.map((a) => [a.text, a.attachments.length]), [['look', 0]]);
   assert.deepEqual(chatLog().find((r) => r.role === 'user').attachments, []);
   assert.deepEqual(d.decoded, []);
-  off();
 });
 
 test('as guest, a host\'s picture past the caps reads as unreadable, never as a data: URL', async () => {
@@ -84,12 +84,13 @@ test('a guest holds at most its budget of the host\'s pictures: the oldest go, e
   assert.equal(pictures.bytes, 0);
 });
 
-test('as guest, a picture dropped for the budget shows as an empty place in the row that showed it', async () => {
+test('as guest, a picture dropped for the budget shows as an empty place in the row that showed it', async (t) => {
   const one = png(8, 8, 1000);
   const { app } = pairChatApp();
   const ctl = fakePairCtl({ role: 'guest', status: 'joined' });
   ctl.chatPicture = async () => new Blob([one], { type: 'image/png' });
   const off = wirePairChat(app, ctl, { probe: async () => ({ ok: true }), budget: one.length * 2 + 10 });
+  t.after(off);
   ctl.emit('chat', { on: true });
   ctl.emit('chat', { entry: { id: 1, role: 'user', text: 'a', by: 'Ann', pending: false, images: [{ id: 'pic00001', type: 'image/png' }, { id: 'pic00002', type: 'image/png' }] } });
   ctl.emit('chat', { entry: { id: 2, role: 'assistant', text: 'b', by: '', pending: false, images: [{ id: 'pic00003', type: 'image/png' }] } });
@@ -98,5 +99,4 @@ test('as guest, a picture dropped for the budget shows as an empty place in the 
   assert.deepEqual(user.attachments.map((a) => !!a.gone), [true, false], 'the oldest left');
   assert.equal(user.attachments[0].name, GONE_PICTURE);
   assert.equal(answer.results[0].dataUrl, dataUrlOf('image/png', one));
-  off();
 });

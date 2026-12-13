@@ -74,6 +74,8 @@ pub const Session = struct {
     // /prompt answer by number ("2", "1,3"). Cleared once used, or when a later turn asks something else.
     ask_options: [][]u8 = &.{},
     ask_multi: bool = false,
+    // This turn's text is the labels of the options picked at that card: the model's words, not the user's (§10).
+    turn_from_card: bool = false,
     // /prompt attachment cache: the base64 PNG of the working image keyed by a digest of its pixels,
     // so a no-edit follow-up turn re-sends without paying a full PNG + base64 re-encode.
     prompt_b64: ?[]u8 = null,
@@ -152,6 +154,7 @@ pub const Session = struct {
     pub const chatStored = @import("session/chat.zig").chatStored;
     pub const appendGuestTurn = @import("session/chat.zig").appendGuestTurn;
     pub const adoptChatTurns = @import("session/chat.zig").adoptChatTurns;
+    pub const appendOwnTurn = @import("session/chat.zig").appendOwnTurn;
     pub const clearAsk = @import("session/chat.zig").clearAsk;
     pub const addAttachment = @import("session/attachments.zig").addAttachment;
     pub const popAttachment = @import("session/attachments.zig").popAttachment;

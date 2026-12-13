@@ -7,21 +7,30 @@
 #include "launchOptions.hpp"
 #include "Notifications.hpp"
 #include "RemoteSession.hpp"
+#include "RemoteSyncController.hpp"
 #include "../../../support/modal/imageAnchor.hpp"
 
-#include <QCoreApplication>
 #include <QImageReader>
 
 // Local-file opens, blank-page creation and the crop dialog.
 
 namespace stencil::gui {
 
+  namespace {
+    constexpr int BLANK_MAX_PX = 8192;   // browser core/image/blankImage.js
+  }
+
   // Browser newEditor: persist the current content first (unless incognito), then a fresh editor in the requested mode.
   void SourceOpener::freshEditorIn(bool incognito) {
     leaveHostProject();
     keepWhatIsOpen();
-    // Drop the project binding and adopt the incognito mode directly, signals blocked so the toggle slot doesn't fire.
+    // Drop the project and server binding (browser newEditor: remoteLink null, blankColor ''), or the next
+    // push writes the new picture into the old server project; then adopt the incognito mode directly,
+    // signals blocked so the toggle slot doesn't fire.
     hooks.projectHost->activeProjectId.clear();
+    hooks.remote->session->getLink().unbind();
+    hooks.remoteSync()->stopRemotePoll();
+    hooks.projectHost->docSource.blankColor.clear();
     if (hooks.projectHost->incognito != incognito) {
       hooks.projectHost->incognito = incognito;
       hooks.overlays->incognito->setActive(incognito);
@@ -82,7 +91,10 @@ namespace stencil::gui {
   }
 
   // No confirmation: a modal is something an op-plan cannot answer.
+  // Sides clamp to 1–8192 px, as the browser's createBlankImage and the Open dialog's spin boxes do.
   void SourceOpener::createBlankImage(const QColor& color, int width, int height, const QString& address) {
+    width = qBound(1, width, BLANK_MAX_PX);
+    height = qBound(1, height, BLANK_MAX_PX);
     // A blank's colour IS the page: a leftover filter would repaint the fill, so start clean.
     if (hooks.settings->imageFilter != QLatin1String("none")) hooks.applyImageFilter("none", /*asUndoStep=*/false);
     const core::PageSize page = naturalPageCm(hooks.pageSizeValue(),
@@ -96,6 +108,10 @@ namespace stencil::gui {
     const int fw = qMax(1, qRound(fit.width));
     const int fh = qMax(1, qRound(fit.height));
     QImage img(fw, fh, QImage::Format_RGB32);
+    if (img.isNull()) {   // out of memory: nothing is created, the open picture stays
+      hooks.notify()->error(QStringLiteral("Could not create a %1×%2 blank image").arg(fw).arg(fh));
+      return;
+    }
     img.fill(color);
     if (address.isEmpty() && loadOverCurrent(img, color.name())) {
       hooks.notify()->success(QString("Blank %1×%2 image created").arg(fw).arg(fh));
@@ -105,15 +121,7 @@ namespace stencil::gui {
     hooks.projectHost->activeProjectId.clear();  // a new blank is a fresh editor, not the old project
     hooks.canvas()->loadFromImage(img);
     hooks.projectHost->docSource.setBytes({}, {});  // synthetic blank → re-encode from pixels on bundle
-    hooks.projectHost->docSource.currentSource.clear();  // a generated blank image has no provenance
-    hooks.projectHost->docSource.currentResource.clear();
-    hooks.projectHost->docSource.blankColor = color.name();  // mark this session as a (recolourable) blank of this fill
-    hooks.canvas()->setBlankPage(true); // compare views keep a blank's fill + tint
-    hooks.refreshActions();
-    // The Blank swatch just showed: its toolbar row may wrap, so the view settles before the fit and the dust measure it.
-    for (int i = 0; i < 2; ++i) QCoreApplication::sendPostedEvents(nullptr, QEvent::LayoutRequest);
-    hooks.fitToWindow();   // BEFORE the dust measures it (browser settle.js), or a wide page's cloud fills the viewport
-    hooks.playImageArrival();   // a blank is an image appearing, so it assembles like any other
+    settleArrival(color.name());  // no provenance; a (recolourable) blank of this fill
     hooks.notify()->success(QString("Blank %1×%2 image created").arg(fw).arg(fh));
     hooks.projectHost->adoptCanvasAsLocalProject();  // persist so it appears in Projects (browser parity)
   }

@@ -76,6 +76,8 @@ namespace stencil::support {
   // A drop target's glow while a drag is live, painted over the window: `on` marks it as
   // available, `over` as the one under the pointer.
   void markDropTarget(QWidget* target, bool on, bool over = false);
+  // Every target a drag lit goes dark: the end of a drag whose source went before its drop or cancel.
+  void clearDropTargets();
   inline constexpr char DROP_GLOW_NAME[] = "dropTargetGlow";
   inline constexpr char DROP_TARGET_PROPERTY[] = "dropTarget";
 

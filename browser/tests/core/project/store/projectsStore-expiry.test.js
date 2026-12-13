@@ -5,17 +5,12 @@ import assert from 'node:assert';
 import {
   ProjectsStore, EXPIRY_MS, WARN_MS, periodMs, addPeriod, PERIOD_MS, DEFAULT_PERIOD,
 } from '../../../../js/core/project/store/projectsStore.js';
-import { createMemoryStorage } from '../../../helpers/memoryStorage.js';
+import { expiryStamp, MAX_STAMP } from '../../../../js/core/project/meta/projectPeriods.js';
+import { createMemoryStorage, metaRow as meta } from '../../../helpers/memoryStorage.js';
 
 // Map-backed localStorage shim (shared helper): exposes keys() for the store's
 // enumeration, and `throwOnSet` for the QuotaExceededError path.
 const makeShim = (opts = {}) => createMemoryStorage({}, opts);
-
-const meta = (id, over = {}) => ({
-  id, name: over.name ?? id, thumbnail: null,
-  createdAt: over.createdAt ?? 1000, updatedAt: over.updatedAt ?? 1000,
-  hasImage: false, imageW: null, imageH: null, ...over,
-});
 
 test('periodMs / addPeriod presets (fixed durations); mirror core', () => {
   const DAY = 24 * 60 * 60 * 1000;
@@ -44,32 +39,43 @@ test('expiry keyed on stored expiresAt; 0/absent == keep forever', () => {
   assert.strictEqual(s.expiresAt(meta('a', { expiresAt: 0 })), null); // keep forever
 });
 
-test('isExpiringSoon: true within WARN_MS of expiry, false when further out', () => {
+test('an expiresAt that is no number keeps the project: it is never compared as a date', () => {
   const s = new ProjectsStore(makeShim());
-  const now = 1_000_000_000;
-  const soon = meta('a', { expiresAt: now + (WARN_MS / 2) });
-  assert.strictEqual(s.isExpiringSoon(soon, now), true);
-  const later = meta('b', { expiresAt: now + (2 * WARN_MS) });
-  assert.strictEqual(s.isExpiringSoon(later, now), false);
-  // Keep forever → never "soon".
-  assert.strictEqual(s.isExpiringSoon(meta('c', { expiresAt: 0 }), now), false);
+  for (const bad of ['1', '2001-01-01', true, {}, [5]]) {
+    assert.strictEqual(s.isExpired(meta('a', { expiresAt: bad }), 1_000_000_000), false, String(bad));
+    assert.strictEqual(s.expiresAt(meta('a', { expiresAt: bad })), null);
+    assert.strictEqual(s.isExpiringSoon(meta('a', { expiresAt: bad }), 0), false);
+  }
+  assert.strictEqual(periodMs('constructor'), EXPIRY_MS, 'an inherited name is no preset');
+  assert.strictEqual(addPeriod(1000, '__proto__'), 1000 + EXPIRY_MS);
 });
 
-test('isExpiringSoon: false once already expired (gets the expired treatment)', () => {
+test('a negative, tiny or non-finite expiresAt is expired; a later one is clamped to MAX_STAMP', () => {
   const s = new ProjectsStore(makeShim());
-  const now = 1_000_000_000;
-  const expired = meta('a', { expiresAt: now - 1 });
-  assert.strictEqual(s.isExpired(expired, now), true);
-  assert.strictEqual(s.isExpiringSoon(expired, now), false);
+  for (const bad of [-1, -1e15, 0.5, Number.MIN_VALUE, NaN, Infinity, -Infinity]) {
+    assert.strictEqual(expiryStamp(bad), -1, String(bad));
+    assert.strictEqual(s.isExpired(meta('a', { expiresAt: bad }), 0), true, String(bad));
+    assert.strictEqual(s.isExpiringSoon(meta('a', { expiresAt: bad }), 0), false, String(bad));
+  }
+  assert.strictEqual(expiryStamp(1), 1, 'one ms past the epoch is a date');
+  assert.strictEqual(expiryStamp(1e300), MAX_STAMP);
+  assert.strictEqual(expiryStamp(1234.9), 1234, 'cut to whole ms');
+  assert.strictEqual(s.isExpired(meta('a', { expiresAt: 1e300 }), Date.now()), false);
 });
 
-test('isExpiringSoon boundary: true at exactly WARN_MS remaining, false just past', () => {
+test('isExpiringSoon: true from WARN_MS before expiry up to it, false further out, once expired, or kept forever', () => {
   const s = new ProjectsStore(makeShim());
   const now = 1_000_000_000;
-  const edge = meta('a', { expiresAt: now + WARN_MS });
-  assert.strictEqual(s.isExpiringSoon(edge, now), true);
-  const justOut = meta('b', { expiresAt: now + WARN_MS + 1 });
-  assert.strictEqual(s.isExpiringSoon(justOut, now), false);
+  // [expiresAt, soon?, why]
+  for (const [expiresAt, want, why] of [
+    [now + (WARN_MS / 2), true, 'within WARN_MS'],
+    [now + WARN_MS, true, 'exactly WARN_MS remaining'],
+    [now + WARN_MS + 1, false, 'just past WARN_MS'],
+    [now + (2 * WARN_MS), false, 'further out'],
+    [0, false, 'kept forever'],
+    [now - 1, false, 'already expired: it gets the expired treatment'],
+  ]) assert.strictEqual(s.isExpiringSoon(meta('a', { expiresAt }), now), want, why);
+  assert.strictEqual(s.isExpired(meta('a', { expiresAt: now - 1 }), now), true);
 });
 
 test('setExpiration sets fields exactly, no updatedAt bump', () => {

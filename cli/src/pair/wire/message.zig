@@ -64,8 +64,8 @@ pub const Message = struct {
 pub const intOf = json.whole;
 
 /// Strings are copied out of `text`, so a message whose body is taken keeps its head intact.
-fn parseObject(gpa: std.mem.Allocator, text: []const u8, max_depth: usize, comptime code: frame.Violation) !std.json.Parsed(Value) {
-    if (!depth.within(text, max_depth)) return code;
+fn parseObject(gpa: std.mem.Allocator, text: []const u8, caps: config.Caps, comptime code: frame.Violation) !std.json.Parsed(Value) {
+    if (!depth.within(text, caps)) return code;
     var p = std.json.parseFromSlice(Value, gpa, text, .{ .allocate = .alloc_always }) catch |e| return if (e == error.OutOfMemory) e else code;
     if (p.value != .object) {
         p.deinit();
@@ -94,8 +94,8 @@ fn validHead(t: config.FrameType, o: std.json.ObjectMap) bool {
 }
 
 /// A stream head's JSON object with its fields checked (§3); `badHead` when it is none.
-pub fn parseHead(gpa: std.mem.Allocator, t: config.FrameType, text: []const u8, max_depth: usize) !std.json.Parsed(Value) {
-    var doc = try parseObject(gpa, text, max_depth, error.badHead);
+pub fn parseHead(gpa: std.mem.Allocator, t: config.FrameType, text: []const u8, caps: config.Caps) !std.json.Parsed(Value) {
+    var doc = try parseObject(gpa, text, caps, error.badHead);
     if (!validHead(t, doc.value.object)) {
         doc.deinit();
         return error.badHead;
@@ -104,17 +104,17 @@ pub fn parseHead(gpa: std.mem.Allocator, t: config.FrameType, text: []const u8, 
 }
 
 /// A whole message from its bytes, which it takes; `head_len` is null for a JSON type.
-pub fn finish(gpa: std.mem.Allocator, t: config.FrameType, stream: u32, bytes: []u8, head_len: ?usize, max_depth: usize) !Message {
+pub fn finish(gpa: std.mem.Allocator, t: config.FrameType, stream: u32, bytes: []u8, head_len: ?usize, caps: config.Caps) !Message {
     errdefer gpa.free(bytes);
     var m = Message{ .type = t, .stream = stream, .bytes = bytes };
     const hl = head_len orelse {
         depth.mendSurrogates(bytes);
-        m.doc = try parseObject(gpa, bytes, max_depth, error.badJson);
+        m.doc = try parseObject(gpa, bytes, caps, error.badJson);
         return m;
     };
     if (bytes.len < 4 + hl) return error.badHead;
     depth.mendSurrogates(bytes[4..][0..hl]);
-    m.doc = try parseHead(gpa, t, bytes[4..][0..hl], max_depth);
+    m.doc = try parseHead(gpa, t, bytes[4..][0..hl], caps);
     m.body = bytes[4 + hl ..];
     return m;
 }
@@ -122,18 +122,18 @@ pub fn finish(gpa: std.mem.Allocator, t: config.FrameType, stream: u32, bytes: [
 test "finish validates a head's fields before yielding it" {
     const a = std.testing.allocator;
     const text = "{\"status\":204,\"headers\":{}}";
-    var m = try finish(a, .response, 1, try frame.streamBody(a, text, "x"), text.len, 64);
+    var m = try finish(a, .response, 1, try frame.streamBody(a, text, "x"), text.len, .{});
     defer m.deinit(a);
     try std.testing.expectEqual(@as(u16, 204), m.status());
     try std.testing.expectEqualStrings("x", m.body);
     const bad = "{\"method\":\"GET\",\"query\":\"\",\"headers\":{}}";
-    try std.testing.expectError(error.badHead, finish(a, .request, 1, try frame.streamBody(a, bad, ""), bad.len, 64));
+    try std.testing.expectError(error.badHead, finish(a, .request, 1, try frame.streamBody(a, bad, ""), bad.len, .{}));
 }
 
 test "a taken body is the message's own bytes cut to the body" {
     const a = std.testing.allocator;
     const text = "{\"status\":200,\"headers\":{}}";
-    var m = try finish(a, .response, 1, try frame.streamBody(a, text, "pixels"), text.len, 64);
+    var m = try finish(a, .response, 1, try frame.streamBody(a, text, "pixels"), text.len, .{});
     defer m.deinit(a);
     const body = try m.takeBody(a);
     defer a.free(body);
@@ -144,11 +144,11 @@ test "a taken body is the message's own bytes cut to the body" {
 test "a message or a head nested past caps.maxJsonDepth is refused before it is parsed" {
     const a = std.testing.allocator;
     const deep = "{\"a\":[[1]]}";
-    try std.testing.expectError(error.badJson, finish(a, .event, 2, try a.dupe(u8, deep), null, 2));
-    var ok = try finish(a, .event, 2, try a.dupe(u8, deep), null, 3);
+    try std.testing.expectError(error.badJson, finish(a, .event, 2, try a.dupe(u8, deep), null, .{ .maxJsonDepth = 2 }));
+    var ok = try finish(a, .event, 2, try a.dupe(u8, deep), null, .{ .maxJsonDepth = 3 });
     ok.deinit(a);
     const head = "{\"status\":200,\"headers\":{\"x\":\"[[[[\"}}";
-    var m = try finish(a, .response, 1, try frame.streamBody(a, head, ""), head.len, 2);
+    var m = try finish(a, .response, 1, try frame.streamBody(a, head, ""), head.len, .{ .maxJsonDepth = 2 });
     m.deinit(a);
-    try std.testing.expectError(error.badHead, finish(a, .response, 1, try frame.streamBody(a, head, ""), head.len, 1));
+    try std.testing.expectError(error.badHead, finish(a, .response, 1, try frame.streamBody(a, head, ""), head.len, .{ .maxJsonDepth = 1 }));
 }

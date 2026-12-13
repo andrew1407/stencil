@@ -46,13 +46,15 @@ public sealed class PromptCommands
 
     // Re-reads the session first: the turn may have written it (chat history, a partly-applied
     // plan) before it ended.
-    private async Task rememberForRetryAsync(long userId, string text, CancellationToken ct)
+    private async Task rememberForRetryAsync(long userId, string text, bool fromCard, CancellationToken ct)
     {
         UserSession pending = await _store.GetAsync(userId, ct);
-        await _store.SaveAsync(pending with { LastRetryablePrompt = text }, ct);
+        await _store.SaveAsync(pending with { LastRetryablePrompt = text, LastRetryableFromCard = fromCard }, ct);
     }
 
-    public async Task PromptAsync(long userId, long chatId, BotCommand cmd, CancellationToken ct)
+    // `fromCard`: the text is a tapped ask card's labels, which the §10 echo guard must not read as
+    // the user's own words — on this turn, a retry of it, or any later one.
+    public async Task PromptAsync(long userId, long chatId, BotCommand cmd, CancellationToken ct, bool fromCard = false)
     {
         string text = cmd.ArgumentText.Trim();
         if (text.Length == 0)
@@ -73,13 +75,13 @@ public sealed class PromptCommands
         PromptOutcome outcome;
         try
         {
-            outcome = await _prompts.PromptAsync(userId, text, image, turn.Token);
+            outcome = await _prompts.PromptAsync(userId, text, image, turn.Token, typed: !fromCard);
         }
         catch (OperationCanceledException) when (turn.Token.IsCancellationRequested && !ct.IsCancellationRequested)
         {
             // Stopped by the user: plain info, and it keeps the same Retry button a failure gets.
             await working.StopAsync();
-            await rememberForRetryAsync(userId, text, ct);
+            await rememberForRetryAsync(userId, text, fromCard, ct);
             await _bot.SendMessage(
                 chatId, Replies.PromptStopped(), replyMarkup: Keyboards.RetryPrompt(), cancellationToken: ct);
             return;
@@ -98,7 +100,7 @@ public sealed class PromptCommands
             bool retryable = ex.Failure != LlmFailure.REFUSAL;
             if (retryable)
             {
-                await rememberForRetryAsync(userId, text, ct);
+                await rememberForRetryAsync(userId, text, fromCard, ct);
             }
             await _bot.SendMessage(
                 chatId,
@@ -115,7 +117,7 @@ public sealed class PromptCommands
         if (session.LastRetryablePrompt is not null)
         {
             UserSession answered = await _store.GetAsync(userId, ct);
-            await _store.SaveAsync(answered with { LastRetryablePrompt = null }, ct);
+            await _store.SaveAsync(answered with { LastRetryablePrompt = null, LastRetryableFromCard = false }, ct);
         }
         await sendReplyAsync(userId, chatId, outcome, ct);
         // The SAME render-and-send path every slash command uses, so a synced project auto-uploads.

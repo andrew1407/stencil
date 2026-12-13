@@ -35,6 +35,18 @@ test('the picture is the shipped map, or the plain sea where it cannot be fetche
   assert.match(MAP_URL, /common\/samples\/vice\/map\.jpg$/);
   const map = new Blob(['jpeg']);
   assert.equal(await viceImageBlob(async (url) => ({ ok: url === MAP_URL, blob: async () => map })), map);
+  // Unfetchable (refused or offline): the plain sea, painted at the map's size and encoded as a PNG.
+  const drawn = [];
+  const keep = globalThis.document;
+  globalThis.document = { createElement: () => ({ getContext: () => ({ fillRect: (...a) => drawn.push(a) }),
+    toBlob(done, type) { drawn.push([this.width, this.height, type]); done(new Blob(['png'], { type })); } }) };
+  try {
+    for (const fetcher of [async () => ({ ok: false }), async () => { throw new TypeError('Failed to fetch'); }]) {
+      drawn.length = 0;
+      const sea = await viceImageBlob(fetcher);
+      assert.deepEqual([sea.type, drawn], ['image/png', [[0, 0, w, h], [w, h, 'image/png']]]);
+    }
+  } finally { globalThis.document = keep; }
   const painted = [];
   const sea = { fillRect: (...a) => painted.push(a) };
   paintViceSea(sea);

@@ -1,5 +1,5 @@
-// The per-skin tables a new skin joins: lib/skin/registry.js, the painters of lib/skin/install.js and the pre-paint
-// LOOK of lib/prefs/shellPrefs.js (a classic script, read as text) all name exactly the skins of stageRules.js.
+// The per-skin tables a new skin joins: lib/skin/registry.js, the painters of lib/skin/install.js, the sheets of
+// lib/skin/sheets.js and the pre-paint LOOK of lib/prefs/shellPrefs.js (classic scripts, read as text) name the skins of stageRules.js.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { read } from '../../helpers/skinSheets.js';
@@ -12,7 +12,8 @@ const keys = (src, re) => [...src.matchAll(re)].map(([, name]) => name).sort();
 
 test('the registry, the painters and the pre-paint look name the same skins', () => {
   assert.deepEqual(Object.keys(SESSION_SKINS).sort(), names);
-  assert.deepEqual(keys(read('src/lib/skin/install.js'), /(\w+): make\w+Skin\b/g), names, 'install.js MAKERS');
+  assert.deepEqual(keys(read('src/lib/skin/install.js'), /(\w+): \(\) => import\('\.\.\/\1\/skin\.js'\)/g), names, 'install.js MAKERS');
+  assert.deepEqual(keys(read('src/lib/skin/sheets.js'), /(\w+): '[a-z ]+'/g), names, 'sheets.js SHEETS');
   assert.deepEqual(keys(read('src/lib/prefs/shellPrefs.js'), /(\w+): \{ motion: '/g), names, 'shellPrefs.js LOOK');
 });
 

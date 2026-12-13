@@ -92,12 +92,12 @@ export const wireCtxAssistantChat = (app, host, openChatPanel) => {
     // An expired collaboration-server session is fixed in Connections; the menu closes for it too.
     onReconnect: () => { host.closeMenu(); document.getElementById('connect-btn')?.click(); },
     // §11: this surface renders the same shared log, so its choice cards must answer too.
-    onAskSubmit: (answer) => { runTurn(answer).catch(() => { /* shown in the transcript */ }); },
-    onRetry: (text) => {
+    onAskSubmit: (answer, _row, from) => { runTurn(answer, from).catch(() => { /* shown in the transcript */ }); },
+    onRetry: (text, from) => {
       // Never on top of a running turn; the shared flag catches one started from the panel.
       if (host.sending() || chatTurnInFlight()) return;
       peekChatController(app)?.requeueLastTurnAttachments?.();
-      runTurn(text).catch(() => { /* shown in the transcript */ });
+      runTurn(text, from).catch(() => { /* shown in the transcript */ });
     },
   });
   onChatLog(paint);
@@ -119,7 +119,7 @@ export const wireCtxAssistantChat = (app, host, openChatPanel) => {
     input.focus();
   });
 
-  const runTurn = async (text) => {
+  const runTurn = async (text, from) => {
     if (host.sending() || chatTurnInFlight()) {
       notify(chatBusyError().message, 'info');
       return;
@@ -127,7 +127,7 @@ export const wireCtxAssistantChat = (app, host, openChatPanel) => {
     host.setSending(true);
     updateControls();
     await runLoggedChatTurn(sharedChatController(app), text, {
-      settings: loadLlmSettings(),
+      settings: loadLlmSettings(), card: !!from?.card,
       begin: (abort) => { turnAbort = abort; },
       onResult: (res) => {
         // The same balloon the panel builds; the click opens the docked panel, which holds the
@@ -197,12 +197,12 @@ export const wireCtxAssistantChat = (app, host, openChatPanel) => {
       updateControls();
       input.focus();
     },
-    onResend: (text, attachments) => {
+    onResend: (text, attachments, from) => {
       if (host.sending() || chatTurnInFlight()) return;
       requeueRowAttachments(sharedChatController(app), attachments);
       renderAttachments();
       notifyAttachmentsChanged();
-      runTurn(text).catch(() => { /* shown in the transcript */ });
+      runTurn(text, from).catch(() => { /* shown in the transcript */ });
     },
   });
   updateControls();

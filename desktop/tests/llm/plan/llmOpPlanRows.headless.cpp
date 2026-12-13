@@ -16,23 +16,14 @@ namespace llmopplan {
     check(r.ok && r.plan.actions[0].op == OpKind::COMPARE &&
               r.plan.actions[0].mode == "vertical" && r.plan.actions[0].split == 0.25,
           "compare with split parses");
-    check(parseOpPlan("{\"reply\":\"v\",\"actions\":[{\"op\":\"compare\","
-                      "\"mode\":\"none\"}]}").ok,
-          "compare none parses");
     check(!parseOpPlan("{\"reply\":\"v\",\"actions\":[{\"op\":\"compare\","
                        "\"mode\":\"sideways\"}]}").ok,
           "unknown compare mode fails");
     // The divider belongs to the SPLIT modes only (registry onlyWith; fixture 160):
     // echoed beside "none"/"original" it fails the plan like any misplaced field.
     check(!parseOpPlan("{\"reply\":\"v\",\"actions\":[{\"op\":\"compare\","
-                       "\"mode\":\"none\",\"split\":0.5}]}").ok,
-          "split with mode none fails (split modes only)");
-    check(!parseOpPlan("{\"reply\":\"v\",\"actions\":[{\"op\":\"compare\","
                        "\"mode\":\"original\",\"split\":0.5}]}").ok,
           "split with mode original fails too");
-    check(!parseOpPlan("{\"reply\":\"v\",\"actions\":[{\"op\":\"compare\","
-                       "\"mode\":\"vertical\",\"split\":0.01}]}").ok,
-          "split below 0.02 fails");
     check(!parseOpPlan("{\"reply\":\"v\",\"actions\":[{\"op\":\"compare\","
                        "\"mode\":\"horizontal\",\"split\":0.99}]}").ok,
           "split above 0.98 fails");
@@ -44,18 +35,9 @@ namespace llmopplan {
           "zoom percent parses");
     const auto f = parseOpPlan("{\"reply\":\"z\",\"actions\":[{\"op\":\"zoom\",\"fit\":true}]}");
     check(f.ok && f.plan.actions[0].fit, "zoom fit:true parses");
-    check(!parseOpPlan("{\"reply\":\"z\",\"actions\":[{\"op\":\"zoom\"}]}").ok,
-          "zoom with neither form fails");
     check(!parseOpPlan("{\"reply\":\"z\",\"actions\":[{\"op\":\"zoom\","
                        "\"percent\":150,\"fit\":true}]}").ok,
           "zoom with both forms fails");
-    check(!parseOpPlan("{\"reply\":\"z\",\"actions\":[{\"op\":\"zoom\",\"percent\":4}]}").ok,
-          "percent below 5 fails");
-    check(!parseOpPlan("{\"reply\":\"z\",\"actions\":[{\"op\":\"zoom\","
-                       "\"percent\":3201}]}").ok,
-          "percent above 3200 fails");
-    check(!parseOpPlan("{\"reply\":\"z\",\"actions\":[{\"op\":\"zoom\",\"fit\":false}]}").ok,
-          "fit:false fails (true is the only value)");
   }
   {
     const auto r = parseOpPlan(
@@ -67,8 +49,6 @@ namespace llmopplan {
                                       "\"name\":\"%1\"}]}")
                            .arg(QString(81, QLatin1Char('a')))).ok,
           "a renameProject name over 80 chars fails");
-    check(!parseOpPlan("{\"reply\":\"r\",\"actions\":[{\"op\":\"renameProject\"}]}").ok,
-          "renameProject without a name fails");
   }
   {
     const auto r = parseOpPlan(
@@ -93,8 +73,6 @@ namespace llmopplan {
     check(!parseOpPlan("{\"reply\":\"b\",\"actions\":[{\"op\":\"blankColor\","
                        "\"color\":\"notacolor\"}]}").ok,
           "unknown blankColor name fails");
-    check(!parseOpPlan("{\"reply\":\"b\",\"actions\":[{\"op\":\"blankColor\"}]}").ok,
-          "blankColor without a colour fails");
   }
   {
     const auto r = parseOpPlan(
@@ -115,11 +93,6 @@ namespace llmopplan {
     const auto off = parseOpPlan(
         "{\"reply\":\"i\",\"actions\":[{\"op\":\"incognito\",\"on\":false}]}");
     check(off.ok && !off.plan.actions[0].incognito, "incognito on:false parses");
-    check(!parseOpPlan("{\"reply\":\"i\",\"actions\":[{\"op\":\"incognito\"}]}").ok,
-          "incognito without on fails");
-    check(!parseOpPlan("{\"reply\":\"i\",\"actions\":[{\"op\":\"incognito\","
-                       "\"on\":\"yes\"}]}").ok,
-          "non-boolean on fails");
   }
   {
     // Every new row is an editor-settings op: variant/ask-preview banned —

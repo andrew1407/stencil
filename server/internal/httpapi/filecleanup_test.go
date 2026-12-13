@@ -8,7 +8,6 @@ import (
 	"net/http"
 	"testing"
 
-	"stencil/server/internal/eventbus"
 	"stencil/server/internal/filestore"
 	"stencil/server/internal/protocol"
 	"stencil/server/internal/testutil"
@@ -31,12 +30,8 @@ func TestUploadOnSweptProjectCleansUpBytes(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			fs, err := filestore.New(t.TempDir())
-			if err != nil {
-				t.Fatal(err)
-			}
-			st := testutil.NewMemStore()
-			api := New(Deps{Projects: st, Sessions: st, Files: fs, Bus: eventbus.NewInProc(), AdminToken: testAdmin})
+			st, fs := testutil.NewMemStore(), quotaStore(t, filestore.Quotas{})
+			api := apiWith(t, Deps{Projects: st, Sessions: st, Files: fs})
 			tok := issueToken(t, api, "")
 
 			rec := do(t, api, http.MethodPost, "/projects", tok, []byte(`{"name":"doomed","hasImage":true}`))
@@ -59,12 +54,8 @@ func TestUploadOnSweptProjectCleansUpBytes(t *testing.T) {
 // The mid-upload cleanup above must drop only the bytes that upload wrote — it used to
 // delete the whole project directory, taking every other kind with it.
 func TestFileUploadCleanupLeavesSiblingKindsAlone(t *testing.T) {
-	fs, err := filestore.New(t.TempDir())
-	if err != nil {
-		t.Fatal(err)
-	}
-	st := testutil.NewMemStore()
-	api := New(Deps{Projects: st, Sessions: st, Files: fs, Bus: eventbus.NewInProc(), AdminToken: testAdmin})
+	st, fs := testutil.NewMemStore(), quotaStore(t, filestore.Quotas{})
+	api := apiWith(t, Deps{Projects: st, Sessions: st, Files: fs})
 	tok := issueToken(t, api, "")
 
 	rec := do(t, api, http.MethodPost, "/projects", tok, []byte(`{"name":"busy","hasImage":true}`))

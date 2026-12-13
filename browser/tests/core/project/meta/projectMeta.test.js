@@ -96,3 +96,13 @@ test('the server link is re-read from the live remoteLink', () => {
   assert.equal(meta.remoteId, 'r1');
   assert.equal(meta.remoteVersion, 7);
 });
+
+test('a pairing\'s address is never written to the row: the link it had before is kept', () => {
+  const paired = fakeApp({ remoteLink: { address: 'https://k3j9x2m4q7.pair.invalid', remoteId: 'h1', version: 4 } });
+  const fresh = buildProjectMeta(paired, { prev: {}, id: 'p1', layout: {}, thumbnail: null });
+  assert.deepEqual([fresh.address, fresh.remoteId, fresh.remoteVersion], [null, null, 0], 'a row with no server stays local');
+  const prev = { address: 'https://s.example', remoteId: 'r1', remoteVersion: 7 };
+  const kept = buildProjectMeta(paired, { prev, id: 'p1', layout: {}, thumbnail: null });
+  assert.deepEqual([kept.address, kept.remoteId, kept.remoteVersion], ['https://s.example', 'r1', 7]);
+  assert.ok(!JSON.stringify([fresh, kept]).includes('pair.invalid'));
+});

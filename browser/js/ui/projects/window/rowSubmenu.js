@@ -2,6 +2,7 @@
 // its item — right, or left when the window has no room — on hover, click or ArrowRight, back
 // on ArrowLeft / Escape; an item in it may nest again. It lives on <body> like its parent.
 import { icon } from '../../icons.js';
+import { escapeHtml } from '../../escapeHtml.js';
 import { popupIn, popupOut } from '../../motion/control/popup.js';
 import { SURFACE_MENU_IN_MS, SURFACE_MENU_OUT_MS } from '../../motion/surface/motion.js';
 import { rectCenter } from '../../motion/control/tips.js';
@@ -14,7 +15,7 @@ export const menuItemButton = (it) => {
   const b = document.createElement('button');
   // Not the global `.danger` (which fills the button red): red text on the menu background.
   b.className = 'project-menu-item btn-icon-text' + (it.danger ? ' is-danger' : '') + (it.items ? ' has-sub' : '');
-  b.innerHTML = `${icon(it.icon, { size: 15 })}<span>${it.label}</span>`
+  b.innerHTML = `${icon(it.icon, { size: 15 })}<span>${escapeHtml(it.label)}</span>`
     + (it.items ? icon('chevron-right', { size: 13, cls: 'project-menu-arrow' }) : '');
   return b;
 };

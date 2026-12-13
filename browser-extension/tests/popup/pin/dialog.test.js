@@ -34,13 +34,18 @@ after(() => { globalThis.fetch = savedFetch; rig.restore(); });
 
 const image = () => ({ src: 'https://cdn.example/a.png', kind: 'img', name: 'a.png', resource: 'https://site.example/page' });
 
-test('the prompt offers local and every saved server, escaping the host', async () => {
-  const done = pinWithPrompt(image(), null);
-  const d = dialog();
-  assert.equal(d.title.textContent, 'Where do you want to pin this image?');
-  assert.equal(d.sel.innerHTML, '<option value="">Pin locally only</option><option value="https://srv.example">Pin &amp; store on srv.example</option>');
-  d.cancel.fire('click');
-  await done;
+test('the prompt offers local and every saved server, escaping the address and the host', async () => {
+  const saved = state.connections;
+  state.connections = [...saved, { url: '"><img src=x onerror=alert(1)>', token: 't' }];
+  try {
+    const done = pinWithPrompt(image(), null);
+    const d = dialog();
+    assert.equal(d.title.textContent, 'Where do you want to pin this image?');
+    assert.equal(d.sel.innerHTML, '<option value="">Pin locally only</option><option value="https://srv.example">Pin &amp; store on srv.example</option>'
+      + '<option value="&quot;&gt;&lt;img src=x onerror=alert(1)&gt;">Pin &amp; store on &quot;&gt;&lt;img src=x onerror=alert(1)&gt;</option>');
+    d.cancel.fire('click');
+    await done;
+  } finally { state.connections = saved; }
 });
 
 test('Cancel pins nothing', async () => {

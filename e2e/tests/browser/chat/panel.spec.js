@@ -3,7 +3,7 @@
 // thumbnail cards over the §6.2 openai-compat wire, the facade driving the same conversation, and
 // the canvas context menu the Assistant entry sits in.
 import { test, expect } from '@playwright/test';
-import { gotoApp } from '../../../helpers/boot.js';
+import { gotoApp, stillBoxes, stillScroll } from '../../../helpers/boot.js';
 import { startLlmStub } from '../../../helpers/llm-stub.js';
 import {
   SYSTEM_PROMPT_HEAD, contentText, seedLlmSettings, openChatPanel, sendChat, openCanvasMenu,
@@ -146,16 +146,20 @@ test.describe('AI assistant chat panel', () => {
     // Hovering a parent WHILE the menu's entry pop runs: the pop scales the menu, so a flyout
     // placed against a transformed ancestor slid out from under the stationary cursor.
     test('context menu: a flyout opened DURING the entry animation opens and stays', async ({ page }) => {
-      await page.waitForTimeout(400);
+      await stillScroll(page, '#canvas-viewport');   // a viewport scroll would dismiss the menu
+      // "Stays" is the hide grace's timer having had its turn: under Playwright's clock, runFor fires
+      // every timer due in the interval, once the pop has played out.
+      await page.clock.install();
+      const pastHideGrace = async () => { await stillBoxes(page, '#ctx-menu'); await page.clock.runFor(600); };
       await page.locator('#canvas').click({ button: 'right', position: { x: 40, y: 40 } });
       // No settle: hover the parent immediately, inside the ~140ms pop.
       await page.locator('#ctx-filter-menu').hover({ force: true });
-      await page.waitForTimeout(600);   // past the pop AND the 180ms hide grace
+      await pastHideGrace();
       await expect(page.locator('#ctx-menu')).toHaveClass(/ctx-open/);
       await expectFlyoutOnScreen(page, '#ctx-filter-sub');
       // The same for the Assistant flyout, whose content is the tallest in the menu.
       await page.locator('#ctx-assist-menu').hover({ force: true });
-      await page.waitForTimeout(600);
+      await pastHideGrace();
       await expectFlyoutOnScreen(page, '#ctx-assist-sub');
       await expect(page.locator('#ctx-assist-input')).toBeVisible();
     });

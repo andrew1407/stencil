@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { setMotionPrefs } from '../../../js/ui/motion/motionPrefs.js';
+import { setClassList } from '../../helpers/dom.js';
 
 globalThis.requestAnimationFrame = () => 0;   // a hidden tab: no frame ever runs
 globalThis.getComputedStyle = () => ({ position: 'static', margin: '0px' });
@@ -17,7 +18,7 @@ const box = () => {
   return {
     props,
     style: { setProperty: (p, v) => props.set(p, v), removeProperty: (p) => props.delete(p) },
-    classList: { add: (c) => classes.add(c), remove: (c) => classes.delete(c), has: (c) => classes.has(c) },
+    classList: setClassList(classes),
     getBoundingClientRect: () => ({ left: 30, top: 400, width: 800, height: 500 }),
     before: () => {},
   };

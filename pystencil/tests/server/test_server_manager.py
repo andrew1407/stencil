@@ -1,19 +1,12 @@
-"""Error parsing, the connection manager, and poll-based project-change tracking."""
+"""The connection manager and poll-based project-change tracking."""
 
 from __future__ import annotations
 
 import threading
 import unittest
 
-from pystencil.server import ConnectionManager, ServerConnection, ServerError, diff_projects
+from pystencil.server import ConnectionManager, ServerConnection, diff_projects
 from pystencil.server import manager as manager_module
-
-class ErrorParsingTest(unittest.TestCase):
-  def test_server_error_fields(self) -> None:
-    err = ServerError("conflict", "stale version", status=409)
-    self.assertEqual(err.code, "conflict")
-    self.assertEqual(err.message, "stale version")
-    self.assertEqual(err.status, 409)
 
 
 class ConnectionManagerUnitTest(unittest.TestCase):
@@ -186,7 +179,12 @@ class WatchProjectsTest(unittest.TestCase):
       received.append(change)
       stop.set()  # end the loop after the first change
 
-    conn.watch_projects(on_change, interval=0.01, stop=stop)
+    deadline = threading.Timer(5.0, stop.set)  # a loop that never sees the change fails, not hangs
+    deadline.start()
+    try:
+      conn.watch_projects(on_change, interval=0.01, stop=stop)
+    finally:
+      deadline.cancel()
     self.assertEqual(len(received), 1)
     self.assertEqual(received[0]["kind"], "updated")
     self.assertEqual(set(received[0]["fields"]), {"color", "version"})

@@ -132,9 +132,12 @@ class MainWindowGuiTest : public QObject {
     CanvasWidget* canvas = openLoaded(win);
     canvas->setLines({lineOf(20), lineOf(60), lineOf(100)});
     multiSelect(canvas, {0, 2});
-    canvas->deselect();
-    QCOMPARE(canvas->selectionCount(), 0);
-    checkPanels(win, "after the deselect");
+    win.activateWindow();
+    QTRY_VERIFY(win.isActiveWindow());
+    canvas->setFocus();
+    QTest::keyClick(canvas, Qt::Key_Escape);   // the Deselect action's own key (hotkeysConfig.json "deselect")
+    QTRY_COMPARE(canvas->selectionCount(), 0);
+    checkPanels(win, "after Escape");
   }
 
   // The points table's delete empties the panel's line: a multi-selection holding it keeps the rest.

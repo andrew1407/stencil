@@ -152,17 +152,10 @@ class CredentialRetentionTest(unittest.TestCase):
 
 
 class SessionProbeTest(unittest.TestCase):
-  """The token probe is ``GET /auth/session``; a server without the route (404) is
-  probed with a one-record project list instead of the whole list."""
+  """The token probe is ``GET /auth/session`` (the corpus case `session`, one request); a server
+  without the route (404) is probed with a one-record project list instead of the whole list."""
 
   _stubbed = CredentialRetentionTest._stubbed
-
-  def test_a_session_token_is_checked_by_the_session_route_alone(self) -> None:
-    conn, calls = self._stubbed(
-      "sess", lambda b, m, p: {"sessionId": "s1", "expiresAt": "2026-10-01T00:00:00Z"})
-    conn.connect()
-    self.assertEqual((conn.status, conn.credential_kind), ("connected", "session"))
-    self.assertEqual(calls, [("sess", "GET", "/auth/session")])
 
   def test_a_server_without_the_route_falls_back_to_one_project(self) -> None:
     def handler(bearer, method, path):

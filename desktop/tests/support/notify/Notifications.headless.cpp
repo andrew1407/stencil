@@ -9,6 +9,7 @@
 #include <QElapsedTimer>
 #include <QEventLoop>
 #include <QLabel>
+#include <QPointer>
 #include <QWidget>
 #include <cstdio>
 #include <functional>
@@ -61,6 +62,30 @@ int main(int argc, char** argv) {
   notify.show(QStringLiteral("Synced to file"), Notifications::Level::INFO, 800);
   pumpFor(50);
   check(standing(host).size() == 2, "distinct texts stack as separate toasts");
+
+  // ── A repeat at another level retires its own label alone: the neighbour above it stands.
+  {
+    QWidget pairHost;
+    pairHost.resize(600, 400);
+    pairHost.show();
+    Notifications pair(&pairHost);
+    pair.show(QStringLiteral("Alpha"), Notifications::Level::INFO, 5000);
+    pair.show(QStringLiteral("Beta"), Notifications::Level::INFO, 5000);
+    pumpFor(20);
+    const QList<QLabel*> both = standing(pairHost);
+    check(both.size() == 2, "two notices stand");
+    const auto named = [&](const char* text) -> QLabel* {
+      for (QLabel* l : both) if (l->property("stencilToastText").toString() == QLatin1String(text)) return l;
+      return nullptr;
+    };
+    const QPointer<QLabel> alpha = named("Alpha"), beta = named("Beta");
+    pair.show(QStringLiteral("Alpha"), Notifications::Level::ERROR, 5000);
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);   // no loop runs here to deliver it
+    check(!alpha, "the repeated notice's old label is deleted");
+    check(beta && !beta->property("stencilToastLeaving").toBool(), "…and its neighbour is not");
+    check(standing(pairHost).size() == 2 && pairHost.findChildren<QLabel*>("toast").size() == 2,
+          "…so two labels remain, none stranded");
+  }
 
   // ── The golden shining tracks the pill's OWN geometry, not a clock: a window resize moves the
   // stack, and polling left the halo a frame behind at the pill's last place.

@@ -39,17 +39,45 @@
   } catch {
     root.setAttribute('data-motion', 'particles');   /* storage blocked or junk — the default */
   }
+})();
 
-// The stored skin, stamped before first paint: stamped at boot, every control eased from the default face into it
-// (user report: a white Blank image card). SKIN_NAMES and STILL_SKINS mirror ui/logo/stageRules.js SKINS and the still skins.
+(() => {
+  const root = document.documentElement;
+// The stored skin, stamped before first paint, or every control eased from the default face into it (user report: a
+// white Blank image card). The lists mirror ui/logo/stageRules.js SKINS and the sessions' `still` and `tiles`.
   const SKIN_NAMES = ['webcore', 'aqua', 'retrowave', 'vice', 'destiny', 'creed', 'playstencil', 'feelstencil'];
   const STILL_SKINS = ['webcore', 'aqua'];
+  const TILED_SKINS = ['retrowave', 'vice', 'destiny', 'creed', 'playstencil', 'feelstencil'];
+// Each skin's sheets, css/<skin>/<name>.css in cascade order: config/skinSheets.json, the modules' table.
+  const SKIN_SHEETS = {
+    webcore: 'tokens chrome fields canvas tables windows menus notices chat icons',
+    aqua: 'tokens chrome fields canvas menus windows notices',
+    retrowave: 'tokens backdrop tiles glow windows',
+    vice: 'tokens ground tiles windows chat glyphs',
+    destiny: 'tokens ground tiles windows',
+    creed: 'tokens ground tiles windows',
+    playstencil: 'tokens ground tiles windows',
+    feelstencil: 'tokens ground tiles windows',
+  };
+// A page that loads the skins (index.html's tag carries data-skin-sheets, after its own sheets) links the stored
+// one's here, render-blocking, so the first paint wears it; ui/skin/load.js links the others on first wear.
+  const linksSheets = !!document.currentScript?.hasAttribute('data-skin-sheets');
   try {
     const skin = localStorage.getItem('drawingApp_skin');
     if (SKIN_NAMES.includes(skin)) {
       root.setAttribute('data-skin', skin);
       root.setAttribute('data-skin-boot', '');
       if (STILL_SKINS.includes(skin)) root.setAttribute('data-skin-still', '');
+      if (TILED_SKINS.includes(skin)) root.setAttribute('data-skin-tiles', '');
+      if (linksSheets) {
+        for (const name of SKIN_SHEETS[skin].split(' ')) {
+          const link = document.createElement('link');
+          link.rel = 'stylesheet';
+          link.href = `css/${skin}/${name}.css`;
+          link.setAttribute('blocking', 'render');
+          document.head.append(link);
+        }
+      }
     }
   } catch {
     /* storage blocked — no skin */

@@ -165,7 +165,7 @@ public static partial class Keyboards
         List<InlineKeyboardButton[]> rows = [[picture("pictureLocal", id, n)]];
         for (int k = 0; k < servers.Count; k++)
         {
-            rows.Add([InlineKeyboardButton.WithCallbackData(trim(Replies.Host(servers[k])), $"pic:s:{id}:{n}:{k}")]);
+            rows.Add([InlineKeyboardButton.WithCallbackData(trim(Replies.Host(servers[k])), $"pic:s:{id}:{n}:{CallbackTokens.ServerKey(servers[k])}")]);
         }
         rows.Add([picture("pictureBack", id, n)]);
         return new InlineKeyboardMarkup(rows);

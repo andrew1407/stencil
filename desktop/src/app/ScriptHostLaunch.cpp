@@ -4,6 +4,7 @@
 #include "ScriptBuffer.hpp"
 #include "fetchGuard.hpp"
 
+#include <QApplication>
 #include <QDateTime>
 #include <QTimer>
 
@@ -17,28 +18,24 @@ namespace stencil::gui {
 
   }  // namespace
 
-  void ScriptHost::adoptLinkedScript(const QString& text, std::optional<qint64> pictureBefore) {
-    const auto deliver = [this, text] {
-      model::ScriptBuffer::instance().setText(text, /*fromLink=*/true);
-      hooks.acts->script->trigger();
-    };
-    if (!pictureBefore) {
-      QTimer::singleShot(0, hooks.window, deliver);
-      return;
-    }
-    // The linked picture decodes off the event loop: wait for the canvas to show another one,
-    // bounded by the fetch deadline, so a failed load still hands the script over.
+  void ScriptHost::adoptLinkedScript(const QString& text, std::optional<LinkedPictureWait> wait) {
+    // The linked picture decodes off the event loop: wait for the canvas to show another one or
+    // the load to fail, bounded by the fetch deadline (a server link's connect can stall), and for
+    // any question already up to be answered, so the Script window never opens over it.
     auto* poll = new QTimer(hooks.window);
     const qint64 deadline = QDateTime::currentMSecsSinceEpoch() + net::fetchGuard::fetchTimeoutMs() * 2;
-    const qint64 before = *pictureBefore;
-    QObject::connect(poll, &QTimer::timeout, hooks.window, [this, poll, before, deadline, deliver] {
-      const bool landed = hooks.canvas()->hasImage() && hooks.canvas()->getOriginalImage().cacheKey() != before;
-      if (!landed && QDateTime::currentMSecsSinceEpoch() < deadline) return;
+    QObject::connect(poll, &QTimer::timeout, hooks.window, [this, poll, text, wait, deadline] {
+      const bool settled = !wait || hooks.loadFailures() != wait->failuresBefore ||
+                           (hooks.canvas()->hasImage() &&
+                            hooks.canvas()->getOriginalImage().cacheKey() != wait->pictureBefore);
+      if (!settled && QDateTime::currentMSecsSinceEpoch() < deadline) return;
+      if (QApplication::activeModalWidget()) return poll->setInterval(PICTURE_POLL_MS);
       poll->stop();
       poll->deleteLater();
-      deliver();
+      model::ScriptBuffer::instance().setText(text, /*fromLink=*/true);
+      hooks.acts->script->trigger();
     });
-    poll->start(PICTURE_POLL_MS);
+    poll->start(wait ? PICTURE_POLL_MS : 0);
   }
 
 }  // namespace stencil::gui

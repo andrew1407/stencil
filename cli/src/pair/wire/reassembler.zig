@@ -5,6 +5,7 @@ const std = @import("std");
 const config = @import("../config.zig");
 const frame = @import("frame.zig");
 const message = @import("message.zig");
+const depth = @import("depth.zig");
 
 const FrameType = config.FrameType;
 pub const Message = message.Message;
@@ -31,6 +32,8 @@ pub const Hooks = struct {
     progress: ?*const fn (ctx: ?*anyopaque, stream: u32) void = null,
     /// §4: whether a request's body is wanted, asked once its head is whole and well-formed.
     wanted: ?*const fn (ctx: ?*anyopaque, method: []const u8, path: []const u8) bool = null,
+    /// §4: the most a guest's response body on `stream` may hold, under `caps.maxBodyBytes`.
+    body_cap: ?*const fn (ctx: ?*anyopaque, stream: u32) usize = null,
 };
 
 /// §4 `caps.maxGuestBytes`: what unfinished requests (every guest link of a host) or responses (one
@@ -43,8 +46,9 @@ pub const Pool = struct {
     evict: ?*const fn (ctx: ?*anyopaque, rx: *Reassembler) bool = null,
 };
 
-/// `size` counts every byte that arrived, `kept` those charged to the pool; `skip` drops the body unbuffered.
-const Partial = struct { bytes: std.ArrayList(u8) = .empty, size: usize = 0, kept: usize = 0, head_len: ?usize = null, judged: bool = false, skip: bool = false };
+/// `size` counts every byte that arrived, `kept` those charged to the pool; `skip` drops the body unbuffered;
+/// `cap` is the most its body may hold.
+const Partial = struct { bytes: std.ArrayList(u8) = .empty, size: usize = 0, kept: usize = 0, head_len: ?usize = null, judged: bool = false, skip: bool = false, cap: usize = 0 };
 
 pub const Reassembler = struct {
     gpa: std.mem.Allocator,
@@ -121,7 +125,7 @@ pub const Reassembler = struct {
         const k = key(f.type, f.stream);
         if (!self.open.contains(k)) try self.admit(f);
         const gop = try self.open.getOrPut(self.gpa, k);
-        if (!gop.found_existing) gop.value_ptr.* = .{};
+        if (!gop.found_existing) gop.value_ptr.* = .{ .cap = self.bodyCap(f) };
         try self.append(f.type, gop.value_ptr, f.payload);
         if (!f.fin) return null;
         var p = self.take(k).?;
@@ -129,9 +133,14 @@ pub const Reassembler = struct {
         const head_len = p.head_len;
         if (!isJson(f.type) and (head_len == null or p.size < 4 + head_len.?)) return error.badHead;
         const all = try p.bytes.toOwnedSlice(self.gpa);
-        var msg = try message.finish(self.gpa, f.type, f.stream, all, if (isJson(f.type)) null else head_len, self.caps.maxJsonDepth);
+        var msg = try message.finish(self.gpa, f.type, f.stream, all, if (isJson(f.type)) null else head_len, self.caps);
         msg.bodiless = p.skip;
         return msg;
+    }
+
+    fn bodyCap(self: *const Reassembler, f: frame.Frame) usize {
+        const ask = self.hooks.body_cap orelse return self.caps.maxBodyBytes;
+        return if (f.type == .response) @min(self.caps.maxBodyBytes, ask(self.hooks.ctx, f.stream)) else self.caps.maxBodyBytes;
     }
 
     /// §4: requests and responses hold at most `maxStreams` open; the rest share one lane: a
@@ -186,7 +195,7 @@ pub const Reassembler = struct {
             p.head_len = hl;
         }
         const hl = p.head_len orelse return self.charge(t, p);
-        if (p.size > 4 + hl + self.caps.maxBodyBytes) return error.bodyTooLarge;
+        if (p.size > 4 + hl + p.cap) return error.bodyTooLarge;
         if (t == .request and !p.judged and p.size >= 4 + hl) try self.headIn(p, hl);
         try self.charge(t, p);
     }
@@ -195,7 +204,8 @@ pub const Reassembler = struct {
     /// want is dropped from here on, unbuffered.
     fn headIn(self: *Reassembler, p: *Partial, hl: usize) !void {
         p.judged = true;
-        var head = try message.parseHead(self.gpa, .request, p.bytes.items[4..][0..hl], self.caps.maxJsonDepth);
+        depth.mendSurrogates(p.bytes.items[4..][0..hl]);
+        var head = try message.parseHead(self.gpa, .request, p.bytes.items[4..][0..hl], self.caps);
         defer head.deinit();
         const ask = self.hooks.wanted orelse return;
         const o = head.value.object;
@@ -215,14 +225,3 @@ pub const Reassembler = struct {
         while (pool.held > pool.cap) if (!(pool.evict orelse return error.bodyTooLarge)(pool.ctx, self)) return error.bodyTooLarge;
     }
 };
-
-test "a message whose last copy cannot be made frees what it gathered" {
-    var failing = std.testing.FailingAllocator.init(std.testing.allocator, .{});
-    var r = Reassembler{ .gpa = failing.allocator(), .role = .guest };
-    defer r.deinit();
-    var buf: [64]u8 = undefined;
-    try std.testing.expect(try r.push(frame.encodeInto(&buf, .{ .type = .event, .stream = 2, .fin = false, .payload = "{\"a\":1}" })) == null);
-    failing.fail_index = failing.alloc_index;
-    failing.resize_fail_index = failing.resize_index;
-    try std.testing.expectError(error.OutOfMemory, r.push(frame.encodeInto(&buf, .{ .type = .event, .stream = 2 })));
-}

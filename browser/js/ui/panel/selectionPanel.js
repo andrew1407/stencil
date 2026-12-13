@@ -1,5 +1,6 @@
 import { StencilElement, hostTag, define } from '../base.js';
 import { icon } from '../icons.js';
+import { escapeHtml } from '../escapeHtml.js';
 import { fillState } from '../../core/layout.js';
 import { pointColorOf } from '../../core/draw/renderer.js';
 import { notify, cssColorParts, cssWithAlpha, writeColorPair, fillFromPair, NO_FILL } from '../../utils.js';
@@ -160,13 +161,13 @@ export function syncFsSelectionPanel(app, line) {
   fsPanel.innerHTML = `<div class="selection-panel-inner">
             <span class="selection-label">${icon('pencil', { size: 14 })} Selected Line:</span>
             <div class="control-group"><label>Line Color:</label>
-                <input type="color" id="fs-sel-color" value="${line.color}" style="width:60px;height:34px;cursor:pointer;border:1px solid var(--border-main);border-radius:4px;"></div>
+                <input type="color" id="fs-sel-color" value="${escapeHtml(line.color)}" style="width:60px;height:34px;cursor:pointer;border:1px solid var(--border-main);border-radius:4px;"></div>
             <div class="control-group"><label>Point Color:</label>
-                <input type="color" id="fs-sel-point-color" value="${pointColorOf(line)}" style="width:60px;height:34px;cursor:pointer;border:1px solid var(--border-main);border-radius:4px;"></div>
+                <input type="color" id="fs-sel-point-color" value="${escapeHtml(pointColorOf(line))}" style="width:60px;height:34px;cursor:pointer;border:1px solid var(--border-main);border-radius:4px;"></div>
             <div class="control-group"><label>Thickness:</label>
-                <input type="number" id="fs-sel-thickness" value="${line.thickness}" ${THICKNESS_RANGE} style="width:70px;background:var(--input-bg);color:var(--input-text);border:1px solid var(--border-main);border-radius:4px;padding:6px 8px;font-size:14px;"></div>
+                <input type="number" id="fs-sel-thickness" value="${escapeHtml(line.thickness)}" ${THICKNESS_RANGE} style="width:70px;background:var(--input-bg);color:var(--input-text);border:1px solid var(--border-main);border-radius:4px;padding:6px 8px;font-size:14px;"></div>
             <div class="control-group"><label>Point Size:</label>
-                <input type="number" id="fs-sel-point-size" value="${line.pointSize ?? app.pointSize}" ${POINT_SIZE_RANGE} style="width:70px;background:var(--input-bg);color:var(--input-text);border:1px solid var(--border-main);border-radius:4px;padding:6px 8px;font-size:14px;"></div>
+                <input type="number" id="fs-sel-point-size" value="${escapeHtml(line.pointSize ?? app.pointSize)}" ${POINT_SIZE_RANGE} style="width:70px;background:var(--input-bg);color:var(--input-text);border:1px solid var(--border-main);border-radius:4px;padding:6px 8px;font-size:14px;"></div>
             <div class="control-group"><label>Style:</label>
                 <select id="fs-sel-style" style="background:var(--input-bg);color:var(--input-text);border:1px solid var(--border-main);border-radius:4px;padding:6px 8px;font-size:14px;">
                     <option value="solid"${line.style==='solid'?' selected':''}>Solid</option>
@@ -174,7 +175,7 @@ export function syncFsSelectionPanel(app, line) {
                     <option value="dotted"${line.style==='dotted'?' selected':''}>Dotted</option>
                 </select></div>
             ${line.locked ? `<div class="control-group"><label>Fill:</label>
-                <input type="color" id="fs-sel-fill" value="${fs.value}" style="width:46px;height:26px;cursor:pointer;border:1px solid var(--border-main);border-radius:4px;padding:4px 6px;">
+                <input type="color" id="fs-sel-fill" value="${escapeHtml(fs.value)}" style="width:46px;height:26px;cursor:pointer;border:1px solid var(--border-main);border-radius:4px;padding:4px 6px;">
                 <button id="fs-sel-fill-clear" type="button" style="background:#e67e22;color:#fff;border:none;padding:6px 10px;border-radius:4px;cursor:pointer;font-size:13px;">${icon('x', { size: 13 })}</button></div>` : ''}
             <button id="fs-sel-deselect" class="btn-icon-text" style="background:#e67e22;color:#fff;border:none;padding:6px 12px;border-radius:4px;cursor:pointer;font-size:13px;">${icon('x', { size: 13 })}<span>Deselect</span></button>
         </div>`;

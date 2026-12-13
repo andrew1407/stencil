@@ -116,8 +116,52 @@ namespace stencil::support {
     return p.word == QLatin1String("llm") && words.size() >= 2 && words.first().toLower() == QLatin1String("key");
   }
 
-  QString consoleEchoText(const QString& line) { return consoleTypesKey(line) ? QStringLiteral("/llm key ••••••••") : line; }
+  QVector<ConnectTarget> parseConnectArgs(const QString& arg) {
+    const auto looksLikeServerUrl = [](const QString& word) {
+      return word.contains(QLatin1String("://")) || word.contains(QLatin1Char('.')) ||
+             word.contains(QLatin1Char(':')) || word.toLower() == QLatin1String("localhost");
+    };
+    QVector<ConnectTarget> out;
+    for (const QString& word : splitConsoleWords(arg)) {
+      if (!out.isEmpty() && !out.last().tokenSet && !looksLikeServerUrl(word)) {
+        out.last().token = word;
+        out.last().tokenSet = true;
+      } else {
+        out.push_back({word, QString(), false});
+      }
+    }
+    return out;
+  }
 
-  QString consoleHistoryText(const QString& line) { return consoleTypesKey(line) ? QStringLiteral("/llm key") : line; }
+  namespace {
+    const QString MASK = QString::fromUtf8("••••••••");
+
+    // `/connect` with its URLs, each typed token as the mask (`withMask`) or left out; empty when no token was typed.
+    QString maskedConnect(const QString& line, bool withMask) {
+      const ParsedConsoleLine p = parseConsoleLine(line);
+      if (p.word != QLatin1String("connect")) return {};
+      const QVector<ConnectTarget> targets = parseConnectArgs(p.arg);
+      bool any = false;
+      QStringList words{QStringLiteral("/connect")};
+      for (const ConnectTarget& t : targets) {
+        words << t.url;
+        if (t.tokenSet && withMask) words << MASK;
+        any = any || t.tokenSet;
+      }
+      return any ? words.join(QLatin1Char(' ')) : QString();
+    }
+  }  // namespace
+
+  QString consoleEchoText(const QString& line) {
+    if (consoleTypesKey(line)) return QStringLiteral("/llm key ") + MASK;
+    const QString connect = maskedConnect(line, true);
+    return connect.isEmpty() ? line : connect;
+  }
+
+  QString consoleHistoryText(const QString& line) {
+    if (consoleTypesKey(line)) return QStringLiteral("/llm key");
+    const QString connect = maskedConnect(line, false);
+    return connect.isEmpty() ? line : connect;
+  }
 
 }  // namespace stencil::support

@@ -107,6 +107,26 @@ public sealed class StencilServerClientFactoryTests
         Assert.Equal("That server address isn't allowed.", GuardedConnect.RefusalIn(ex)?.Message);
     }
 
+    /// <summary>A NAME is resolved by the guard itself and each address judged at connect time: a name whose every address is blocked is refused without a dial — the rebinding case, where the name passed its vetting earlier — and one with an allowed address is dialled on that address alone. <c>localhost</c> resolves from the hosts file, so this stays offline.</summary>
+    [Fact]
+    public async Task Should_Judge_Every_Address_A_Name_Resolves_To_Before_It_Dials()
+    {
+        await using LoopbackPeer peer = new(_okProjects);
+        string byName = peer.Url.Replace("127.0.0.1", "localhost", StringComparison.Ordinal);
+        List<IPAddress> judged = [];
+        using HttpClient refusing = new(GuardedConnect.Handler(a => { judged.Add(a); return IPAddress.IsLoopback(a); }, "refused"));
+
+        HttpRequestException ex = await Assert.ThrowsAsync<HttpRequestException>(() => refusing.GetAsync(byName));
+
+        Assert.Equal("refused", GuardedConnect.RefusalIn(ex)?.Message);
+        Assert.Equal(0, peer.Connections);
+        Assert.Contains(IPAddress.Loopback, judged);
+        using HttpClient allowing = new(GuardedConnect.Handler(a => a.AddressFamily == AddressFamily.InterNetworkV6, "refused"));
+        using HttpResponseMessage reached = await allowing.GetAsync(byName);
+        Assert.Equal(HttpStatusCode.OK, reached.StatusCode);
+        Assert.Equal(1, peer.Connections);
+    }
+
     /// <summary>A loopback HTTP peer that answers every request with one canned response and counts connections.</summary>
     private sealed class LoopbackPeer : IAsyncDisposable
     {

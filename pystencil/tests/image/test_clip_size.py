@@ -6,10 +6,12 @@ from __future__ import annotations
 
 import base64
 import struct
+import tempfile
+import tracemalloc
 import unittest
 
 from pystencil.codecs.clipsize import frame_size
-from pystencil.llm.pictures import CAPS, is_clip_type, reply_image
+from pystencil.llm.pictures import CAPS, is_clip_type, reply_image, write_picture
 
 
 def _box(kind: bytes, body: bytes) -> bytes:
@@ -33,12 +35,12 @@ def _ebml(ident: bytes, body: bytes) -> bytes:
   return ident + bytes([0x80 | len(body)]) + body
 
 
-def _webm(w: int, h: int) -> bytes:
+def _webm(w: int, h: int, lead: bytes = b"") -> bytes:
   video = _ebml(b"\xb0", struct.pack(">H", w)) + _ebml(b"\xba", struct.pack(">H", h))
   entry = _ebml(b"\xd7", b"\x01") + _ebml(b"\xe0", video)
   tracks = _ebml(b"\x16\x54\xae\x6b", _ebml(b"\xae", entry))
   head = _ebml(b"\x1a\x45\xdf\xa3", _ebml(b"\x42\x82", b"webm"))
-  return head + b"\x18\x53\x80\x67\x01" + b"\xff" * 7 + _ebml(b"\x15\x49\xa9\x66", bytes(6)) + tracks
+  return head + b"\x18\x53\x80\x67\x01" + b"\xff" * 7 + _ebml(b"\x15\x49\xa9\x66", bytes(6)) + lead + tracks
 
 
 class ClipSizeTest(unittest.TestCase):
@@ -59,6 +61,20 @@ class ClipSizeTest(unittest.TestCase):
     gif = base64.b64decode("R0lGODlhAQABAIAAAAAAAP///yH5BAAAAAAALAAAAAABAAEAAAICRAEAOw==")
     self.assertEqual(frame_size("image/gif", gif), (1, 1))
 
+  def test_reading_past_the_media_data_copies_none_of_it(self) -> None:
+    media = bytes(4 << 20)
+    mp4 = _box(b"ftyp", b"isom\0\0\x02\0isomiso2") + _box(b"mdat", media) + _box(b"moov", _box(b"trak", _tkhd(0, 64, 48)))
+    cluster = b"\x1f\x43\xb6\x75" + struct.pack(">I", 0x10000000 | len(media)) + media
+    for kind, clip in (("video/mp4", mp4), ("video/webm", _webm(64, 48, lead=cluster))):
+      with self.subTest(kind=kind):
+        tracemalloc.start()
+        try:
+          self.assertEqual(frame_size(kind, clip), (64, 48))
+          peak = tracemalloc.get_traced_memory()[1]
+        finally:
+          tracemalloc.stop()
+        self.assertLess(peak, 64 << 10)
+
 
 class ClipSignatureTest(unittest.TestCase):
   def test_a_clip_is_admitted_by_its_signature_and_its_own_cap(self) -> None:
@@ -70,6 +86,16 @@ class ClipSignatureTest(unittest.TestCase):
     self.assertIsNone(reply_image(None, b64(b"GIF88a" + bytes(10))))
     self.assertTrue(is_clip_type("image/gif") and not is_clip_type("image/png"))
     self.assertGreater(CAPS["maxClipBytes"], CAPS["maxBytes"])
+
+  def test_a_picture_past_max_pixels_is_dropped_though_each_side_fits(self) -> None:
+    def png(w: int, h: int) -> str:
+      ihdr = struct.pack(">II", w, h) + b"\x08\x06\0\0\0"
+      return base64.b64encode(b"\x89PNG\r\n\x1a\n\0\0\0\x0dIHDR" + ihdr + bytes(4)).decode()
+    side = CAPS["maxSide"]
+    with tempfile.TemporaryDirectory() as d:
+      self.assertIsNone(write_picture(d, "big", "image/png", png(side, CAPS["maxPixels"] // side + 1)))
+      kept = write_picture(d, "fits", "image/png", png(side, CAPS["maxPixels"] // side))
+      self.assertEqual((kept.width, kept.height), (side, CAPS["maxPixels"] // side))
 
 
 if __name__ == "__main__":

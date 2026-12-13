@@ -1,29 +1,17 @@
 // The retrowave skin on an extension page (lib/retrowave/, the StencilSkin half in lib/prefs/shellPrefs.js): its word
 // stores Neon, Violet and the dark face and gives them back, the hold opens it where the browser's row does, every
 // glyph becomes a neon tube and the mark the night panel, and the lamps start and stop with the skin.
+// The word's look, stored and given back, is one table over the skins: tests/lib/skin/wordLook.test.js.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadAccent } from '../../helpers/accentSandbox.js';
 import { heldShow, heldSkin } from '../../../src/lib/skin/hold.js';
-import { installSkins } from '../../../src/lib/skin/install.js';
-import { fakePage } from '../../helpers/aquaPage.js';
+import { installSkins, loadSkinPainters } from '../../../src/lib/skin/install.js';
+import { fakePage, holdWin } from '../../helpers/aquaPage.js';
 import { RETROWAVE, retrowaveIconArt, retrowaveFavicon, hasRetrowaveIcon } from '../../../src/lib/retrowave/rules.js';
 import { swapRetrowaveIcons } from '../../../src/lib/retrowave/skin.js';
 
-test('the word stores Neon, Violet and dark as the user\'s own; off gives back all three', () => {
-  const page = loadAccent({ stored: { stencil_motion: 'water', stencil_accent: 'grass', stencil_theme: 'light' } });
-  assert.equal(page.skin.retrowave.set(true), true);
-  assert.equal(page.dataSkin(), 'retrowave');
-  assert.equal(page.store.get('stencil_motion'), RETROWAVE.look.motion.mode);
-  assert.equal(page.store.get('stencil_accent'), RETROWAVE.look.accent);
-  assert.equal(page.dataTheme(), 'dark');
-  page.skin.retrowave.set(false);
-  assert.equal(page.dataSkin(), null);
-  assert.equal(page.motion.get(), 'water');
-  assert.equal(page.store.get('stencil_accent'), 'grass');
-  assert.equal(page.theme.get(), 'light');
-  assert.equal(page.dataTheme(), 'light');
-});
+await loadSkinPainters('retrowave');   // fetched on a skin's first wear; here, before the pages are built
 
 test('a face already dark is left alone both ways, and a face picked under the skin stands', () => {
   const dark = loadAccent({ stored: { stencil_theme: 'system' }, prefersDark: true });
@@ -46,11 +34,6 @@ test('one skin at a time: aqua on gives retrowave\'s face back first', () => {
   assert.equal(page.dataSkin(), 'aqua');
   assert.equal(page.theme.get(), 'light');
   assert.equal(page.skin.retrowave.get(), false);
-});
-
-const holdWin = (accent, motion, theme) => ({
-  StencilAccent: { get: () => accent }, StencilMotion: { get: () => motion }, StencilSkin: { aqua: { get: () => false } },
-  document: { documentElement: { style: { getPropertyValue: () => '' }, getAttribute: (k) => (k === 'data-theme' ? theme : null) } },
 });
 
 test('the hold opens retrowave on Violet, Neon and dark, the page\'s motion standing for its drawing', () => {

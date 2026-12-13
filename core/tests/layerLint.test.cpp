@@ -2,6 +2,7 @@
 // Includes are bare, so each one is resolved to the folder holding that file; a crossing
 // within one column is a frozen allowance that only shrinks.
 #include "doctest.h"
+#include "repoFiles.hpp"
 
 #include <filesystem>
 #include <fstream>
@@ -13,16 +14,6 @@
 
 namespace {
   namespace fs = std::filesystem;
-
-  fs::path coreRoot() {
-    fs::path dir = fs::current_path();
-    for (int i = 0; i < 16; ++i) {
-      if (fs::exists(dir / "CLAUDE.md")) return dir / "core";
-      if (!dir.has_parent_path() || dir.parent_path() == dir) break;
-      dir = dir.parent_path();
-    }
-    return {};
-  }
 
   // Column of each group; the root's ABI units (wasm*Api.cpp, cliApi.*) sit right of abi/.
   const std::map<std::string, int> COLUMN{
@@ -47,7 +38,7 @@ namespace {
 }  // namespace
 
 TEST_CASE("core includes point left: a group never reaches one in its own column or to its right") {
-  const fs::path root = coreRoot();
+  const fs::path root = repoFiles::coreRoot();
   REQUIRE(fs::exists(root / "CMakeLists.txt"));
   std::map<std::string, std::string> groupOf;   // basename -> group folder ("" = core/ root)
   std::map<fs::path, std::string> files;

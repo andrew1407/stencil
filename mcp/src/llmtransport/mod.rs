@@ -15,17 +15,21 @@ mod url;
 
 pub use client::PlainHttpTransport;
 pub use guards::{guard_credentials, validate_request_parts};
-pub use sanitize::{error_code, error_reason, sanitize_detail};
+pub use sanitize::{bearer_secret, error_code, error_reason, sanitize_detail};
 pub(crate) use sanitize::{clip, SNIPPET_LEN};
 pub use url::{parse_http_url, HttpTarget};
 
+/// The canonical cross-surface `providers.json`, embedded at compile time and parsed once for
+/// every table read out of it.
+pub static PROVIDERS_ASSET: LazyLock<serde_json::Value> = LazyLock::new(|| {
+    serde_json::from_str(include_str!("../../../common/config/llm/providers.json"))
+        .expect("canonical common/config/llm/providers.json is not valid JSON")
+});
+
 /// The budget for one whole request — DNS, connect, write and read: the contract's
-/// `timeouts.chatSeconds`, parsed from the embedded canonical providers.json.
+/// `timeouts.chatSeconds`.
 pub static DEFAULT_TIMEOUT: LazyLock<Duration> = LazyLock::new(|| {
-    let asset: serde_json::Value =
-        serde_json::from_str(include_str!("../../../common/config/llm/providers.json"))
-            .expect("canonical common/config/llm/providers.json is not valid JSON");
-    let secs = asset["timeouts"]["chatSeconds"]
+    let secs = PROVIDERS_ASSET["timeouts"]["chatSeconds"]
         .as_u64()
         .expect("providers.json: timeouts.chatSeconds must be a number");
     Duration::from_secs(secs)
@@ -36,9 +40,7 @@ pub static DEFAULT_TIMEOUT: LazyLock<Duration> = LazyLock::new(|| {
 /// collaboration server's upstream read too, so the largest clip §6.6 keeps can arrive at all.
 const MAX_HEADER_BYTES: usize = 64 * 1024;
 pub(crate) static MAX_BODY_BYTES: LazyLock<usize> = LazyLock::new(|| {
-    let asset: serde_json::Value =
-        serde_json::from_str(include_str!("../../../common/config/llm/providers.json"))
-            .expect("canonical common/config/llm/providers.json is not valid JSON");
+    let asset = &*PROVIDERS_ASSET;
     let number = |v: &serde_json::Value, what: &str| {
         v.as_u64().unwrap_or_else(|| panic!("providers.json: {what} must be a number")) as usize
     };

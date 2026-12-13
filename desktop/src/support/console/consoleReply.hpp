@@ -29,6 +29,10 @@ namespace stencil::support {
       return out;
     }
     static ConsoleOutput plain(const QString& text) { return plain(QStringList{text}); }
+    // `texts` when `err` is empty, else the error: every command whose host call reports into an err.
+    static ConsoleOutput plainOrError(const QStringList& texts, const QString& err) {
+      return err.isEmpty() ? plain(texts) : error(err);
+    }
     static ConsoleOutput error(const QString& text) {
       ConsoleOutput out;
       out.lines.push_back({QStringLiteral("error: ") + text, ConsoleKind::ERROR, 7});   // `error: ` bold red, the message plain

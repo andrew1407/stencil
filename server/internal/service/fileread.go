@@ -8,7 +8,6 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"sync"
 
 	"stencil/server/internal/filestore"
 	"stencil/server/internal/protocol"
@@ -30,24 +29,17 @@ var (
 // Open answers the open bytes of one kind of a project and their filestore-relative path. A missing
 // project is store.ErrNotFound; a row that could not be read is that store error, unwrapped.
 func (s *FileService) Open(ctx context.Context, id, kind string) (*os.File, string, error) {
+	// The row is read for every kind, and first: a missing project must answer as such.
+	rec, err := s.Projects.GetProjectMeta(ctx, id)
+	if err != nil {
+		return nil, "", err
+	}
 	var (
-		rec            protocol.ProjectRecord
-		recErr, relErr error
-		rel            string
-		wg             sync.WaitGroup
+		rel    string
+		relErr error
 	)
-	// The row is read for every kind: a missing project must answer as such, so recErr outranks relErr.
-	wg.Add(1)
-	go func() {
-		defer wg.Done()
-		rec, recErr = s.Projects.GetProjectMeta(ctx, id)
-	}()
 	if protocol.IsFilestoreOnlyKind(kind) {
 		rel, relErr = s.Files.FindByKind(id, kind)
-	}
-	wg.Wait()
-	if recErr != nil {
-		return nil, "", recErr
 	}
 	switch kind {
 	case protocol.KindOriginal:

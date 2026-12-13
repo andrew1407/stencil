@@ -136,7 +136,7 @@ namespace stencil::net::pair {
 
   QString chatPostOf(const QByteArray& body, const Caps& caps, QString& text, QList<PairChatImage>& images) {
     QJsonObject o;
-    if (!parseObject(body, o, caps.maxJsonDepth)) return QStringLiteral("invalid JSON body");
+    if (!parseObject(body, o, caps)) return QStringLiteral("invalid JSON body");
     const QJsonValue words = o.value(QLatin1String("text")), list = o.value(QLatin1String("images"));
     text = trimAscii(words.toString());
     if (!words.isString() || charCount(text) > caps.maxChatChars)

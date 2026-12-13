@@ -1,6 +1,7 @@
 #include "strokeLooks.hpp"
 
 #include "../../support/genie/neonLight.hpp"   // NEON_THIN, hash, withAlpha
+#include "dustKit.hpp"                          // support::MoteSprites
 
 #include <QRadialGradient>
 #include <functional>
@@ -52,12 +53,33 @@ namespace stencil::gui::stroke {
       const double drawn = std::hypot(at.x() - f.from.x(), at.y() - f.from.y());
       const int count = std::min(MAX_MOTES, std::max(MIN_MOTES, int(std::lround(len / MOTE_EVERY_PX))));
       const double size = std::max(1.0, k.thickness * 0.55), gone = ph.fly < 1 ? 0.0 : ph.ripple, seed = seedOf(f);
+      if (gone >= 1.0) return;   // faded out: every mote is clear
+      const double fade = std::pow(1 - gone, 1.4);
+      // Each mote a cached sprite blitted in device space (desktop-qt.md: ~30x cheaper than an ellipse per mote); a
+      // view that is more than moved and evenly scaled, or a mote past the sprites' largest, draws as an ellipse.
+      static support::MoteSprites sprites;
+      constexpr double SPRITE_MAX_R = support::MoteSprites::RADIUS_STEP * support::MoteSprites::MAX_RADIUS_STEPS;
+      const QTransform view = p.transform();
+      const bool blit = view.type() <= QTransform::TxScale && view.m11() == view.m22() && view.m11() > 0 &&
+                        size * 1.4 * view.m11() <= SPRITE_MAX_R;
+      // MoteSprites snaps a centre down to its half device px; a quarter of one more makes that the nearest half.
+      const double snap = 0.25 / std::max<qreal>(1, p.device()->devicePixelRatio());
+      p.save();
+      if (blit) {
+        p.resetTransform();
+        p.setRenderHint(QPainter::Antialiasing, false);   // the sprite carries its own: the raster engine's 1:1 blit
+      }
       for (int m = 0; m < count; ++m) {
         const double h = hash(seed + m, 2), age = (m + hash(m, seed)) / count;   // 0 at the tip, 1 at the start
+        const QColor ink = alpha(k.color, (1 - 0.75 * age) * fade);
+        if (ink.alpha() == 0) continue;
         const double drift = (h - 0.5) * 2 * (2 + 14 * age + 18 * gone) + std::sin(ph.fly * 9 + m) * 2 * age;
         const QPointF spot = at - u * (age * drawn) + n * drift - QPointF(0, (4 * age + 10 * gone) * h);
-        dot(p, spot, size * (1.4 - 0.7 * age), alpha(k.color, (1 - 0.75 * age) * std::pow(1 - gone, 1.4)));
+        const double r = size * (1.4 - 0.7 * age);
+        if (blit) sprites.draw(p, view.map(spot) + QPointF(snap, snap), r * view.m11(), ink);
+        else dot(p, spot, r, ink);
       }
+      p.restore();
       if (ph.fly < 1) dot(p, at, size * 1.7, k.color);
     }
 

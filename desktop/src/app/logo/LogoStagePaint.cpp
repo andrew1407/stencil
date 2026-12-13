@@ -23,6 +23,20 @@ namespace stencil::gui {
       c.setAlphaF(std::clamp(a, 0.0, 1.0));
       return c;
     }
+
+    // The sun's spokes from r1 to r2, a soft wide pass under a bright narrow one, turned by `spin` degrees.
+    void paintSpokes(QPainter& p, const support::LogoStageConfig& cfg, const QPointF& centre, double size, double a,
+                     double r1, double r2, double spin, const QColor& accent) {
+      for (const auto& [width, alpha] : {std::pair{cfg.sunSoftWidthShare * size, a * 0.45},
+                                         std::pair{cfg.sunBrightWidthShare * size, a}}) {
+        p.setPen(QPen(withAlpha(accent, alpha), std::max(1.0, width), Qt::SolidLine, Qt::RoundCap));
+        for (int i = 0; i < cfg.sunSpokes; ++i) {
+          const double rad = qDegreesToRadians(spin + i * (360.0 / cfg.sunSpokes));
+          const QPointF dir(std::cos(rad), std::sin(rad));
+          p.drawLine(centre + dir * r1, centre + dir * r2);
+        }
+      }
+    }
   }  // namespace
 
   // Qt has no backdrop-filter, so the hostWindow behind is photographed and blurred, the way a modal's
@@ -137,30 +151,7 @@ namespace stencil::gui {
       const double a = std::min(cfg.glowAlphaMax,
           (cfg.glowAlphaMin + (cfg.glowAlphaMax - cfg.glowAlphaMin) * lit) * boost) * fade;
       const double corner = pose.size * cfg.markCornerShare;
-      p.setPen(Qt::NoPen);
-      // ONE smooth gradient, computed per pixel: the alpha falls from `a` at the mark's own
-      // rounded edge to nothing `reach` beyond it. Stacked fills gave the same falloff but cost a
-      // pass over the whole halo EACH, and their 8-bit rounding piled up into a colour cast.
-      // Computed small and scaled up — the ramp is smooth, so nothing of the scale shows.
-      const double side = 2 * (half + reach);
-      const int px = std::clamp(int(std::ceil(side)), 8, HALO_PX);
-      if (halo.size() != QSize(px, px)) halo = QImage(px, px, QImage::Format_ARGB32_Premultiplied);
-      halo.fill(Qt::transparent);
-      const double k = side / px;                          // a halo pixel, in stage pixels
-      const double flat = std::max(0.0, half - corner);    // the square the corners round off
-      const int r8 = accent.red(), g8 = accent.green(), b8 = accent.blue();
-      for (int yy = 0; yy < px; ++yy) {
-        QRgb* row = reinterpret_cast<QRgb*>(halo.scanLine(yy));
-        const double qy = std::max(0.0, std::abs((yy + 0.5) * k - side / 2) - flat);
-        for (int xx = 0; xx < px; ++xx) {
-          const double qx = std::max(0.0, std::abs((xx + 0.5) * k - side / 2) - flat);
-          const double d = std::hypot(qx, qy) - corner;    // signed, from the rounded edge
-          const double t = d <= 0 ? 1.0 : (reach > 0 ? 1 - d / reach : 0.0);
-          if (t <= 0) continue;
-          row[xx] = qPremultiply(qRgba(r8, g8, b8, int(a * t * 255 + 0.5)));
-        }
-      }
-      p.drawImage(QRectF(centre.x() - side / 2, centre.y() - side / 2, side, side), halo);
+      paintHalo(p, centre, half, reach, a, corner, accent);
     }
 
     // The ring: spokes just outside the mark, turning on the spin and breathing on the beat.
@@ -169,15 +160,7 @@ namespace stencil::gui {
       const double r1 = pose.size * 0.5 + cfg.sunGapShare * pose.size;
       const double r2 = r1 + cfg.sunLengthShare * pose.size;
       const double spin = reduced ? 0.0 : spinAt(t, cfg.spinMs);
-      for (const auto& [width, alpha] : {std::pair{cfg.sunSoftWidthShare * pose.size, a * 0.45},
-                                         std::pair{cfg.sunBrightWidthShare * pose.size, a}}) {
-        p.setPen(QPen(withAlpha(accent, alpha), std::max(1.0, width), Qt::SolidLine, Qt::RoundCap));
-        for (int i = 0; i < cfg.sunSpokes; ++i) {
-          const double rad = qDegreesToRadians(spin + i * (360.0 / cfg.sunSpokes));
-          const QPointF dir(std::cos(rad), std::sin(rad));
-          p.drawLine(centre + dir * r1, centre + dir * r2);
-        }
-      }
+      paintSpokes(p, cfg, centre, pose.size, a, r1, r2, spin, accent);
     }
 
     // The mark sits still — only its light breathes. A showWord that changes markPx says so itself.
@@ -186,6 +169,34 @@ namespace stencil::gui {
       p.drawPixmap(QRectF(pose.x - pose.size / 2, pose.y - pose.size / 2, pose.size, pose.size),
                    mark, QRectF(mark.rect()));
     }
+  }
+
+  void LogoStage::paintHalo(QPainter& p, const QPointF& centre, double half, double reach, double a, double corner,
+                            const QColor& accent) {
+    p.setPen(Qt::NoPen);
+    // ONE smooth gradient, computed per pixel: the alpha falls from `a` at the mark's own
+    // rounded edge to nothing `reach` beyond it. Stacked fills gave the same falloff but cost a
+    // pass over the whole halo EACH, and their 8-bit rounding piled up into a colour cast.
+    // Computed small and scaled up — the ramp is smooth, so nothing of the scale shows.
+    const double side = 2 * (half + reach);
+    const int px = std::clamp(int(std::ceil(side)), 8, HALO_PX);
+    if (halo.size() != QSize(px, px)) halo = QImage(px, px, QImage::Format_ARGB32_Premultiplied);
+    halo.fill(Qt::transparent);
+    const double k = side / px;                          // a halo pixel, in stage pixels
+    const double flat = std::max(0.0, half - corner);    // the square the corners round off
+    const int r8 = accent.red(), g8 = accent.green(), b8 = accent.blue();
+    for (int yy = 0; yy < px; ++yy) {
+      QRgb* row = reinterpret_cast<QRgb*>(halo.scanLine(yy));
+      const double qy = std::max(0.0, std::abs((yy + 0.5) * k - side / 2) - flat);
+      for (int xx = 0; xx < px; ++xx) {
+        const double qx = std::max(0.0, std::abs((xx + 0.5) * k - side / 2) - flat);
+        const double d = std::hypot(qx, qy) - corner;    // signed, from the rounded edge
+        const double t = d <= 0 ? 1.0 : (reach > 0 ? 1 - d / reach : 0.0);
+        if (t <= 0) continue;
+        row[xx] = qPremultiply(qRgba(r8, g8, b8, int(a * t * 255 + 0.5)));
+      }
+    }
+    p.drawImage(QRectF(centre.x() - side / 2, centre.y() - side / 2, side, side), halo);
   }
 
 }  // namespace stencil::gui

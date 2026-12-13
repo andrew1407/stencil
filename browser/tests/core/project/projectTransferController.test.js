@@ -123,3 +123,26 @@ test('copyServerProjectToIncognito flushes, resets, and loads the image as an un
   assert.equal(load[2].remoteId, undefined, 'no server link rides the incognito copy');
 });
 
+
+// A pair address names a link of this tab alone (contracts/pair §9): it never rides a launch URL.
+test('openRemoteProjectInNewTab opens a server project, and refuses a paired host\'s', (t) => {
+  const opened = [];
+  const saved = { location: globalThis.location, window: globalThis.window };
+  Object.assign(globalThis, { location: { origin: 'https://app.example', pathname: '/' }, window: { open: (url) => opened.push(url) } });
+  t.after(() => Object.assign(globalThis, saved));
+  const { ctrl } = makeRig({ conn: makeConn() });
+  let closed = 0;
+  assert.equal(ctrl.openRemoteProjectInNewTab({ id: 'r1', serverUrl: 'https://ab12cd34.pair.invalid', version: 3 }, { close: () => { closed += 1; } }), false);
+  assert.deepEqual([opened, closed], [[], 1], 'no tab opens, and the pre-opened one closes');
+  assert.equal(ctrl.openRemoteProjectInNewTab({ id: 'r1', serverUrl: 'https://srv.example', version: 3 }), true);
+  assert.equal(opened.length, 1);
+  assert.ok(!opened[0].includes('pair.invalid'));
+});
+
+test('removeProject drops the guest\'s link to its host along with the local project', () => {
+  const { ctrl, host } = makeRig({ conn: makeConn() });
+  const gone = [];
+  host.pairing = { unshare: (id) => gone.push(['unshare', id]), links: { forget: (id) => gone.push(['forget', id]) } };
+  ctrl.removeProject('p1');
+  assert.deepEqual(gone, [['unshare', 'p1'], ['forget', 'p1']]);
+});

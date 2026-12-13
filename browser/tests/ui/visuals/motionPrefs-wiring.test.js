@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { createStubElement } from '../../helpers/dom.js';
-import { ANIMATIONS_CSS } from '../../helpers/css.js';
+import { uiModules } from '../../helpers/moduleSource.js';
 import { installVisualsDom, mountVisuals, element, frames } from '../../helpers/visualsModalRig.js';
 
 const doc = installVisualsDom();
@@ -83,9 +83,13 @@ test('every cloud in the app is built behind the dust gate, and the strokes behi
   setMotionPrefs({ mode: 'slide', drawing: true });
   assert.ok(new StrokeFx({}, { schedule: () => 0 }).flyIn(line, 1), 'drawing on flies, whatever the interface mode');
   setMotionPrefs({ mode: 'particles' });
-  // One gate, asked in one place: no component still reads the media query by hand (a lint).
-  for (const f of ['../../../js/ui/modal/flight.js', '../../../js/ui/toolbar/toolbar.js', '../../../js/ui/motion.js'])
-    assert.ok(!read(f).includes("matchMedia('(prefers-reduced-motion: reduce)')"), f);
+});
+
+// One gate, asked in one place (a lint over the whole js/ui/ tree): the lamps are a byte-equal port to the extension
+// that imports nothing, so they read the query themselves.
+test('no component reads the reduced-motion media query by hand', () => {
+  const byHand = uiModules().filter(([, src]) => /matchMedia\?*\.?\(\s*['"`]\(prefers-reduced-motion/.test(src)).map(([path]) => path);
+  assert.deepEqual(byHand.sort(), ['ui/motion/motionPrefs.js', 'ui/retrowave/lamps.js']);
 });
 
 // The classic <head> script, run for real against a stub <html> and store.
@@ -104,12 +108,7 @@ test('the mode reaches the CSS before first paint, and stops what CSS alone driv
     assert.equal(prePaint({ [MOTION_STORAGE_KEY]: JSON.stringify({ mode }) }), mode, `the same key and list as the module: ${mode}`);
   for (const junk of ['{ not json', JSON.stringify({ mode: 'sparkles' }), undefined])
     assert.equal(prePaint({ [MOTION_STORAGE_KEY]: junk }), DEFAULT_MOTION_MODE);
-  const css = ANIMATIONS_CSS;
-  assert.match(css, /:root\[data-motion="none"\] \*,/);
-  assert.match(css, /animation-duration: 0\.01ms !important;/);
-  // 'slide' needs no rules of its own — each surface keeps its own entrance — except the
-  // chat entry, whose only entrance ever WAS its dust.
-  assert.match(css, /\.chat-slide-in \{ animation: chatRiseIn/);
+  // None stills everything and Slide keeps only the chat entry's own rise: tests/ui/cssContracts/shell.test.js.
 });
 
 test('every switch is in the Visuals modal and on the console facade', async () => {

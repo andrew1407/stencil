@@ -71,13 +71,6 @@ pub fn user_message(text: &str, images: Vec<ImageAttachment>) -> Vec<ChatMessage
     }]
 }
 
-pub fn png_attachment() -> ImageAttachment {
-    ImageAttachment {
-        media_type: "image/png".to_string(),
-        data: "QUJD".to_string(), // base64("ABC")
-    }
-}
-
 pub fn server_env() -> LlmEnv {
     LlmEnv {
         provider: Some("stencil-server".into()),

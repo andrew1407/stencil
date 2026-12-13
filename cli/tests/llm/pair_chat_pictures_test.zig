@@ -62,7 +62,7 @@ test "pair chat: the host's message shows its staged uploads, and its answer the
     const held = p.host.?.chat.pictures.held.items;
     const variant = try std.Io.Dir.cwd().readFileAlloc(io, written, a, .unlimited);
     defer a.free(variant);
-    const same = std.mem.eql(u8, held[2].bytes, variant);
+    const same = std.mem.eql(u8, held[2].blob.bytes, variant);
     p.unlock();
     try testing.expect(same);
 }

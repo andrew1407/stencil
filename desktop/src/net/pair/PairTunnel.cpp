@@ -19,6 +19,13 @@ namespace stencil::net::pair {
       return !(req.method == "GET" && status < 300 && raw.match(req.url.path(QUrl::FullyEncoded)).hasMatch());
     }
 
+    // §4: a chat picture's answer holds at most caps.maxChatImageBytes, refused as it arrives, never buffered past it.
+    qint64 bodyCapOf(const TransportRequest& req, const Caps& caps) {
+      static const QRegularExpression picture(QStringLiteral("^/pair/chat/images/[^/]+$"));
+      const bool asks = req.method == "GET" && picture.match(req.url.path(QUrl::FullyEncoded)).hasMatch();
+      return asks ? caps.maxChatImageBytes : caps.maxBodyBytes;
+    }
+
     class TunnelTransport : public RequestTransport {
      public:
       explicit TunnelTransport(PairTunnel* tunnel) : tunnel(tunnel), ctx(std::make_unique<QObject>()) {}
@@ -51,6 +58,10 @@ namespace stencil::net::pair {
       auto it = pending.find(s);
       if (it != pending.end() && it->timer->isActive()) it->timer->start(this->opts.timing.requestTimeoutMs);
       pump();   // a cancelled stream's FIN frees its place
+    };
+    hooks.bodyCap = [this](quint32 s) {
+      const auto it = pending.constFind(s);
+      return it == pending.constEnd() ? this->opts.caps.maxBodyBytes : bodyCapOf(it->req, this->opts.caps);
     };
     if (opts.own) hooks.hold = [](qint64, qint64) { return QString(); };
     ep = new PairEndpoint(link, Role::GUEST, opts.caps, opts.timing, std::move(hooks), this);
@@ -99,7 +110,7 @@ namespace stencil::net::pair {
     if (m.type == FrameType::RESPONSE) {
       const int status = m.head.value("status").toInt();
       const auto it = pending.constFind(m.stream);
-      if (it != pending.constEnd() && readsJson(it->req, status) && jsonTooDeep(m.body, opts.caps.maxJsonDepth))
+      if (it != pending.constEnd() && readsJson(it->req, status) && jsonOverCaps(m.body, opts.caps))
         return finish(m.stream, {0, {}, QStringLiteral("the host sent a malformed answer")});
       return finish(m.stream, {status, nullBody(status) ? QByteArray() : m.body, QString()});
     }

@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { REVEAL_GROUP_OUT_MS, revealBar, BAR_HELD_CLASS, BAR_CLOSING_CLASS } from '../../../js/ui/motion.js';
-import { ANIMATIONS_CSS } from '../../helpers/css.js';
+import { setClassList } from '../../helpers/dom.js';
 
 // The bar's slot CLIPS its controls (overflow:hidden under a collapsing max-height), so its
 // hide is deferred and its open immediate, as ConnectDialog::updateBatchBar does (user report).
@@ -71,10 +71,7 @@ test('a leaving bar HOLDS its slot, then closes the whole footprint', () => {
       removeProperty: (k) => props.delete(k),
       getPropertyValue: (k) => props.get(k) || '',
     },
-    classList: {
-      add: (...c) => c.forEach((x) => classes.add(x)),
-      remove: (...c) => c.forEach((x) => classes.delete(x)),
-    },
+    classList: setClassList(classes),
     getBoundingClientRect: () => ({ width: 300, height: 47 }),
   };
 
@@ -102,16 +99,3 @@ test('a leaving bar HOLDS its slot, then closes the whole footprint', () => {
   assert.equal(bar.style.display, 'flex');
 });
 
-// The CSS half of that close: whatever the bar's footprint is made of has to go with the
-// height, or the list below still drops by the leftovers in the frame it is hidden.
-test('the closing bar zeroes its padding and divider, not just its height', () => {
-  const css = ANIMATIONS_CSS;
-  const rule = css.match(/\.bar-held\.bar-closing \{[^}]*\}/)?.[0] || '';
-  for (const prop of ['height: 0', 'max-height: 0', 'padding-top: 0', 'padding-bottom: 0',
-                      'border-bottom-width: 0']) {
-    assert.ok(rule.includes(prop), `the close takes ${prop} with it`);
-    assert.match(rule, new RegExp(`transition:[^;]*${prop.split(':')[0]}`, 's'),
-      `${prop.split(':')[0]} is animated, not dropped`);
-  }
-  assert.match(css, /\.bar-held \{[^}]*overflow: hidden/, 'the held slot clips its contents');
-});

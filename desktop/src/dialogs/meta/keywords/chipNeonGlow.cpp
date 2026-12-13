@@ -71,11 +71,12 @@ namespace stencil::gui {
         return false;
       }
 
-      // The halo at full strength is drawn once per chip size; a frame lays it at its glow, the rim on top.
+      // The halo at full strength is drawn once per chip size it is lit at; a frame lays it at its glow, the rim on top.
       void paintEvent(QPaintEvent*) override {
         if (!chip) return;
         const QRectF box = QRectF(chip->geometry()).translated(-QPointF(pos()));
-        if (halo.isNull() || haloSize != chip->size()) {
+        const bool lit = frame.glow > 0 && frame.opacity > 0;   // a leave's dark tail shrinks the chip every frame
+        if (lit && (halo.isNull() || haloSize != chip->size())) {
           const qreal dpr = devicePixelRatioF();
           halo = QImage((QSizeF(size()) * dpr).toSize(), QImage::Format_ARGB32_Premultiplied);
           halo.setDevicePixelRatio(dpr);
@@ -85,7 +86,7 @@ namespace stencil::gui {
           haloSize = chip->size();
         }
         QPainter p(this);
-        if (frame.glow > 0 && frame.opacity > 0) {
+        if (lit) {
           p.setOpacity(frame.glow * frame.opacity);
           p.drawImage(QPointF(0, 0), halo);
           p.setOpacity(1.0);

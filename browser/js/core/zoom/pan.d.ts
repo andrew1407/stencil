@@ -52,7 +52,8 @@ export declare class ZoomPan {
   availContentWidth(): number;
   viewportChromeY(): number;
   originAt(scale: number): { x: number; y: number };
-  syncViewportHeight(): void;
+  /** Sizes the viewport to its room; returns the availContentHeight() applied, null when it measured nothing. */
+  syncViewportHeight(): number | null;
   syncCoordPanelHeight(): void;
   zoomAroundCenter(newScale: number): void;
   /** The user's fit: eased to the fit scale, landing through fitToWindow. */
@@ -66,12 +67,12 @@ export declare class ZoomPan {
   viewAnchor(): ViewAnchor | null;
   /** Back to the anchor's zoom with its point centred; a fitted (or missing) anchor refits. */
   restoreAnchor(anchor: ViewAnchor | null): void;
-  /** Never upscales past 100%; rounds DOWN to the 1% the zoom input shows. `fit`: the fit scale, already measured. */
+  /** A small picture is magnified to fill the frame; rounds DOWN to the 1% the zoom input shows. `fit`: the fit scale, already measured. */
   fitToWindow(fit?: number): void;
-  /** The scale the last fitToWindow applied; null before any. */
+  /** The scale the last fitToWindow applied; null before any and once another stored picture lands. */
   fitShown?: number | null;
   /** Refits a picture still at the fit it was given when its room changed; a chosen zoom stays. */
-  followFit(): void;
+  followFit(measured?: number | null): void;
   /** The view re-measured after its room changed: the viewport, the panel, and a picture still at its fit. */
   syncRoom(): void;
 }

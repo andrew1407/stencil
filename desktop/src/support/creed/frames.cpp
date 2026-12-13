@@ -1,4 +1,5 @@
 #include "frames.hpp"
+#include "../skin/framedLook.hpp"
 
 #include "litGlyphs.hpp"
 
@@ -122,9 +123,7 @@ namespace stencil::support {
 
   // tokens.css --cr-bevel: inside the 2px rim a warm 1px light along the cap's top, a dark one along its foot.
   bool CreedFrames::paintBevel(QWidget* w, QPaintEvent* e) {
-    inside.insert(w);
-    QCoreApplication::sendEvent(w, e);
-    inside.remove(w);
+    paintOwnFirst(inside, w, e);
     const QRectF r = QRectF(w->rect()).adjusted(2, 2, -2, -2);
     if (r.width() < 8 || r.height() < 4) return true;
     QPainter p(w);
@@ -135,23 +134,19 @@ namespace stencil::support {
   }
 
   bool CreedFrames::paintRing(QWidget* w, QPaintEvent* e) {
-    inside.insert(w);
-    QCoreApplication::sendEvent(w, e);
-    inside.remove(w);
+    paintOwnFirst(inside, w, e);
     QPainter p(w);
     p.drawPixmap(0, 0, ringSprite(w->size(), w->devicePixelRatioF(), ringInk(static_cast<QToolButton*>(w), creedTokensNow())));
     return true;
   }
 
   bool CreedFrames::paintOver(QWidget* w, QPaintEvent* e) {
-    inside.insert(w);
-    QCoreApplication::sendEvent(w, e);
-    inside.remove(w);
+    paintOwnFirst(inside, w, e);
     QPainter p(w);
     const CreedTokens& t = creedTokensNow();
     if (isGround(w) || isSkyShell(w)) {
       const bool still = motionReduced();
-      paintCreedSky(p, skyArea(w), e->rect(), t, still ? 0 : FramePulse::now());
+      paintCreedSky(p, skyArea(w), e->rect(), t, still ? 0 : lastMs >= 0 ? lastMs : FramePulse::now());   // the beat on screen: the sea's kept frame
       if (isGround(w)) paintGlass(p, wrapperBox(w), t);
       if (!still) grounds.track(w);
     } else {

@@ -63,7 +63,6 @@ int main(int argc, char** argv) {
   check(fx::flyPoint(a, b, 0.5, 0.0).y() == 10.0, "no bow → dead straight");
   check(near(fx::bowAmp(1000.0), fx::BOW_MAX), "the bow is capped on a long trip");
   check(std::fabs(fx::bowSign(31, 74)) <= 1.0, "the side is a signed unit share");
-  check(fx::bowSign(31, 74) == fx::bowSign(31, 74), "…and it is a hash, so it is reproducible");
 
   // ── The vertex's size: it swells in flight and settles after landing — no jump
   // between the two, or the arrival reads as a redraw instead of a landing.

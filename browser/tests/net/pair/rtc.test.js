@@ -10,6 +10,7 @@ import { TabRelay, tabLabel } from '../../../js/net/pair/rtc/tabs.js';
 import { PairSession } from '../../../js/net/pair/session.js';
 import { ConnectionManager } from '../../../js/net/connectionManager.js';
 import { seededStore } from '../../helpers/pairRig.js';
+import { until } from '../../helpers/timers.js';
 
 const RTC = { RTCPeerConnectionImpl: FakeRTCPeerConnection };
 
@@ -23,16 +24,14 @@ test('an invite answered opens one link, and both sides show the same verificati
   const host = await invite.accept(answer.code);
   const guestLink = await answer.link;
   assert.equal(host.peerName, 'Ann');
-  assert.match(host.verification, /^\d{6}$/);
+  assert.match(host.verification, /^\d{8}$/);
   assert.equal(host.verification, answer.verification);
   const got = new Promise((r) => guestLink.onMessage(r));
   host.link.send(new Uint8Array([8, 1, 0, 0, 0, 0, 0, 0, 0, 0]));
   assert.deepEqual([...(await got)], [8, 1, 0, 0, 0, 0, 0, 0, 0, 0]);
   await assert.rejects(invite.accept(answer.code), /already answered/);
   host.link.close();
-  await new Promise((r) => setTimeout(r, 5));
-  assert.equal(guestLink.closed, true);
-  assert.equal(live.size, 0, 'both peer connections closed');
+  await until(() => guestLink.closed && live.size === 0, 'the guest\'s link and both peer connections closed');
 });
 
 test('a pairing runs over the WebRTC link: the guest lists the host\'s projects', async () => {
@@ -49,8 +48,7 @@ test('a pairing runs over the WebRTC link: the guest lists the host\'s projects'
   const list = await guestConns.get(guest.address).listProjects();
   assert.deepEqual(list.map((p) => p.id), ['p1', 'p2']);
   guest.leave(); host.leave();
-  await new Promise((r) => setTimeout(r, 5));
-  assert.equal(live.size, 0);
+  await until(() => live.size === 0, 'both peer connections closed');
 });
 
 test('the tab relay: a roll call finds the other tab, which answers an invite or declines one', async () => {
@@ -76,11 +74,14 @@ test('a relay message that is not addressed here, or not well formed, is ignored
   const raw = new BroadcastChannel('stencil_pair');
   raw.postMessage({ t: 'offer', from: 'x', to: b.id, code: 42 });
   raw.postMessage('junk');
-  const p = a.invite(b.id, { code: 'ONE' }, 200);
-  await new Promise((r) => setTimeout(r, 30));
-  assert.deepEqual(seen, [['b', 'ONE']]);
+  const p = a.invite(b.id, { code: 'ONE' }, 2000);
+  // One sender's messages arrive in order: C hears its own invite after it heard, and ignored, B's.
+  const q = a.invite(c.id, { code: 'TWO' }, 2000);
+  await until(() => seen.length >= 2, 'both invites arrived');
+  assert.deepEqual(seen, [['b', 'ONE'], ['c', 'TWO']]);
   raw.close(); a.close(); b.close(); c.close();
   await assert.rejects(p, /relay closed/);
+  await assert.rejects(q, /relay closed/);
 });
 
 test('a withdrawn tab invite rejects as cancelled, and the other tab\'s offer signal aborts', async () => {
@@ -89,13 +90,11 @@ test('a withdrawn tab invite rejects as cancelled, and the other tab\'s offer si
   const offers = [];
   b.onOffer((o) => offers.push(o));
   const p = a.invite(b.id, { code: 'ONE' }, 2000);
-  await new Promise((r) => setTimeout(r, 30));
-  assert.equal(offers.length, 1);
+  await until(() => offers.length === 1, 'the offer arrived');
   assert.equal(offers[0].signal.aborted, false);
   a.withdraw(b.id);
   await assert.rejects(p, (e) => e.code === 'cancelled');
-  await new Promise((r) => setTimeout(r, 30));
-  assert.equal(offers[0].signal.aborted, true);
+  await until(() => offers[0].signal.aborted, 'the other tab heard the withdrawal');
   a.withdraw(b.id);   // nothing left to take back
   a.close(); b.close();
 });

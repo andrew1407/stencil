@@ -1,8 +1,5 @@
 using Stencil.TelegramBot.Domain.Sessions;
-using Stencil.TelegramBot.Infrastructure.Configuration;
-using Stencil.TelegramBot.Infrastructure.Sessions;
 using Stencil.TelegramBot.Tests.Doubles;
-using Stencil.TelegramBot.Bot.Telegram.Api;
 using Stencil.TelegramBot.Bot.Telegram.Commands;
 using Stencil.TelegramBot.Tests.Telegram;
 
@@ -14,16 +11,12 @@ public sealed class ConnectionsHandlerTests : IDisposable
     private const long _userId = 91;
     private const long _chatId = 92;
 
-    private readonly string _dataDir;
-    private readonly MockBotClient _bot = new();
     private readonly RecordingServerService _servers = new();
-    private readonly CommandHandlers _handlers;
+    private readonly HandlerRig _rig;
 
     public ConnectionsHandlerTests()
     {
-        _dataDir = TempDirs.New("bot-conn");
-        BotOptions options = new() { DataDir = _dataDir };
-        _handlers = TestHandlers.Create(options, new InMemorySessionStore(), new MockStencilCli(), _bot, servers: _servers);
+        _rig = new HandlerRig("bot-conn", _userId, _chatId, servers: _ => _servers);
         _servers.Connections =
         [
             new ServerConnectionInfo
@@ -44,22 +37,14 @@ public sealed class ConnectionsHandlerTests : IDisposable
         ];
     }
 
-    public void Dispose()
-    {
-        TempDirs.Delete(_dataDir);
-    }
-
-    private Task dispatch(string text) =>
-        _handlers.DispatchAsync(_userId, _chatId, CommandParser.Parse(text), CancellationToken.None);
-
-    private string lastText() => _bot.Requests.OfType<SendMessageRequest>().Last().Text;
+    public void Dispose() => _rig.Dispose();
 
     [Fact]
     public async Task Should_List_Them_All_And_Mark_The_Admin_One_Without_Its_Token_On_A_Bare_Command()
     {
-        await dispatch("/connections");
+        await _rig.Dispatch("/connections");
 
-        string text = lastText();
+        string text = _rig.LastText;
         Assert.Contains("Connections (3):", text);
         Assert.Contains("http://a:8090 [admin]", text);
         Assert.Contains("http://b:8090", text);
@@ -71,9 +56,9 @@ public sealed class ConnectionsHandlerTests : IDisposable
     [Fact]
     public async Task Should_Keep_Only_The_Admin_Credential_Connections_For_The_Admin_Filter()
     {
-        await dispatch("/connections admin");
+        await _rig.Dispatch("/connections admin");
 
-        string text = lastText();
+        string text = _rig.LastText;
         Assert.Contains("Admin-token connections (1):", text);
         Assert.Contains("http://a:8090 [admin]", text);
         Assert.DoesNotContain("http://b:8090", text);
@@ -83,9 +68,9 @@ public sealed class ConnectionsHandlerTests : IDisposable
     [Fact]
     public async Task Should_Keep_Everything_That_Is_Not_An_Admin_Credential_For_The_Session_Filter()
     {
-        await dispatch("/connections SESSION"); // case-insensitive, like the other arguments
+        await _rig.Dispatch("/connections SESSION"); // case-insensitive, like the other arguments
 
-        string text = lastText();
+        string text = _rig.LastText;
         Assert.Contains("Session-token connections (2):", text);
         Assert.Contains("http://b:8090", text);
         Assert.Contains("http://c:8090", text);
@@ -97,17 +82,17 @@ public sealed class ConnectionsHandlerTests : IDisposable
     {
         _servers.Connections = [new ServerConnectionInfo { Url = "http://b:8090", CredentialKind = CredentialKind.NONE }];
 
-        await dispatch("/connections admin");
+        await _rig.Dispatch("/connections admin");
 
-        Assert.Contains("No admin-token connections.", lastText());
+        Assert.Contains("No admin-token connections.", _rig.LastText);
     }
 
     [Fact]
     public async Task Should_Reply_With_Usage_And_List_Nothing_For_An_Unknown_Argument()
     {
-        await dispatch("/connections everything");
+        await _rig.Dispatch("/connections everything");
 
-        string text = lastText();
+        string text = _rig.LastText;
         Assert.Contains("/connections admin", text);
         Assert.Contains("/connections session", text);
         Assert.DoesNotContain("http://a:8090", text);

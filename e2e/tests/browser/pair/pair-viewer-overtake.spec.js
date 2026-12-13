@@ -2,8 +2,7 @@
 // the vertex it holds goes back where it was, the release that follows commits nothing, and the host's line
 // never moves.
 import { test, expect } from '../../../helpers/pairing/contexts.js';
-import { gotoApp } from '../../../helpers/boot.js';
-import { pairTabs, pick } from '../../../helpers/pairing/tabs.js';
+import { pairTabs, pick, twoTabs } from '../../../helpers/pairing/tabs.js';
 
 const LINE = [{ points: [{ x: 100, y: 100 }, { x: 300, y: 100 }], color: '#ff0000', thickness: 4 }];
 const first = (page) => page.evaluate(() => {
@@ -19,8 +18,7 @@ const onScreen = (page, x, y) => page.evaluate(([ix, iy]) => {
 }, [x, y]);
 
 test('a guest made a viewer mid-drag drops the drag: its vertex returns and the host keeps its line', async ({ browser }) => {
-  const host = await gotoApp(await (await browser.newContext()).newPage());
-  const guest = await gotoApp(await (await browser.newContext()).newPage());
+  const { host, guest } = await twoTabs(browser);
   await host.evaluate(async (lines) => {
     await window.stencil.blank('#ffffff', { size: { width: 400, height: 300 } });
     window.stencil.setLines(lines);

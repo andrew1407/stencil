@@ -3,15 +3,16 @@
 // decoded image settles is settle.js. The newest load per editor wins.
 import type { DrawingApp } from '../drawingApp.js';
 import type { CodecLine } from '../line/linesCodec.js';
+import type { WireCropRect } from '../layout.js';
 
-/** A crop rect in rotated-original pixels; `w`/`h` is the wire spelling, `width`/`height` the legacy one. */
-export interface CropRectInput { x: number; y: number; w?: number; h?: number; width?: number; height?: number; }
+/** A crop rect in rotated-original pixels, the app's internal spelling (a wire rect is layout.d.ts WireCropRect). */
+export interface CropRectInput { x: number; y: number; width: number; height: number; }
 
 /** The stored layout of a reopened server project or an adopted hand-off. */
 export interface RemoteLayout {
   rotationQuarters?: number;
   mirrored?: boolean;
-  cropRect?: CropRectInput;
+  cropRect?: WireCropRect;
   lines?: Partial<CodecLine>[];
   [field: string]: unknown;
 }

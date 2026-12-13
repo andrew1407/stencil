@@ -5,7 +5,6 @@ import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
 
 import { layout } from '../../../js/ui/layout.js';
-import { LAYOUT_CSS } from '../../helpers/css.js';
 import { createStubElement, installDom } from '../../helpers/dom.js';
 
 const markup = layout();
@@ -145,9 +144,7 @@ test('the ? bubble carries the size and the incognito line — and nothing else'
     assert.deepStrictEqual(bubbleAt({ size: 'No image', incognito: true }), { line: 'No image loaded', shown: true });
     assert.deepStrictEqual(bubbleAt({ size: 'No image' }), { line: '', shown: false });
     assert.deepStrictEqual(bubbleAt({ size: SIZE, incognito: true, collapsed: false }), { line: '', shown: false });
-    const css = LAYOUT_CSS;
-    assert.match(css, /body\.controls-collapsed \.info \{ height: 0;[^}]*visibility: hidden; \}/,
-      'the size line folds away with the rows it belongs to');
+    // …and the size line folds away with the rows it belongs to (tests/ui/cssContracts/toolbar.test.js).
 });
 
 // The mode has to read where the image facts are read, empty editor included: the info
@@ -175,17 +172,5 @@ test('both incognito badges render the glyph and the wording, and stand hidden w
     assert.match(badge.innerHTML, /class="ic ic-incognito"/);
     assert.ok(!/🕶/.test(badge.innerHTML), 'the emoji is gone from the bubble too');
     assert.match(badge.innerHTML, /Incognito — not saved/);
-    const css = LAYOUT_CSS;
-    assert.match(css, /\.info-incognito \{/, 'and it is styled like the bubble line');
-    // The glyph sits on the words, and the divider is muted + unselectable.
-    const tag = css.slice(css.indexOf('.info-incognito {'), css.indexOf('}', css.indexOf('.info-incognito {')));
-    assert.match(tag, /display: inline-flex/);
-    assert.match(tag, /gap: 5px/);
-    assert.match(tag, /color: var\(--accent\)/, 'the glyph inherits this via currentColor');
-    const div = css.slice(css.indexOf('.info-divider {'), css.indexOf('}', css.indexOf('.info-divider {')));
-    assert.match(div, /color: var\(--text-muted\)/, 'muted, not competing with the facts');
-    assert.match(div, /user-select: none/);
-    const hints = css.slice(css.indexOf('.hints-incognito {'), css.indexOf('}', css.indexOf('.hints-incognito {')));
-    assert.match(hints, /display: flex/);
-    assert.match(hints, /gap: 5px/);
+    // Both are styled alike: rows in tests/ui/cssContracts/toolbar.test.js.
 });

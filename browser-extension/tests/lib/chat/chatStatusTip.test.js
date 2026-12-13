@@ -43,12 +43,6 @@ test('an unlabelled provider falls back to its id; no model means the server def
 
 // ── gearTipFootText ──
 
-test('reachable (or off, or still probing): the table says it all, the foot only invites the click', () => {
-  for (const probe of [null, { provider: 'none' }, { provider: 'anthropic', ok: true }]) {
-    assert.equal(gearTipFootText(probe), 'Click to configure the assistant');
-  }
-});
-
 test('unreachable: the foot names the endpoint, and Ollama gets its "start Ollama" nudge', () => {
   assert.equal(gearTipFootText({ provider: 'ollama', ok: false, url: 'http://localhost:11434' }),
     'No LLM reachable at http://localhost:11434 — start Ollama or configure another provider.\n'

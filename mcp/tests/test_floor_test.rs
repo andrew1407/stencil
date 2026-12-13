@@ -12,8 +12,9 @@ const CORPUS_FLOOR: usize = 80;
 
 /// The fixture corpora the `harness = false` walkers expand into one reported case each —
 /// the generated bulk of the suite, which no scan of the sources can see.
-const CORPORA: [&str; 10] = [
+const CORPORA: [&str; 11] = [
     "common/fixtures/cli/outcome.json",
+    "common/fixtures/cli/argv.json",
     "common/fixtures/imageHeader/cases.json",
     "common/fixtures/llm/sanitizer/cases.json",
     "common/fixtures/layout/payload.json",

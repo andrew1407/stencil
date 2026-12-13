@@ -59,29 +59,28 @@ namespace stencil::gui {
   // One show per skin word: its look from support::skinLook, the rest what that skin alone brings.
   const std::vector<SkinShow>& ThemePainter::skinShows() {
     static const std::vector<SkinShow> shows = [] {
-      const auto show = [](support::Skin skin, const char* name, decltype(SkinShow::applyLook) applyLook,
-                           decltype(SkinShow::projectName) projectName, decltype(SkinShow::paint) paint,
-                           decltype(SkinShow::words) words, decltype(SkinShow::wear) wear, int sceneVersion) {
+      const auto show = [](support::Skin skin, decltype(SkinShow::applyLook) applyLook, decltype(SkinShow::projectName) projectName,
+                           decltype(SkinShow::paint) paint, decltype(SkinShow::words) words, decltype(SkinShow::wear) wear, int sceneVersion) {
         const support::SkinLook& look = support::skinLook(skin);
-        return SkinShow{skin, QLatin1String(name), look.motionMode, look.drawing, look.accent, look.theme,
+        return SkinShow{skin, QLatin1String(support::skinName(skin)), look.motionMode, look.drawing, look.accent, look.theme,
                         applyLook, projectName, paint, words, wear, sceneVersion};
       };
       return std::vector<SkinShow>{
-          show(support::Skin::WEBCORE, "webcore", &support::applyWebcoreLook, [] { return support::webcoreConfig().projectName; },
+          show(support::Skin::WEBCORE, &support::applyWebcoreLook, [] { return support::webcoreConfig().projectName; },
                &support::paintWebcoreImage, &support::wordLines, &ThemePainter::wearWebcore, 0),
-          show(support::Skin::AQUA, "aqua", &support::applyAquaLook, [] { return support::aquaConfig().projectName; },
+          show(support::Skin::AQUA, &support::applyAquaLook, [] { return support::aquaConfig().projectName; },
                &support::paintAquaImage, &support::aquaWordLines, nullptr, 0),
-          show(support::Skin::RETROWAVE, "retrowave", &support::applyRetrowaveLook, [] { return support::retrowaveConfig().projectName; },
+          show(support::Skin::RETROWAVE, &support::applyRetrowaveLook, [] { return support::retrowaveConfig().projectName; },
                &support::paintRetrowaveImage, &support::retrowaveWordLines, nullptr, support::retrowaveConfig().sceneVersion),
-          show(support::Skin::VICE, "vice", &support::applyViceLook, [] { return support::viceConfig().projectName; },
+          show(support::Skin::VICE, &support::applyViceLook, [] { return support::viceConfig().projectName; },
                &support::paintViceImage, &support::viceWordLines, nullptr, support::viceConfig().sceneVersion),
-          show(support::Skin::DESTINY, "destiny", &support::applyDestinyLook, [] { return support::destinyConfig().projectName; },
+          show(support::Skin::DESTINY, &support::applyDestinyLook, [] { return support::destinyConfig().projectName; },
                &support::paintDestinyImage, &support::destinyWordLines, nullptr, support::destinyConfig().sceneVersion),
-          show(support::Skin::CREED, "creed", &support::applyCreedLook, [] { return support::creedConfig().projectName; },
+          show(support::Skin::CREED, &support::applyCreedLook, [] { return support::creedConfig().projectName; },
                &support::paintCreedImage, &support::creedWordLines, nullptr, support::creedConfig().sceneVersion),
-          show(support::Skin::PLAYSTENCIL, "playstencil", &support::applyPlayStencilLook, [] { return support::playStencilConfig().projectName; },
+          show(support::Skin::PLAYSTENCIL, &support::applyPlayStencilLook, [] { return support::playStencilConfig().projectName; },
                &support::paintPlayStencilImage, &support::playStencilWordLines, nullptr, support::playStencilConfig().sceneVersion),
-          show(support::Skin::FEELSTENCIL, "feelstencil", &support::applyFeelStencilLook, [] { return support::feelStencilConfig().projectName; },
+          show(support::Skin::FEELSTENCIL, &support::applyFeelStencilLook, [] { return support::feelStencilConfig().projectName; },
                &support::paintFeelStencilImage, &support::feelStencilWordLines, nullptr, support::feelStencilConfig().sceneVersion)};
     }();
     return shows;
@@ -103,10 +102,8 @@ namespace stencil::gui {
 
   void ThemePainter::restoreSkin() {
     if (std::exchange(support::skinRestored(), true)) return;   // a later window follows the process's skin
-    const QString name = fileStore::loadSkin();
-    if (name.isEmpty()) return;   // no skin: the table and its four configs stay unread
-    for (const SkinShow& show : skinShows())
-      if (name == show.name) { toggleShow(show, /*entered=*/false); return; }
+    // no skin, or a word none has: the table and its configs stay unread
+    if (const auto skin = support::skinNamed(fileStore::loadSkin())) toggleSkin(*skin, /*entered=*/false);
   }
 
   // One skin at a time: the one on is shed without a restyle of its own, the new look's covers both.
@@ -167,6 +164,7 @@ namespace stencil::gui {
     unpinFaceWidths();
     for (QLabel* caption : w.findChildren<QLabel*>(QStringLiteral("sectionLabel"))) styleSectionCaption(caption);
     hooks.painted->done = false;
+    hooks.painted->redress = true;
     if (isOn) hooks.applyTheme(false);
     else hooks.applySettings(*hooks.settings, /*persist=*/false);
     hooks.refreshActions();
@@ -174,7 +172,7 @@ namespace stencil::gui {
     hooks.chatDockHost->restoreChatFloor();
   }
 
-  // The Start/Stop and Line/Rect faces are pinned to their widest word (MainWindowRefresh.cpp),
+  // The Start/Stop and Line/Rect faces are pinned to their widest word (ActionGate.cpp),
   // measured in the face that was on: a new one has to measure again or the pair sits off-centre.
   void ThemePainter::unpinFaceWidths() {
     for (QToolButton* b : {hooks.tools->startDrawBtn, hooks.tools->drawModeBtn})
@@ -194,7 +192,9 @@ namespace stencil::gui {
       next.themeMode = show.theme;
       support::clearForcedDark();
     }
+    hooks.painted->held = true;   // dressWindows' full pass paints the look once (PaintedTheme::held)
     hooks.applySettings(next, /*persist=*/true);
+    hooks.painted->held = false;
   }
 
   // Each part of the look the user left alone goes back to what it replaced; a pick of theirs stands.

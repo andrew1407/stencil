@@ -19,7 +19,7 @@ from threading import Thread
 
 from tests import _PKG_ROOT
 from tests.fixtures.test_fixture_script import CASES_PATH, read_cases
-from tests.image.test_jpeg_cli import _CLI
+from tests.helpers.nativecase import CLI_BINARY, require_cli
 from tests.script.test_script_cli import _run
 
 _SAMPLE = _PKG_ROOT.parent / "common" / "samples" / "sample.png"  # 16x12, album
@@ -82,8 +82,7 @@ class _Quiet(SimpleHTTPRequestHandler):
 class CliPlanParityTests(unittest.TestCase):
   @classmethod
   def setUpClass(cls):
-    if not _CLI.is_file():
-      raise unittest.SkipTest("the CLI is not built at %s" % _CLI)
+    require_cli()
 
   def setUp(self):
     tmp = tempfile.TemporaryDirectory()
@@ -102,7 +101,7 @@ class CliPlanParityTests(unittest.TestCase):
     with open(os.path.join(self.dir, "p.stc"), "w", encoding="utf-8") as fh:
       fh.write(script)
     argv = ["--script-plan", "p.stc", *extra]
-    zig = subprocess.run([str(_CLI), *argv], cwd=self.dir, stdout=subprocess.PIPE,
+    zig = subprocess.run([str(CLI_BINARY), *argv], cwd=self.dir, stdout=subprocess.PIPE,
                          stderr=subprocess.PIPE, text=True, timeout=120)
     old = os.getcwd()
     os.chdir(self.dir)

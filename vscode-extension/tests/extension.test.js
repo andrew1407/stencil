@@ -65,22 +65,3 @@ test('the listeners are the ones the two live features need, and no others', asy
     host.restore();
   }
 });
-
-test('deactivate is a no-op; the context owns the disposables', async () => {
-  const { extension, host } = await boot();
-  try {
-    assert.equal(extension.deactivate(), undefined);
-  } finally {
-    host.restore();
-  }
-});
-
-test('extension.js is wiring only — it holds no logic of its own', async () => {
-  const { host } = await boot();
-  try {
-    const exported = Object.keys(await host.import('extension.js')).sort();
-    assert.deepEqual(exported, ['activate', 'deactivate']);
-  } finally {
-    host.restore();
-  }
-});

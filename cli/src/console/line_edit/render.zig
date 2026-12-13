@@ -11,6 +11,7 @@ const frame = @import("../screen/frame.zig");
 const wrappedRows = le.wrappedRows;
 const max_prompt_rows = le.max_prompt_rows;
 const rowSlice = le.rowSlice;
+const cursorAt = le.cursorAt;
 
 pub fn writeAll(self: *Editor, bytes: []const u8) void {
     tty.ttyWrite(self.fd_out, bytes);
@@ -39,12 +40,13 @@ pub fn refresh(self: *Editor, prompt: []const u8, line: []const u8, pos: usize) 
     const g = self.wrapGeom(prompt) orelse return;
     const cols = g.cols;
     const first_avail = g.first;
-    const need = wrappedRows(line.len, first_avail, cols);
+    const need = wrappedRows(line, first_avail, cols);
     const max_rows: usize = s.maxPromptRows();
     s.setPromptRows(@intCast(@min(need, max_rows)));
     // Past the cap the block stops growing and scrolls by whole rows, keeping the row the
     // cursor is on in view — the same rule the one-row window used, one dimension up.
-    const cur_row = wrappedRows(pos + 1, first_avail, cols) - 1;
+    const cur = cursorAt(line, pos, first_avail, cols);
+    const cur_row = cur.row;
     const shown = @min(need, max_rows);
     const skip = if (cur_row >= shown) cur_row - shown + 1 else 0;
 
@@ -74,7 +76,7 @@ pub fn refresh(self: *Editor, prompt: []const u8, line: []const u8, pos: usize) 
     // back, or a drag over the input would flash and vanish on the next event.
     if (s.hasHighlight()) s.paintPromptSelection();
     // Park the cursor where the next keystroke lands.
-    const col = if (cur_row == 0) prompt.len + pos else (pos - first_avail) % cols;
+    const col = if (cur_row == 0) prompt.len + cur.col else cur.col;
     self.gotoRow(@intCast(top + (cur_row - skip)));
     if (col > 0) {
         var fbuf: [16]u8 = undefined;
@@ -88,7 +90,7 @@ pub fn refreshFlat(self: *Editor, prompt: []const u8, line: []const u8, pos: usi
     writePromptRow(self, prompt, line, cmd_end);
     self.writeAll("\x1b[K");
     self.gotoLineStart();
-    const vis = prompt.len + pos;
+    const vis = prompt.len + le.columns(line[0..pos]);
     if (vis > 0) {
         var fbuf: [16]u8 = undefined;
         self.writeAll(std.fmt.bufPrint(&fbuf, "\x1b[{d}C", .{vis}) catch return);

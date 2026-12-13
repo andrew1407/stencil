@@ -13,6 +13,21 @@ from ..scriptpaths import is_url
 from ._snapshot import _Snapshot, LayoutLike
 from .source import _SourceApi
 
+# Past any image side; a NaN fails both comparisons against it.
+_FINITE = float(2**53)
+
+
+def _crop_rect(cr) -> (tuple[int, int, int, int] | NoneType):
+  """A stored ``cropRect`` {x,y,w,h} in whole pixels, or the legacy {x,y,width,height} older
+  projects carry (canonical keys winning); None (no crop) when a member is no finite number, as
+  browser/js/core/layout.js normalizeCropRect reads it."""
+  if not isinstance(cr, dict): return None
+  rect = (cr.get("x"), cr.get("y"), cr["w"] if "w" in cr else cr.get("width"), cr["h"] if "h" in cr else cr.get("height"))
+  for v in rect:
+    # A JSON integer too long for a float is as unusable as 1e999.
+    if isinstance(v, bool) or not isinstance(v, (int, float)) or not -_FINITE < v < _FINITE: return None
+  return tuple(int(v) for v in rect)
+
 
 class _LayoutApi:
   def draw(self, layout: LayoutLike, combine: bool = True) -> "Editor":
@@ -34,20 +49,10 @@ class _LayoutApi:
     self._require_original()
     core = self._get_core()
     L = self.__coerce_layout(layout)
-    crop: (tuple[int, int, int, int] | NoneType) = None
-    if isinstance(L.crop_rect, dict):
-      cr = L.crop_rect
-      # Canonical {w,h} wins; legacy {width,height} still reads.
-      crop = (
-        int(cr.get("x", 0)),
-        int(cr.get("y", 0)),
-        int(cr.get("w", cr.get("width", 0))),
-        int(cr.get("h", cr.get("height", 0))),
-      )
     snapshot = _Snapshot(
       rotation=core.normalize_quarters(L.rotation_quarters or 0),
       mirrored=L.mirrored is True,
-      crop=crop,
+      crop=_crop_rect(L.crop_rect),
       filter_mode=L.image_filter or "",
       filter_color=L.filter_color or "",
       lines=list(L.lines),

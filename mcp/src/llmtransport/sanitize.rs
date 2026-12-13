@@ -11,9 +11,20 @@ pub(crate) const SNIPPET_LEN: usize = 400;
 /// How much of a provider's own prose an error may quote (contract §6.3).
 const DETAIL_LEN: usize = 200;
 
+/// The credential a request carries as `Authorization: Bearer <secret>` ("" when none): the
+/// configured key its error text must never echo.
+pub fn bearer_secret(headers: &[(String, String)]) -> &str {
+    headers
+        .iter()
+        .find(|(k, _)| k.eq_ignore_ascii_case("authorization"))
+        .and_then(|(_, v)| v.strip_prefix("Bearer "))
+        .unwrap_or_default()
+}
+
 /// The provider's own message out of a non-2xx body — the §6 shapes every client parses —
-/// sanitized by [`sanitize_detail`]. The raw body is NEVER shown to the user.
-pub fn error_reason(body: &str) -> String {
+/// with `secret` (8 characters or more, token-shaped or not) struck out, then sanitized by
+/// [`sanitize_detail`]. The raw body is NEVER shown to the user.
+pub fn error_reason(body: &str, secret: &str) -> String {
     let Ok(value) = serde_json::from_str::<serde_json::Value>(body) else {
         return String::new();
     };
@@ -25,7 +36,11 @@ pub fn error_reason(body: &str) -> String {
             Some(e) => e.get("message").and_then(|v| v.as_str()),
             None => None,
         });
-    raw.map(sanitize_detail).unwrap_or_default()
+    let raw = raw.unwrap_or_default();
+    match secret.chars().count() >= 8 {
+        true => sanitize_detail(&raw.replace(secret, "[redacted]")),
+        false => sanitize_detail(raw),
+    }
 }
 
 /// The machine `code` out of a non-2xx body (the stencil-server error shape, e.g.
@@ -51,14 +66,14 @@ pub fn sanitize_detail(text: &str) -> String {
     while i < words.len() {
         let raw = words[i];
         // `Bearer <token>` / `Basic <token>` collapse to ONE [redacted] (browser parity).
-        let (word, used) = if is_auth_scheme(raw)
+        let (word, used): (std::borrow::Cow<str>, usize) = if is_auth_scheme(raw)
             && words.get(i + 1).is_some_and(|w| is_auth_param(w))
         {
-            ("[redacted]", 2)
+            ("[redacted]".into(), 2)
         } else if secretish(raw) {
-            ("[redacted]", 1)
+            ("[redacted]".into(), 1)
         } else {
-            (raw, 1)
+            (redact_runs(raw), 1)
         };
         let sep = usize::from(!out.is_empty());
         let n = word.chars().count();
@@ -69,11 +84,43 @@ pub fn sanitize_detail(text: &str) -> String {
         if sep == 1 {
             out.push(' ');
         }
-        out.push_str(word);
+        out.push_str(&word);
         len += sep + n;
         i += used;
     }
     out
+}
+
+/// A word with a 24+ run of `[A-Za-z0-9_-]` inside it (a key followed by "." or ","): each run
+/// becomes [redacted] and the punctuation around it stays, as the browser's run rule does.
+fn redact_runs(word: &str) -> std::borrow::Cow<'_, str> {
+    let run_char = |c: char| c.is_ascii_alphanumeric() || c == '_' || c == '-';
+    let mut out = String::new();
+    let (mut start, mut changed) = (0, false);
+    let bytes: Vec<(usize, char)> = word.char_indices().collect();
+    let mut i = 0;
+    while i < bytes.len() {
+        if !run_char(bytes[i].1) {
+            i += 1;
+            continue;
+        }
+        let from = i;
+        while i < bytes.len() && run_char(bytes[i].1) {
+            i += 1;
+        }
+        if i - from >= 24 {
+            let (lo, hi) = (bytes[from].0, bytes.get(i).map_or(word.len(), |b| b.0));
+            out.push_str(&word[start..lo]);
+            out.push_str("[redacted]");
+            start = hi;
+            changed = true;
+        }
+    }
+    if !changed {
+        return word.into();
+    }
+    out.push_str(&word[start..]);
+    out.into()
 }
 
 /// An HTTP auth scheme whose following credential must never be echoed.
@@ -91,13 +138,13 @@ fn is_auth_param(word: &str) -> bool {
 }
 
 /// True for a word that must not be echoed back: an absolute URL (an internal endpoint is
-/// not the caller's business), a long opaque run, or a `key=`/`sk-`-style credential.
+/// not the caller's business) or a `key=`/`sk-`-style credential; a long opaque run is `redact_runs`'s.
 fn secretish(word: &str) -> bool {
     fn token_chars(s: &str) -> bool {
         s.chars()
             .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-'))
     }
-    if word.contains("://") || (word.len() >= 24 && token_chars(word)) {
+    if word.contains("://") {
         return true;
     }
     // Known credential heads (compound ones like api_key first, so `api_key=…` is not

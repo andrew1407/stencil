@@ -5,7 +5,7 @@ import assert from 'node:assert';
 import {
   createFilterAnimator, FILTER_ENTERING_CLASS, FILTER_ENTER_MS, tileWaypoint,
 } from '../../js/ui/motion.js';
-import { ANIMATIONS_CSS } from '../helpers/css.js';
+import { setClassList } from '../helpers/dom.js';
 
 // A filter is a question re-answered: render() runs exactly once per call and FIRST, and
 // the effect belongs to the rows that are left.
@@ -47,7 +47,7 @@ const filterRig = ({ shown = [], reduced = false, leave = false, dustOut = () =>
     return {
       classes,
       style: { setProperty(p, v) { this[p] = v; } },
-      classList: { add: (...c) => c.forEach((x) => classes.add(x)), remove: (...c) => c.forEach((x) => classes.delete(x)) },
+      classList: setClassList(classes),
       getBoundingClientRect: () => ({ height: 40 }),
     };
   };
@@ -185,16 +185,6 @@ test('the entrance ends on the animation-speed clock, not the tuned one', async 
   } finally {
     setMotionPrefs({ speed: DEFAULT_MOTION_SPEED });
   }
-});
-
-test('animations.css: a filter has an arrival and no exit at all', () => {
-  const css = ANIMATIONS_CSS;
-  assert.ok(!/\.filter-leaving/.test(css), 'nothing plays a filtered-out row out any more');
-  assert.ok(!/rowFilterOut/.test(css), '…and its keyframes are gone with it');
-  assert.match(css, /\.filter-entering \{\s*animation: rowFilterIn 0\.34s/);
-  assert.match(css, /@keyframes rowFilterIn \{\s*from \{ opacity: 0; transform: translateY\(-4px\); \}/,
-    'the rows that are left arrive — that is the whole effect');
-  assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\s*\.filter-entering \{ animation: none; \}/);
 });
 
 // Every flight bends through an off-line waypoint (tileWaypoint), so a cloud churns instead

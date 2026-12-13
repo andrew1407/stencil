@@ -141,6 +141,14 @@ class ReplOpenUrlNativeTest(_NativeReplCase):
     self.assertIn("loading it", text)  # the reply still printed
     self.assertFalse(repl._editor.has_image())
 
+  def test_a_failed_fetch_over_an_open_image_is_not_re_sent(self) -> None:
+    self._patch_fetch(OSError("boom"))
+    client = _MockLlmClient(replies=[self._open_url_plan(), '{"version":1,"reply":"again","actions":[]}'])
+    repl, out = _wire_repl(client)
+    repl.run(io.StringIO("/blank 16 16\n/prompt load %s\n" % self.URL))
+    self.assertEqual(len(client.sent), 1)  # §7: nothing new loaded, so no continuation round
+    self.assertNotIn("again", out.getvalue())
+
   def test_plan_clear_drops_the_image_in_place(self) -> None:
     plan = '{"version":1,"reply":"gone","actions":[{"op":"clear"}]}'
     repl, out = _wire_repl(_MockLlmClient(plan))

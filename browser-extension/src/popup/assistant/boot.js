@@ -68,7 +68,7 @@ export const createBoot = ({ sectionEl, transcriptEl, inputEl, sendBtn, clearBtn
     }
     syncClearBtn();                       // boots disabled: an empty transcript has nothing to clear
     inputEl.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }
+      if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); }   // not an IME confirm
     });
 
     // Attach failures are transient notices, not a permanent record: they carry a ×

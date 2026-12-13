@@ -1,12 +1,6 @@
-using Stencil.TelegramBot.Application.Editing;
 using Stencil.TelegramBot.Domain.Editing;
 using Stencil.TelegramBot.Domain.Layout;
 using Stencil.TelegramBot.Domain.Sessions;
-using Stencil.TelegramBot.Infrastructure.Configuration;
-using Stencil.TelegramBot.Infrastructure.Sessions;
-using Stencil.TelegramBot.Infrastructure.Workspace;
-using Stencil.TelegramBot.Tests.Doubles;
-using Stencil.TelegramBot.Bot.Telegram.Commands;
 
 namespace Stencil.TelegramBot.Tests.Telegram.Commands;
 
@@ -16,30 +10,15 @@ public sealed class DrawCommandTests : IDisposable
     private const long _userId = 55;
     private const long _chatId = 66;
 
-    private readonly string _dataDir;
-    private readonly MockStencilCli _cli = new();
-    private readonly MockBotClient _bot = new();
-    private readonly InMemorySessionStore _store = new();
-    private readonly CommandHandlers _handlers;
+    private readonly HandlerRig _rig = new("bot-draw", _userId, _chatId);
 
-    public DrawCommandTests()
-    {
-        _dataDir = TempDirs.New("bot-draw");
-        BotOptions options = new() { DataDir = _dataDir };
-        EditingService editing = new(_cli, new UserWorkspace(options), _store);
-        _handlers = TestHandlers.Create(options, _store, _cli, _bot, editing: editing);
-    }
-
-    public void Dispose()
-    {
-        TempDirs.Delete(_dataDir);
-    }
+    public void Dispose() => _rig.Dispose();
 
     private Task seedAsync(int width, int height, EditState edits) =>
-        _store.SaveAsync(new UserSession
+        _rig.Store.SaveAsync(new UserSession
         {
             UserId = _userId,
-            OriginalImagePath = Path.Combine(_dataDir, "orig.png"),
+            OriginalImagePath = Path.Combine(_rig.DataDir, "orig.png"),
             OriginalWidth = width,
             OriginalHeight = height,
             Edits = edits,
@@ -47,8 +26,8 @@ public sealed class DrawCommandTests : IDisposable
 
     private async Task<IReadOnlyList<LayoutPoint>> drawnAsync(string command)
     {
-        await _handlers.DispatchAsync(_userId, _chatId, CommandParser.Parse(command), CancellationToken.None);
-        UserSession after = await _store.GetAsync(_userId);
+        await _rig.Dispatch(command);
+        UserSession after = await _rig.Store.GetAsync(_userId);
         return after.Edits.Layout!.Lines[^1].Points;
     }
 
@@ -85,5 +64,36 @@ public sealed class DrawCommandTests : IDisposable
         IReadOnlyList<LayoutPoint> points = await drawnAsync("/draw line 10,20 30,40");
 
         Assert.Equal([new LayoutPoint(10, 20), new LayoutPoint(30, 40)], points);
+    }
+
+    /// <summary>A value the CLI would refuse at every later render — a filter that is no mode or colour, a pen width that is no finite number — is answered with the usage and never stored.</summary>
+    [Theory]
+    [InlineData("/filter anything")]
+    [InlineData("/thickness Infinity")]
+    [InlineData("/thickness NaN")]
+    [InlineData("/points Infinity")]
+    public async Task Should_Store_Nothing_For_A_Value_No_Render_Would_Take(string command)
+    {
+        await seedAsync(500, 500, new EditState());
+
+        await _rig.Dispatch(command);
+
+        UserSession after = await _rig.Store.GetAsync(_userId);
+        Assert.Null(after.Edits.Filter);
+        Assert.Equal(new EditState().Pen, after.Edits.Pen);
+        Assert.Equal(0, _rig.Cli.EditCalls);
+    }
+
+    [Theory]
+    [InlineData("/filter BW", "BW")]
+    [InlineData("/filter #ff5623", "#ff5623")]
+    [InlineData("/filter teal", "teal")]
+    public async Task Should_Still_Take_A_Mode_In_Any_Case_Or_A_Colour_As_The_Filter(string command, string stored)
+    {
+        await seedAsync(500, 500, new EditState());
+
+        await _rig.Dispatch(command);
+
+        Assert.Equal(stored, (await _rig.Store.GetAsync(_userId)).Edits.Filter);
     }
 }

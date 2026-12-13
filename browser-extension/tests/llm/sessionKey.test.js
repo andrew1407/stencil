@@ -3,7 +3,6 @@
 // browser session, never in storage.local, trusted contexts only, and the missing key's wording.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import PROVIDERS_ASSET from '../../src/config/providers.json' with { type: 'json' };
 import {
   SESSION_KEY_ITEM, SESSION_KEY_TTL_MS, lockSessionKeyArea, readSessionKey, sessionKey, setSessionKey, forgetSessionKey,
@@ -17,7 +16,6 @@ import { installChromeStub } from '../helpers/chromeStub.js';
 const KEY = 'sk-ant-test-0123456789abcdef';
 const T0 = Date.UTC(2026, 8, 27, 9, 0);
 const anthropic = { provider: 'anthropic', baseUrl: 'https://api.anthropic.test', model: '', apiKey: '', serverUrl: '', serverToken: '', shareTabs: false };
-const src = (rel) => readFileSync(new URL(`../../src/${rel}`, import.meta.url), 'utf8');
 
 test('held in chrome.storage.session for providers.json ttlMinutes, never in storage.local', async () => {
   const stub = installChromeStub();
@@ -73,7 +71,6 @@ test('inert without chrome and when storage throws; the worker pins trusted cont
     await lockSessionKeyArea();
     assert.deepEqual(ok.sessionAccess, [{ accessLevel: 'TRUSTED_CONTEXTS' }]);
   } finally { ok.restore(); }
-  assert.match(src('background/background.js'), /^lockSessionKeyArea\(\);/m);
 });
 
 test('settings never store the anthropic key; withSessionKey adds it to one request', async () => {
@@ -117,12 +114,7 @@ test('a plain-http refusal names the fix itself, without asking for the key', ()
   assert.equal(turnFailureText(anthropic, LlmError.disabled(why)), `Anthropic API (Claude): ${why}.`);
 });
 
-test('the options page carries the provider, a password field, the expiry line and Forget', () => {
+// The rows, Save and Forget in the page itself: tests/options/llmSessionKey.test.js.
+test('the options page offers the provider by its label', () => {
   assert.ok(providerOptions().some(([id, label]) => id === 'anthropic' && label === 'Anthropic API (Claude)'));
-  const rows = src('options/llm.js');
-  assert.match(rows, /<div id="llm-session-rows" hidden>/);
-  assert.match(rows, /<input id="llm-sessionkey" type="password" autocomplete="off"/);
-  for (const id of ['llm-sessionkey-status', 'llm-sessionkey-forget']) assert.ok(rows.includes(`id="${id}"`), id);
-  assert.match(rows, /straight from the extension to Anthropic[\s\S]*never saved/);
-  assert.match(rows, /getElementById\('llm-base-rows'\)\.insertAdjacentHTML\('beforeend', SESSION_ROWS_HTML\)/, 'last in the endpoint rows');
 });

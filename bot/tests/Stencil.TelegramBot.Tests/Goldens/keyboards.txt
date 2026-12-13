@@ -104,8 +104,8 @@ Bottom left => pf:bottomLeft  |  Bottom center => pf:bottomCenter  |  Bottom rig
 
 == PictureDestinations("0a1b2c3d", 2, [two servers])
 📥 Locally => pic:l:0a1b2c3d:2
-stencil.example => pic:s:0a1b2c3d:2:0
-localhost:8090 => pic:s:0a1b2c3d:2:1
+stencil.example => pic:s:0a1b2c3d:2:667e8d17
+localhost:8090 => pic:s:0a1b2c3d:2:0bf46daa
 « Back => pic:b:0a1b2c3d:2
 
 == RetryPrompt()

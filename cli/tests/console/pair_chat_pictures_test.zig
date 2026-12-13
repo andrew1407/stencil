@@ -9,6 +9,7 @@ const server = @import("../../src/server/client.zig");
 const boundary = @import("../../src/console/handlers/pair/boundary.zig");
 const pictures = @import("../../src/console/handlers/pair/pictures.zig");
 const guestRig = @import("pair_guest_test.zig");
+const pairRig = @import("../pair/rig.zig");
 const Capture = @import("console_harness.zig").Capture;
 const testing = std.testing;
 
@@ -16,11 +17,10 @@ const png = "\x89PNG\r\n\x1a\n\x00\x00\x00\x0dIHDR\x00\x00\x00\x10\x00\x00\x00\x
 
 /// Runs the guest's prompt boundary until `cap` says `want`, five seconds at most.
 fn untilSaid(r: *guestRig.Rig, io: std.Io, cap: *Capture, want: []const u8) !void {
-    const t0 = std.Io.Clock.now(.awake, io).toMilliseconds();
+    const d = pairRig.Deadline.start(io, 5000);
     while (std.mem.indexOf(u8, cap.text(), want) == null) {
         _ = boundary.poll(&r.session, io);
-        if (std.Io.Clock.now(.awake, io).toMilliseconds() - t0 > 5000) return error.Timeout;
-        try io.sleep(.fromMilliseconds(10), .awake);
+        try d.tick();
     }
 }
 
@@ -46,11 +46,18 @@ test "pair guest: an entry's pictures are saved in the working directory; one th
     r.host.unlock();
     r.host.shareChat(true, &.{
         .{ .id = 1, .role = .user, .text = "first", .by = "Host Mac", .images = &.{.{ .type = .png, .bytes = png }} },
-        .{ .id = 2, .role = .assistant, .text = "second", .images = &.{.{ .type = .png, .bytes = png }} },
+        .{ .id = 2, .role = .assistant, .text = "second\x1b]52;c;ZXZpbA==\x07", .images = &.{.{ .type = .png, .bytes = png }} },
     });
-    try untilSaid(&r, io, &cap, "picture: " ++ pictures.folder ++ "/2-1.png\n");
+    var fb: [pictures.path_max]u8 = undefined;
+    var pb: [pictures.path_max + 16]u8 = undefined;
+    const into = pictures.pairingFolder(&fb, r.session.pair.address()).?; // this pairing's own folder
+    const line = try std.fmt.bufPrint(&pb, "picture: {s}/2-1.png\n", .{into});
+    try untilSaid(&r, io, &cap, line);
+    // The host's words reach this terminal as text: the clipboard escape in them is gone.
+    try testing.expect(std.mem.indexOf(u8, cap.text(), "  assistant: second\n") != null);
+    try testing.expect(std.mem.indexOf(u8, cap.text(), "ZXZpbA") == null);
     try testing.expect(std.mem.indexOf(u8, cap.text(), "  Host Mac: first\n    picture 1: the host no longer holds it\n") != null);
-    const saved = try tmp.dir.readFileAlloc(io, pictures.folder ++ "/2-1.png", a, .unlimited);
+    const saved = try tmp.dir.readFileAlloc(io, line["picture: ".len .. line.len - 1], a, .unlimited);
     defer a.free(saved);
     try testing.expectEqualStrings(png, saved);
 }
@@ -80,6 +87,15 @@ test "pair guest: a /prompt while shared sends its staged pictures with its word
 
     r.session.clearAttachments();
     try r.session.addAttachment("shot.png", try a.dupe(u8, png), .png, false);
+    r.host.lock();
+    r.host.host.?.chat.caps.maxChatPending = 0; // a host still answering takes no message: the picture stays staged
+    r.host.unlock();
+    _ = try console.handle(&r.session, io, "/prompt look");
+    try testing.expect(std.mem.indexOf(u8, cap.text(), "the host did not take the message") != null);
+    try testing.expectEqual(@as(usize, 1), r.session.liveAttachments().len);
+    r.host.lock();
+    r.host.host.?.chat.caps.maxChatPending = (pair.config.Caps{}).maxChatPending;
+    r.host.unlock();
     _ = try console.handle(&r.session, io, "/prompt look");
     var post = r.host.takeChatPost(a).?;
     defer post.deinit(a);
@@ -106,15 +122,14 @@ test "pair guest: a picture is never saved through a link that leads out, nor as
 }
 
 fn nextPictured(io: std.Io, base: []const u8) !pair.guestChat.Event {
-    const t0 = std.Io.Clock.now(.awake, io).toMilliseconds();
+    const d = pairRig.Deadline.start(io, 5000);
     while (true) {
         if (pair.exchange.takeChat(testing.allocator, base)) |e| {
             if (e.images.len != 0) return e;
             var dropped = e;
             dropped.deinit(testing.allocator);
         }
-        if (std.Io.Clock.now(.awake, io).toMilliseconds() - t0 > 5000) return error.Timeout;
-        try io.sleep(.fromMilliseconds(10), .awake);
+        try d.tick();
     }
 }
 
@@ -127,7 +142,9 @@ test "pair host: a guest's message with a picture is answered in turn, its line 
     defer cap.deinit();
     cap.install();
     defer logo.clearSink();
-    var host = console.Session{ .gpa = a, .llm_env = .{ .provider = "anthropic" } }; // no key: nothing is sent
+    var asked: usize = 0;
+    // No key: nothing is sent, and a guest's turn never raises the host's hidden key prompt.
+    var host = console.Session{ .gpa = a, .llm_env = .{ .provider = "anthropic" }, .secret_fn = countAsk, .secret_ctx = &asked, .secret_tty = true };
     defer host.deinit();
     const guest = try pair.Pairing.create(a, io, "Guest Box", .{});
     defer guest.destroy();
@@ -135,37 +152,34 @@ test "pair host: a guest's message with a picture is answered in turn, its line 
     _ = try console.handle(&host, io, "/pair host");
     _ = try console.handle(&host, io, "/pair chat on");
     const hp = host.pair.pairing.?;
-    hp.lock();
-    const hid = hp.newId();
-    hp.unlock();
-    guest.lock();
-    const gid = guest.newId();
-    guest.unlock();
-    try hp.admitLink(.{ .id = hid, .body = .{ .loopback = gid }, .inbox = &guest.inbox }, "s3cret");
-    try guest.joinLink(.{ .id = gid, .body = .{ .loopback = hid }, .inbox = &hp.inbox }, "s3cret");
-    const t0 = std.Io.Clock.now(.awake, io).toMilliseconds();
-    while (guest.status().state != .joined) {
-        if (std.Io.Clock.now(.awake, io).toMilliseconds() - t0 > 5000) return error.Timeout;
-        try io.sleep(.fromMilliseconds(10), .awake);
-    }
+    try pairRig.linkUp(hp, guest);
+    const d = pairRig.Deadline.start(io, 5000);
+    while (guest.status().state != .joined) try d.tick();
     const base = guest.status().address();
     var client = try server.connect(a, io, base, null);
     defer client.deinit();
-    a.free(try client.request(.POST, "/pair/chat", "{\"text\":\"look\",\"images\":[{\"type\":\"image/png\",\"data\":\"iVBORw0KGgoAAAANSUhEUgAAABAAAAAMbm90LWRlY29kZWQ=\"}]}", "application/json"));
+    a.free(try client.request(.POST, "/pair/chat", "{\"text\":\"look\\u001b]52;c;ZXZpbA==\\u0007\",\"images\":[{\"type\":\"image/png\",\"data\":\"iVBORw0KGgoAAAANSUhEUgAAABAAAAAMbm90LWRlY29kZWQ=\"}]}", "application/json"));
     while (std.mem.indexOf(u8, cap.text(), "\"Guest Box\" asks: look (with 1 picture)\n") == null) {
         _ = boundary.poll(&host, io);
-        if (std.Io.Clock.now(.awake, io).toMilliseconds() - t0 > 5000) return error.Timeout;
-        try io.sleep(.fromMilliseconds(10), .awake);
+        try d.tick();
     }
     var e = try nextPictured(io, base);
     defer e.deinit(a);
-    try testing.expectEqualStrings("look", e.text);
+    try testing.expect(std.mem.startsWith(u8, e.text, "look"));
+    try testing.expect(std.mem.indexOf(u8, cap.text(), "ZXZpbA") == null); // the guest's clipboard escape never reached the host's terminal
     const route = try std.fmt.allocPrint(a, "/pair/chat/images/{s}", .{e.images[0].id()});
     defer a.free(route);
     const bytes = try client.request(.GET, route, null, null);
     defer a.free(bytes);
     try testing.expectEqualStrings(png, bytes);
     try testing.expect(host.liveAttachments().len == 0);
+    try testing.expectEqual(@as(usize, 0), asked);
+}
+
+fn countAsk(ctx: ?*anyopaque, _: []const u8, _: []u8) ?usize {
+    const n: *usize = @ptrCast(@alignCast(ctx.?));
+    n.* += 1;
+    return null;
 }
 
 test "pair guest: saved pictures stay within the store's bytes, the oldest file deleted, a re-save counted once" {

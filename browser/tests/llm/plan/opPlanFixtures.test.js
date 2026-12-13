@@ -1,8 +1,9 @@
 // Walks the shared op-plan conformance corpus (common/fixtures/llm/opPlan/) against the REAL browser
 // validator, and is the reference walker the other surfaces' walkers copy (fixture format: _schema.md).
 // Verdict semantics: "valid" means parseOpPlan returns, a chat-only fallback included, "invalid" that it
-// throws; an object `input` is serialized as a model reply would arrive, a string `input` fed verbatim. The
-// browser asserts fixtures whose profiles include "editor" or "all", honouring knownDivergence.browser.
+// throws an "Invalid …" error; an object `input` is serialized as a model reply would arrive, a string
+// `input` fed verbatim. The browser asserts fixtures whose profiles include "editor" or "all", honouring
+// knownDivergence.browser.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -72,7 +73,7 @@ for (const { file, fx } of fixtures) {
       assert.ok(plan && typeof plan.reply === 'string' && Array.isArray(plan.actions),
         `${file}: a valid parse returns a plan`);
     } else {
-      assert.throws(() => parseOpPlan(text), `${file}: expected the browser validator to reject this plan`);
+      assert.throws(() => parseOpPlan(text), /Invalid/, `${file}: expected the browser validator to reject this plan`);
     }
   });
 }

@@ -42,6 +42,20 @@ test('script execution stays locked to same-origin files plus wasm', () => {
   assert.ok(!directives['object-src'].includes("'self'"));
 });
 
+// A directive nobody listed is a grant nobody reviewed: the set is closed, and a wildcard or a
+// whole scheme stays with the directives that load the user's own pictures and servers.
+test('the policy names these directives and no other, and none of them is a wildcard', () => {
+  assert.deepEqual(Object.keys(directives).sort(), ['base-uri', 'connect-src', 'default-src', 'font-src', 'form-action',
+    'img-src', 'manifest-src', 'media-src', 'object-src', 'script-src', 'style-src', 'worker-src']);
+  assert.equal(POLICY.split(';').filter((d) => d.trim()).length, Object.keys(directives).length, 'no directive is given twice');
+  const USER_CONTENT = new Set(['img-src', 'media-src', 'connect-src']);
+  for (const [name, values] of Object.entries(directives)) {
+    assert.ok(!values.includes('*'), `${name} must not grant *`);
+    const schemes = values.filter((v) => /^(?:https?|wss?):$/.test(v));
+    if (!USER_CONTENT.has(name)) assert.deepEqual(schemes, [], `${name} grants a whole scheme`);
+  }
+});
+
 // frame-ancestors is deliberately absent: the extension frames this app in its in-page
 // editor modal (src/lib/drop/overlay.js), on an origin nobody can know up front.
 test('nothing restricts frame-ancestors', () => {

@@ -7,9 +7,9 @@ import {
   materialize, tileMotion, reshapeGrid, rowDustGrid, CONN_DUST_MS, LEAVE_MS, FILTER_DUST_MS,
   FILTER_DUST_DRIFT, REVEAL_GROUP_OUT_MS, DISINTEGRATE_MS,
 } from '../../../js/ui/motion.js';
-import { ANIMATIONS_CSS } from '../../helpers/css.js';
 import { createStubElement } from '../../helpers/dom.js';
-import { conn, openModal, rows, find, sleep } from '../../helpers/connectModalRig.js';
+import { conn, openModal, rows, find } from '../../helpers/connectModalRig.js';
+import { until } from '../../helpers/timers.js';
 
 const ROW = { left: 0, top: 0, width: 440, height: 44 };
 const sized = (el, r = ROW) => { el.getBoundingClientRect = () => r; return el; };
@@ -34,8 +34,7 @@ test('the expired-session prompt refuses an empty token', async () => {
     appExtra: { prompt: async (_msg, opts) => { asked = opts; return null; } },
   });
   find(rows(list)[0], 'connect-reconnect-one').dispatch('click');
-  await sleep(20);
-  assert.ok(asked, 'the refusal raised the token prompt');
+  await until(() => asked, 'the refusal raised the token prompt');
   assert.equal(asked.confirmLabel, 'Reconnect');
   assert.equal(typeof asked.validate, 'function', 'and the prompt is gated');
   assert.ok(asked.validate(''), 'an empty token is refused, with a reason');
@@ -135,8 +134,6 @@ test('materialize gathers a row the way the projects list re-forms one', async (
   assert.equal(cloud.parentNode, document.body, 'on <body>, not in the list');
   assert.equal(cloud.style['--dust-ms'], `${FILTER_DUST_MS}ms`, 'the filter\'s short clock');
   assert.ok(isRowCloud(cloud, { drift: FILTER_DUST_DRIFT, ms: FILTER_DUST_MS, grid: rowDustGrid() }), 'half a throw');
-  // …and nothing brings a curve of its own any more: the row and the surface flights each
-  // keep the one shared shape.
-  assert.ok(!/--row-ease|--gather-ease/.test(ANIMATIONS_CSS));
+  // …and nothing brings a curve of its own any more (the stylesheet side is a row in tests/ui/cssContracts/connect.test.js).
   assert.ok(![...Object.keys(cloud.style), ...Object.keys(row.style)].some((k) => /ease/.test(k)));
 });

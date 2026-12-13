@@ -21,19 +21,28 @@ export const serializeSession = (state) => {
   return out;
 };
 
-// cropRect: the canonical wire spelling is {x,y,w,h} on every surface; legacy payloads spell
-// it {x,y,width,height}. Readers accept both, canonical wins.
+// cropRect: the wire spelling is {x,y,w,h} on every surface. Projects stored and uploaded before it
+// spell it {x,y,width,height}: every reader still takes that, the canonical keys winning, and every
+// writer emits {x,y,w,h}. The app holds it internally as {x,y,width,height} (geometry.d.ts CropRect).
 
-// → canonical {x,y,w,h} for emission.
+// A wire rect re-emitted in its own key order, a legacy one in the canonical keys.
 const canonicalCropRect = (r) => {
   if (!r || typeof r !== 'object') return r;
   return { x: r.x, y: r.y, w: r.w ?? r.width, h: r.h ?? r.height };
 };
 
-// → the app's internal {x,y,width,height}; null for non-objects.
+// The app's internal {x,y,width,height} → the wire {x,y,w,h}; a non-object passes through.
+export const wireCropRect = (r) => {
+  if (!r || typeof r !== 'object') return r;
+  return { x: r.x, y: r.y, w: r.width, h: r.height };
+};
+
+// Wire (canonical or legacy) → the app's internal {x,y,width,height}; null for a non-object or a member
+// that is no finite number (snapCropRect would carry a NaN into the canvas size).
 export const normalizeCropRect = (r) => {
   if (!r || typeof r !== 'object') return null;
-  return { x: r.x, y: r.y, width: r.w ?? r.width, height: r.h ?? r.height };
+  const rect = { x: r.x, y: r.y, width: r.w ?? r.width, height: r.h ?? r.height };
+  return Object.values(rect).every((v) => typeof v === 'number' && Number.isFinite(v)) ? rect : null;
 };
 
 // The `export`-tagged subset in its own key order; `lines` by reference and optional fields
@@ -95,14 +104,19 @@ const sanitizePoints = (pts, budget) => {
   return out;
 };
 
+// A colour or a style is a CSS word that reaches canvas contexts and markup: a `#hex`, a name or a
+// functional form passes, the slash of `rgb(0 0 0 / 50%)` included; a character that could leave an
+// attribute or a declaration never does, nor a function that loads a resource (`url(//host/…)` in an
+// SVG fill would fetch it).
+const CSS_WORD = /^[#\w(),.%\s/-]{0,64}$/;
+const LOADS = /\b(?:url|image|image-set|src|element|cross-fade|paint)\s*\(/i;
+const cssWord = (v) => typeof v === 'string' && CSS_WORD.test(v) && !LOADS.test(v);
+
 // Whitelist copy onto a fresh object: the anti-prototype-pollution measure.
 const sanitizeLine = (l, budget) => {
   if (!l || typeof l !== 'object') return null;
   const line = { points: sanitizePoints(l.points, budget) };
-  if (typeof l.color === 'string') line.color = l.color;
-  if (typeof l.pointColor === 'string') line.pointColor = l.pointColor;
-  if (typeof l.fillColor === 'string') line.fillColor = l.fillColor;
-  if (typeof l.style === 'string') line.style = l.style;
+  for (const k of ['color', 'pointColor', 'fillColor', 'style']) if (cssWord(l[k])) line[k] = l[k];
   const thickness = Number(l.thickness);
   if (Number.isFinite(thickness)) line.thickness = storedSize(thickness);
   const pointSize = Number(l.pointSize);
@@ -126,6 +140,14 @@ export const sanitizeLines = (rawLines) => {
   }
   return out;
 };
+
+// A layout file or clipboard text over LIMITS.layoutBytesMax is refused unread, on every surface.
+export const LAYOUT_BYTES_MAX = constants.LIMITS.layoutBytesMax;
+const utf8 = new TextEncoder();
+// `what` is a File/Blob (its size) or text (its UTF-8 bytes).
+export const layoutTooLarge = (what) =>
+  (typeof what === 'string' ? utf8.encode(what).length : Number(what?.size) || 0) > LAYOUT_BYTES_MAX;
+export const LAYOUT_TOO_LARGE = `Layout is too large (over ${LAYOUT_BYTES_MAX / 1048576} MiB)`;
 
 // Two capped lists joined (a combine, a co-edit union) can pass the caps: cut where they run out,
 // as sanitizeLines does. Under them, the same array comes back.

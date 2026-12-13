@@ -35,7 +35,7 @@ test('prose core: framing, JSON-only shape, outlining guidance, injection guard 
 // silence an accidental drift.
 test('registry assembly reproduces the pre-registry prompt byte-for-byte', () => {
   assert.equal(createHash('sha256').update(LLM_SYSTEM_PROMPT, 'utf8').digest('hex'),
-    '1ebd9db1ac01ec6a9121a07b04bbb01187c761581aa4c34fcb491980ce030ed3');
+    'dcaaf7752f677d37fdfd700bde4071e380cf780685820789b6f1db6a25f65d58');
   assert.equal(LLM_SYSTEM_PROMPT, buildSystemPrompt());
 });
 

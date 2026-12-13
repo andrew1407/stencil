@@ -197,7 +197,7 @@ namespace stencil::gui {
     void watchOffer(int inviteId, stencil::net::pair::PairInvite* inv);
     void dropAnswer();
     PairFollow* makeFollow();
-    void shareEntry(const QString& id);
+    bool shareEntry(const QString& id);   // false only when the host refused the record
     // The editor's project `id`, when shared, saves through the host's own responder.
     void relink(const QString& id);
 

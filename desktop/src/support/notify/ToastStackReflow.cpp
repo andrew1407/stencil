@@ -109,5 +109,34 @@ namespace stencil::gui {
     if (watched == host && event->type() == QEvent::Resize) reflow();
     return QObject::eventFilter(watched, event);
   }
-}
 
+  bool ToastStack::makeRoomFor(const QString& text, const QString& sheet, int msec) {
+    // Coalesce: an identical standing message just lives longer (browser parity); one dressed before a skin or
+    // theme change gives way to the new one.
+    for (QLabel* t : liveToasts())
+      if (t->property(TEXT_PROPERTY).toString() == text) {
+        if (t->styleSheet() != sheet) { dismiss(t); break; }
+        if (auto* life = t->findChild<QTimer*>("toastLife")) life->start(msec);
+        return true;
+      }
+
+    // A repeat landing while the LAST one is leaving finishes that label outright; its
+    // dust cloud is a separate overlay and keeps playing.
+    for (const QPointer<QLabel>& t : stack) {
+      if (!t || !t->property(LEAVING_PROPERTY).toBool()
+             || t->property(TEXT_PROPERTY).toString() != text)
+        continue;
+      QLabel* gone = t.data();   // `t` names a slot of `stack`: after the removal, the next toast
+      for (QPropertyAnimation* a : gone->findChildren<QPropertyAnimation*>()) a->stop();
+      stack.removeAll(gone);
+      gone->deleteLater();
+      break;   // text is unique among live toasts, but a stale leaving one is a one-off
+    }
+
+    // Cap BEFORE adding; only standing toasts count.
+    const QList<QLabel*> live = liveToasts();
+    for (int i = 0; i < live.size() + 1 - MAX_VISIBLE && i < live.size(); ++i)
+      dismiss(live[i]);
+    return false;
+  }
+}

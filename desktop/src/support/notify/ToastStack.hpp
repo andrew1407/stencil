@@ -58,6 +58,9 @@ namespace stencil::gui {
     // Idempotent: a toast retired early still has its auto-dismiss timer pending.
     void dismiss(QLabel* toast);
     QList<QLabel*> liveToasts() const;
+    // Before a new toast: an identical standing one just lives longer (true: nothing new to add), a leaving
+    // repeat finishes outright, and the oldest give way past the cap.
+    bool makeRoomFor(const QString& text, const QString& sheet, int msec);
 
     QWidget* host = nullptr;
     QColor normalBg{DEFAULT_ACCENT_HEX}, errorBg{"#d6293e"};   // light-theme defaults

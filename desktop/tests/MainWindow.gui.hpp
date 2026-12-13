@@ -139,20 +139,18 @@ namespace stencil::guitest {
     if (ok && ms > 0) QTest::qWait(ms);
   }
 
-  // Arm BEFORE triggering an action that blocks on a confirmation: it polls until a modal CARRYING
-  // that button appears — an unrelated modal it may sit over is skipped, not clicked — and answers it.
+  // Arm BEFORE an action that blocks on a confirmation: it answers the modal CARRYING that button (an
+  // unrelated one under it is skipped), and fails the running case when none comes within ~1 s.
   inline void dismissModal(const QString& buttonText) {
     QTimer::singleShot(0, [buttonText]() {
       for (int i = 0; i < 200; ++i) {
         if (auto* dlg = qobject_cast<QDialog*>(QApplication::activeModalWidget())) {
           for (QAbstractButton* b : dlg->findChildren<QAbstractButton*>())
-            if (QString(b->text()).remove('&').compare(buttonText, Qt::CaseInsensitive) == 0) {
-              b->click();
-              return;
-            }
+            if (QString(b->text()).remove('&').compare(buttonText, Qt::CaseInsensitive) == 0) return b->click();
         }
         QTest::qWait(5);
       }
+      QTest::qFail(qPrintable(QStringLiteral("no modal offering \"%1\" appeared").arg(buttonText)), __FILE__, __LINE__);
     });
   }
 

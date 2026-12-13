@@ -32,6 +32,7 @@ const setTile = (doc, hex) => {
 export const feelStencilSkin = createSkinSession({
   name: SKIN_NAME,
   look: FEELSTENCIL.look,
+  tiles: true,
   offToast: OFF_TOAST,
   favicon: feelStencilFavicon,
   scene: { imageName: IMAGE_NAME, projectName: PROJECT_NAME, image: FEELSTENCIL.image, wordLines,

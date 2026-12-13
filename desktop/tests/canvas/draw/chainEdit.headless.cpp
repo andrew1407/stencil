@@ -55,64 +55,14 @@ static core::Line rect() {
 int main(int argc, char** argv) {
   QApplication app(argc, argv);   // offscreen via QT_QPA_PLATFORM
 
-  // ── The ring ──────────────────────────────────────────────────────────────
-  check(chain::ringPoints(closedShape().points).size() == 3, "the closing duplicate is dropped");
-  check(chain::ringPoints(rect().points).size() == 4, "a rect closes without a duplicate");
-  check(chain::ringPoints(Pts{{1, 2}, {3, 4}}).size() == 2, "an open line is its own ring");
-  check(chain::ringPoints(Pts{}).empty(), "and an empty one does not throw");
-
-  check(same(chain::openRingAt(closedShape().points, 1), Pts{{10, 0}, {10, 10}, {0, 0}, {10, 0}}),
-        "opening at vertex 1 re-roots the ring and ends on a copy of it");
-  check(same(chain::openRingAt(closedShape().points, 0), Pts{{0, 0}, {10, 0}, {10, 10}, {0, 0}}),
-        "breaking at point 0 is the shape it already looked like — now open");
-  check(same(chain::openRingAt(rect().points, 3), Pts{{0, 10}, {0, 0}, {10, 0}, {10, 10}, {0, 10}}),
-        "a rect opens the same way");
-
-  // ── Unchaining ────────────────────────────────────────────────────────────
+  // ── The pure chain edits are core's (core/tests/geometry/lineChain.test.cpp walks the ring, opening,
+  // unchaining and pulling out); kept here only what that suite does not pin. ──
   {
-    core::Line shape = closedShape();
-    shape.fillColor = "#3399ff";
-    check(chain::unchainLine(shape), "an area unchains");
-    check(!shape.locked && same(shape.points, Pts{{0, 0}, {10, 0}, {10, 10}}),
-          "the closing duplicate is gone and it is no longer an area");
-    // An open line has no area to paint, so the colour goes with the shape: "transparent"
-    // is the app's own "no fill", so the Fill field comes up CLEARED if it is closed again.
-    check(shape.fillColor == "transparent", "unchaining clears the fill");
-
     core::Line r = rect();
     check(chain::unchainLine(r) && same(r.points, Pts{{0, 0}, {10, 0}, {10, 10}, {0, 10}}),
-          "a rect keeps all four corners");
-    core::Line open;
-    open.points = {{0, 0}, {1, 1}};
-    check(!chain::unchainLine(open), "an open line has nothing to unchain");
-  }
-
-  // ── Pulling a new point out ───────────────────────────────────────────────
-  {
+          "a rect unchains keeping all four corners, in order");
     core::Line line;
     line.points = {{0, 0}, {10, 0}, {20, 0}};
-    check(chain::pullOutPoint(line, {true, 1}, 11, 4) == 2, "the copy sits after the point it came from");
-    check(same(line.points, Pts{{0, 0}, {10, 0}, {10, 0}, {20, 0}}), "…as a duplicate in place");
-
-    core::Line seg;
-    seg.points = {{0, 0}, {20, 0}};
-    check(chain::pullOutPoint(seg, {false, 1}, 9, 5) == 1, "a segment grab inserts between its ends");
-    check(same(seg.points, Pts{{0, 0}, {9, 5}, {20, 0}}), "…right under the cursor");
-
-    core::Line shape = closedShape();
-    shape.fillColor = "#3399ff";
-    const int idx = chain::pullOutPoint(shape, {true, 1}, 11, 4);
-    check(!shape.locked, "pulling out of an area stops it being one");
-    check(shape.fillColor == "transparent", "…and its fill goes with the shape");
-    check(idx == static_cast<int>(shape.points.size()) - 1, "the free end is what you drag");
-    check(same(shape.points, Pts{{10, 0}, {10, 10}, {0, 0}, {10, 0}}),
-          "and the seam is at the vertex pulled, not at point 0");
-
-    core::Line r = rect();
-    const int ridx = chain::pullOutPoint(r, {false, 2}, 14, 6);
-    check(!r.locked && same(r.points[static_cast<std::size_t>(ridx)], 14, 6),
-          "a segment grab on an area breaks it and the loose end follows the pointer");
-
     core::Line empty;
     check(chain::pullOutPoint(empty, {true, 0}, 0, 0) == -1, "nothing to pull out of");
     check(chain::pullOutPoint(line, {true, -1}, 0, 0) == -1, "…nor from no target");

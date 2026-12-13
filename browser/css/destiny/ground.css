@@ -2,11 +2,11 @@
    panel dark panels sunk in the accent, in its rule with pale corner ticks; section labels condensed capitals in the glow
    over its fading rule. The status lines read in the glow; the mark breathes its glow under the pointer. */
 :root[data-skin="destiny"] body { background: var(--ds-ground); }
-/* The smoke drifts left to right without end: two sheets of it, each sliding exactly one tile (420 and 760 px) a loop at
-   its own pace, so the seam never shows (transforms only: composited, never repainted). Stilled under no motion. */
+/* The smoke drifts left to right without end: two sheets, each sliding exactly one tile (420 and 760 px) a loop at its own pace,
+   seamless (transforms only). Stilled under no motion. Each overhangs the left by a far tile at least: 60% of a narrow window is less. */
 :root[data-skin="destiny"] body::before,
 :root[data-skin="destiny"] body::after {
-    content: ''; position: fixed; inset: -20% -10% -20% -60%; z-index: -2; pointer-events: none;
+    content: ''; position: fixed; inset: -20% -10% -20% min(-60%, -760px); z-index: -2; pointer-events: none;
     background: var(--ds-smoke) 0 0 / 420px 420px;
     opacity: 0.9;
     animation: ds-smoke-near 38s linear infinite;
@@ -26,7 +26,6 @@
 @media (prefers-reduced-motion: reduce) {
     :root[data-skin="destiny"] body::before, :root[data-skin="destiny"] body::after { animation: none; }
 }
-:root[data-skin="destiny"] .container { background: transparent; border-color: transparent; box-shadow: none; }
 :root[data-skin="destiny"] :is(.controls-wrapper, .canvas-section > .canvas-viewport, .coordinates-panel:not(.coord-collapsed)) {
     /* The rule is painted as four strips under a clear border, so the ticks lie ON it and clear of the inset shade, as the
        desktop's paintDestinyPanel draws them. */
@@ -41,7 +40,6 @@
     border-radius: 0;
     box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.55), inset 0 0 24px color-mix(in srgb, var(--ds-slot) 18%, transparent), 0 10px 26px rgba(0, 0, 0, 0.55);
 }
-:root[data-skin="destiny"] .controls { background: transparent; }
 :root[data-skin="destiny"] :is(.controls .ctrl-section-label, .tl-sec-title),
 :root[data-skin="destiny"] :is(.vs-section, .info-group-title, .ctx-sub-label, .coordinates-panel h3) {
     color: var(--ds-label);
@@ -103,9 +101,7 @@
 }
 /* The picture in a thin dark frame, outside its box, so no refit. */
 :root[data-skin="destiny"] body:not(.canvas-empty) .canvas-container { box-shadow: 0 0 0 1px var(--ds-black), 0 0 0 2px var(--ds-rule); }
-:root[data-skin="destiny"] .canvas-viewport:is(.canvas-assembling, .canvas-clearing) .canvas-container { box-shadow: none; }
 /* Incognito: the canvas panel's rule turns to the glow, dashed, 3 px wide as the app's own dashes. */
-:root[data-skin="destiny"] .incognito-frame .ig-edge { display: none; }
 :root[data-skin="destiny"] body.incognito-mode .canvas-section > .canvas-viewport {
     border-color: transparent !important;
     background: var(--ds-ticks), linear-gradient(var(--ds-panel), var(--ds-panel));
@@ -122,8 +118,6 @@
 /* The chevron rune's point hangs under its vee, so it reads 1.5px low beside "Controls": lifted along its own axis,
    so the fold's half turn keeps it level. */
 :root[data-skin="destiny"] #toggle-controls .ic { transform: var(--fold-turn, rotate(0deg)) translateY(-1.5px); }
-:root[data-skin="destiny"] .app-logo { filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.8)); transition: transform 0.25s ease-out, filter 0.25s ease-out; }
-:root[data-skin="destiny"] .app-logo-wrap::before { content: none; }
 /* The mark and the fold stand clear of the panel's frame by the gap between them. */
 :root[data-skin="destiny"] .controls-topbar { padding: 8px 8px 0; margin-bottom: 6px; }
 :root[data-skin="destiny"] .app-logo-wrap.logo-hover .app-logo {
@@ -150,7 +144,7 @@
 :root[data-skin="destiny"] *::-webkit-scrollbar { width: 6px; height: 6px; }
 :root[data-skin="destiny"] *::-webkit-scrollbar-thumb { background: var(--ds-rule-hi); border-radius: 0; }
 :root[data-skin="destiny"] *::-webkit-scrollbar-thumb:hover { background: var(--ds-frame); }
-:root[data-skin="destiny"] .coordinates-panel.coord-collapsed { background: none; border: 0 !important; box-shadow: none; overflow: visible; }
+:root[data-skin="destiny"] .coordinates-panel.coord-collapsed { background: none; border: 0 !important; box-shadow: none; }
 :root[data-skin="destiny"] ::selection { background: var(--ds-slot); color: var(--ds-ink); }
 :root[data-skin="destiny"] a { color: var(--ds-glow); }
 :root[data-skin="destiny"] .ctrl-section + .ctrl-section::before { background: linear-gradient(transparent, var(--ds-glow), transparent); }
@@ -160,4 +154,5 @@
     border: 1px solid var(--ds-rule-hi) !important; background: var(--ds-well) !important; color: var(--ds-slot-ink) !important; outline: none;
 }
 :root[data-skin="destiny"] :is(#chat-jump-top, #chat-jump-bottom):hover { border-color: var(--ds-glow) !important; color: #ffffff !important; }
+:root[data-skin="destiny"] :is(#chat-jump-top, #chat-jump-bottom):focus-visible { outline: 1px solid var(--ds-frame); outline-offset: 2px; }   /* the keyboard's ring stays (tiles.css) */
 :root[data-skin="destiny"] :is(#chat-jump-top, #chat-jump-bottom) .ic { color: inherit !important; }

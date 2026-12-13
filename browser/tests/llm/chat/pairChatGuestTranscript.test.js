@@ -10,6 +10,7 @@ import { createChatPersistence } from '../../../js/llm/chat/persistence.js';
 import { chatClearLock } from '../../../js/llm/chat/hostAssistant.js';
 import PAIR from '../../../../common/config/pair.json' with { type: 'json' };
 import { stubDom, makeEl, rowsOf } from '../../helpers/chatTranscriptRig.js';
+import { mockClock, runOut } from '../../helpers/timers.js';
 
 const CAP = PAIR.caps.maxChatEntries;
 const guest = () => {
@@ -32,8 +33,9 @@ const guest = () => {
   return { app, ctl, off, entry, cleared };
 };
 
-test('1000 host entries leave at most caps.maxChatEntries rows, the newest, and an update still lands on its row', () => {
+test('1000 host entries leave at most caps.maxChatEntries rows, the newest, and an update still lands on its row', (t) => {
   const { ctl, off, entry } = guest();
+  t.after(off);
   ctl.emit('chat', { on: true });
   let most = 0;
   const stop = onChatLog((rows) => { most = Math.max(most, rows.length); });
@@ -49,7 +51,6 @@ test('1000 host entries leave at most caps.maxChatEntries rows, the newest, and 
   entry(1, 'late');
   assert.equal(chatLog().length, CAP, 'an id whose row left is a new entry, inside the cap');
   assert.equal(chatLog().at(-1).text, 'late');
-  off();
 });
 
 test('removeChatRow drops that row alone and tells every view once', () => {
@@ -90,51 +91,55 @@ const persistenceFor = (app, saveChats) => {
   app.chatPersistence = persistence;
   return persistence;
 };
-const settle = () => new Promise((r) => setTimeout(r, 5));
 
-test('chats not saved (the default): its own rows come back though the project changed meanwhile', async () => {
+test('chats not saved (the default): its own rows come back though the project changed meanwhile', async (t) => {
+  mockClock(t);
   for (const ending of ['the host stops sharing', 'the pairing ends']) {
     const { app, ctl, off, entry } = guest();
-    persistenceFor(app, false);
-    appendChatRow({ role: 'user', text: 'mine' });
-    appendChatRow({ role: 'assistant', text: 'my answer' });
-    ctl.emit('chat', { on: true });
-    entry(1, 'the host\'s');
-    app.storage.activeId = 'p2';
-    if (ending === 'the pairing ends') ctl.set({ status: 'ended' }); else ctl.emit('chat', { on: false });
-    await settle();
-    assert.deepEqual(chatLog().map((r) => r.text), ['mine', 'my answer'], ending);
-    off();
+    try {
+      persistenceFor(app, false);
+      appendChatRow({ role: 'user', text: 'mine' });
+      appendChatRow({ role: 'assistant', text: 'my answer' });
+      ctl.emit('chat', { on: true });
+      entry(1, 'the host\'s');
+      app.storage.activeId = 'p2';
+      if (ending === 'the pairing ends') ctl.set({ status: 'ended' }); else ctl.emit('chat', { on: false });
+      await runOut(t);
+      assert.deepEqual(chatLog().map((r) => r.text), ['mine', 'my answer'], ending);
+    } finally { off(); }
   }
 });
 
-test('chats saved: the project opened meanwhile brings its own saved chat instead', async () => {
+test('chats saved: the project opened meanwhile brings its own saved chat instead', async (t) => {
+  mockClock(t);
   const { app, ctl, off, entry } = guest();
+  t.after(off);
   const persistence = persistenceFor(app, true);
   appendChatRow({ role: 'user', text: 'mine' });
   ctl.emit('chat', { on: true });
   entry(1, 'the host\'s');
   app.storage.activeId = 'p2';
   ctl.emit('chat', { on: false });
-  await settle();
+  await runOut(t);
   await persistence.flush();
   assert.deepEqual(chatLog().map((r) => r.text), ['saved for p2']);
-  off();
 });
 
-test('chats saved, the same project still open: its own rows return, nothing reloaded', async () => {
+test('chats saved, the same project still open: its own rows return, nothing reloaded', async (t) => {
+  mockClock(t);
   const { app, ctl, off } = guest();
+  t.after(off);
   persistenceFor(app, true);
   appendChatRow({ role: 'user', text: 'mine' });
   ctl.emit('chat', { on: true });
   ctl.emit('chat', { on: false });
-  await settle();
+  await runOut(t);
   assert.deepEqual(chatLog().map((r) => r.text), ['mine']);
-  off();
 });
 
-test('while the host\'s chat shows, Clear is refused with why: the host\'s rows, their ids and its own set aside all stay', () => {
+test('while the host\'s chat shows, Clear is refused with why: the host\'s rows, their ids and its own set aside all stay', (t) => {
   const { app, ctl, off, entry, cleared } = guest();
+  t.after(off);
   appendChatRow({ role: 'user', text: 'mine' });
   assert.equal(chatClearLock(), '');
   ctl.emit('chat', { on: true });
@@ -150,5 +155,4 @@ test('while the host\'s chat shows, Clear is refused with why: the host\'s rows,
   assert.deepEqual(chatLog().map((r) => r.text), ['mine'], 'its own transcript returns whole');
   assert.equal(clearSharedConversation(app), '', 'and is its own to clear again');
   assert.deepEqual([chatLog().length, cleared.length], [0, 1]);
-  off();
 });

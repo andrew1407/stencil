@@ -6,6 +6,7 @@
 #include "PairController.hpp"
 #include "PairDialog.hpp"
 #include "pairWindowState.hpp"
+#include "../../support/pump.hpp"
 
 #include <QCoreApplication>
 #include <QElapsedTimer>
@@ -22,16 +23,7 @@ namespace pairfakes {
   using stencil::gui::PairController;
   using stencil::gui::PairDialog;
 
-  inline bool pumpUntil(const std::function<bool()>& ready, int ms = 4000) {
-    QElapsedTimer t;
-    t.start();
-    while (!ready() && t.elapsed() < ms) {
-      QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
-      QThread::msleep(2);
-    }
-    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
-    return ready();
-  }
+  inline const stencil::test::Pump pumpUntil{4000, stencil::test::PACE_THREADED_FLUSH};
 
   // One loopback pair per invite: the code names it, the answer code hands the guest its end.
   struct Pending {

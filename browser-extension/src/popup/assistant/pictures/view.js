@@ -1,11 +1,11 @@
 // A reply's pictures in its bubble (llm-chat.md §14): decoded once, those past
-// replyImages.maxSide or undecodable dropped and counted, each drawn bubble-wide under the
+// replyImages.maxSide or maxPixels, or undecodable, dropped and counted, each drawn bubble-wide under the
 // text with Open & replace and Save a copy beneath it — a clip playing with its frame controls (§14.6).
 import { icon } from '../../../lib/icons.js';
 import { setTip } from '../../../lib/tip/tip.js';
 import { decodeSize } from '../../../lib/image/rasterize.js';
 import { REPLY_PICTURE_MAX_SIDE } from '../../../llm/replyPictures.js';
-import { isClipType } from '../../../llm/replyImages.js';
+import { isClipType, pastReplyImageSize } from '../../../llm/replyImages.js';
 import { probeClip } from './clipProbe.js';
 import { clipMedia } from './clipMedia.js';
 import { mountClip } from './clipPlayer.js';
@@ -15,9 +15,9 @@ const decodeOne = async (image, { decode, probe, maxSide }) => {
   const dataUrl = `data:${image.mediaType};base64,${image.data}`;
   try {
     const clip = isClipType(image.mediaType);
-    const size = clip ? await probe(image) : await decode({ dataUrl });
+    const size = clip ? await probe(image, { maxSide }) : await decode({ dataUrl });
     const { width, height } = size || {};
-    if (!(width > 0 && height > 0) || width > maxSide || height > maxSide) return null;
+    if (!(width > 0 && height > 0) || pastReplyImageSize(width, height, maxSide)) return null;
     const base = { mediaType: image.mediaType, data: image.data, dataUrl, width, height };
     return clip ? { ...base, clip: true, seconds: size.seconds || 0, ...(size.delays ? { delays: size.delays } : {}) } : base;
   } catch {

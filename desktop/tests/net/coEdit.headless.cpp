@@ -26,7 +26,7 @@ int main(int argc, char** argv) {
     std::printf("SKIP: no reachable stencil server at %s (%s / %s)\n",
                 serverUrl.toUtf8().constData(), errA.toUtf8().constData(),
                 errB.toUtf8().constData());
-    return 0;  // self-skip, like the gated transfer / go store integration tests
+    return 77;  // ctest's SKIP_RETURN_CODE: a skip, not a pass
   }
   ServerClient* A = mgrA.find(serverUrl);
   ServerClient* B = mgrB.find(serverUrl);

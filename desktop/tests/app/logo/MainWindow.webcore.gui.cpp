@@ -55,7 +55,7 @@ class MainWindowGuiTest : public QObject {
     type(win, QStringLiteral("webcore"));
     QVERIFY2(support::isWebcore(), "the word turns the skin on");
     QVERIFY(!stageOf(win)->isOpen());
-    QCOMPARE(qApp->styleSheet(), support::buildWebcoreStylesheet(false, QStringLiteral("grey")));
+    QCOMPARE(qApp->styleSheet(), stencil::support::solidSheet(support::buildWebcoreStylesheet(false, QStringLiteral("grey"))));
     QCOMPARE(support::motionMode(), support::MotionMode::NONE);   // a still interface…
     QVERIFY(!support::drawingAnimations());                         // …and still lines
     QVERIFY2(!win.painted.dark, "a dark face turns light, as retrowave turns dark");
@@ -76,7 +76,7 @@ class MainWindowGuiTest : public QObject {
     // Typed again: what the word replaced, written back; the base style, the picture kept.
     type(win, QStringLiteral("webcore"));
     QVERIFY(!support::isWebcore());
-    QCOMPARE(qApp->styleSheet(), stencil::gui::buildStylesheet(true, QStringLiteral("violet")));
+    QCOMPARE(qApp->styleSheet(), stencil::support::solidSheet(stencil::gui::buildStylesheet(true, QStringLiteral("violet"))));
     QCOMPARE(support::motionMode(), support::MotionMode::WATER);
     QVERIFY(win.painted.dark);
     QCOMPARE(support::installedStyleKey(), QString("Fusion"));
@@ -111,11 +111,11 @@ class MainWindowGuiTest : public QObject {
     win.parts.theme.toggleTheme();
     QVERIFY2(win.painted.dark, "the toggle flips relative to what is painted");
     QVERIFY(support::isWebcore());
-    QCOMPARE(qApp->styleSheet(), support::buildWebcoreStylesheet(true, QStringLiteral("grey")));
+    QCOMPARE(qApp->styleSheet(), stencil::support::solidSheet(support::buildWebcoreStylesheet(true, QStringLiteral("grey"))));
     QCOMPARE(stencil::gui::fileStore::loadSettings().themeMode, QString("dark"));
     QCOMPARE(int(canvas->getLines().size()), lines);   // an editor with a picture keeps it
     type(win, QStringLiteral("webcore"));
-    QCOMPARE(qApp->styleSheet(), stencil::gui::buildStylesheet(true, QStringLiteral("violet")));
+    QCOMPARE(qApp->styleSheet(), stencil::support::solidSheet(stencil::gui::buildStylesheet(true, QStringLiteral("violet"))));
   }
 
   // The word's stillness is the user's setting (browser adopt.js): the rows show it, the store holds
@@ -197,3 +197,4 @@ class MainWindowGuiTest : public QObject {
 
 STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.webcore.gui.moc"
+#include "../../../src/support/sheets/solidBorders.hpp"   // the applied sheet is the skin's made whole

@@ -83,7 +83,7 @@ namespace stencil::gui {
         auto* b = new QPushButton(label, this);
         b->setToolTip(tip);
         b->setProperty("accentCta", true);
-        b->setIcon(labelIcon(icon, modalCtaInk(), 13));
+        setCtaIcon(b, icon, 13);
         return b;
       };
       selectAllBtn = accentBtn(tr("Select all"), "check", "");   // the label says it already
@@ -101,7 +101,7 @@ namespace stencil::gui {
       batch.batchRemove = new QPushButton("Remove selected", this);
       batch.batchRemove->setToolTip("Remove the checked projects");
       batch.batchRemove->setObjectName("dangerButton");
-      batch.batchRemove->setIcon(labelIcon("trash", modalCtaInk("--danger"), 13));
+      setCtaIcon(batch.batchRemove, "trash", 13, "--danger");
       batch.batchClear = accentBtn("Clear", "x", "Clear the current checkbox selection");
       // ONE group so the bar's swap is a single flight: a control's dust is photographed where it sits, and
       // siblings revealed in the same turn are still animating their width. Browser: .projects-batch-selected.

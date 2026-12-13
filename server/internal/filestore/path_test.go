@@ -3,6 +3,7 @@ package filestore
 // Path confinement: traversal, the kind allowlist, symlink escape, extensions.
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"testing"
@@ -88,6 +89,39 @@ func TestSymlinkEscapeBlocked(t *testing.T) {
 	}
 	if _, err := s.Put(validID, protocol.KindOriginal, "png", []byte("x")); err == nil {
 		t.Fatalf("expected symlink escape to be blocked")
+	}
+}
+
+// A read follows no symlink out of the root: neither a project directory nor the stored file itself may
+// point outside, while a missing file is still only missing.
+func TestOpenByRelPathFollowsNoSymlinkOutOfTheRoot(t *testing.T) {
+	s := newTestStore(t)
+	outside := t.TempDir()
+	if err := os.WriteFile(filepath.Join(outside, "original.png"), []byte("secret"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	projects := filepath.Join(s.Root(), "projects")
+	if err := os.MkdirAll(filepath.Join(projects, "p_file_1"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(outside, filepath.Join(projects, "p_dir_1")); err != nil {
+		t.Skipf("symlink unsupported: %v", err)
+	}
+	if err := os.Symlink(filepath.Join(outside, "original.png"), filepath.Join(projects, "p_file_1", "original.png")); err != nil {
+		t.Fatal(err)
+	}
+	for _, rel := range []string{"projects/p_dir_1/original.png", "projects/p_file_1/original.png"} {
+		f, err := s.OpenByRelPath(rel)
+		var unsafe ErrUnsafePath
+		if !errors.As(err, &unsafe) {
+			if f != nil {
+				f.Close()
+			}
+			t.Fatalf("%s opened with %v, want ErrUnsafePath", rel, err)
+		}
+	}
+	if _, err := s.OpenByRelPath("projects/p_file_1/result.png"); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("a missing file: %v, want ErrNotFound", err)
 	}
 }
 

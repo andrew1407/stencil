@@ -131,3 +131,20 @@ test "runPlan: a variant carrying a misplaced op is dropped; the rest of the pla
     try dir.access(io, "variant-sepia.png", .{}); // …and the well-formed variant rendered
     try testing.expectError(error.FileNotFound, dir.access(io, "variant-wiped.png", .{}));
 }
+
+test "runPlan: an openUrl that fails to load stops the plan and asks for no §7 continuation" {
+    const a = testing.allocator;
+    var cap = Capture.init(a);
+    defer cap.deinit();
+    cap.install();
+    defer logo.clearSink();
+    var session = try testSession(a);
+    defer session.deinit();
+    var threaded = std.Io.Threaded.init(a, .{});
+    defer threaded.deinit();
+
+    // A load-only plan over an open image would re-send; a load that never landed must not.
+    const raw = "{\"reply\":\"x\",\"actions\":[{\"op\":\"openUrl\",\"url\":\"no-such-openurl.png\"},{\"op\":\"filter\",\"mode\":\"bw\"}]}";
+    try testing.expectEqual(plan.Outcome.failed, try plan.runPlanOutcome(&session, threaded.io(), raw, "load no-such-openurl.png then bw"));
+    try testing.expectEqualStrings("", session.state().filter_mode); // nothing after the failed load ran
+}

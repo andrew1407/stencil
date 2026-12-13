@@ -45,8 +45,16 @@ test('a late reply after the timeout never re-enters the settled call', async (t
   const { id } = lastCall(env.posted);
 
   t.mock.timers.tick(SLOW_CALL_MS);
-  await p.then(() => null, () => null);
-  env.dispatch({ source: SRC.EXT_API_RES, id, ok: true, result: { ok: true, editors: [] } });   // no throw
+  const err = await p.then(() => null, (e) => e);
+  assert.match(err.message, /the Stencil extension did not answer/);
+  const late = { source: SRC.EXT_API_RES, id, ok: true, result: { ok: true, editors: [{ tabId: 1 }] } };
+  assert.doesNotThrow(() => env.dispatch(late));
+  // The next call is its own: the late reply neither answered it nor took its id.
+  const next = env.ext.editors();
+  assert.notEqual(lastCall(env.posted).id, id);
+  env.dispatch(late);
+  answer(env, { ok: true, editors: [{ tabId: 9 }] });
+  assert.deepEqual((await next).map((r) => r.tabId), [9]);
 });
 
 test('replies from another window are ignored', async (t) => {

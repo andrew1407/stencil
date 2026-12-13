@@ -6,6 +6,7 @@ import { test, expect } from '@playwright/test';
 import { SITE_URL } from '../../helpers/config.js';
 import { launchExtension } from '../../helpers/extension.js';
 import { startLlmStub } from '../../helpers/llm-stub.js';
+import { expectAnthropicDirect } from '../../helpers/chat.js';
 
 const FIXTURE_URL = SITE_URL + '__e2e__/page-with-image.html';
 const KEY = 'sk-ant-e2e-0123456789abcdef-not-a-real-key';
@@ -61,13 +62,7 @@ test.describe('extension assistant: your own Anthropic key, held for the browser
     await popup.locator('#chat-send').click();
     await expect(popup.locator('#sec-assistant .msg.assistant')).toHaveText('Hello from the stand-in.', { timeout: 15_000 });
     const r = stub.requests.at(-1);
-    expect(r.path).toBe('/v1/messages');
-    expect(r.headers['x-api-key']).toBe(KEY);
-    expect(r.headers['anthropic-version']).toBe('2023-06-01');
-    expect(r.headers['anthropic-dangerous-direct-browser-access']).toBe('true');
-    expect(r.headers.authorization).toBeUndefined();
-    expect(r.body.model).toBe('claude-e2e');
-    expect(JSON.stringify(r.body)).not.toContain(KEY);
+    expectAnthropicDirect(r, KEY);
 
     await options.bringToFront();
     await options.locator('#llm-sessionkey-forget').click();

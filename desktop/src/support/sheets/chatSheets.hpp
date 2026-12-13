@@ -6,6 +6,7 @@
 
 #include "../theme/theme.hpp"   // Palette
 #include "../skin/skinSheet.hpp"
+#include "solidBorders.hpp"   // solidSheet, which every per-widget sheet goes through
 
 namespace stencil::support {
 

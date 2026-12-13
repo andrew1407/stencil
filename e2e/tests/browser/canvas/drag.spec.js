@@ -58,6 +58,9 @@ test('projects: drag a row to the Remove zone deletes it (after confirm)', async
 // Three saved projects (helpers/boot.js), so nth(1) is a draggable middle row.
 const seedAndOpenList = (page) => seedProjectsAndOpenList(page, { extra: 1 });
 
+// How far the ghost's top-left `g` sits from where it belongs (`left`, `top`), on the worse axis.
+const drift = (g, left, top) => (g ? Math.max(Math.abs(g.left - left), Math.abs(g.top - top)) : Infinity);
+
 test.describe('drag ghost: mouse', () => {
   test.use({ viewport: { width: 1400, height: 900 } });
 
@@ -74,10 +77,9 @@ test.describe('drag ghost: mouse', () => {
     await page.mouse.move(gx, gy);
     await page.mouse.down();
     await page.mouse.move(gx + 30, gy - 10);
-    await page.waitForTimeout(80);
 
+    await expect.poll(() => ghostBox(page), { message: 'a ghost of our own is drawn' }).not.toBeNull();
     const g = await ghostBox(page);
-    expect(g, 'a ghost of our own is drawn').not.toBeNull();
     // Same size as the row it copies (bar the 1.02 lift), not a rescaled snapshot. The bounds are
     // loose because row heights settle by a pixel or two as thumbnails decode.
     for (const axis of ['width', 'height']) {
@@ -98,15 +100,12 @@ test.describe('drag ghost: mouse', () => {
     const anchorX = gx + 30 - g.left, anchorY = gy - 10 - g.top;
     for (const [dx, dy] of [[80, -20], [200, 40], [340, 90]]) {
       await page.mouse.move(gx + dx, gy + dy);
-      await page.waitForTimeout(80);
-      const moved = await ghostBox(page);
-      expect(Math.abs((gx + dx) - moved.left - anchorX), `ghost x at +${dx}`).toBeLessThan(2);
-      expect(Math.abs((gy + dy) - moved.top - anchorY), `ghost y at +${dy}`).toBeLessThan(2);
+      await expect.poll(async () => drift(await ghostBox(page), gx + dx - anchorX, gy + dy - anchorY),
+        { message: `ghost anchored at +${dx}` }).toBeLessThan(2);
     }
 
     await page.mouse.up();
-    await page.waitForTimeout(200);
-    expect(await ghostBox(page), 'the ghost is removed when the drag ends').toBeNull();
+    await expect.poll(() => ghostBox(page), { message: 'the ghost is removed when the drag ends' }).toBeNull();
   });
 
   test('the ghost is not mistaken for a real row', async ({ page }) => {
@@ -118,7 +117,7 @@ test.describe('drag ghost: mouse', () => {
     await page.mouse.move(box.x + 40, box.y + box.height / 2);
     await page.mouse.down();
     await page.mouse.move(box.x + 120, box.y + box.height / 2 - 20);
-    await page.waitForTimeout(80);
+    await expect.poll(() => ghostBox(page), { message: 'the ghost is drawn' }).not.toBeNull();
 
     // The clone carries no drag key, no ids and not the source's dimming class, so the
     // reorder hit-test and every query over the list still see exactly the real rows.
@@ -141,9 +140,9 @@ test.describe('drag ghost: touch', () => {
     const touch = await finger(page);
     const gx = box.x + 40, gy = box.y + box.height / 2;
     await touch.down(gx, gy);
-    await page.waitForTimeout(400);                 // the 280ms pickup
+    // The 280ms pickup.
+    await expect.poll(() => ghostBox(page), { message: 'the finger drag draws the same ghost element' }).not.toBeNull();
     const g = await ghostBox(page);
-    expect(g, 'the finger drag draws the same ghost element').not.toBeNull();
     for (const axis of ['width', 'height']) {
       const ratio = g[axis] / g.row[axis];
       expect(ratio, `ghost ${axis} vs the row`).toBeGreaterThan(0.95);
@@ -152,13 +151,10 @@ test.describe('drag ghost: touch', () => {
 
     const anchorX = gx - g.left, anchorY = gy - g.top;
     await touch.move(gx, gy - 60);
-    await page.waitForTimeout(60);
-    const moved = await ghostBox(page);
-    expect(Math.abs(gx - moved.left - anchorX), 'anchored at the grab point').toBeLessThan(2);
-    expect(Math.abs((gy - 60) - moved.top - anchorY)).toBeLessThan(2);
+    await expect.poll(async () => drift(await ghostBox(page), gx - anchorX, gy - 60 - anchorY),
+      { message: 'anchored at the grab point' }).toBeLessThan(2);
 
     await touch.up(gx, gy - 60);
-    await page.waitForTimeout(300);
-    expect(await ghostBox(page)).toBeNull();
+    await expect.poll(() => ghostBox(page)).toBeNull();
   });
 });

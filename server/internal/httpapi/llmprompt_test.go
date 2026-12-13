@@ -1,38 +1,18 @@
 package httpapi
 
 import (
-	"bytes"
 	"encoding/json"
-	"os"
-	"path/filepath"
-	"runtime"
 	"strings"
 	"testing"
+
+	"stencil/server/internal/testutil/canon"
 )
 
 // Drift check against canonical common/config/llm/systemPrompt.json: the embedded copy must stay
 // byte-identical and the heads exact prefixes. go:embed can't cross the module boundary, so it is read here.
 func TestPromptHeadsPinCanonicalAsset(t *testing.T) {
-	_, thisFile, _, ok := runtime.Caller(0)
-	if !ok {
-		t.Fatal("runtime.Caller failed")
-	}
-	repoRoot := filepath.Join(filepath.Dir(thisFile), "..", "..", "..")
-	assetPath := filepath.Join(repoRoot, "common", "config", "llm", "systemPrompt.json")
-
-	raw, err := os.ReadFile(assetPath)
-	if os.IsNotExist(err) {
-		t.Skipf("canonical asset %s not present (standalone server checkout); "+
-			"browser/tests/llm/chat/systemPromptAsset.test.js is the mirror canary", assetPath)
-	}
-	if err != nil {
-		t.Fatalf("read canonical asset: %v", err)
-	}
-
-	if !bytes.Equal(raw, systemPromptAsset) {
-		t.Errorf("assets/systemPrompt.json differs from %s (%d vs %d bytes) — "+
-			"run go generate ./...", assetPath, len(systemPromptAsset), len(raw))
-	}
+	const assetPath = "common/config/llm/systemPrompt.json"
+	raw := canon.Pin(t, "config/llm/systemPrompt.json", systemPromptAsset)
 
 	var asset struct {
 		Head          string `json:"head"`

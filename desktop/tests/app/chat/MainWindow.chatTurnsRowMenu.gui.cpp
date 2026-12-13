@@ -62,13 +62,13 @@ class MainWindowGuiTest : public QObject {
                                 scroll->viewport()->size())))
         card = f;
     QVERIFY(card);
+    // The pills never stand down for this any more — up before AND after the hover.
+    QVERIFY2(jumps[0]->isVisible() && jumps[1]->isVisible(),
+             "the pills should still be up before the button reaches them");
     QEvent enter(QEvent::Enter);
     QApplication::sendEvent(card, &enter);
     auto* more = qobject_cast<QToolButton*>(card->property("chatMoreBtn").value<QObject*>());
     QVERIFY(more);
-    // The pills never stand down for this any more — up before AND after the hover.
-    QVERIFY2(jumps[0]->isVisible() && jumps[1]->isVisible(),
-             "the pills should still be up before the button reaches them");
     QVERIFY2(jumps[0]->isVisible() && jumps[1]->isVisible(),
              "the jump pills must stay up — the row's trigger yields, not them");
     // The trigger either shifted clear of the pills or, with nowhere left in this row's visible slice,

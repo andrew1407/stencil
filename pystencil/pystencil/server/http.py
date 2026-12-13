@@ -98,6 +98,15 @@ def _parse_http_error(e: urllib.error.HTTPError) -> tuple[str, str]:
   return code, message
 
 
+def _minted_token(reply: Any) -> str:
+  """The ``token`` of a ``POST /auth/token`` reply; anything but a non-empty string there is a
+  ``badResponse``, as the CLI's parseToken reads it."""
+  token = reply.get("token") if isinstance(reply, dict) else None
+  if not isinstance(token, str) or not token:
+    raise ServerError("badResponse", "the server sent no session token")
+  return token
+
+
 class ServerError(Exception):
   """A non-2xx REST response: protocol.ErrorResponse's `code` ("conflict", "notFound", …) or
   "", its message, and the HTTP status."""

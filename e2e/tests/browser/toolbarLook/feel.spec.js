@@ -2,8 +2,17 @@
 // a left-out one answers a hover as the menu's disabled controls do, a click fades rather than snaps (and only
 // while motion is on), and a window opens scrolled to its start. Desktop twin: MainWindow.toolbarLookFlows.gui.cpp.
 import { test, expect } from '@playwright/test';
-import { gotoApp, settleModalAnimations } from '../../../helpers/boot.js';
+import { gotoApp, settleModalAnimations, stillBoxes } from '../../../helpers/boot.js';
 import { item, section, openEditor } from './board.js';
+
+// A box to press at, read once the board holds still: a re-render or reflow mid-read would aim at a stale spot.
+const boxAtRest = async (page, loc) => { await stillBoxes(page, '#tl-board', { frames: 3 }); return loc.boundingBox(); };
+// The fade runs 150 ms; on a loaded machine it could end before it is read, so it is slowed while it is looked at.
+const motionRate = async (page, playbackRate) => {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Animation.enable');
+  await cdp.send('Animation.setPlaybackRate', { playbackRate });
+};
 
 const isFading = (page, id) => item(page, id).evaluate((el) => el.getAnimations().some((a) => a.effect?.getKeyframes().some((k) => 'opacity' in k)));
 
@@ -13,18 +22,22 @@ test.describe('Top menu look feel', () => {
     await openEditor(page);
     expect(await item(page, 'redo').evaluate((el) => getComputedStyle(el).cursor)).toBe('pointer');
     expect(await section(page, 'edit').evaluate((el) => getComputedStyle(el).cursor)).toBe('grab');
+    await motionRate(page, 0.02);
     await item(page, 'redo').click();
     await expect(item(page, 'redo')).toHaveClass(/tl-off/);
     expect(await isFading(page, 'redo'), 'a click fades it, not snaps it').toBe(true);
     const ends = await item(page, 'redo').evaluate((el) => el.getAnimations()[0].effect.getKeyframes().map((k) => Number(k.opacity)));
     expect(ends, 'from its shown face down to its faded one, never backwards (a blink)').toEqual([1, 0.7]);
+    await motionRate(page, 1);
     const rest = await item(page, 'redo').evaluate(async (el) => {
       await Promise.all(el.getAnimations().map((a) => a.finished));
       return { bg: getComputedStyle(el).backgroundColor, ring: getComputedStyle(el).boxShadow };
     });
     expect(rest.ring, 'a left-out icon wears a pale accent ring').toMatch(/inset/);
     await item(page, 'redo').hover();
-    await page.waitForTimeout(350);
+    // Whatever the hover starts runs out before its look is read (an endless one would be the sweep, read below).
+    await item(page, 'redo').evaluate((el) => Promise.all(el.getAnimations({ subtree: true })
+      .filter((a) => a.effect?.getComputedTiming().endTime !== Infinity).map((a) => a.finished)));
     const hovered = await item(page, 'redo').evaluate((el) => {
       const s = getComputedStyle(el);
       return { bg: s.backgroundColor, lift: s.transform, glow: s.boxShadow, sweep: getComputedStyle(el, '::after').animationName };
@@ -38,7 +51,7 @@ test.describe('Top menu look feel', () => {
   test('in a left-out section an icon is not its own: it grabs, and its click shows the section', async ({ page }) => {
     await gotoApp(page, { motion: 'none' });
     await openEditor(page);
-    const b = await section(page, 'meta').boundingBox();
+    const b = await boxAtRest(page, section(page, 'meta'));
     await page.mouse.click(b.x + b.width - 4, b.y + b.height - 4);
     await expect(section(page, 'meta')).toHaveClass(/tl-off/);
     expect(await item(page, 'links').evaluate((el) => getComputedStyle(el).cursor)).toBe('grab');
@@ -50,7 +63,7 @@ test.describe('Top menu look feel', () => {
   test('a left-out section is not renamed, and a press away from a name field only ends the rename', async ({ page }) => {
     await gotoApp(page, { motion: 'none' });
     await openEditor(page);
-    const b = await section(page, 'meta').boundingBox();
+    const b = await boxAtRest(page, section(page, 'meta'));
     await page.mouse.click(b.x + b.width - 4, b.y + b.height - 4);
     await expect(section(page, 'meta')).toHaveClass(/tl-off/);
     await section(page, 'meta').locator('.tl-rename').click({ force: true });
@@ -58,11 +71,11 @@ test.describe('Top menu look feel', () => {
     await expect(section(page, 'meta'), 'its pencil\'s click is the section\'s').not.toHaveClass(/tl-off/);
     await section(page, 'meta').locator('.tl-rename').click();
     await page.locator('.tl-rename-input').fill('About');
-    const img = await section(page, 'image').boundingBox();
+    const img = await boxAtRest(page, section(page, 'image'));
     await page.mouse.click(img.x + img.width - 4, img.y + img.height - 4);
     await expect(section(page, 'meta').locator('.tl-sec-title')).toHaveText('About');
     await expect(section(page, 'image'), 'the press only ended the rename').not.toHaveClass(/tl-off/);
-    const now = await section(page, 'image').boundingBox();   // the shorter name reflowed the board
+    const now = await boxAtRest(page, section(page, 'image'));   // the shorter name reflowed the board
     await page.mouse.click(now.x + now.width - 4, now.y + now.height - 4);
     await expect(section(page, 'image'), 'and the next click is a click again').toHaveClass(/tl-off/);
   });
@@ -71,7 +84,7 @@ test.describe('Top menu look feel', () => {
     await gotoApp(page, { motion: 'none' });
     await openEditor(page);
     for (const id of ['lineColor', 'lineThickness', 'lineStyle']) await item(page, id).click();   // a swatch, a number, a select
-    const b = await section(page, 'line').boundingBox();
+    const b = await boxAtRest(page, section(page, 'line'));
     await page.mouse.click(b.x + b.width - 4, b.y + b.height - 4);
     await expect(section(page, 'line')).toHaveClass(/tl-off/);
     await page.mouse.dblclick(b.x + b.width - 4, b.y + b.height - 4);

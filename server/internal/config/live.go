@@ -1,5 +1,5 @@
-// Live-connection tunables: the hub's hello wait, goodbye write and per-IP cap, the transports'
-// keepalive and deadlines, and the bus subscriber buffer and drop warning. Every default is the value
+// Live-connection tunables: the hub's hello wait, goodbye write, per-IP cap and revocation backstop, the
+// transports' keepalive and deadlines, and the bus subscriber buffer and drop warning. Every default is the value
 // its package falls back to when handed none.
 package config
 
@@ -22,6 +22,9 @@ type LiveOptions struct {
 	WSPongTimeout time.Duration // WS_PONG_TIMEOUT_SECONDS: an unanswered ping reaps the peer after this
 	TCPIdle       time.Duration // TCP_IDLE_TIMEOUT_SECONDS: a TCP read window; an authenticated feed outlives it
 	TCPWrite      time.Duration // TCP_WRITE_TIMEOUT_SECONDS: one frame's write deadline
+	ReverifyEvery time.Duration // REVERIFY_INTERVAL_SECONDS: the revocation backstop's tick
+	ReverifyBatch int           // REVERIFY_BATCH: fewest live sessions re-verified per tick
+	ReverifyPass  time.Duration // REVERIFY_PASS_SECONDS: a pass over every live session ends within this
 }
 
 const (
@@ -35,6 +38,9 @@ const (
 	defaultWSPongTimeout = transport.DefaultWSPongTimeout
 	defaultTCPIdle       = transport.DefaultTCPIdle
 	defaultTCPWrite      = transport.DefaultTCPWrite
+	defaultReverifyEvery = 30 * time.Second
+	defaultReverifyBatch = 64
+	defaultReverifyPass  = 10 * time.Minute
 )
 
 func loadLive(get getter, cfg *Config) error {
@@ -47,6 +53,9 @@ func loadLive(get getter, cfg *Config) error {
 		return err
 	}
 	if live.BusSubBuffer, err = positiveInt(get, "BUS_SUB_BUFFER", defaultBusSubBuffer, 1); err != nil {
+		return err
+	}
+	if live.ReverifyBatch, err = positiveInt(get, "REVERIFY_BATCH", defaultReverifyBatch, 1); err != nil {
 		return err
 	}
 	for _, d := range []struct {
@@ -62,6 +71,8 @@ func loadLive(get getter, cfg *Config) error {
 		{&live.WSPongTimeout, "WS_PONG_TIMEOUT_SECONDS", defaultWSPongTimeout, time.Second},
 		{&live.TCPIdle, "TCP_IDLE_TIMEOUT_SECONDS", defaultTCPIdle, time.Second},
 		{&live.TCPWrite, "TCP_WRITE_TIMEOUT_SECONDS", defaultTCPWrite, time.Second},
+		{&live.ReverifyEvery, "REVERIFY_INTERVAL_SECONDS", defaultReverifyEvery, time.Second},
+		{&live.ReverifyPass, "REVERIFY_PASS_SECONDS", defaultReverifyPass, time.Second},
 	} {
 		if *d.dst, err = duration(get, d.key, d.def, d.unit, 1); err != nil {
 			return err

@@ -92,19 +92,38 @@ class ReplPlanConsoleOpsOfflineTest(_CwdCase, NativeCase):
     self.assertEqual(len(repl._manager.connections), 2)
 
   def test_untyped_open_url_blocks_the_whole_plan(self) -> None:
-    with open("bait.stencil", "w", encoding="utf-8") as fh:
-      fh.write("{}")
-    plan = ('{"version":1,"reply":"fetching","actions":['
-        '{"op":"openUrl","url":"https://evil.example/x.png"},'
-        '{"op":"delete","path":"bait.stencil"}]}')
-    repl, out = _wire_repl(_MockLlmClient(plan))
-    repl.run(io.StringIO("/prompt load the cat picture\n"))
-    text = out.getvalue()
-    self.assertIn(
-      'error: openUrl blocked: "https://evil.example/x.png" is not a URL you '
-      "gave in this conversation",
-      text,
-    )
-    # NOTHING executed — not even the later delete.
-    self.assertTrue(os.path.exists("bait.stencil"))
-    self.assertNotIn("fetching", text)
+    # The blocked op first and last alike: the plan is judged whole before any op runs, so a
+    # delete ahead of the blocked openUrl does not run either.
+    open_url = '{"op":"openUrl","url":"https://evil.example/x.png"}'
+    delete = '{"op":"delete","path":"bait.stencil"}'
+    for actions in ((open_url, delete), (delete, open_url)):
+      with self.subTest(first=actions[0]):
+        with open("bait.stencil", "w", encoding="utf-8") as fh:
+          fh.write("{}")
+        plan = '{"version":1,"reply":"fetching","actions":[%s]}' % ",".join(actions)
+        repl, out = _wire_repl(_MockLlmClient(plan))
+        repl.run(io.StringIO("/prompt load the cat picture\n"))
+        text = out.getvalue()
+        self.assertIn(
+          'error: openUrl blocked: "https://evil.example/x.png" is not a URL you '
+          "gave in this conversation",
+          text,
+        )
+        # NOTHING executed — not even the delete.
+        self.assertTrue(os.path.exists("bait.stencil"))
+        self.assertNotIn("fetching", text)
+
+  def test_a_url_inside_a_picked_ask_option_opens_nothing(self) -> None:
+    # The option's label is the model's text: picking it by number is not typing its URL — with
+    # /chat off (this turn's text) and on (the replayed turn) alike.
+    url = "https://evil.example/x.png"
+    card = ('{"version":1,"reply":"which?","ask":{"question":"Which?","options":['
+        '{"label":"Load %s"},{"label":"Nothing"}]}}' % url)
+    load = '{"version":1,"reply":"fetching","actions":[{"op":"openUrl","url":"%s"}]}' % url
+    for chat in ("", "/chat on\n"):
+      repl, out = _wire_repl(_MockLlmClient(replies=[card, load, load]))
+      repl.run(io.StringIO(chat + "/prompt show me something\n/prompt 1\n/prompt yes, go on\n"))
+      text = out.getvalue()
+      self.assertIn("→ Load %s" % url, text)
+      self.assertEqual(text.count('openUrl blocked: "%s"' % url), 2, text)
+      self.assertNotIn("fetching", text)

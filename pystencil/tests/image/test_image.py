@@ -22,29 +22,24 @@ from pystencil.image import Image
 
 
 class TestConstruction(unittest.TestCase):
-  """Size validation and the bytearray guarantee."""
+  """Size validation, the pixel count and the bytearray guarantee."""
 
-  def test_accepts_a_correctly_sized_buffer(self):
-    img = Image(2, 3, bytearray(2 * 3 * 4))
-    self.assertEqual(img.width, 2)
-    self.assertEqual(img.height, 3)
-    self.assertEqual(len(img.data), 24)
+  def test_a_correctly_sized_buffer_is_accepted_and_counted_in_pixels(self):
+    for w, h in ((2, 3), (4, 5), (0, 0), (0, 7)):
+      with self.subTest(size=(w, h)):
+        img = Image(w, h, bytearray(w * h * 4))
+        self.assertEqual((img.width, img.height), (w, h))
+        self.assertEqual(len(img.data), w * h * 4)
+        self.assertEqual(img.pixel_count, w * h)  # the unit the core ABI counts in, not bytes
 
-  def test_rejects_a_short_buffer(self):
+  def test_a_buffer_of_the_wrong_size_is_refused(self):
     with self.assertRaises(ValueError) as ctx:
       Image(2, 2, bytearray(15))
     # The message names both numbers so a mismatch is diagnosable.
     self.assertIn("15", str(ctx.exception))
     self.assertIn("16", str(ctx.exception))
-
-  def test_rejects_a_long_buffer(self):
     with self.assertRaises(ValueError):
       Image(2, 2, bytearray(17))
-
-  def test_zero_sized_image_is_legal(self):
-    img = Image(0, 0, bytearray())
-    self.assertEqual(img.pixel_count, 0)
-    self.assertEqual(len(img.data), 0)
 
   def test_bytes_are_coerced_to_bytearray(self):
     """The core mutates ``data`` in place via ctypes, which needs a writable buffer."""
@@ -62,35 +57,21 @@ class TestConstruction(unittest.TestCase):
     self.assertEqual(buf[1], 7)
 
 
-class TestPixelCount(unittest.TestCase):
-  """``pixel_count`` is the unit the core ABI counts in, not bytes."""
-
-  def test_counts_pixels_not_bytes(self):
-    self.assertEqual(Image(4, 5, bytearray(80)).pixel_count, 20)
-
-  def test_zero(self):
-    self.assertEqual(Image(0, 7, bytearray()).pixel_count, 0)
-
-
 class TestBlank(unittest.TestCase):
   """Solid-colour construction, via the native core and via the fallback."""
 
-  def test_defaults_to_opaque_white(self):
-    img = Image.blank(2, 2)
-    self.assertEqual(bytes(img.data), bytes([255, 255, 255, 255] * 4))
-
-  def test_custom_rgba_is_written_in_rgba_order(self):
-    img = Image.blank(2, 1, (1, 2, 3, 4))
-    self.assertEqual(bytes(img.data), bytes([1, 2, 3, 4, 1, 2, 3, 4]))
-
-  def test_dimensions_are_recorded(self):
-    img = Image.blank(3, 5, (0, 0, 0, 255))
-    self.assertEqual((img.width, img.height), (3, 5))
-    self.assertEqual(len(img.data), 3 * 5 * 4)
-
-  def test_zero_sized_blank(self):
-    img = Image.blank(0, 0)
-    self.assertEqual(len(img.data), 0)
+  def test_the_colour_is_written_in_rgba_order_at_the_size_asked(self):
+    cases = (
+      ((2, 2), (), [255, 255, 255, 255]),  # defaults to opaque white
+      ((2, 1), ((1, 2, 3, 4),), [1, 2, 3, 4]),
+      ((3, 5), ((0, 0, 0, 255),), [0, 0, 0, 255]),
+      ((0, 0), (), []),
+    )
+    for (w, h), args, pixel in cases:
+      with self.subTest(size=(w, h), args=args):
+        img = Image.blank(w, h, *args)
+        self.assertEqual((img.width, img.height), (w, h))
+        self.assertEqual(bytes(img.data), bytes(pixel * (w * h)))
 
   def test_falls_back_to_pure_python_without_a_core_lib(self):
     """A codec-only checkout (no compiled core) must still build blank images."""
@@ -113,26 +94,16 @@ class TestBlank(unittest.TestCase):
 class TestCopy(unittest.TestCase):
   """``copy`` must be deep in the buffer — core ops mutate in place."""
 
-  def test_copy_matches_the_original(self):
+  def test_the_copy_is_equal_writable_and_shares_no_buffer(self):
     img = Image.blank(2, 2, (1, 2, 3, 4))
     clone = img.copy()
     self.assertEqual((clone.width, clone.height), (img.width, img.height))
     self.assertEqual(bytes(clone.data), bytes(img.data))
-
-  def test_the_copy_has_its_own_buffer(self):
-    img = Image.blank(2, 2, (1, 2, 3, 4))
-    clone = img.copy()
+    self.assertIsInstance(clone.data, bytearray)
     clone.data[0] = 200
     self.assertEqual(img.data[0], 1, "mutating the copy changed the original")
-
-  def test_the_original_has_its_own_buffer(self):
-    img = Image.blank(2, 2, (1, 2, 3, 4))
-    clone = img.copy()
-    img.data[0] = 200
-    self.assertEqual(clone.data[0], 1, "mutating the original changed the copy")
-
-  def test_copy_is_writable(self):
-    self.assertIsInstance(Image.blank(1, 1).copy().data, bytearray)
+    img.data[1] = 100
+    self.assertEqual(clone.data[1], 2, "mutating the original changed the copy")
 
 
 class TestRepr(unittest.TestCase):

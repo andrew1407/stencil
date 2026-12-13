@@ -18,21 +18,14 @@
 #include <memory>
 
 #include "../../support/check.hpp"
+#include "../../support/pump.hpp"
 
 using namespace stencil::gui;
 namespace pair = stencil::net::pair;
 
 namespace {
 
-  bool pumpUntil(const std::function<bool()>& ready, int ms = 3000) {
-    QElapsedTimer t;
-    t.start();
-    while (!ready() && t.elapsed() < ms) {
-      QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
-      QThread::msleep(2);
-    }
-    return ready();
-  }
+  const stencil::test::Pump pumpUntil{3000, stencil::test::PACE_THREADED};
 
   void settle(int ms = 150) { pumpUntil([] { return false; }, ms); }
 

@@ -1,15 +1,9 @@
 // The one way into a logo show: the header mark's hold, a typed word and the console facade all
 // arrive here. Desktop twin: the LogoStage hooks in app/toolbar/ToolbarBuilderHeader.cpp.
 import { notify } from '../../utils.js';
-import { webcoreSkin } from '../webcore/toggle.js';
-import { aquaSkin } from '../aqua/toggle.js';
-import { retrowaveSkin } from '../retrowave/toggle.js';
-import { viceSkin } from '../vice/toggle.js';
-import { destinySkin } from '../destiny/toggle.js';
-import { creedSkin } from '../creed/toggle.js';
-import { playStencilSkin } from '../playstencil/toggle.js';
-import { feelStencilSkin } from '../feelstencil/toggle.js';
 import { storedSkin } from '../skin/stored.js';
+import { activeSkin } from '../skin/session.js';
+import { loadSkin, loadedSkin, loadedSkins } from '../skin/load.js';
 import { closeOpenModal } from '../modal/registry.js';
 import { PRESS_SLOP_PX } from '../tip/popover.js';
 import { storedMotionMode, drawingAnimations } from '../motion/motionPrefs.js';
@@ -39,11 +33,10 @@ export const pinkVibe = async (app) => {
 };
 
 // The session skins by effect (each session's own name, logoStage.json SKINS), one at a time: turning one on first
-// turns the other off through its own path, under the one flood the new skin brings.
-export const SKIN_SESSIONS = Object.freeze(Object.fromEntries([webcoreSkin, aquaSkin, retrowaveSkin, viceSkin, destinySkin, creedSkin, playStencilSkin, feelStencilSkin].map((s) => [s.name, s])));
+// turns the other off through its own path, under the one flood the new skin brings. A skin worn is a skin loaded.
 const toggleSkin = async (effect, app, { scene = true, toast = true } = {}) => {
-  const skin = SKIN_SESSIONS[effect];
-  const worn = skin.active() ? [] : Object.values(SKIN_SESSIONS).filter((o) => o !== skin && o.active());
+  const skin = await loadSkin(effect);
+  const worn = skin.active() ? [] : loadedSkins().filter((o) => o !== skin && o.active());
   if (worn.length) return switchSkin(worn, skin, app, { scene, toast });
   // Off, the notice comes while the skin's own motion is still in force: once the look is given back it would play
   // the user's (a Neon pour over a still skin's goodbye; user report).
@@ -69,32 +62,39 @@ const switchSkin = async (worn, skin, app, { scene, toast }) => {
 };
 
 // The skin on at the last close, back at boot in the user's own motion and accent: no scene, no toast.
-// prePaintTheme.js stamped it already; lifted and re-worn in one task, so no frame sees it off.
+// prePaintTheme.js stamped it already; lifted and re-worn in one task (fetched ahead by preloadStoredSkin), so no frame sees it off.
 export const restoreSkin = (app, doc = globalThis.document) => {
-  const root = doc?.documentElement;
-  if (root?.hasAttribute?.('data-skin-boot')) {
-    root.removeAttribute('data-skin-boot');
-    root.removeAttribute('data-skin');
-    root.removeAttribute('data-skin-still');
-  }
   const name = storedSkin();
-  return name && !SKIN_SESSIONS[name].active() ? SKIN_SESSIONS[name].toggle(app, undefined, { scene: false, entered: false }) : Promise.resolve(false);
+  const wear = (skin) => {
+    const root = doc?.documentElement;
+    if (root?.hasAttribute?.('data-skin-boot')) {
+      root.removeAttribute('data-skin-boot');
+      root.removeAttribute('data-skin');
+      root.removeAttribute('data-skin-still');
+      root.removeAttribute('data-skin-tiles');
+    }
+    return skin && !skin.active() ? skin.toggle(app, undefined, { scene: false, entered: false }) : false;
+  };
+  if (!name || loadedSkin(name)) return Promise.resolve(wear(name && loadedSkin(name)));
+  return loadSkin(name, doc).then(wear, () => wear(null));
 };
+export const preloadStoredSkin = (doc = globalThis.document) => loadSkin(storedSkin(), doc).catch(() => null);
 
 // Another tab of this browser put a skin on or took it off: this tab wears the same, quietly and without
 // writing the stored skin back, or two tabs mid-switch (webcore → none → aqua) would undo each other.
 export const followStoredSkin = async (app) => {
   const name = storedSkin();
-  for (const [key, skin] of Object.entries(SKIN_SESSIONS)) {
-    if (key !== name && skin.active()) await skin.toggle(app, undefined, { scene: false, store: false });
+  for (const skin of loadedSkins()) {
+    if (skin.name !== name && skin.active()) await skin.toggle(app, undefined, { scene: false, store: false });
   }
-  if (name && !SKIN_SESSIONS[name].active()) await SKIN_SESSIONS[name].toggle(app, undefined, { scene: false, entered: false, store: false });
+  const skin = name && await loadSkin(name);
+  if (skin && !skin.active()) await skin.toggle(app, undefined, { scene: false, entered: false, store: false });
 };
 
 // Pink counts as on while its tint is the page's filter; webcore while the skin is stamped.
 export const showActive = (name, app) => {
   const effect = effectOf(name);
-  if (SKINS.has(effect)) return SKIN_SESSIONS[effect].active();
+  if (SKINS.has(effect)) return activeSkin() === effect;
   if (effect === 'pink') return !!app?.image && app.imageFilter === 'custom'
     && String(app.filterColor).toLowerCase() === STAGE.pink.tint;
   return !!effect && currentLogoStage()?.name === name;

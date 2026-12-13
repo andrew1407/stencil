@@ -5,7 +5,7 @@ import type { TurnResult } from '../../llm/chatController.js';
 export declare function createResults(opts: {
   view: unknown;
   getItems(): unknown[];
-  state: { send(text: string): void };
+  state: { send(text: string, requeue?: unknown[], from?: { card?: boolean }): void };
   /** Draws a reply's §14 pictures under its bubble and the dropped-picture warning. */
   showPictures?(bubble: Element, result: TurnResult): void;
 }): {

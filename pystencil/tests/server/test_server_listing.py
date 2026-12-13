@@ -21,25 +21,13 @@ def _paged(conn, pages):
 
 
 class ListProjectsPagingTest(unittest.TestCase):
-  """Every page of the list, in order, with exactly the requests the walk needs."""
+  """The page walk's edges; a three-page walk in order, each `?after=` exact, is the corpus
+  case `list-paged` (test_server_corpus.py)."""
 
   def setUp(self) -> None:
     self.conn = ServerConnection("http://host:8090", token="tok123")
 
-  def test_walks_every_page_in_order(self) -> None:
-    calls = _paged(self.conn, {
-      None: {"projects": [{"id": "p3"}, {"id": "p2"}], "nextCursor": "c1"},
-      "c1": {"projects": [{"id": "p1"}], "nextCursor": "c2"},
-      "c2": {"projects": [{"id": "p0"}]},
-    })
-    self.assertEqual([p["id"] for p in self.conn.list_projects()], ["p3", "p2", "p1", "p0"])
-    self.assertEqual(calls, [
-      ("GET", "/projects", {}),
-      ("GET", "/projects", {"query": {"after": "c1"}}),
-      ("GET", "/projects", {"query": {"after": "c2"}}),
-    ])
-
-  def test_a_single_page_is_one_request(self) -> None:
+  def test_an_empty_cursor_ends_the_walk(self) -> None:
     calls = _paged(self.conn, {None: {"projects": [{"id": "p1"}], "nextCursor": ""}})
     self.assertEqual(self.conn.list_projects(), [{"id": "p1"}])
     self.assertEqual(calls, [("GET", "/projects", {})])

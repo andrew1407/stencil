@@ -14,18 +14,15 @@
 using namespace stencil::gui;
 namespace pair = stencil::net::pair;
 
+using stencil::guitest::PairPlan;
+
 class MainWindowGuiTest : public QObject {
   Q_OBJECT
 
   // `host` shares a 200×150 blank; `guest` joins as a viewer and follows it.
+  static bool pairOver(MainWindow& host, MainWindow& guest, const stencil::guitest::PairPlan& plan, QString* sharedId = nullptr);
   static bool pairUp(MainWindow& host, MainWindow& guest) {
-    PairFollow::writeOn(true);
-    host.show();
-    guest.show();
-    host.parts.sourceOpener.createBlankImage(QColor("#ffffff"), 200, 150);
-    if (!linkPair(*host.pairing, *guest.pairing, QStringLiteral("view"), QStringLiteral("chat-secret")))
-      return false;
-    return waitFor([&guest] { return guest.canvas->hasImage(); });
+    return pairOver(host, guest, {"view", "chat-secret", ""});
   }
 
   // Each card the dock shows, as "sender: body" (no sender: the body alone).
@@ -210,6 +207,8 @@ class MainWindowGuiTest : public QObject {
     emit guest.pairing->chatShared(false);
   }
 };
+
+#include "../../MainWindowPairUp.gui.hpp"
 
 STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.pairChat.gui.moc"

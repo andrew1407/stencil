@@ -8,10 +8,8 @@ import (
 	"net/http"
 	"testing"
 
-	"stencil/server/internal/eventbus"
 	"stencil/server/internal/filestore"
 	"stencil/server/internal/protocol"
-	"stencil/server/internal/testutil"
 )
 
 func createOwned(t *testing.T, api *API, tok string) string {
@@ -28,12 +26,7 @@ func createOwned(t *testing.T, api *API, tok string) string {
 }
 
 func TestUploadAgainstOwnerQuota(t *testing.T) {
-	fs, err := filestore.NewWithQuotas(t.TempDir(), filestore.Quotas{PerOwner: 1024})
-	if err != nil {
-		t.Fatal(err)
-	}
-	st := testutil.NewMemStore()
-	api := New(Deps{Projects: st, Sessions: st, Files: fs, Bus: eventbus.NewInProc(), AdminToken: testAdmin})
+	api := apiWith(t, Deps{Files: quotaStore(t, filestore.Quotas{PerOwner: 1024})})
 	alice, bob := issueToken(t, api, ""), issueToken(t, api, "")
 	first, second, bobs := createOwned(t, api, alice), createOwned(t, api, alice), createOwned(t, api, bob)
 
@@ -63,12 +56,7 @@ func TestUploadAgainstOwnerQuota(t *testing.T) {
 
 // Off by default: the same uploads all fit, as they did before the per-owner quota existed.
 func TestOwnerQuotaOffByDefault(t *testing.T) {
-	fs, err := filestore.NewWithQuotas(t.TempDir(), filestore.Quotas{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	st := testutil.NewMemStore()
-	api := New(Deps{Projects: st, Sessions: st, Files: fs, Bus: eventbus.NewInProc(), AdminToken: testAdmin})
+	api := apiWith(t, Deps{})
 	tok := issueToken(t, api, "")
 	for i := 0; i < 3; i++ {
 		id := createOwned(t, api, tok)

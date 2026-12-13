@@ -2,6 +2,9 @@ import type { DrawingApp } from '../../core/drawingApp.js';
 import type { StencilElement } from '../base.js';
 import type { CoordLatch } from './coordLatch.js';
 
+/** The body rows a box `room` px tall holds under its header row (desktop tipTable fitTipRows). */
+export declare function tipRowsFit(room: number, rowPx?: number): number;
+
 /** The hover/coordinate tooltip: owns its dynamically-filled DOM and show/hide/position logic. */
 export declare class StencilTooltip extends StencilElement {
   app: DrawingApp | null;
@@ -15,6 +18,8 @@ export declare class StencilTooltip extends StencilElement {
   coordCells: { shape: string; cells: HTMLElement[] } | null;
   /** Ctrl/⌘ tapped twice: the coordinate readout shows as if the key were held. */
   coordLatch: CoordLatch;
+  /** A line table's body row as last measured, px. */
+  rowPx: number;
   static readonly SHOW_DELAY_MS: number;
   static readonly IN_MS: number;
   static readonly OUT_MS: number;

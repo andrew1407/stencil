@@ -11,6 +11,7 @@ import constants from '../../../../common/config/constants.json' with { type: 'j
 import { updateMultiSelectStatus, keepLineSelection } from '../line/selection.js';
 import { CHANGE, changed } from './changes.js';
 import { refusesEdit, viewerLocked } from './viewerLock.js';
+import { layoutTooLarge, LAYOUT_TOO_LARGE } from '../layout.js';
 
 const { HIT } = constants;
 
@@ -39,6 +40,7 @@ export class EditingBase {
 
 // `opts.from` is the drop point of a drag-and-drop.
   loadJSONFromFile(file, opts = {}) {
+    if (layoutTooLarge(file)) { notify(LAYOUT_TOO_LARGE, 'fail'); return; }
     const reader = new FileReader();
     reader.onload = event => {
       try {

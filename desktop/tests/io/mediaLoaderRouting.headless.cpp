@@ -6,9 +6,9 @@
 
 #include <QBuffer>
 #include <QDir>
-#include <QElapsedTimer>
 #include <QFile>
 #include <QImage>
+#include <QMediaPlayer>
 #include <cstdio>
 
 #include "../support/check.hpp"
@@ -21,8 +21,6 @@ using stencil::test::drive;
 using stencil::test::Run;
 
 namespace {
-
-  constexpr qint64 FAST_MS = 1000;   // the video probe it skips waits 20 s
 
   QByteArray encoded(const char* format) {
     QImage img(64, 48, QImage::Format_RGB32);
@@ -50,15 +48,13 @@ namespace {
     return path;
   }
 
+  // The video probe it skips would build a player and wait up to 20 s; no wall clock is read.
   void failsFast(MediaLoader& loader, const QString& src, const QString& want, const char* what) {
-    QElapsedTimer clock;
-    clock.start();
     const Run run = drive(loader, [&] { loader.load(src, 0); });
-    const qint64 ms = clock.elapsed();
     check(run.fails == 1 && run.loads == 0 && run.error == want, what);
-    check(ms < FAST_MS && !loader.isVideoSource(), "  …at once, never handed to the video decoder");
-    if (ms >= FAST_MS || run.error != want)
-      std::printf("       %lld ms: \"%s\"\n", ms, qPrintable(run.error));
+    check(!loader.isVideoSource() && loader.findChildren<QMediaPlayer*>().isEmpty(),
+          "  …never handed to the video decoder");
+    if (run.error != want) std::printf("       got \"%s\"\n", qPrintable(run.error));
   }
 
   QString unreadable(const QString& src) { return QStringLiteral("Not a readable image or video: ") + src; }

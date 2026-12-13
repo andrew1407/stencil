@@ -194,7 +194,7 @@ test('the stop disconnects, cancels the flight and releases the height', () => {
   assert.strictEqual(box.style.height, '');
 });
 
-test('modalBoxEase reaches for the modal and its body, and stopping twice is safe', () => {
+test('modalBoxEase over an overlay with no modal asks for the modal and its body, and stopping it twice is safe', () => {
   const asked = [];
   const overlay = { querySelector: (sel) => { asked.push(sel); return null; } };
   const saved = globalThis.requestAnimationFrame;

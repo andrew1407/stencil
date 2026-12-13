@@ -47,12 +47,6 @@ class MainWindowGuiTest : public QObject {
     QVERIFY(chatSplitter);
     QVERIFY2(dynamic_cast<stencil::gui::PillSplitterHandle*>(chatSplitter->handle(1)) != nullptr,
              "the dock's grip is not the shared pill handle");
-    // A grab of the empty dock, for eyeballing the composer end-to-end.
-    if (qEnvironmentVariableIsSet("STENCIL_GUI_SHOTS")) {
-      dock->resize(360, 520);
-      QTest::qWait(50);
-      dock->grab().save(QString::fromLocal8Bit(qgetenv("STENCIL_GUI_SHOTS")) + "/dock-empty.png");
-    }
 
     // Resizable input area: transcript over input in a vertical, non-collapsible splitter.
     auto* splitter = dock->findChild<QSplitter*>("chatSplitter");
@@ -194,12 +188,6 @@ class MainWindowGuiTest : public QObject {
     chatDock->appendAssistant("done");  // first transcript card
     QVERIFY(!suggest->isVisible());
 
-    // The attach-routing sniffers the paste/drop flows share (mediaLoader).
-    QVERIFY(stencil::gui::isVideoFileName("clip.MP4"));
-    QVERIFY(stencil::gui::isVideoFileName("/tmp/a.webm"));
-    QVERIFY(!stencil::gui::isVideoFileName("photo.png"));
-    QVERIFY(stencil::gui::isImageFileName("photo.JPEG"));
-    QVERIFY(!stencil::gui::isImageFileName("clip.mp4"));
 
     chat->setChecked(false);
     QTRY_VERIFY(!dock->isVisible());

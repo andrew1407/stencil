@@ -69,7 +69,7 @@ namespace stencil::gui {
     int asking = 0;                    // the offer whose question is on screen, 0 for none
     int joining = 0;                   // the offer this window answered and is joining by, 0 for none
     bool wasWithdrawn = false;
-    QList<QDialog*> promptsBefore;     // the window's questions already open when this one was asked: never closed here
+    QPointer<QDialog> question;        // the invite question on screen: a withdraw closes it and nothing else
   };
 
 }  // namespace stencil::gui

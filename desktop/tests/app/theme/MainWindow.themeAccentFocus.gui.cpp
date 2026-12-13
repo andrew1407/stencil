@@ -52,11 +52,7 @@ class MainWindowGuiTest : public QObject {
 
     // One open, one close, both animated, nothing re-shown: the popover is a CHILD widget of the main
     // window, so its grow/shrink are ordinary in-window animations. This case needs motion on.
-    const QByteArray noAnim = qgetenv("STENCIL_NO_ANIM");
-    qunsetenv("STENCIL_NO_ANIM");
-    const auto restoreAnim = qScopeGuard([&] {
-      if (!noAnim.isEmpty()) qputenv("STENCIL_NO_ANIM", noAnim);
-    });
+    const auto motion = withMotion();
     // The lifecycle in order: the popover's own show/hide, the dust flights execMaybePopover plays over
     // the hosting overlay, and any ghost the reveal machinery might fly instead — there must be none.
     struct Trace : QObject {

@@ -6,13 +6,13 @@
 #include "sheet.hpp"
 #include "words.hpp"
 #include "../icon/iconSet.hpp"
+#include "../LruCache.hpp"
 #include "../retrowave/tokens.hpp"
 #include "../skin/framedLook.hpp"
 #include "../skin/skinAppliers.hpp"
 #include "../skin/skinSheet.hpp"
 #include "../logo/breathingMark.hpp"
 
-#include <QHash>
 #include <QLinearGradient>
 #include <QPainter>
 #include <QPainterPath>
@@ -107,10 +107,10 @@ namespace stencil::support {
         return addPlayStencilIconStates(icon, name, size, dpr, gap);
       }
       QIcon toolIcon(const QString& name, bool danger, int px, qreal dpr) const override {
-        static QHash<QString, QIcon> kept;   // bounded: the toolbar's names x danger x dpr x the accent's inks
+        static stencil::gui::LruCache<QString, QIcon> kept(256);   // the toolbar's names x danger x dpr, a few accents' inks
         const QString key = name + (danger ? "!" : "") + QString::number(px) + '@' + QString::number(dpr) + iconKey();
-        if (!kept.contains(key)) kept.insert(key, playStencilToolIcon(name, danger, px, dpr));
-        const QIcon icon = kept.value(key);
+        const QIcon* hit = kept.find(key);
+        const QIcon icon = hit ? *hit : kept.insert(key, playStencilToolIcon(name, danger, px, dpr));
         if (!icon.isNull()) stencil::gui::traceIcon(icon, {name, playStencilTokensNow().ink, px, dpr, 0, danger ? 1 : 0});
         return icon;
       }

@@ -2,6 +2,7 @@
 // (tests and third_party aside) never spells try, catch or throw, nor calls the library's
 // throwing helpers — .at(), std::stoi/stod and friends, std::regex. Comments may mention them.
 #include "doctest.h"
+#include "repoFiles.hpp"
 
 #include <filesystem>
 #include <fstream>
@@ -11,16 +12,6 @@
 
 namespace {
   namespace fs = std::filesystem;
-
-  fs::path coreRoot() {
-    fs::path dir = fs::current_path();
-    for (int i = 0; i < 16; ++i) {
-      if (fs::exists(dir / "CLAUDE.md")) return dir / "core";
-      if (!dir.has_parent_path() || dir.parent_path() == dir) break;
-      dir = dir.parent_path();
-    }
-    return {};
-  }
 
   // The source with its comments and string/char literals blanked out.
   std::string codeOnly(const std::string& src) {
@@ -61,7 +52,7 @@ namespace {
 }  // namespace
 
 TEST_CASE("core never throws: no try/catch/throw, no throwing library helpers") {
-  const fs::path root = coreRoot();
+  const fs::path root = repoFiles::coreRoot();
   REQUIRE(fs::exists(root / "CMakeLists.txt"));
   const std::vector<std::string> banned{"try", "catch", "throw", ".at(", "std::stoi", "std::stol", "std::stoll",
                                         "std::stoul", "std::stof", "std::stod", "std::stold", "std::regex"};
@@ -88,7 +79,7 @@ TEST_CASE("core never throws: no try/catch/throw, no throwing library helpers") 
 // Qt #defines these words, so an identifier spelled with one vanishes in any Qt file that
 // includes Qt first — a struct then lays out differently from the core that built it.
 TEST_CASE("core headers never spell a Qt keyword macro") {
-  const fs::path root = coreRoot();
+  const fs::path root = repoFiles::coreRoot();
   REQUIRE(fs::exists(root / "CMakeLists.txt"));
   const std::vector<std::string> qtWords{"slots", "signals", "emit", "foreach", "forever"};
   std::size_t scanned = 0;

@@ -203,19 +203,19 @@ namespace stencil::gui {
     // The browser's Cancel is a plain button: a skin that tells the two apart (vice) leaves it unlit.
     if (iconName == QLatin1String("x")) btn->setProperty("dismissCta", true);
     // labelIcon carries the browser's 6px gap to its label.
-    if (!iconName.isEmpty()) btn->setIcon(labelIcon(iconName, modalCtaInk(), 15));
+    if (!iconName.isEmpty()) setCtaIcon(btn, iconName);
   }
 
   void makeModalDanger(QPushButton* btn, const QString& iconName) {
     if (!btn) return;
     btn->setProperty("dangerCta", true);   // theme.cpp's #dangerButton face, by property
-    if (!iconName.isEmpty()) btn->setIcon(labelIcon(iconName, modalCtaInk("--danger"), 15));
+    if (!iconName.isEmpty()) setCtaIcon(btn, iconName, 15, "--danger");
   }
 
   void makeModalGo(QPushButton* btn, const QString& iconName) {
     if (!btn) return;
     btn->setProperty("successCta", true);   // theme.cpp's green face, by property
-    if (!iconName.isEmpty()) btn->setIcon(labelIcon(iconName, modalCtaInk("--success"), 15));
+    if (!iconName.isEmpty()) setCtaIcon(btn, iconName, 15, "--success");
   }
 
   void markModalPrimary(QPushButton* btn) {

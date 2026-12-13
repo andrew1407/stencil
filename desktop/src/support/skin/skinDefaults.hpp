@@ -58,12 +58,14 @@ namespace stencil::support {
     return none;
   }
 
-  struct SkinDefaults { QString motionMode; QString drawing; QString accent; };
+  // `theme`: the Appearance mode — the skin's face while it wears one, else the app's "system" (browser defaultThemeMode).
+  struct SkinDefaults { QString motionMode; QString drawing; QString accent; QString theme; };
 
   inline SkinDefaults skinDefaults(Skin s = skin()) {
-    if (s == Skin::DEFAULT) return {APP_MOTION, APP_DRAWING, gui::DEFAULT_ACCENT_KEY};
+    if (s == Skin::DEFAULT) return {APP_MOTION, APP_DRAWING, gui::DEFAULT_ACCENT_KEY, QStringLiteral("system")};
     const SkinLook& l = skinLook(s);
-    return {l.motionMode, l.drawing.value_or(QString(APP_DRAWING)), l.accent};
+    return {l.motionMode, l.drawing.value_or(QString(APP_DRAWING)), l.accent,
+            l.theme.isEmpty() ? QStringLiteral("system") : l.theme};
   }
 
 }  // namespace stencil::support

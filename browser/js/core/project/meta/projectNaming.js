@@ -30,11 +30,16 @@ export const nameExists = (metas, name, exceptId = null) => {
     m && m.id !== exceptId && String(m.name || '').trim().toLowerCase() === n);
 };
 
+// A name is measured in characters (code points), as the server and the core measure it: a letter
+// outside the basic plane is one, not the two units a string's length counts.
+const MAX_NAME_CHARS = 80;
+const chars = (s) => Array.from(s);
+
 // → { ok, reason }; gates the rename ✓ button. `exceptId` is the project being renamed.
 export const validateName = (metas, name, exceptId = null) => {
   const clean = String(name || '').trim();
   if (!clean) return { ok: false, reason: 'Name can’t be empty' };
-  if (clean.length > 80) return { ok: false, reason: 'Name is too long (max 80 characters)' };
+  if (chars(clean).length > MAX_NAME_CHARS) return { ok: false, reason: 'Name is too long (max 80 characters)' };
   if (nameExists(metas, clean, exceptId)) return { ok: false, reason: `“${clean}” is already taken` };
   return { ok: true, reason: '' };
 };
@@ -61,14 +66,13 @@ export const copyName = (metas, baseName, source) => {
 };
 
 // "Make a copy" naming (twin: ProjectsStore::copySuffixName): a trailing "-copy" / "-copy(N)" is
-// dropped, then "<base>-copy", "<base>-copy(1)", … — the first free one, cut to fit 80 characters
-// without splitting a surrogate pair.
+// dropped, then "<base>-copy", "<base>-copy(1)", … — the first free one, cut to fit 80 characters.
 const COPY_SUFFIX = /-copy(?:\(\d+\))?$/;
 export const copySuffixName = (metas, name) => {
   const base = String(name || '').trim().replace(COPY_SUFFIX, '').trim() || 'Untitled';
   for (let n = 0; ; n++) {
     const suffix = n === 0 ? '-copy' : `-copy(${n})`;
-    const candidate = base.slice(0, 80 - suffix.length).replace(/[\uD800-\uDBFF]$/, '').trimEnd() + suffix;
+    const candidate = chars(base).slice(0, MAX_NAME_CHARS - suffix.length).join('').trimEnd() + suffix;
     if (!nameExists(metas, candidate)) return candidate;
   }
 };

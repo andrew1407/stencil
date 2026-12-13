@@ -34,14 +34,6 @@ pub fn prefixOf(kind: Kind) []const u8 {
     return if (kind == .offer) config.offer_prefix else config.answer_prefix;
 }
 
-/// Which kind a pasted code is, or null.
-pub fn kindOf(text: []const u8) ?Kind {
-    const s = std.mem.trim(u8, text, " \t\r\n");
-    if (std.mem.startsWith(u8, s, config.offer_prefix)) return .offer;
-    if (std.mem.startsWith(u8, s, config.answer_prefix)) return .answer;
-    return null;
-}
-
 pub const SecretBuf = [b64.Encoder.calcSize(config.secret_bytes)]u8;
 
 /// A fresh random secret of `code.secretBytes` bytes, base64url.
@@ -94,9 +86,11 @@ pub fn decode(gpa: std.mem.Allocator, kind: Kind, text: []const u8) (Reason || e
     var compact: std.ArrayList(u8) = .empty;
     defer compact.deinit(gpa);
     // §8: space, tab, CR and LF alone; any other white space is a character of the code.
-    for (text) |c| if (std.mem.indexOfScalar(u8, " \t\r\n", c) == null) try compact.append(gpa, c);
+    for (text) |c| if (std.mem.indexOfScalar(u8, " \t\r\n", c) == null) {
+        if (compact.items.len == config.max_code_chars) return error.tooLong;
+        try compact.append(gpa, c);
+    };
     const s = compact.items;
-    if (s.len > config.max_code_chars) return error.tooLong;
     if (!std.mem.startsWith(u8, s, prefixOf(kind))) return error.prefix;
     const enc = s[prefixOf(kind).len..];
     const n = b64.Decoder.calcSizeForSlice(enc) catch return error.base64;
@@ -118,7 +112,7 @@ pub fn decode(gpa: std.mem.Allocator, kind: Kind, text: []const u8) (Reason || e
 }
 
 fn normalize(gpa: std.mem.Allocator, kind: Kind, json: []const u8) (Reason || error{OutOfMemory})!Payload {
-    if (!depth.within(json, (config.Caps{}).maxJsonDepth)) return error.json;
+    if (!depth.within(json, .{})) return error.json;
     var p = std.json.parseFromSlice(std.json.Value, gpa, json, .{}) catch |e| return if (e == error.OutOfMemory) error.OutOfMemory else error.json;
     defer p.deinit();
     if (p.value != .object) return error.json;
@@ -191,7 +185,7 @@ test "a code round-trips and names its kind" {
     const a = std.testing.allocator;
     const code = try encode(a, .answer, "v=0\r\ns=-\r\n", "", "Ann\x01");
     defer a.free(code);
-    try std.testing.expectEqual(Kind.answer, kindOf(code).?);
+    try std.testing.expect(std.mem.startsWith(u8, code, prefixOf(.answer)));
     var p = try decode(a, .answer, code);
     defer p.deinit(a);
     try std.testing.expectEqualStrings("Ann", p.name);
@@ -207,4 +201,13 @@ test "a code round-trips and names its kind" {
         try std.testing.expectError(error.base64, decode(a, .answer, bad));
     }
     try std.testing.expectError(error.sdp, encode(a, .answer, "v=0\r\na=fingerprint:sha-256 AB\r\na=fingerprint:sha-256 AC\r\n", "", ""));
+}
+
+test "a paste past maxCodeChars is tooLong before the rest of it is copied" {
+    var counting = std.testing.FailingAllocator.init(std.testing.allocator, .{});
+    const paste = try std.testing.allocator.alloc(u8, 64 * config.max_code_chars);
+    defer std.testing.allocator.free(paste);
+    @memset(paste, 'A');
+    try std.testing.expectError(error.tooLong, decode(counting.allocator(), .offer, paste));
+    try std.testing.expect(counting.allocated_bytes < 8 * config.max_code_chars);
 }

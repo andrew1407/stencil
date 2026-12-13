@@ -5,13 +5,13 @@
 import { test, expect } from '@playwright/test';
 import path from 'node:path';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
-import { runCli, parseWrote, pngSize, cliAvailable, makeBlankInput } from '../../helpers/cli/run.js';
+import { runCli, parseWrote, pngSize, needsCli, makeBlankInput } from '../../helpers/cli/run.js';
 import { runConsole } from '../../helpers/cli/console.js';
 import { stcCase, writeStcCase } from '../../helpers/stcCases.js';
 import { SITE_URL } from '../../helpers/config.js';
 
 test.describe('cli .stc scripts', () => {
-  test.skip(!cliAvailable(), 'build the CLI first: (cd cli && zig build) or set STENCIL_CLI');
+  needsCli(test);
 
   test('--script runs a sourceless script over -i and saves beside the input', async ({}, testInfo) => {
     const dir = testInfo.outputPath();

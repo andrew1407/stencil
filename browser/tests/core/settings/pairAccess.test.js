@@ -5,9 +5,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { newGuestAccess, setNewGuestAccess, reloadNewGuestAccess, onNewGuestAccess, PAIR_ACCESS_KEY } from '../../../js/core/settings/pairAccess.js';
 import { inviteHandle } from '../../../js/net/pair/rtc/inviteHandle.js';
+import { installMemoryStorage } from '../../helpers/memoryStorage.js';
 
-const store = new Map();
-globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) };
+const store = installMemoryStorage()._map;
 
 test('a new guest is a viewer until the setting says editor, and the choice outlives a reload', () => {
   store.clear();

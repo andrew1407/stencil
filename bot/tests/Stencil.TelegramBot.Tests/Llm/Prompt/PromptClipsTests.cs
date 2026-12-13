@@ -1,13 +1,10 @@
 using Stencil.TelegramBot.Bot.Telegram.Api;
-using Stencil.TelegramBot.Bot.Telegram.Commands;
 using Stencil.TelegramBot.Bot.Telegram.Messaging;
 using Stencil.TelegramBot.Domain.Editing;
 using Stencil.TelegramBot.Domain.Exceptions;
 using Stencil.TelegramBot.Domain.Llm.Wire;
 using Stencil.TelegramBot.Domain.Projects;
 using Stencil.TelegramBot.Domain.Sessions;
-using Stencil.TelegramBot.Infrastructure.Configuration;
-using Stencil.TelegramBot.Infrastructure.Sessions;
 using Stencil.TelegramBot.Tests.Doubles;
 using Stencil.TelegramBot.Tests.Llm.Pictures;
 using Stencil.TelegramBot.Tests.Telegram;
@@ -20,26 +17,12 @@ public sealed class PromptClipsTests : IDisposable
     private const long UserId = 57;
     private const long ChatId = 67;
 
-    private readonly string _dataDir = TempDirs.New("bot-clips");
-    private readonly MockBotClient _bot = new();
-    private readonly MockLlmClient _llm = new();
-    private readonly MockStencilCli _cli = new();
-    private readonly InMemorySessionStore _store = new();
     private readonly RecordingServerService _servers = new();
-    private readonly CommandHandlers _handlers;
-    private readonly CallbackAction _callbacks;
+    private readonly HandlerRig _rig;
 
-    public PromptClipsTests()
-    {
-        _handlers = TestHandlers.Create(new BotOptions { DataDir = _dataDir }, _store, _cli, _bot, _llm, _servers);
-        _callbacks = new CallbackAction(_handlers, _bot, _store);
-    }
+    public PromptClipsTests() => _rig = new HandlerRig("bot-clips", UserId, ChatId, servers: _ => _servers);
 
-    public void Dispose() => TempDirs.Delete(_dataDir);
-
-    private Task dispatch(string text) => _handlers.DispatchAsync(UserId, ChatId, CommandParser.Parse(text), CancellationToken.None);
-
-    private Task tap(string data) => _callbacks.HandleAsync(TestHandlers.Tap(UserId, ChatId, data), CancellationToken.None);
+    public void Dispose() => _rig.Dispose();
 
     private static LlmImage image(string type, byte[] bytes) => new(type, Convert.ToBase64String(bytes));
 
@@ -49,14 +32,14 @@ public sealed class PromptClipsTests : IDisposable
 
     private async Task prompt(params LlmImage[] images)
     {
-        _llm.CannedReplies.Enqueue(new LlmReply("") { Images = images });
-        await dispatch("/prompt animate it");
+        _rig.Llm.CannedReplies.Enqueue(new LlmReply("") { Images = images });
+        await _rig.Dispatch("/prompt animate it");
     }
 
     // The first keyboard's token for `act` on item `n`, whichever request carried it.
     private string token(string act, int n)
     {
-        string open = _bot.Requests.Select(markupOf).First(m => m is not null)!.InlineKeyboard.First().First().CallbackData!;
+        string open = _rig.Bot.Requests.Select(markupOf).First(m => m is not null)!.InlineKeyboard.First().First().CallbackData!;
         return $"pic:{act}:{open.Split(':')[2]}:{n}";
     }
 
@@ -74,8 +57,8 @@ public sealed class PromptClipsTests : IDisposable
     {
         await prompt(_gif, image("image/png", Convert.FromBase64String(PictureNamesTests.PNG_1X1)), _mp4, _webm);
 
-        Assert.Empty(_bot.Requests.OfType<SendMediaGroupRequest>());
-        object[] sends = [.. _bot.Requests.Where(r => markupOf(r) is not null)];
+        Assert.Empty(_rig.Bot.Requests.OfType<SendMediaGroupRequest>());
+        object[] sends = [.. _rig.Bot.Requests.Where(r => markupOf(r) is not null)];
         Assert.Equal([typeof(SendAnimationRequest), typeof(SendPhotoRequest), typeof(SendVideoRequest), typeof(SendDocumentRequest)],
             sends.Select(static s => s.GetType()));
         Assert.Equal("picture-1.gif", ((SendAnimationRequest)sends[0]).File.FileName);
@@ -88,7 +71,7 @@ public sealed class PromptClipsTests : IDisposable
                 .Select(b => string.Join(':', b.CallbackData!.Split(':')[..2])));
             Assert.EndsWith($":{i + 1}", markupOf(sends[i])!.InlineKeyboard.First().First().CallbackData);
         }
-        Assert.Contains(_bot.Requests.OfType<SendChatActionRequest>(), a => a.Action == ChatAction.UPLOAD_VIDEO);
+        Assert.Contains(_rig.Bot.Requests.OfType<SendChatActionRequest>(), a => a.Action == ChatAction.UPLOAD_VIDEO);
     }
 
     [Fact]
@@ -96,13 +79,13 @@ public sealed class PromptClipsTests : IDisposable
     {
         await prompt(_mp4);
 
-        await tap(token("o", 1));
+        await _rig.Tap(token("o", 1));
 
-        EditRequest grab = _cli.Requests[0];
+        EditRequest grab = _rig.Cli.Requests[0];
         Assert.Equal((0, ".mp4"), (grab.Frame, Path.GetExtension(grab.Input)));
         Assert.False(File.Exists(grab.Input));
         Assert.False(File.Exists(grab.Output));
-        UserSession session = await _store.GetAsync(UserId);
+        UserSession session = await _rig.Store.GetAsync(UserId);
         Assert.Equal("Generated image", session.ImageLabel);
         Assert.EndsWith(".png", session.OriginalImagePath);
     }
@@ -110,13 +93,14 @@ public sealed class PromptClipsTests : IDisposable
     [Fact]
     public async Task Should_Save_A_Clip_On_A_Server_As_Its_First_Frame()
     {
-        await _store.SaveAsync((await _store.GetAsync(UserId)) with { Connections = [new ServerConnectionInfo { Url = "http://localhost:8090" }] });
+        await _rig.Store.SaveAsync((await _rig.Store.GetAsync(UserId)) with { Connections = [new ServerConnectionInfo { Url = "http://localhost:8090" }] });
         await prompt(_webm);
 
-        await tap(token("s", 1) + ":0");
+        await _rig.Tap(token("p", 1));
+        await _rig.Tap(_rig.Bot.Requests.OfType<EditMessageReplyMarkupRequest>().Last().ReplyMarkup!.InlineKeyboard.ElementAt(1).Single().CallbackData!);
 
         (_, PictureProject picture) = Assert.Single(_servers.PictureProjects);
-        Assert.Equal(("png", _cli.CannedSize.Width, _cli.CannedSize.Height), (picture.Ext, picture.Width, picture.Height));
+        Assert.Equal(("png", _rig.Cli.CannedSize.Width, _rig.Cli.CannedSize.Height), (picture.Ext, picture.Width, picture.Height));
     }
 
     [Theory]
@@ -125,17 +109,17 @@ public sealed class PromptClipsTests : IDisposable
     [InlineData("l", "video/mp4")]
     public async Task Should_Say_Why_When_No_Frame_Can_Be_Taken(string act, string type)
     {
-        _cli.FailWhen = static _ => true;
-        _cli.Failure = static () => new StencilCliException("ffmpeg not found on PATH");
+        _rig.Cli.FailWhen = static _ => true;
+        _rig.Cli.Failure = static () => new StencilCliException("ffmpeg not found on PATH");
         await prompt(type == "image/gif" ? _gif : _mp4);
-        UserSession before = await _store.GetAsync(UserId);
+        UserSession before = await _rig.Store.GetAsync(UserId);
 
-        await tap(token(act, 1));
+        await _rig.Tap(token(act, 1));
 
-        Assert.Equal(Replies.ClipNoFrame(type), _bot.Requests.OfType<SendMessageRequest>().Last().Text);
-        Assert.Empty(_bot.Requests.OfType<SendDocumentRequest>());
-        Assert.Equal(before.OriginalImagePath, (await _store.GetAsync(UserId)).OriginalImagePath);
-        Assert.DoesNotContain(Directory.EnumerateFiles(_dataDir, "*", SearchOption.AllDirectories),
+        Assert.Equal(Replies.ClipNoFrame(type), _rig.Bot.Requests.OfType<SendMessageRequest>().Last().Text);
+        Assert.Empty(_rig.Bot.Requests.OfType<SendDocumentRequest>());
+        Assert.Equal(before.OriginalImagePath, (await _rig.Store.GetAsync(UserId)).OriginalImagePath);
+        Assert.DoesNotContain(Directory.EnumerateFiles(_rig.DataDir, "*", SearchOption.AllDirectories),
             static f => f.EndsWith(".gif", StringComparison.Ordinal) || f.EndsWith(".mp4", StringComparison.Ordinal));
     }
 }

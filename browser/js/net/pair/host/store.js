@@ -95,12 +95,14 @@ export class PairHostStore {
   has(id) { return this.#entries.has(id); }
 
   // An id already shared keeps its entry: one version counter per project for the pairing's life (§1).
+  // A record past `maxRecordBytes` could ride no event, so it is refused — null, nothing shared (§6).
   share({ record, layout = null, files = {} }) {
     if (this.#entries.has(record.id)) return wire(this.#entries.get(record.id).record);
     const files2 = new Map(Object.entries(files).map(([k, f]) => [k, { bytes: f.bytes, ext: f.ext || 'png' }]));
     const rec = { version: 0, hasImage: false, imageW: 0, imageH: 0, ...clone(record) };
     rec.blank = !!rec.blankColor;
     rec.hasResult = rec.hasResult || files2.has('result');
+    if (this.#tooLarge(rec)) return null;
     this.#entries.set(rec.id, { record: rec, layout: clone(layout), files: files2 });
     return wire(rec);
   }
@@ -121,6 +123,11 @@ export class PairHostStore {
   get(id) {
     const e = this.#entries.get(id);
     return e ? { project: wire(e.record), layout: clone(e.layout) } : null;
+  }
+  // The record alone: a name, a version or an etag is read without copying the layout.
+  project(id) {
+    const e = this.#entries.get(id);
+    return e ? wire(e.record) : null;
   }
 
   version(id) { return this.#entries.get(id)?.record.version ?? -1; }
@@ -155,6 +162,9 @@ export class PairHostStore {
     const fields = fieldsOf(patch, PATCH_FIELDS, this.#caps);
     if (!fields) return { error: 'bad' };
     const record = { ...e.record, ...fields };
+    // A photo takes no colour from a guest: the field would mark it a blank, and the guest's next
+    // colour would then have the host redraw the photo as a solid page (§6a).
+    if (guest && e.record.hasImage && !e.record.blankColor) delete record.blankColor;
     if (this.#tooLarge(record)) return { error: 'bad' };
     // A guest's new colour on a stored blank: the host redraws the picture, as the guest may not (§6a).
     const recolour = guest && !!e.record.blankColor && e.record.hasImage && !!record.blankColor && record.blankColor !== e.record.blankColor;

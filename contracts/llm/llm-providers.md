@@ -109,7 +109,10 @@ below are `providers.json` → `providers.<name>.chatPath` / `infoPath`; §6.4's
 and probe take theirs from `modelsPath` / `probePath`. A client selects a mapping by the
 provider's `wire` (`ollama`, `openai`, `anthropic`, `server`), never by its name. No request
 on any wire — chat, model list, probe or `/llm/info` — follows a redirect: a key or bearer
-token must not ride a 30x to a second host, so a 30x fails the request.
+token must not ride a 30x to a second host, so a 30x fails the request. A chat whose endpoint the
+settings never resolved (no base URL, no server) sends nothing and fails as a typed
+**configuration** error; an unset `baseUrl` is the provider's `defaultBaseUrl` wherever a surface
+pre-fills its settings.
 
 ### 6.1 `ollama` — native chat
 
@@ -126,7 +129,8 @@ token must not ride a 30x to a second host, so a 30x fails the request.
 }
 ```
 
-Reply text = `message.content`.
+Reply text = `message.content`. A `done_reason` of `length` is a typed **truncation** error, never
+a reply.
 
 ### 6.2 `openai-compat` — LM Studio & friends
 
@@ -147,7 +151,9 @@ Optional `Authorization: Bearer <apiKey>`.
 }
 ```
 
-Reply text = `choices[0].message.content`.
+Reply text = `choices[0].message.content`. A `choices[0].finish_reason` of `length` is a typed
+**truncation** error and `content_filter` a typed **refusal** carrying the reply text (or "The model
+refused this request" when there is none) — neither is parsed as a plan.
 
 ### 6.3 `stencil-server` — Anthropic proxy
 
@@ -206,7 +212,10 @@ string) is a typed **bad-reply** error on every client — never a silent empty-
 reply (an empty string that IS present stays a blank reply). Likewise the server's
 `503 llmDisabled` is a typed **disabled** error, distinct from generic HTTP
 failures, so clients can render a configure hint instead of a transport error.
-(`common/fixtures/llm/providerWire/httpErrors.json` pins the classification.)
+(`common/fixtures/llm/providerWire/httpErrors.json` pins the classification.) Every client, and the
+server for its upstream, also replaces the configured key itself — any key of 8 characters or more,
+token-shaped or not — with `[redacted]` in a provider's error prose before the sanitizer runs, so a
+short local key that matches none of the sanitizer's token shapes is never echoed either.
 
 **The server proxies any of the three §6 mappings.** `LLM_PROVIDER` picks which
 upstream it speaks — `anthropic` (default), `ollama`, or `openai-compat` — using the
@@ -215,7 +224,8 @@ a local Ollama or an OpenAI-compatible server behind the same bearer-authenticat
 `/llm/chat` route. From a client's point of view nothing changes: it still selects the
 `stencil-server` provider and never learns which upstream sits behind it. Non-Anthropic
 upstreams map their reply onto the same `stopReason` vocabulary (OpenAI `length` ⇒
-`max_tokens`, `content_filter` ⇒ `refusal`, otherwise `end_turn`). The clamped `maxTokens` reaches
+`max_tokens`, `content_filter` ⇒ `refusal`, Ollama `done_reason: "length"` ⇒ `max_tokens`,
+otherwise `end_turn`). The clamped `maxTokens` reaches
 every upstream: Anthropic and OpenAI-compatible as `max_tokens`, Ollama as
 `options.num_predict` — the server's relay, not a client wire, so the client fixtures under
 `common/fixtures/llm/providerWire/` still send none on Ollama.
@@ -338,8 +348,10 @@ with a major brand in `mp4Brands`, so an HEIC or AVIF still or a QuickTime file 
 (the EBML magic `1A 45 DF A3`). Every slot takes either kind: the sniffed type decides. At most `maxCount` are kept; each
 candidate past the cap or failing a check is **dropped** and counted, never an error. A kept
 picture is the canonical `{ mediaType, data }` with the sniffed type. `maxSide` bounds each side
-in pixels when a surface decodes it (a clip by its frame size); one over it is dropped at decode the
-same way, as is a clip the surface cannot play.
+in pixels when a surface decodes it (a clip by its frame size), and `maxPixels` its width × height,
+read off the header before any pixel decodes; one over either is dropped at decode the same way, as
+is a clip the surface cannot play. The sniff reads the payload's first 16 base64 characters, so a
+payload under 10 bytes is dropped even when its signature is whole.
 
 The text rules stay §6.1–§6.5's, with one widening on `openai`: a `content` that is an array of
 parts reads as its `text` parts joined, and a `null` content is a blank reply when the reply kept
@@ -348,7 +360,11 @@ win: a pictured reply that stopped on `max_tokens` or `refusal` is that typed er
 
 Because a clip may reach `maxClipBytes`, a reply is buffered up to `reply.maxBytes` plus one
 `maxClipBytes` clip as base64 (`4 × ⌈maxClipBytes / 3⌉`) — 40 MiB with today's numbers — on every
-client and on the server's upstream read; past that it is still the §6 oversize error.
+client and on the server's upstream read; past that it is still the §6 oversize error. The server
+does not stream the relay: a stop reason that may follow the pictures (truncation, refusal) still
+decides the answer, so the upstream body is whole before the relay's status is known. That read cap
+is therefore the least that relays the largest clip, and `LLM_MAX_IN_FLIGHT` bounds how many such
+reads the server holds at once.
 
 The server relays its upstream's pictures in `images[]` by the same rules and caps, so a client
 re-checks what it receives rather than trusting the relay. The corpus is

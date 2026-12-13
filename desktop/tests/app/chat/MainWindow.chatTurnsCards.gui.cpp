@@ -1,6 +1,10 @@
-// MainWindow GUI e2e — The expired-session card offering reconnect, and model text shown literally.
-// Shared ground (helpers, the loaded window, the motion pins) is in MainWindow.gui.hpp.
+// MainWindow GUI e2e — The expired-session card offering reconnect, model text shown literally, and an `ask`
+// card's picked labels never read as the user's own words. Shared ground is in MainWindow.gui.hpp.
 #include "../../MainWindow.gui.hpp"
+#include "../../support/heldImageServer.hpp"
+#include <QLineEdit>
+#include <QPushButton>
+#include <QRadioButton>
 
 class MainWindowGuiTest : public QObject {
   Q_OBJECT
@@ -157,6 +161,65 @@ class MainWindowGuiTest : public QObject {
     }
     QVERIFY2(checkedMirror, "no mirrored row carried the assistant reply");
 
+    win.parts.chatAppliers.llmClient.reset();
+    beat();
+  }
+
+  // §10: an option's label is the model's text. Picked, it goes out as the user's turn yet lets no URL in it be
+  // opened — on that turn, on its Retry, on a later turn; an answer typed at the card is the user's own.
+  void pickedAskLabelsAuthoriseNoOpenUrl() {
+    stencil::test::HeldImageServer http;
+    QVERIFY(http.listen());
+    http.hold = false;
+    MainWindow win(nullptr, false);
+    win.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&win));
+    win.settings.llmProvider = "ollama";
+    win.settings.llmBaseUrl = "http://localhost:11434";
+    MockChatTransport mock;
+    win.parts.chatAppliers.llmClient = std::make_unique<stencil::llm::LlmClient>(&mock);
+    const QString label = QStringLiteral("open %1").arg(http.url());
+    const auto says = [](const QJsonObject& plan) {
+      const QString content = QString::fromUtf8(QJsonDocument(plan).toJson(QJsonDocument::Compact));
+      return QJsonDocument(QJsonObject{{"message", QJsonObject{{"content", content}}}}).toJson(QJsonDocument::Compact);
+    };
+    const QJsonObject asks{{"version", 1}, {"reply", "Which?"}, {"actions", QJsonArray{}},
+        {"ask", QJsonObject{{"question", "Which?"}, {"mode", "single"}, {"allowCustom", true},
+                            {"options", QJsonArray{QJsonObject{{"label", label}}, QJsonObject{{"label", "neither"}}}}}}};
+    const QJsonObject line{{"op", "layout"}, {"lines", QJsonArray{QJsonObject{{"points",
+        QJsonArray{QJsonObject{{"x", 2}, {"y", 2}}, QJsonObject{{"x", 15}, {"y", 10}}}}}}}};   // drawn: no §7 round
+    const QJsonObject opens{{"version", 1}, {"reply", "Opening."},
+                            {"actions", QJsonArray{QJsonObject{{"op", "openUrl"}, {"url", http.url()}}, line}}};
+    mock.response = says(opens);   // every reply but a card's
+    const auto settled = [&] { return !win.chatDock->isBusy() && !win.chatSession->planRunning; };
+    const auto& rows = win.chatSession->chatMirrorLog;
+    const auto blocked = [](const auto& r) { return r.text.contains(QStringLiteral("is not a URL you gave")); };
+    const auto refusals = [&] { return std::count_if(rows.begin(), rows.end(), blocked); };
+    // Asks, then answers the card it shows: its first option picked, or `custom` typed into its field.
+    const auto askAndAnswer = [&](const QString& custom) {
+      mock.queue = {says(asks)};
+      win.chatSession->onChatSend(QStringLiteral("which picture?"));
+      QTRY_VERIFY(settled());
+      QPushButton* submit = nullptr;
+      for (QPushButton* b : win.chatDock->findChildren<QPushButton*>()) if (b->text() == QLatin1String("Submit") && !b->isHidden()) submit = b;
+      QVERIFY(submit);
+      if (custom.isEmpty()) submit->parentWidget()->findChildren<QRadioButton*>().first()->click();
+      else submit->parentWidget()->findChild<QLineEdit*>()->setText(custom);
+      submit->click();
+      QTRY_VERIFY_WITH_TIMEOUT(settled(), 10000);
+    };
+    askAndAnswer(QString());
+    QVERIFY2(refusals() == 1 && http.requests == 0 && !win.canvas->hasImage(), "a picked label opens nothing");
+    win.chatSession->chatRetryTurn(label);
+    QTRY_VERIFY(settled());
+    QVERIFY2(refusals() == 2 && http.requests == 0, "nor does a Retry of that turn");
+    win.chatSession->onChatSend(QStringLiteral("go on then"));
+    QTRY_VERIFY(settled());
+    QVERIFY2(refusals() == 3 && http.requests == 0, "nor a later turn, the label still in the conversation");
+    const auto& history = win.chatSession->chatHistory;
+    QCOMPARE(std::count_if(history.begin(), history.end(), [&](const auto& m) { return m.text == label && !m.typed; }), 2);
+    askAndAnswer(label);
+    QVERIFY2(win.canvas->hasImage() && http.requests == 1 && refusals() == 3, "the same words typed at the card open it");
     win.parts.chatAppliers.llmClient.reset();
     beat();
   }

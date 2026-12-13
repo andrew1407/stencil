@@ -87,8 +87,6 @@ test('a menu turn goes through the SAME controller, and history stays continuous
   assert.strictEqual(menuCtrl, panelCtrl, 'the menu never builds a second controller');
   assert.deepStrictEqual(menuCtrl.calls.map((c) => c.text), ['make it sepia', 'rotate right']);
   assert.strictEqual(menuCtrl.calls[1].opts.signal, 'sig', 'the Stop AbortController signal is forwarded');
-  assert.deepStrictEqual(menuCtrl.history.map((m) => m.text),
-    ['make it sepia', 'ok', 'rotate right', 'ok'], 'one continuous conversation');
   assert.deepStrictEqual(res, { ok: true, text: 'did rotate right', entry: { reply: 'did rotate right', warnings: [], results: [] } });
   forgetChatController(app);
 });

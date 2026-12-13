@@ -1,4 +1,3 @@
-using System.Text;
 using Stencil.TelegramBot.Application.Editing;
 using Stencil.TelegramBot.Application.Servers;
 using Stencil.TelegramBot.Domain.Abstractions;
@@ -88,7 +87,7 @@ public sealed class PictureService
             ImageWidth = picture.Width,
             ImageHeight = picture.Height,
         });
-        return new PictureFile(name, fileNameOf(name) + ".stencil", bytes, PictureNames.Description(entry.Source));
+        return new PictureFile(name, StencilProjectFile.FileStem(name, "picture") + ".stencil", bytes, PictureNames.Description(entry.Source));
     }
 
     public Task<ProjectRecord> SaveToServerAsync(long userId, ReplyPictureStore.Entry entry, ReplyPicture picture, string url,
@@ -96,15 +95,4 @@ public sealed class PictureService
         _servers.CreatePictureProjectAsync(userId, url, new PictureProject(
             PictureNames.Generated(entry.Source), PictureNames.Description(entry.Source),
             picture.Bytes, picture.Extension, picture.Width, picture.Height), ct);
-
-    private static string fileNameOf(string name)
-    {
-        StringBuilder sb = new();
-        foreach (char c in name)
-        {
-            sb.Append(char.IsLetterOrDigit(c) || c is '-' or '_' ? c : '_');
-        }
-        string cleaned = sb.ToString().Trim('_');
-        return cleaned.Length == 0 ? "picture" : cleaned;
-    }
 }

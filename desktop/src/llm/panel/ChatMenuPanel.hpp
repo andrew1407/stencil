@@ -76,6 +76,8 @@ namespace stencil::gui {
     ChatCardMenuHooks menuHooks();
     // Send inline, everything else behind the "…" (browser js/ui/chat/composer/chatComposer.js).
     void buildComposerActions(QWidget* host, QHBoxLayout* btnRow);
+    void buildTranscript();
+    QWidget* buildComposer();
     // A mirrored row's arrival: the shared gatherChatCardIn machinery (chatWidgets.hpp)
     // behind this panel's own veil/settle.
     void gatherRow(QFrame* card);

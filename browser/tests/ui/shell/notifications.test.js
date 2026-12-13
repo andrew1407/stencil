@@ -5,9 +5,8 @@ import test from 'node:test';
 import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
 import { StencilNotifications, MAX_VISIBLE } from '../../../js/ui/shell/notifications.js';
-import { COMPONENTS_CSS, ANIMATIONS_CSS } from '../../helpers/css.js';
 import { desktopSource } from '../../helpers/desktopSource.js';
-import { installDom, createStubElement } from '../../helpers/dom.js';
+import { installDom, createStubElement, setClassList } from '../../helpers/dom.js';
 import { recordingCtx } from '../../helpers/recordingCtx.js';
 
 const mkEl = () => {
@@ -16,11 +15,7 @@ const mkEl = () => {
   const el = {
     parent: null,
     parts,
-    classList: {
-      add: (...c) => c.forEach((x) => classes.add(x)),
-      remove: (...c) => c.forEach((x) => classes.delete(x)),
-      contains: (c) => classes.has(c),
-    },
+    classList: setClassList(classes),
     set className(v) { classes.clear(); String(v).split(/\s+/).filter(Boolean).forEach((c) => classes.add(c)); },
     get className() { return [...classes].join(' '); },
     setAttribute() {},
@@ -119,22 +114,8 @@ test('the cap matches the desktop stack, and the CSS stacks the column', () => {
   const hpp = readFileSync(new URL('../../../../desktop/src/support/notify/ToastStack.hpp', import.meta.url), 'utf8');
   assert.equal(MAX_VISIBLE, Number(/MAX_VISIBLE = (\d+)/.exec(hpp)[1]),
     'browser and desktop must agree on how many toasts are too many');
-
-  const css = COMPONENTS_CSS;
-  const host = css.slice(css.indexOf('#notify-balloon {'));
-  const hostBlock = host.slice(0, host.indexOf('}'));
-  assert.match(hostBlock, /flex-direction: column/, 'the host is the column, not a toast');
-  assert.match(hostBlock, /pointer-events: none/, 'the empty column never eats clicks');
-  assert.ok(!/background:/.test(hostBlock), 'the balloon look moved to .notify-toast');
-  assert.match(css, /\.notify-toast \{/, 'per-message toasts carry it');
-  assert.match(css, /\.notify-toast\.notify-clickable \{ pointer-events: auto/,
-    'only a clickable toast opts back into pointer events');
-
-  // The entrance must not fill FORWARDS: pinning transform:none would kill the
-  // clickable toast's hover lift.
-  const anims = ANIMATIONS_CSS;
-  assert.match(anims, /animation: notifyEnter [^;]*backwards;/, 'entrance fills backwards only');
-  assert.match(anims, /\.notify-toast\.notify-leaving \{\n\s*animation: notifyLeave/, 'and the exit is its own');
+  // The CSS stacks the column (click-through host, per-toast balloons, a backwards-only entrance):
+  // tests/ui/cssContracts/shell.test.js.
 });
 
 // A duplicate message EXTENDS, never stacks: one toast whose lifetime keeps growing, the same element, so

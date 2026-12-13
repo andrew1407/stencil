@@ -6,7 +6,6 @@ import assert from 'node:assert/strict';
 import { createStubElement } from '../../helpers/dom.js';
 import { installDustDom, rect, boxEl, cloudKind } from '../../helpers/dustRig.js';
 import { element } from '../../helpers/visualsModalRig.js';
-import { ANIMATIONS_CSS } from '../../helpers/css.js';
 
 const dust = installDustDom({
   docOpts: { createElement: element },
@@ -17,12 +16,11 @@ const dust = installDustDom({
 });
 
 const {
-  MARK_FORMING_CLASS, FILTER_DUST_MS, FILTER_DUST_DRIFT, FILTER_ENTER_MS, markIn, markOut,
+  FILTER_DUST_MS, FILTER_DUST_DRIFT, FILTER_ENTER_MS, markIn, markOut,
   markSwap, revealControls, settleMark, filterDust, createFilterAnimator, scatterGridFor, SCATTER_MAX_ROWS,
 } = await import('../../../js/ui/motion.js');
 const { installControlSwap, setChecked } = await import('../../../js/ui/control/swap.js');
 const { enhanceSelect } = await import('../../../js/ui/control/customSelect.js');
-const animCss = ANIMATIONS_CSS;
 
 // A checkbox whose paint follows its state; `pokes` logs every write to `checked`.
 const box = (type = 'checkbox', checked = false) => {
@@ -34,24 +32,6 @@ const box = (type = 'checkbox', checked = false) => {
 };
 const paintOf = (el) => ({ backgroundColor: el.checked && !el.inkless ? 'rgb(124, 58, 237)' : 'rgba(0, 0, 0, 0)',
                            borderTopColor: 'rgb(9, 9, 9)' });
-
-test('the veil hides the MARK, never the control around it', () => {
-  assert.equal(MARK_FORMING_CLASS, 'mark-forming');
-  const rule = animCss.slice(animCss.indexOf('.mark-forming {'));
-  assert.match(rule, /@keyframes markForm \{ 0%, 6\d% \{ opacity: 0; \} 100% \{ opacity: 1; \} \}/,
-    'the real mark waits until the motes have very nearly landed');
-  // A checkbox keeps its outline throughout: only the accent fill and the tick are the mark. They fill in as
-  // the motes land (markFill), as the desktop's box swaps cell by cell, rather than fading the whole control
-  // (that would blink the border) or holding the box bare until a pop at the end.
-  const box = rule.slice(rule.indexOf('input[type=checkbox].mark-forming'));
-  const body = box.slice(0, box.indexOf('}'));
-  assert.match(body, /animation: markFill /, 'the fill comes in with the motes');
-  assert.doesNotMatch(body, /opacity/, 'no opacity fade — that would blink the border');
-  assert.match(animCss, /@keyframes markFill \{ 0%, \d+% \{ background-color: transparent; background-image: none; \} \}/,
-    'held back only at the start, then the box\'s own checked paint');
-  assert.match(animCss.slice(animCss.indexOf('.mark-forming {')),
-    /@media \(prefers-reduced-motion: reduce\) \{\s*\n\s*\.mark-forming \{ animation: none; \}/);
-});
 
 test('one delegated listener wires every checkbox, as one filter does on the desktop', () => {
   globalThis.getComputedStyle = paintOf;

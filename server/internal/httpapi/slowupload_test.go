@@ -1,7 +1,8 @@
 package httpapi
 
 // The upload's body streams under the request's context; only the store calls take the op timeout, each
-// its own, so an upload slower than one timeout is still recorded once its bytes land.
+// its own, so an upload slower than one timeout is still recorded once its bytes land. Driven through the
+// route, this holds the handler's choice of context and the service's fresh timeouts at once.
 
 import (
 	"context"
@@ -12,8 +13,6 @@ import (
 	"testing"
 	"time"
 
-	"stencil/server/internal/eventbus"
-	"stencil/server/internal/filestore"
 	"stencil/server/internal/protocol"
 	"stencil/server/internal/store"
 	"stencil/server/internal/testutil"
@@ -43,14 +42,9 @@ func (p *pausedBody) Read(b []byte) (int, error) {
 }
 
 func TestAnUploadSlowerThanTheOpTimeoutIsRecorded(t *testing.T) {
-	fs, err := filestore.New(t.TempDir())
-	if err != nil {
-		t.Fatal(err)
-	}
 	mem := testutil.NewMemStore()
 	mem.Seed(protocol.ProjectRecord{ID: "p_slow_a"})
-	api := New(Deps{Projects: deadlineStore{mem}, Sessions: mem, Files: fs, Bus: eventbus.NewInProc(),
-		AdminToken: testAdmin, OpTimeout: 40 * time.Millisecond})
+	api := apiWith(t, Deps{Projects: deadlineStore{mem}, Sessions: mem, OpTimeout: 40 * time.Millisecond})
 	tok := issueToken(t, api, "")
 	body := &pausedBody{Reader: strings.NewReader("\x89PNG bytes"), pause: 150 * time.Millisecond}
 	req := httptest.NewRequest(http.MethodPost, "/projects/p_slow_a/files/original?ext=png&w=1&h=1", body)

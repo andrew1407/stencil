@@ -9,19 +9,17 @@ import { wireCtxScript } from '../../../js/ui/ctx/script.js';
 import { setScriptText } from '../../../js/ui/script/buffer.js';
 import { ctxKeepsTab, wireCtxKeyboard } from '../../../js/ui/ctx/keyboard.js';
 import { createStubElement, installDom } from '../../helpers/dom.js';
+import { until, flush } from '../../helpers/timers.js';
 
 const FLYOUT = scriptFlyoutHtml();
 
 // ── The rig: a menu row the wiring can hang its flyout off ───────────────────
-const asPre = (el) => {
-  return el;
-};
 // Every id the inserted markup declares becomes a stub, so a missing one fails the wiring.
 const registerIds = (doc, html) => {
   for (const [, id] of html.matchAll(/id="([a-z-]+)"/g)) {
     const tag = id.endsWith('editor') ? 'textarea' : id.endsWith('highlight') ? 'pre' : 'div';
     const el = createStubElement(tag, { id });
-    doc.register(id, tag === 'pre' ? asPre(el) : el);
+    doc.register(id, el);
   }
 };
 
@@ -128,7 +126,8 @@ test('a failing script leaves the text, the menu and the flyout exactly where th
   t.after(restore);
   typed(doc, '@crop 10%');
   doc.getElementById('ctx-script-run').dispatch('click');
-  await settle();
+  await until(() => host.sending.length === 2, 'the run over');   // its last step: nothing closes after it
+  await flush();
   assert.equal(doc.getElementById('ctx-script-editor').value, '@crop 10%');
   assert.equal(host.closes, 0);
   assert.deepEqual(host.sending, [true, false]);
@@ -160,7 +159,7 @@ test('the flyout counts as engaged while a caret is in it or a script runs', asy
   doc.activeElement = null;
   typed(doc, '@crop 10%');
   doc.getElementById('ctx-script-run').dispatch('click');
-  await settle();
+  await until(() => engaged.length && !flyout._keepOpen(), 'the run over and the flyout released');
   assert.deepEqual(engaged, [true], 'engaged while the script runs');
   assert.equal(flyout._keepOpen(), false, 'and released after');
   // Everything the flyout offers leaves the menu open; only the touch hand-over closes it.

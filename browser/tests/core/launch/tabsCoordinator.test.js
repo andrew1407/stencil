@@ -6,7 +6,8 @@ import { TabsCoordinator } from '../../../js/core/launch/tabsCoordinator.js';
 // TabsCoordinator picks the SharedWorker transport when one exists. We stub a
 // stub worker + a minimal `window` so construction takes that path in Node, then
 // drive incoming worker messages through the captured port to exercise the
-// subscribe / emit / unsubscribe registry without any real worker or channel.
+// message-to-channel routing without any real worker or channel. Fan-out and a
+// throwing subscriber's isolation are the Emitter's own (tests/core/emitter.test.js).
 class MockPort {
   constructor() { this.sent = []; this.onmessage = null; }
   start() {}
@@ -92,15 +93,6 @@ test('onProjectsChanged receives the full PROJECTS_CHANGED detail', () => {
   assert.equal(detail.id, 'p1');
 });
 
-test('every subscriber on a channel is notified', () => {
-  const tabs = new TabsCoordinator();
-  const hits = [];
-  tabs.onAccent(() => hits.push('a'));
-  tabs.onAccent(() => hits.push('b'));
-  port().deliver({ type: MSG.ACCENT, key: 'teal' });
-  assert.deepEqual(hits, ['a', 'b']);
-});
-
 test('the unsubscribe returned by onX stops further delivery', () => {
   const tabs = new TabsCoordinator();
   let n = 0;
@@ -109,16 +101,6 @@ test('the unsubscribe returned by onX stops further delivery', () => {
   off();
   port().deliver({ type: MSG.ACCENT, key: 'two' });
   assert.equal(n, 1);
-});
-
-test('a throwing subscriber is isolated so the others still fire', () => {
-  const tabs = new TabsCoordinator();
-  const hits = [];
-  tabs.onTabCount(() => hits.push('first'));
-  tabs.onTabCount(() => { throw new Error('boom'); });
-  tabs.onTabCount(() => hits.push('third'));
-  assert.doesNotThrow(() => port().deliver({ type: MSG.TABCOUNT, count: 1, youAreOnly: true }));
-  assert.deepEqual(hits, ['first', 'third']);
 });
 
 test('channels are isolated — a PEERS message does not fire tabCount subscribers', () => {

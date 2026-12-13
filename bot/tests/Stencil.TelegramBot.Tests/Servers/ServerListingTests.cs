@@ -18,7 +18,7 @@ public sealed class ServerListingTests : ServerServiceTestBase
 
         ServerProjectInfo only = Assert.Single(projects);
         Assert.Equal("p_a", only.Record.Id);
-        Assert.Equal("http://a:8090", only.ServerUrl);
+        Assert.Equal(ServerA, only.ServerUrl);
     }
 
     [Fact]

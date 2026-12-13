@@ -5,6 +5,7 @@ import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { installDom, createStubElement } from '../../helpers/dom.js';
 import { installMemoryStorage } from '../../helpers/memoryStorage.js';
+import { until, flush } from '../../helpers/timers.js';
 
 installMemoryStorage();
 let doc, body;
@@ -63,11 +64,12 @@ test('a command typed in the stage edits the project for real, and /clioff leave
   const input = stage.children.find((c) => c.className === 'cli-prompt-row').children[1];
   input.value = '/rotate 1';
   input.dispatch('keydown', { key: 'Enter', preventDefault() {} });
-  await new Promise((r) => setTimeout(r, 0));
+  await until(() => app.calls.some((c) => c[0] === 'rotateImage'), 'the rotation ran');
   assert.deepEqual(app.calls.at(-1), ['rotateImage', 1]);
   input.value = '/clioff';
   input.dispatch('keydown', { key: 'Enter', preventDefault() {} });
-  await new Promise((r) => setTimeout(r, 0));
+  await until(() => !cliModeOn(), 'the stage left');
+  await flush();
   assert.equal(cliModeOn(), false);
   assert.deepEqual(app.calls.filter((c) => c[0] === 'rotateImage').length, 1, 'the edit stays');
 });

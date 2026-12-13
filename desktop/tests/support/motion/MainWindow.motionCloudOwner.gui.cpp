@@ -78,8 +78,7 @@ class MainWindowGuiTest : public QObject {
     win.projectHost.flows.openProjects();
     QVERIFY2(!clouds.isEmpty(), "Clear All raised no row cloud to close over");
     QVERIFY2(hiddenAtClose, "a row cloud was still showing as the dialog closed");
-    QTest::qWait(20);
-    QVERIFY2(allGone(clouds), "a row cloud outlived the dialog it was removed from");
+    QTRY_VERIFY2_WITH_TIMEOUT(allGone(clouds), "a row cloud outlived the dialog it was removed from", 1000);
     beat();
   }
 
@@ -115,8 +114,7 @@ class MainWindowGuiTest : public QObject {
     chat->setChecked(false);
     QTRY_VERIFY_WITH_TIMEOUT(!dock->isVisible(), 800);
     QVERIFY2(noneShowing(clouds), "a card cloud was still showing once the chat had closed");
-    QTest::qWait(20);
-    QVERIFY2(allGone(clouds), "a card cloud outlived the chat dock it was cleared from");
+    QTRY_VERIFY2_WITH_TIMEOUT(allGone(clouds), "a card cloud outlived the chat dock it was cleared from", 1000);
   }
 };
 

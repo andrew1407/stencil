@@ -7,9 +7,29 @@ threaded through every command method.
 
 from __future__ import annotations
 
+import re
 from typing import TextIO
 
 from .._severity import error_line, note_line
+
+
+# A CSI through its final byte, a string sequence (OSC, DCS, APC, PM, SOS) through BEL or ST,
+# else ESC and the one byte it introduces (cli/src/safety/sanitize/controls.zig escapeLen).
+_ESCAPE = re.compile(
+  r"\x1b(?:\[[^\x40-\x7e]*[\x40-\x7e]?|[\]P_^X](?:(?!\x07|\x1b\\).)*(?:\x07|\x1b\\)?|[\x20-\x7e]?)",
+  re.S)
+_CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f\ud800-\udfff]")
+
+
+def inert(text: str) -> str:
+  """`text` with nothing a terminal obeys: escape sequences, C0 (TAB and LF kept), DEL, C1 and
+  lone surrogates out — a server's or a model's words cannot move the cursor or retitle."""
+  return _CONTROL.sub("", _ESCAPE.sub("", text))
+
+
+def one_line(text: str) -> str:
+  """:func:`inert` on one line, for a field that may not start a line of its own."""
+  return inert(text).replace("\n", " ").replace("\t", " ")
 
 
 class Console:
@@ -20,15 +40,15 @@ class Console:
 
   def say(self, msg: str) -> None:
     """Emit a human-readable line to the console channel (stderr)."""
-    self.out.write(msg + "\n")
+    self.out.write(inert(msg) + "\n")
 
   def err(self, msg: str) -> None:
     """Say `msg` as an ``error: `` line — the command did not do what was asked."""
-    self.say(error_line(msg, self.out))
+    self.out.write(error_line(one_line(msg), self.out) + "\n")
 
   def note(self, msg: str) -> None:
     """Say `msg` as a ``note: `` line — it went ahead, with something worth saying."""
-    self.say(note_line(msg, self.out))
+    self.out.write(note_line(one_line(msg), self.out) + "\n")
 
   def report_wrote(self, path: str, w: int, h: int) -> None:
     """The canonical output-report line shared by /save and /prompt variants

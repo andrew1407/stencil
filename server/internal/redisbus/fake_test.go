@@ -22,6 +22,9 @@ type fakeRedis struct {
 	subs     map[string][]*bufio.Writer
 	commands [][]string
 	peak     int
+	// publishReply, when set, is what every PUBLISH is answered with instead of its count: raw wire, or
+	// nothing at all for "".
+	publishReply *string
 }
 
 func startFake(t *testing.T, password string) *fakeRedis {
@@ -70,8 +73,12 @@ func (f *fakeRedis) serve(c net.Conn) {
 		}
 		f.mu.Lock()
 		f.commands = append(f.commands, args)
+		override := f.publishReply
 		f.mu.Unlock()
 		answer := f.answer(args, &authed, w)
+		if args[0] == "PUBLISH" && override != nil {
+			answer = *override
+		}
 		f.mu.Lock()
 		w.WriteString(answer)
 		w.Flush()
@@ -145,4 +152,11 @@ func (f *fakeRedis) open() (live, peak int) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return len(f.conns), f.peak
+}
+
+// answerPublishWith makes every later PUBLISH get raw as its reply; "" leaves it unanswered.
+func (f *fakeRedis) answerPublishWith(raw string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.publishReply = &raw
 }

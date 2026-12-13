@@ -12,6 +12,7 @@
 #include <QPainter>
 #include <QPixmap>
 #include <QString>
+#include "../sheets/solidBorders.hpp"
 
 namespace stencil::support {
 
@@ -38,15 +39,15 @@ namespace stencil::support {
     const SkinLookStrategy::DangerRowLook look = skinLook().dangerRowLook();
     if (!look.sheet.isEmpty()) {
       if (look.glyph.isValid() && !action->icon().isNull()) action->setIcon(inkedRest(action->icon(), look.glyph));
-      menu.setStyleSheet(menu.styleSheet() + QStringLiteral("\nQMenu::item:default{font-weight:normal;}") + look.sheet);
+      menu.setStyleSheet(stencil::support::solidSheet(menu.styleSheet() + QStringLiteral("\nQMenu::item:default{font-weight:normal;}") + look.sheet));
       return;
     }
     if (const QColor ink = look.ink; ink.isValid()) {
       if (look.inkGlyph && !action->icon().isNull()) action->setIcon(inkedRest(action->icon(), ink));
       // windows.css .is-danger:not(:hover): the red rests only; under the pointer the row's words wear the hot ink.
       const QColor hot = skinLook().ink(SkinLookStrategy::Ink::HOT_ROW_WORDS, skinDark());
-      menu.setStyleSheet(menu.styleSheet() + QStringLiteral("\nQMenu::item:default{font-weight:normal;color:%1;}").arg(ink.name()) +
-                         (hot.isValid() ? QStringLiteral("\nQMenu::item:default:selected{color:%1;}").arg(hot.name()) : QString()));
+      menu.setStyleSheet(stencil::support::solidSheet(menu.styleSheet() + QStringLiteral("\nQMenu::item:default{font-weight:normal;color:%1;}").arg(ink.name()) +
+                         (hot.isValid() ? QStringLiteral("\nQMenu::item:default:selected{color:%1;}").arg(hot.name()) : QString())));
       return;
     }
     if (skinTraits().hasPlainDangerRow) {
@@ -58,15 +59,15 @@ namespace stencil::support {
                                 "stop:0 rgba(%1,%2,%3,%4),stop:1 rgba(%1,%2,%3,0));}")
                      .arg(wash.red()).arg(wash.green()).arg(wash.blue()).arg(wash.alphaF());
       }
-      menu.setStyleSheet(menu.styleSheet() + sheet);
+      menu.setStyleSheet(stencil::support::solidSheet(menu.styleSheet() + sheet));
       return;
     }
-    menu.setStyleSheet(
+    menu.setStyleSheet(stencil::support::solidSheet(
         menu.styleSheet()
         + QStringLiteral(
               "\nQMenu::item:default{color:%1;font-weight:normal;}"
               "\nQMenu::item:default:selected{background:%1;color:#ffffff;}")
-              .arg(danger.name()));
+              .arg(danger.name())));
   }
 
   // A hovered remove row's glyph: the skin's own, its hot row's ink where its words rest in their own red, else white.

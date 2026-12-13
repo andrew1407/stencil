@@ -6,7 +6,6 @@
 #include "Notifications.hpp"
 #include "ServerClient.hpp"
 #include "generatedPictures.hpp"
-#include "stamps.hpp"   // nowMs
 
 #include <QPointer>
 
@@ -18,7 +17,6 @@ namespace stencil::gui {
     src.meta.description = description.toStdString();
     src.meta.imageW = pic.image.width();
     src.meta.imageH = pic.image.height();
-    src.meta.expiresAt = core::ProjectsStore::addPeriod(nowMs(), core::ProjectsStore::DEFAULT_PERIOD);
     src.bytes = pic.bytes;
     src.image = pic.image;
     src.server = server;

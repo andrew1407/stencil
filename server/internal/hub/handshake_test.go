@@ -15,46 +15,48 @@ import (
 	"stencil/server/internal/transport"
 )
 
-func TestUnauthorizedRejected(t *testing.T) {
-	h := newTestHub(t)
-	addr := startTCP(t, h)
-	c, err := testutil.DialTCP(addr)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer c.Close(0, "")
-	send(t, c, protocol.WSMessage{Type: protocol.WSHello, Token: "bad"})
-	if got := readUntil(t, c, protocol.WSError); got.Code != protocol.CodeUnauthorized {
-		t.Fatalf("expected unauthorized, got %q", got.Code)
-	}
+// heldSlots is how many connections the hub's caps count as live.
+func heldSlots(h *Hub) int {
+	h.perIP.mu.Lock()
+	defer h.perIP.mu.Unlock()
+	return h.perIP.n
 }
 
-func TestHelloRequiredFirst(t *testing.T) {
-	h := newTestHub(t)
-	addr := startTCP(t, h)
-	c, _ := testutil.DialTCP(addr)
-	defer c.Close(0, "")
-	send(t, c, protocol.WSMessage{Type: protocol.WSError}) // not a hello: the server must hang up
-	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
-	defer cancel()
-	if _, err := c.Read(ctx); err == nil {
-		t.Fatal("expected connection close after non-hello first frame")
-	}
-}
-
-// A connection that never sends its hello is closed once HelloTimeout elapses.
-func TestHelloTimeoutClosesSilentPeer(t *testing.T) {
-	h := newTestHub(t, WithTuning(Tuning{HelloTimeout: 150 * time.Millisecond}))
-	addr := startTCP(t, h)
-	c, err := testutil.DialTCP(addr)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer c.Close(0, "")
-	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
-	defer cancel()
-	if _, err := c.Read(ctx); err == nil {
-		t.Fatal("expected the connection to be closed after the hello timeout")
+// Every way a handshake is refused ends in a hang-up that gives the address its slot back: the one
+// connection the cap allows is admitted again afterwards.
+func TestEveryRefusedHandshakeHangsUpAndFreesItsSlot(t *testing.T) {
+	oversized := `{"type":"hello","token":"` + goodToken + `","name":"` + strings.Repeat("a", transport.MaxHelloBytes) + `"}`
+	for _, tc := range []struct {
+		name, frame, code string
+		helloTimeout      time.Duration
+	}{
+		{name: "a first frame that is no hello", frame: `{"type":"error"}`},
+		{name: "a first frame that is not JSON", frame: `not json at all {{{`},
+		{name: "an unknown token", frame: `{"type":"hello","token":"bad"}`, code: protocol.CodeUnauthorized},
+		{name: "a hello naming a project", frame: `{"type":"hello","token":"` + goodToken + `","projectId":"p_t_a"}`, code: protocol.CodeBadRequest},
+		{name: "a hello past the hello cap", frame: oversized},
+		{name: "no hello within the timeout", helloTimeout: 150 * time.Millisecond},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			h := newTestHub(t, WithMaxConnsPerIP(1), WithTuning(Tuning{HelloTimeout: tc.helloTimeout}))
+			addr := startTCP(t, h)
+			c, err := testutil.DialTCP(addr)
+			if err != nil {
+				t.Fatal(err)
+			}
+			t.Cleanup(func() { c.Close(0, "") })
+			if tc.frame != "" {
+				_ = c.Write(context.Background(), []byte(tc.frame)) // the oversized one may be cut off mid-write
+			}
+			if tc.code != "" {
+				if got := readUntil(t, c, protocol.WSError); got.Code != tc.code {
+					t.Fatalf("refused with %+v, want %s", got, tc.code)
+				}
+			}
+			expectClosed(t, c, tc.name)
+			waitFor(t, func() bool { return heldSlots(h) == 0 && liveConnCount(h) == 0 })
+			joinFeed(t, h, addr)
+		})
 	}
 }
 
@@ -67,24 +69,6 @@ func TestMalformedFrameDoesNotDropFeed(t *testing.T) {
 	}
 	eventbus.PublishProjectEvent(context.Background(), h.bus, protocol.EventUpdated, protocol.ProjectRecord{ID: "p_t_a"})
 	readEvent(t, c, "p_t_a")
-}
-
-// A first frame past MaxHelloBytes is refused: the connection closes before a token was looked up.
-func TestOversizedHelloRefused(t *testing.T) {
-	h := newTestHub(t)
-	addr := startTCP(t, h)
-	c, err := testutil.DialTCP(addr)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer c.Close(0, "")
-	padding := strings.Repeat("a", transport.MaxHelloBytes)
-	_ = c.Write(context.Background(), []byte(`{"type":"hello","token":"`+goodToken+`","name":"`+padding+`"}`))
-	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
-	defer cancel()
-	if _, err := c.Read(ctx); err == nil {
-		t.Fatal("expected the connection to close on a hello past the hello cap")
-	}
 }
 
 // After the hello a feed connection still reads under the hello cap: a frame within it is discarded and the

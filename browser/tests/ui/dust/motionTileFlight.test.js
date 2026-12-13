@@ -7,7 +7,6 @@ import {
   DUST_ALPHA_LEVELS, DISINTEGRATE_MS, MIN_TILE_MS, TILE_GATHER_SHARE,
 } from '../../../js/ui/motion.js';
 import { FLIGHTS, moteFrame, paletteCss } from '../../../js/ui/dust/cloud.js';
-import { ANIMATIONS_CSS } from '../../helpers/css.js';
 import { createStubElement, installDom } from '../../helpers/dom.js';
 import { recordingCtx, argsOf, indexOf } from '../../helpers/recordingCtx.js';
 import { installDustPage, rect } from '../../helpers/dustRig.js';
@@ -86,8 +85,7 @@ test('a row’s fall and a surface’s flight both carry the waypoint, determini
   assert.ok(sides.has(1) && sides.has(-1), 'both sides of the line are used');
 });
 
-test('every flight bends through the waypoint on its own first leg, and the cloud is one canvas', () => {
-  const css = ANIMATIONS_CSS;
+test('every flight bends through the waypoint on its own first leg', () => {
   const grain = { x: 100, y: 200, dx: 60, dy: 80, mx: 30, my: 55, r: 4, s: 0.4, a: 1 };
   for (const name of ['scatter', 'gather', 'surfaceGather', 'surfaceScatter', 'fall']) {
     const f = FLIGHTS[name];
@@ -100,15 +98,8 @@ test('every flight bends through the waypoint on its own first leg, and the clou
     // (a mark's fall rides one curve throughout, like the desktop's Sweep::FALL).
     if (name !== 'fall') assert.notEqual(f.leg(0.5), f.rest(0.5), `${name}: leg one eases on its own`);
   }
-  // No node per grain any more: the layer holds ONE canvas (js/ui/dust/cloud.js) and the
-  // flights above are its table — nothing is left in the stylesheet per tile.
-  assert.match(css, /\.disintegrate-host > canvas \{ position: absolute; display: block; \}/);
-  assert.ok(!/disintegrate-tile/.test(css) && !/@keyframes tile/.test(css), 'no rule left per tile');
-  // The theme wipe’s grains are the same round grain, but the STAGE draws them now
-  // (js/ui/motion.js spawnSwapDust): no per-grain rule, and so no layer per grain.
-  assert.ok(!/\.swap-dust-mote/.test(css) && !/swapDustMote/.test(css), 'no rule left per grain');
-  const wake = css.match(/\.swap-dust \{([\s\S]*?)\n\}/)[1];
-  assert.ok(!/will-change/.test(wake), 'one layer for the whole wake, not one promoted per grain');
+  // No node per grain any more: the layer holds ONE canvas (js/ui/dust/cloud.js) and the flights above are its
+  // table; the stylesheet keeps no rule per tile or grain (rows in tests/ui/cssContracts/dust.test.js).
 });
 
 test('canvas dust batches its grains: a few alpha steps, one fill per colour and step', (t) => {

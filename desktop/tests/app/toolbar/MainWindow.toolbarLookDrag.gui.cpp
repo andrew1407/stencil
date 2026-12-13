@@ -137,9 +137,7 @@ class MainWindowGuiTest : public QObject {
   }
 
   void theOthersGlideAsideForTheGap() {
-    const QByteArray noAnim = qgetenv("STENCIL_NO_ANIM");
-    qunsetenv("STENCIL_NO_ANIM");
-    const auto restore = qScopeGuard([&] { if (!noAnim.isNull()) qputenv("STENCIL_NO_ANIM", noAnim); });
+    const auto motion = withMotion();
     if (sp::motionReduced()) QSKIP("motion is off in this state");
     MainWindow w(nullptr, /*restoreLast=*/false);
     w.resize(1400, 900);

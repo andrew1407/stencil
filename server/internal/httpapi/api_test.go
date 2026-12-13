@@ -20,23 +20,46 @@ import (
 // gated now (empty AdminToken = closed, not open), so the helpers default to it.
 const testAdmin = "test-admin-token"
 
-// testAPI wires the API with shared fakes plus a real filestore + in-proc eventbus.
-// An empty adminToken means "the shared testAdmin", not open issuance.
-func testAPI(t *testing.T, adminToken string) (*API, *testutil.MemStore) {
+// apiWith builds an API from the Deps a test cares about. What it leaves unset is filled in: one MemStore
+// for projects and sessions, a filestore in a temp dir, an in-process bus, the testAdmin token.
+func apiWith(t *testing.T, d Deps) *API {
 	t.Helper()
-	if adminToken == "" {
-		adminToken = testAdmin
+	if d.Projects == nil || d.Sessions == nil {
+		st := testutil.NewMemStore()
+		if d.Projects == nil {
+			d.Projects = st
+		}
+		if d.Sessions == nil {
+			d.Sessions = st
+		}
 	}
-	fs, err := filestore.New(t.TempDir())
+	if d.Files == nil {
+		d.Files = quotaStore(t, filestore.Quotas{})
+	}
+	if d.Bus == nil {
+		d.Bus = eventbus.NewInProc()
+	}
+	if d.AdminToken == "" {
+		d.AdminToken = testAdmin
+	}
+	return New(d)
+}
+
+// quotaStore is a filestore in a temp dir under q (the zero Quotas meter nothing).
+func quotaStore(t *testing.T, q filestore.Quotas) *filestore.Store {
+	t.Helper()
+	fs, err := filestore.NewWithQuotas(t.TempDir(), q)
 	if err != nil {
 		t.Fatal(err)
 	}
+	return fs
+}
+
+// testAPI is apiWith over a MemStore the test keeps; an empty adminToken means the shared testAdmin.
+func testAPI(t *testing.T, adminToken string) (*API, *testutil.MemStore) {
+	t.Helper()
 	st := testutil.NewMemStore()
-	api := New(Deps{
-		Projects: st, Sessions: st, Files: fs, Bus: eventbus.NewInProc(),
-		AdminToken: adminToken,
-	})
-	return api, st
+	return apiWith(t, Deps{Projects: st, Sessions: st, AdminToken: adminToken}), st
 }
 
 // issueToken mints a token via the API and returns it. An empty admin defaults

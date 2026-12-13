@@ -147,3 +147,63 @@ test('a source removed mid-drag cancels: nothing stays listening and a later rel
   }
   assert.deepEqual(ran, ['lostpointercapture', 'pointermove'], 'work waiting on the drag runs');
 });
+
+// [the press, what makes it no drag]
+const REFUSED = [
+  [{ button: 2 }, 'a right press opens the menu'],
+  [{ button: 1 }, 'a middle press'],
+  [{ isPrimary: false }, 'a second finger'],
+  [{ pointerType: 'touch' }, 'a touch scrolls'],
+];
+for (const [over, why] of REFUSED) {
+  test(`${why}: no drag begins and nothing is left listening`, async () => {
+    const before = win.listeners.pointermove?.length ?? 0;
+    const { el, drops } = rig();
+    el.dispatch('pointerdown', { ...pointer(110, 20), ...over });
+    assert.equal(win.listeners.pointermove?.length ?? 0, before);
+    win.dispatch('pointermove', pointer(300, 300));
+    win.dispatch('pointerup', pointer(320, 310));
+    assert.deepEqual([drops, tipsHeld()], [[], false]);
+    await tick();
+  });
+}
+
+test('a disabled control, or one its owner switched off, is not dragged; a pen is', async () => {
+  const off = rig();
+  off.el.disabled = true;
+  off.el.dispatch('pointerdown', pointer(110, 20));
+  win.dispatch('pointermove', pointer(300, 300));
+  win.dispatch('pointerup', pointer(320, 310));
+  assert.deepEqual(off.drops, []);
+  const drops = [];
+  let on = false;
+  const el = createStubElement('button', { getBoundingClientRect: () => ICON, setPointerCapture() {} });
+  wireIconDrag(el, { ghost: false, enabled: () => on, drop: () => drops.push(1) });
+  for (const allowed of [false, true]) {
+    on = allowed;
+    el.dispatch('pointerdown', { ...pointer(110, 20), pointerType: 'pen' });
+    win.dispatch('pointermove', pointer(300, 300));
+    win.dispatch('pointerup', pointer(320, 310));
+    assert.equal(drops.length, allowed ? 1 : 0);
+    await tick();
+  }
+});
+
+test('a cancelled pointer ends the drag with no drop; another pointer\'s release is not this drag\'s', async () => {
+  const drops = [];
+  let cancels = 0;
+  const el = createStubElement('button', { getBoundingClientRect: () => ICON, setPointerCapture() {} });
+  wireIconDrag(el, { ghost: false, drop: () => drops.push(1), cancel: () => { cancels += 1; } });
+  el.dispatch('pointerdown', pointer(110, 20));
+  win.dispatch('pointermove', pointer(300, 300));
+  win.dispatch('pointerup', { ...pointer(320, 310), pointerId: 7 });
+  assert.deepEqual([drops, tipsHeld()], [[], true], 'still held: the other pointer let go');
+  win.dispatch('pointercancel', { ...pointer(320, 310), pointerId: 7 });
+  assert.equal(tipsHeld(), true);
+  win.dispatch('pointercancel', pointer(320, 310));
+  assert.deepEqual([drops, cancels, tipsHeld()], [[], 1, false]);
+  win.dispatch('pointerup', pointer(320, 310));
+  assert.deepEqual(drops, [], 'the release after a cancel drops nothing');
+  assert.equal(after('click').stopped, false, 'and swallows no click');
+  await tick();
+});

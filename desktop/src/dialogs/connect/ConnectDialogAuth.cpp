@@ -48,7 +48,7 @@ namespace stencil::gui {
       // (browser motion/icons.js setSelectAllFace).
       const bool all = allShownSelected();
       selectAllBtn->setText(all ? tr("Deselect all") : tr("Select all"));
-      selectAllBtn->setIcon(labelIcon(all ? "x" : "check", modalCtaInk(), 13));
+      setCtaIcon(selectAllBtn, all ? "x" : "check", 13);
     }
   }
 

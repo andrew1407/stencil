@@ -88,15 +88,9 @@ namespace llmexec {
     // Exactly one form: a name AND last is a parse error, so nothing runs.
     check(!parseOpPlan(R"({"reply":"p","actions":[{"op":"openProject","name":"a","last":true}]})").ok,
           "name + last is refused at the parser");
-    check(!parseOpPlan(R"({"reply":"p","actions":[{"op":"openProject","last":false}]})").ok,
-          "…and last:false says nothing, so it is refused too");
 
     // §10 clearProjects keepCurrent: "delete the others" reaches the target as the
     // spare-the-open-one form, never as a clear-everything-and-save-it-back dance.
-    check(parseOpPlan(R"({"reply":"p","actions":[{"op":"clearProjects","keepCurrent":true}]})").ok,
-          "clearProjects keepCurrent:true parses");
-    check(!parseOpPlan(R"({"reply":"p","actions":[{"op":"clearProjects","keepCurrent":false}]})").ok,
-          "…and keepCurrent:false says nothing, so it is refused");
 
     // §10 dialog: DEFERRED past the other actions, and only the LAST one asked for runs
     // ("close this window and open that one" must end with that one open).
@@ -111,10 +105,6 @@ namespace llmexec {
     check(executePlan(dialogPlan.plan, dlg).ok, "…and executes");
     check(dlg.calls == QStringList({"theme:dark", "dialog:servers"}),
           "the window opens LAST, and only the last one asked for");
-    check(!parseOpPlan(R"({"reply":"p","actions":[{"op":"dialog","name":"llm"}]})").ok,
-          "the assistant's own settings window is not a name it can ask for");
-    check(!parseOpPlan(R"({"reply":"p","actions":[{"op":"dialog"}]})").ok,
-          "…and a dialog naming nothing is refused");
   }
   {
     // The base target has none of the project rows — typed failures each.

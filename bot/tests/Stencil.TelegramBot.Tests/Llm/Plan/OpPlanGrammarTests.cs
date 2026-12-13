@@ -4,19 +4,12 @@ using Stencil.TelegramBot.Application.Llm.Plan;
 
 namespace Stencil.TelegramBot.Tests.Llm.Plan;
 
-/// <summary>The per-op value grammars of §2: filter tints, layout lines and their defaults, formula charsets, ISO page names, blank colours and the frame index/indices pair.</summary>
+/// <summary>How the §2 value grammars land on the typed actions: filter tints, layout line defaults, blank colours and the frame index/indices pair. Their rejections are the shared corpus's (<c>common/fixtures/llm/opPlan/</c>).</summary>
 public sealed class OpPlanGrammarTests
 {
     [Fact]
-    public void Should_Require_A_Tint_For_Filter_Custom_And_Forbid_It_For_Others()
+    public void Should_Keep_A_Custom_Filter_Tint_As_Written()
     {
-        Assert.NotNull(RecordedPlans.Parse(
-            """{"reply":"ok","actions":[{"op":"filter","mode":"custom"}]}""").Error);
-        Assert.NotNull(RecordedPlans.Parse(
-            """{"reply":"ok","actions":[{"op":"filter","mode":"custom","tint":"red"}]}""").Error);
-        Assert.NotNull(RecordedPlans.Parse(
-            """{"reply":"ok","actions":[{"op":"filter","mode":"bw","tint":"#ff0000"}]}""").Error);
-
         OpPlanParseResult ok = RecordedPlans.Parse(
             """{"reply":"ok","actions":[{"op":"filter","mode":"custom","tint":"#00Ff00"}]}""");
         Assert.Null(ok.Error);
@@ -56,16 +49,12 @@ public sealed class OpPlanGrammarTests
 
         Assert.Null(RecordedPlans.Parse(
             """{"reply":"ok","actions":[{"op":"blank","color":"cornflowerblue"}]}""").Error);
-        Assert.NotNull(RecordedPlans.Parse(
-            """{"reply":"ok","actions":[{"op":"blank","color":"#ffff"}]}""").Error);
-        Assert.NotNull(RecordedPlans.Parse(
-            """{"reply":"ok","actions":[{"op":"blank"}]}""").Error);
     }
 
     // ── frame ──
 
     [Fact]
-    public void Should_Take_Exactly_One_Of_Index_Or_Indices_For_Frame()
+    public void Should_Map_Index_Or_Indices_For_Frame_To_Indices()
     {
         OpPlanParseResult single = RecordedPlans.Parse(
             """{"reply":"ok","actions":[{"op":"frame","index":3}]}""");
@@ -76,13 +65,6 @@ public sealed class OpPlanGrammarTests
             """{"reply":"ok","actions":[{"op":"frame","indices":[0,30,60]}]}""");
         Assert.Null(multi.Error);
         Assert.Equal([0, 30, 60], Assert.IsType<FrameAction>(multi.Plan!.Actions[0]).Indices);
-
-        Assert.NotNull(RecordedPlans.Parse(
-            """{"reply":"ok","actions":[{"op":"frame","index":1,"indices":[2]}]}""").Error);
-        Assert.NotNull(RecordedPlans.Parse(
-            """{"reply":"ok","actions":[{"op":"frame"}]}""").Error);
-        Assert.NotNull(RecordedPlans.Parse(
-            """{"reply":"ok","actions":[{"op":"frame","index":-1}]}""").Error);
     }
 
     // ── limits ──

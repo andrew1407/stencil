@@ -53,6 +53,10 @@ set(STENCIL_PAIR_SOURCES
   src/net/pair/host/PairHostChat.cpp
   src/net/pair/rtc/CappedInflate.cpp
   src/net/pair/rtc/PairCodes.cpp)
+# The relay's pipe-owner checks: on Windows a pipe name is no file in the private folder.
+if(WIN32)
+  list(APPEND STENCIL_PAIR_SOURCES src/net/pair/WindowRelayWin.cpp)
+endif()
 
 list(APPEND STENCIL_GUI_SOURCES
   ${STENCIL_SERVERCLIENT_SOURCES}

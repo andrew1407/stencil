@@ -3,6 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { installDom, createStubElement } from '../../helpers/dom.js';
+import { installMenuDom, descendants } from '../../helpers/menuDom.js';
 
 const toasts = [];
 const doc = installDom({}, {
@@ -22,6 +23,7 @@ const shareList = () => {
   Object.defineProperty(list, 'innerHTML', {
     get: () => '',
     set: (html) => {
+      list.html = String(html);
       boxes = [...String(html).matchAll(/<input type="checkbox" value="([^"]*)"( checked)?>/g)]
         .map(([, value, on]) => ({ type: 'checkbox', value, checked: !!on }));
     },
@@ -33,7 +35,7 @@ const shareList = () => {
   return list;
 };
 
-const rig = ({ active = 'p1', count = 3 } = {}) => {
+const rig = ({ active = 'p1', count = 3, metas = null } = {}) => {
   const els = new Map([['pair-share-list', shareList()]]);
   const byId = (id) => {
     if (!els.has(id)) els.set(id, createStubElement('div', { querySelector: () => createStubElement('span'), parentElement: createStubElement('div') }));
@@ -52,7 +54,7 @@ const rig = ({ active = 'p1', count = 3 } = {}) => {
     relay: { discover: async () => [] },
   };
   const ids = Array.from({ length: count }, (_, i) => `p${i + 1}`);
-  const app = { activeProjectId: active, storage: { store: { list: () => ids.map((id) => ({ id, name: id.toUpperCase() })) } } };
+  const app = { activeProjectId: active, storage: { store: { list: () => metas ?? ids.map((id) => ({ id, name: id.toUpperCase() })) } } };
   const tab = wireHostTab(app, ctl, byId);
   tab.render(ctl.state, false);
   return { tab, ctl, calls, byId, list: byId('pair-share-list') };
@@ -152,4 +154,30 @@ test('each fold opens and shuts on its header, says so, and shuts again at the w
   tab.reset();
   tab.render(ctl.state, false);
   assert.deepEqual(folds.map((id) => byId(id).getAttribute('aria-expanded')), ['false', 'false']);
+});
+
+// A project's name is the user's or a file's, a tab's name is the picture it shows: both reach the lists as text.
+test('a hostile project name, project id and tab name are escaped in the lists', async () => {
+  const hostile = '"><img src=x onerror=alert(1)>';
+  const escaped = '&quot;&gt;&lt;img src=x onerror=alert(1)&gt;';
+  const { tab, byId, ctl } = rig({ metas: [{ id: hostile, name: hostile }] });
+  ctl.relay.discover = async () => [{ id: hostile, name: hostile }];
+  await tab.refreshTabs();
+  const parser = installMenuDom();
+  parser.restore();
+  const parsed = (html) => Object.assign(parser.createElement('div'), { innerHTML: html });
+  const shares = parsed(byId('pair-share-list').html);
+  const tabs = parsed(byId('pair-tabs').innerHTML);
+  for (const root of [shares, tabs]) {
+    assert.deepEqual(descendants(root).filter((n) => n.tagName === 'IMG'), [], 'no element is made from a name');
+  }
+  assert.equal(shares.children.length, 1);
+  assert.equal(shares.children[0].textContent.trim(), escaped);
+  assert.equal(shares.querySelector('input').value, escaped);
+  const [li] = tabs.children;
+  assert.equal(li.dataset.tabRow, escaped);
+  assert.equal(li.children[0].textContent, `Tab · ${escaped}`);
+  assert.equal(li.querySelector('select').dataset.tabAccess, escaped);
+  assert.equal(li.querySelector('select').getAttribute('aria-label'), `What Tab · ${escaped} may do`);
+  assert.deepEqual(li.querySelectorAll('button').map((b) => b.dataset.tabCancel ?? b.dataset.tabId), [escaped, escaped]);
 });

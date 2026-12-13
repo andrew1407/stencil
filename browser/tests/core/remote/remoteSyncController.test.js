@@ -32,10 +32,17 @@ const makeApp = (over = {}) => {
   };
 };
 
-test('scheduleRemoteSync: local-only session (no remoteLink) is a clean no-op', () => {
-  const app = makeApp({ remoteLink: null });
-  // Must not throw and must not touch getSyncToServer/timers (short-circuits on remoteLink).
-  assert.doesNotThrow(() => new RemoteSyncController(app).scheduleRemoteSync());
+test('scheduleRemoteSync: a local-only session (no remoteLink) arms no push and looks up no server', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 10_000 });
+  let looked = 0;
+  const app = makeApp({ remoteLink: null, connections: { get: () => { looked++; return null; } } });
+  const sync = new RemoteSyncController(app);
+  sync.scheduleRemoteSync();
+  t.mock.timers.tick(5000);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(looked, 0);
+  assert.equal(await sync.saveToServer(), null, 'an explicit save has nowhere to go either');
+  assert.equal(looked, 0);
 });
 
 test('adoptServerFilter: restores filter + tint and clears the dirty flag', () => {

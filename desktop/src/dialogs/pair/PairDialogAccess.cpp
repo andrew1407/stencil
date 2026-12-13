@@ -17,7 +17,7 @@ namespace stencil::gui {
     setTipBase(combo, tr("What this guest may do · Viewer: looks at and opens the shared projects · "
                          "Editor: also edits lines, points, colours, the tint and the picture"));
     combo->setAccessibleName(tr("What this guest may do"));
-    connect(combo, &QComboBox::activated, this, [combo, picked = std::move(picked)] {
+    QObject::connect(combo, &QComboBox::activated, combo, [combo, picked = std::move(picked)] {
       combo->setProperty(ACCESS_CHOSEN_PROPERTY, true);
       if (picked) picked(combo->currentData().toString());
     });

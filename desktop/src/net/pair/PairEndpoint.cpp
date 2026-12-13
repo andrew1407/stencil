@@ -11,6 +11,7 @@ namespace stencil::net::pair {
       : QObject(parent), link(link), rx(role, caps, hooks.awaiting, hooks.admitted, hooks.progress), timing(timing), h(std::move(hooks)) {
     rx.wanted = h.wanted;
     rx.hold = h.hold;
+    rx.bodyCap = h.bodyCap;
     lastRx.start();
     lastTx.start();
     pinger = new QTimer(this);

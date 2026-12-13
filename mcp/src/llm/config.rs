@@ -4,13 +4,10 @@ use serde_json::Value;
 
 use crate::config::LlmEnv;
 
-/// The `providers` table of the canonical cross-surface asset, embedded at compile time.
-static PROVIDERS: std::sync::LazyLock<Value> = std::sync::LazyLock::new(|| {
-    let asset: Value =
-        serde_json::from_str(include_str!("../../../common/config/llm/providers.json"))
-            .expect("canonical common/config/llm/providers.json is not valid JSON");
-    asset["providers"].clone()
-});
+/// The `providers` table of the canonical cross-surface asset.
+fn providers() -> &'static Value {
+    &crate::llmtransport::PROVIDERS_ASSET["providers"]
+}
 
 /// The three providers every Stencil client supports.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -47,12 +44,12 @@ impl Provider {
     /// The contract's per-provider default `baseUrl` (§5), from the embedded providers.json.
     /// `stencil-server` carries `null` — its endpoint is the configured server URL.
     pub fn default_base_url(self) -> Option<&'static str> {
-        PROVIDERS[self.as_str()]["defaultBaseUrl"].as_str()
+        providers()[self.as_str()]["defaultBaseUrl"].as_str()
     }
 
     /// The path a chat round POSTs to, appended to the endpoint (§6), from providers.json.
     pub fn chat_path(self) -> &'static str {
-        PROVIDERS[self.as_str()]["chatPath"]
+        providers()[self.as_str()]["chatPath"]
             .as_str()
             .unwrap_or_else(|| panic!("providers.json: {} has no chatPath", self.as_str()))
     }

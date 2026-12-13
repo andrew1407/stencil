@@ -130,3 +130,14 @@ test('wireFormulaInputs: fixing an invalid formula clears the error on the spot'
     assert.equal(errorShown(), false);
   });
 });
+
+test('wireFormulaInputs: Enter that confirms an IME candidate applies nothing', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  withFormulaDom(({ app, els }) => {
+    els.get('formula-x').type_('x+1');
+    els.get('formula-x').fire('keydown', { key: 'Enter', isComposing: true });
+    assert.deepEqual([app.formulaX, app.rec.save], ['', 0]);
+    els.get('formula-x').fire('keydown', { key: 'Enter' });
+    assert.deepEqual([app.formulaX, app.rec.save], ['x+1', 1]);
+  });
+});

@@ -2,6 +2,7 @@
 // corpus hello (its own clientId aside), every corpus event is raised, and no notice is.
 #include "LiveFeed.hpp"
 #include "serverCorpus.hpp"
+#include "../support/pump.hpp"
 
 #include <QCoreApplication>
 #include <QElapsedTimer>
@@ -14,11 +15,7 @@
 using stencil::net::LiveFeed;
 
 namespace {
-  void pumpUntil(const std::function<bool()>& pred, int timeoutMs = 3000) {
-    QElapsedTimer t;
-    t.start();
-    while (!pred() && t.elapsed() < timeoutMs) QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
-  }
+  const stencil::test::Pump pumpUntil{3000, stencil::test::PACE_20MS};
 
   QByteArray line(const QJsonValue& frame) { return QJsonDocument(frame.toObject()).toJson(QJsonDocument::Compact) + '\n'; }
 }  // namespace

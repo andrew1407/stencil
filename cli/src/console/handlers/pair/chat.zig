@@ -28,11 +28,11 @@ const said = struct {
 
 /// What a viewer's assistant turn says instead of changing anything (§6b); the browser's words.
 pub fn viewerOwnNote(buf: []u8, host: []const u8) []const u8 {
-    return std.fmt.bufPrint(buf, "You joined {s} as a viewer, so nothing was changed — ask the host to make you an editor.", .{host}) catch "";
+    return std.fmt.bufPrint(buf, "You joined {s} as a viewer, so nothing was changed — ask the host to make you an editor.", .{host}) catch guestTurn.unchanged;
 }
 
 pub fn viewerGuestNote(buf: []u8, name: []const u8) []const u8 {
-    return std.fmt.bufPrint(buf, "{s} joined as a viewer, so nothing was changed — make them an editor with '/pair access' to let their requests edit.", .{if (name.len == 0) "This guest" else name}) catch "";
+    return std.fmt.bufPrint(buf, "{s} joined as a viewer, so nothing was changed — make them an editor with '/pair access' to let their requests edit.", .{if (name.len == 0) "This guest" else name}) catch guestTurn.unchanged;
 }
 
 pub fn doChat(session: *Session, arg: []const u8) void {
@@ -104,9 +104,9 @@ pub fn guestName(session: *const Session) []const u8 {
     return if (session.pair.turn_guest) session.pair.turn_by_buf[0..session.pair.turn_by_len] else "";
 }
 
-/// This turn's text as the §10 echo guards may read it: none of a guest's, on its turn or a later one.
+/// This turn's text as the §10 echo guards may read it: none of a guest's, nor an `ask` card's labels (the model's).
 pub fn ownWords(session: *const Session, text: []const u8) []const u8 {
-    return if (session.pair.turn_guest) "" else text;
+    return if (session.pair.turn_guest or session.turn_from_card) "" else text;
 }
 
 /// The answer settles the pending entry, with its notes; true when `plan` would change something and
@@ -185,7 +185,7 @@ pub fn showHost(session: *Session) bool {
         const text = inert.copy(session.gpa, e.text);
         defer text.free(session.gpa);
         logo.print("  {s}: {s}\n", .{ if (e.role == .user) inert.name(&nb, e.by) else "assistant", text.text });
-        pictures.show(session, &e);
+        if (!pictures.show(session, &e)) break;
     }
     return printed;
 }
@@ -214,12 +214,12 @@ pub fn sentToHost(session: *Session, text: []const u8) bool {
     };
     const body = pictures.postBody(session, text) orelse return true;
     defer session.gpa.free(body);
-    defer session.consumeAttachments(); // sent with these words, as a turn of its own spends them
     const res = c.request(.POST, "/pair/chat", body, "application/json") catch |e| {
         logo.err(said.not_taken, .{@errorName(e)});
         return true;
     };
     session.gpa.free(res);
+    session.consumeAttachments(); // taken with these words, as a turn of its own spends them
     return true;
 }
 

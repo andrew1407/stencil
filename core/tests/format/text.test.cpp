@@ -13,6 +13,8 @@ TEST_CASE("text: toLowerAscii and trimAscii leave non-ASCII bytes alone under an
     CHECK(toLowerAscii("AbC\xC3\x89Z") == "abc\xC3\x89z");
     CHECK(trimAscii(" \t\xA0x\xA0\r\n") == "\xA0x\xA0");
     CHECK(trimLowerAscii("\x85Q\x85") == "\x85q\x85");
+    CHECK((equalsIgnoreAsciiCase("fitPortrait", "FITPORTRAIT") && !equalsIgnoreAsciiCase("ab", "abc")));
+    CHECK_FALSE(equalsIgnoreAsciiCase("\xC3\x89", "\xC3\xA9"));  // É / é: bytes, never folded
   }
   std::setlocale(LC_ALL, "C");
 }

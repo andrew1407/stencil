@@ -12,6 +12,7 @@
 #include <QPen>
 #include <QPixmap>
 #include <QtMath>
+#include "sheets/solidBorders.hpp"
 
 namespace stencil::gui {
 
@@ -67,7 +68,7 @@ namespace stencil::gui {
                                    withHex ? QStringLiteral("text-align:left;color:%1;")
                                                  .arg(pal.inputText.name())
                                            : QString());
-    if (btn->styleSheet() != sheet) btn->setStyleSheet(sheet);
+    if (const QString solid = stencil::support::solidSheet(sheet); btn->styleSheet() != solid) btn->setStyleSheet(solid);
     // A luminance-tuned outline, so a colour close to the input's ground stays visible. Alpha honoured.
     QPixmap pm(SWATCH_CHIP);
     pm.fill(Qt::transparent);

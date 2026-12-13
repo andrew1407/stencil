@@ -1,6 +1,7 @@
 // Walks common/fixtures/pair/frames.json (contracts/pair/pair-contract.md §3–§4) against the cli's
 // wire: every frame encodes and decodes to its bytes, every malformed one fails with its close
 // code, a message chunks as the endpoint cuts it, and each receive sequence yields its messages or its error.
+// And a sweep the corpus cannot list: each frame cut at every length, and with every byte changed.
 const std = @import("std");
 const frame = @import("../../src/pair/wire/frame.zig");
 const reassembler = @import("../../src/pair/wire/reassembler.zig");
@@ -60,6 +61,13 @@ test "pair frames corpus: encode, decodeErrors, chunk and bodies" {
 const Ctx = struct {
     awaiting: []const u32,
     admitted: bool,
+    /// A case's `pictures`: the awaited streams that asked a chat picture, held to `caps.maxChatImageBytes`.
+    pictures: []const u32 = &.{},
+    caps: config.Caps = .{},
+    fn bodyCap(p: ?*anyopaque, s: u32) usize {
+        const self: *Ctx = @ptrCast(@alignCast(p.?));
+        return if (std.mem.indexOfScalar(u32, self.pictures, s) != null) self.caps.maxChatImageBytes else self.caps.maxBodyBytes;
+    }
     fn isAwaiting(p: ?*anyopaque, s: u32) bool {
         const self: *Ctx = @ptrCast(@alignCast(p.?));
         return std.mem.indexOfScalar(u32, self.awaiting, s) != null;
@@ -99,12 +107,12 @@ test "pair frames corpus: every receive sequence yields its messages or its clos
     const doc = try fx.loadJson(a, w.io(), "pair/frames.json");
     for (fx.member(doc, "receive").?.array.items) |c| {
         const name = fx.memberStr(c, "name").?;
-        var ctx = Ctx{ .awaiting = try m.streams(a, fx.member(c, "awaiting")), .admitted = if (fx.member(c, "admitted")) |v| v.bool else true };
         const caps = m.capsOf(fx.member(c, "caps"));
+        var ctx = Ctx{ .awaiting = try m.streams(a, fx.member(c, "awaiting")), .admitted = if (fx.member(c, "admitted")) |v| v.bool else true, .pictures = try m.streams(a, fx.member(c, "pictures")), .caps = caps };
         const viewer = std.mem.eql(u8, fx.memberStr(c, "access") orelse "edit", "view");
         // The case is one link, so its own unfinished requests or responses are the whole pool (§4).
         var pool = reassembler.Pool{ .cap = caps.maxGuestBytes };
-        var rx = reassembler.Reassembler{ .gpa = testing.allocator, .role = if (std.mem.eql(u8, fx.memberStr(c, "role").?, "host")) .host else .guest, .caps = caps, .pool = &pool, .hooks = .{ .ctx = &ctx, .awaiting = Ctx.isAwaiting, .admitted = Ctx.isAdmitted, .wanted = if (viewer) Ctx.viewerWants else null } };
+        var rx = reassembler.Reassembler{ .gpa = testing.allocator, .role = if (std.mem.eql(u8, fx.memberStr(c, "role").?, "host")) .host else .guest, .caps = caps, .pool = &pool, .hooks = .{ .ctx = &ctx, .awaiting = Ctx.isAwaiting, .admitted = Ctx.isAdmitted, .wanted = if (viewer) Ctx.viewerWants else null, .body_cap = Ctx.bodyCap } };
         defer rx.deinit();
         for (try m.streams(a, fx.member(c, "cancelled"))) |s| try rx.forget(s);
         var got = std.json.Array.init(a);
@@ -139,4 +147,45 @@ test "pair frames corpus: every receive sequence yields its messages or its clos
         if (!ok) w.fail("frames receive {s}: messages differ\n", .{name});
     }
     try w.report("pair frames receive");
+}
+
+fn anyStream(_: ?*anyopaque, _: u32) bool {
+    return true;
+}
+
+/// One message to a fresh receiver: whether it was refused; what it yields is freed.
+fn refused(role: reassembler.Role, bytes: []const u8) !bool {
+    var rx = reassembler.Reassembler{ .gpa = testing.allocator, .role = role, .hooks = .{ .awaiting = anyStream } };
+    defer rx.deinit();
+    var msg = (rx.push(bytes) catch |e| return if (e == error.OutOfMemory) e else true) orelse return false;
+    msg.deinit(testing.allocator);
+    return false;
+}
+
+/// Every length short of `bytes` refused, and every byte changed three ways fed for what it yields.
+fn sweep(w: *fx.Walk, name: []const u8, bytes: []u8) !void {
+    for ([_]reassembler.Role{ .host, .guest }) |role| {
+        for (0..bytes.len) |n| if (!try refused(role, bytes[0..n])) w.fail("frames sweep {s}: {d} of {d} bytes taken\n", .{ name, n, bytes.len });
+        // A changed byte may still be a frame: what matters is a close code or a message, nothing leaked.
+        for (bytes) |*b| for ([_]u8{ 0x01, 0x80, 0xff }) |flip| {
+            b.* ^= flip;
+            _ = try refused(role, bytes);
+            b.* ^= flip;
+        };
+    }
+    w.walked += 1;
+}
+
+test "pair wire sweep: a frame cut at any length is refused, and one with any byte changed ends cleanly" {
+    var w = fx.Walk.start();
+    defer w.stop();
+    const a = w.alloc();
+    const doc = try fx.loadJson(a, w.io(), "pair/frames.json");
+    for (fx.member(doc, "encode").?.array.items) |c|
+        try sweep(&w, fx.memberStr(c, "name").?, try a.dupe(u8, try m.hex(a, fx.memberStr(c, "hex").?)));
+    for (fx.member(doc, "receive").?.array.items) |c| for (fx.member(c, "frames").?.array.items) |f| {
+        const bytes = try a.dupe(u8, try m.hex(a, f.string));
+        if (bytes.len <= 256) try sweep(&w, fx.memberStr(c, "name").?, bytes);
+    };
+    try w.report("pair frames sweep");
 }

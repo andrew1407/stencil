@@ -34,7 +34,8 @@ type ollamaResponse struct {
 		Content string          `json:"content"`
 		Images  json.RawMessage `json:"images"` // bare base64, type sniffed (§6.6)
 	} `json:"message"`
-	Error string `json:"error"`
+	DoneReason string `json:"done_reason"`
+	Error      string `json:"error"`
 }
 
 // ollamaMapping is the mapping for a local Ollama server.
@@ -73,11 +74,15 @@ func (ollamaMapping) chat(ctx context.Context, c *Client, req protocol.LlmChatRe
 	if outModel == "" {
 		outModel = model
 	}
-	// Ollama has no stopReason field; a completed turn is an ordinary end_turn.
+	// Ollama's done_reason "length" is a truncation; any other completed turn is an ordinary end_turn.
+	stop := "end_turn"
+	if parsed.DoneReason == "length" {
+		stop = "max_tokens"
+	}
 	var pictures []*protocol.LlmImage
 	for _, entry := range listOf(parsed.Message.Images) {
 		pictures = append(pictures, c.wires.ReplyImages.of("", stringOf(entry)))
 	}
-	return protocol.LlmChatResponse{Model: outModel, Text: parsed.Message.Content, StopReason: "end_turn",
+	return protocol.LlmChatResponse{Model: outModel, Text: parsed.Message.Content, StopReason: stop,
 		Images: c.wires.ReplyImages.keep(pictures)}, nil
 }

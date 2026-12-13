@@ -27,9 +27,10 @@ const { SettingsController } = await import('../../../js/core/settings/controlle
 const { wireNotifyRow } = await import('../../../js/ui/visuals/notifyRow.js');
 
 let answer = 'granted';
+let asks = 0;   // how many times the browser was asked
 const app = { settings: null };
 app.settings = new SettingsController(app);
-const row = wireNotifyRow(app, async () => answer);
+const row = wireNotifyRow(app, async () => { asks += 1; return answer; });
 const pick = async (v) => { select.value = v; await select.dispatch('change'); await new Promise((r) => setImmediate(r)); };
 
 test('populate shows what is stored', () => {
@@ -42,7 +43,9 @@ test('populate shows what is stored', () => {
 });
 
 test('picking the browser asks once and keeps the pick when granted', async () => {
+  asks = 0;
   await pick('system');
+  assert.equal(asks, 1);
   assert.equal(notifyChannel(), 'system');
   assert.equal(select.value, 'system');
   assert.equal(toasts.length, 0);

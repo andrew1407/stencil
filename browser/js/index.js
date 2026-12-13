@@ -24,7 +24,7 @@ import { publishReady } from './eventBus/appBus.js';
 import { applyExternalLaunch } from './core/launch/controller.js';
 import { applyLaunchQuery } from './console/launchQuery.js';
 import { flushPendingWrites, installUnloadFlush } from './ui/shell/unloadFlush.js';
-import { restoreSkin } from './ui/logo/stageTrigger.js';
+import { restoreSkin, preloadStoredSkin } from './ui/logo/stageTrigger.js';
 // Application entrypoint, loaded LAST (importing layout registers every custom element): DOM → app
 // → wire order, then `stencil:ready`. Failed wasm leaves consumers on their JS fallback.
 // A handed-over script lands HERE because the layer order forbids core/ importing console/. It
@@ -37,10 +37,10 @@ const openLaunchScript = (app, stencil) => {
   try { stencil.openWindow('script'); } catch { /* the buffer still holds it */ }
 };
 
-// Started as the graph lands rather than at onload, so the wasm compile and the projects read overlap
-// the page's last loads; both settle before the app constructs (Storage reads the backend synchronously).
+// Started as the graph lands, so the wasm compile, the projects read and the stored skin's fetch overlap the
+// page's last loads; all settle before the app constructs (Storage reads the backend synchronously).
 performance.mark('boot:graph');
-const booting = Promise.all([core.init(), initProjectsBackend()]);
+const booting = Promise.all([core.init(), initProjectsBackend(), preloadStoredSkin()]);
 
 // The extension modal's payload arrives by postMessage (prePaintTheme.js) — almost always long
 // before onload; the wait is bounded like the modal's own ready timeout (ms).

@@ -83,14 +83,22 @@ int main(int argc, char** argv) {
   unrelated.setObjectName(QStringLiteral("stencilConfirmModal"));
   unrelated.show();
   // The question's own loop runs inside the host's pump: the host's Cancel is pressed from in there.
-  onPrompt(&asked, [&](QDialog*) { section->findChild<QPushButton*>(QStringLiteral("pairWindowCancel"))->click(); });
+  // …and so does one another flow opens over the invite's question while it shows.
+  QDialog nested(&annWin);
+  nested.setObjectName(QStringLiteral("stencilConfirmModal"));
+  onPrompt(&asked, [&](QDialog*) {
+    nested.show();
+    section->findChild<QPushButton*>(QStringLiteral("pairWindowCancel"))->click();
+  });
   section->findChild<QPushButton*>(QStringLiteral("pairWindowInvite"))->click();
   check(pumpUntil([&] { return asked == 2 && !annNotices.isEmpty(); }), "a second invite asks the guest again");
   check(!QApplication::activeModalWidget() && !annNotices.isEmpty() && annNotices.last().contains(QLatin1String("withdrew")) &&
             note->text() == QLatin1String("Invite withdrawn") && host.openInvites() == 0 && ann.state().status == QLatin1String("idle"),
         "Cancel withdraws it: the guest's question closes and says so, the host's place is free");
   check(unrelated.isVisible(), "…and a question the guest's window already had open stays open");
+  check(nested.isVisible(), "…as does one opened over the invite's question after it");
   unrelated.hide();
+  nested.hide();
 
   host.inviteTtlMs = 300;
   onPrompt(&asked, [](QDialog*) {});

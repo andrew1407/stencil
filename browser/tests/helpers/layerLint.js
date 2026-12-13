@@ -16,11 +16,11 @@ export const walk = (rel, out = []) => {
   return out.sort();
 };
 
-// Code only: comments and, unless `keepStrings`, string/template bodies are stripped, so a URL or a
-// "window" in prose never counts; import specifiers are strings, so rule 2 keeps them.
-export const stripped = (rel, keepStrings = false) => {
-  const src = fs.readFileSync(path.join(JS, rel), 'utf8');
+// Code only: comments and, unless `keepStrings`, string/template bodies go, so a URL or a "window" in prose
+// never counts (rule 2 keeps import specifiers). A template's `${…}` is code again; `holes`: its brace depth.
+export const stripSource = (src, keepStrings = false) => {
   let out = '', quote = '', block = false, line = false;
+  const holes = [];
   for (let i = 0; i < src.length; i++) {
     const c = src[i], n = src[i + 1];
     if (line) { if (c === '\n') { line = false; out += c; } continue; }
@@ -28,17 +28,22 @@ export const stripped = (rel, keepStrings = false) => {
     if (quote) {
       if (c === '\\') { if (keepStrings) out += c + n; i++; }
       else if (c === quote) { quote = ''; out += c; }
+      else if (quote === '`' && c === '$' && n === '{') { holes.push(0); quote = ''; out += '${'; i++; }
       else if (c === '\n' || keepStrings) out += c;
       continue;
     }
     if (c === '/' && n === '/') { line = true; continue; }
     if (c === '/' && n === '*') { block = true; i++; continue; }
     if (c === '/' && REGEX_MAY_START.test(out)) { i = regexEnd(src, i); continue; }
-    if (c === '"' || c === "'" || c === '`') quote = c;
+    if (holes.length && c === '{') holes[holes.length - 1]++;
+    if (holes.length && c === '}' && holes[holes.length - 1]-- === 0) { holes.pop(); quote = '`'; }
+    else if (c === '"' || c === "'" || c === '`') quote = c;
     out += c;
   }
   return out;
 };
+
+export const stripped = (rel, keepStrings = false) => stripSource(fs.readFileSync(path.join(JS, rel), 'utf8'), keepStrings);
 
 // A `/` after an operator, an opener or `return` opens a regex literal, not a division;
 // its body (which may hold a quote, e.g. /"/g) is skipped up to the closing `/`.

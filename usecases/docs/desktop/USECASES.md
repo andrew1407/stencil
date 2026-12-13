@@ -337,7 +337,7 @@ them, and when someone else changes a server project you have open, it reloads w
 **Project ▸ Pairing…** (`Ctrl+Alt+P`) connects two Stencils directly — two desktops, or a desktop
 and the browser app or the CLI. On the **Host** tab, **New invite** copies a code for the other
 person; they paste it under **Join** and send back the answer code their Stencil gives them, which
-goes into the invite's card before **Let in**. Both sides show the same six-digit code. A guest
+goes into the invite's card before **Let in**. Both sides show the same eight-digit code. A guest
 joins as a **Viewer** unless you pick **Editor** for it, and **Guests follow my editor** opens what
 you open on every guest.
 

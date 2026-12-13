@@ -215,7 +215,7 @@ namespace stencil::gui {
   QString ChatPlanTarget::userTypedText() const {
     QStringList parts;
     for (const auto& m : hooks.chatSession()->chatHistory)
-      if (m.role == QLatin1String("user") && !m.peer) parts << m.text;
+      if (m.role == QLatin1String("user") && m.typed && !m.peer) parts << m.text;
     return parts.join(QLatin1Char('\n'));
   }
 

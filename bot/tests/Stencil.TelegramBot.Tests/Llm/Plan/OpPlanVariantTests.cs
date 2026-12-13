@@ -98,14 +98,13 @@ public sealed class OpPlanVariantTests
     }
 
     [Fact]
-    public void Should_Tolerate_Undeclared_Keys_In_A_Variant_While_Its_Label_Stays_A_String()
+    public void Should_Tolerate_Undeclared_Keys_In_A_Variant()
     {
         // The envelope's variant objects carry allowUnknown (only ops are strict about fields).
         OpPlanParseResult ok = RecordedPlans.Parse(
             """{"reply":"x","variants":[{"label":"v","actions":[],"note":"x"}]}""");
         Assert.Null(ok.Error);
         Assert.Equal("v", Assert.Single(ok.Plan!.Variants).Label);
-        Assert.NotNull(RecordedPlans.Parse("""{"reply":"x","variants":[{"label":7,"actions":[]}]}""").Error);
     }
 
     [Fact]

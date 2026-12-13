@@ -14,8 +14,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from tests.helpers.nativecase import require_stb
-from tests.image.test_jpeg_cli import _CLI
+from tests.helpers.nativecase import CLI_BINARY, require_cli, require_stb
 
 from pystencil import codecs
 from pystencil.codecs import bmpdecode, stblib
@@ -113,8 +112,7 @@ class CliBmpParityTests(unittest.TestCase):
 
   @classmethod
   def setUpClass(cls):
-    if not _CLI.is_file():
-      raise unittest.SkipTest("the CLI is not built at %s" % _CLI)
+    require_cli()
     require_stb()
 
   def test_a_decode_matches_the_clis_pixel_for_pixel(self):
@@ -131,7 +129,7 @@ class CliBmpParityTests(unittest.TestCase):
       for name, data in cases.items():
         with self.subTest(case=name):
           (Path(tmp) / "in.bmp").write_bytes(data)
-          proc = subprocess.run([str(_CLI), "-i", "in.bmp", "out.png"], cwd=tmp,
+          proc = subprocess.run([str(CLI_BINARY), "-i", "in.bmp", "out.png"], cwd=tmp,
                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
                                 timeout=120)
           self.assertEqual(proc.returncode, 0, proc.stderr)

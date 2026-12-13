@@ -31,14 +31,13 @@ namespace stencil::gui {
     showRunDiagnostics();   // from here the strip and the underlines mean this exact text
   }
 
-  void ScriptMenuPanel::restyle(const Palette& pal) {
-    const QColor ink = pal.textMain;
-    copyBtn->setIcon(labelIcon(QStringLiteral("clipboard"), ink, MENU_SCRIPT_ICON));
-    downloadBtn->setIcon(labelIcon(QStringLiteral("file-down"), ink, MENU_SCRIPT_ICON));
-    uploadBtn->setIcon(labelIcon(QStringLiteral("file-up"), ink, MENU_SCRIPT_ICON));
-    // White on the danger fill, like every other #dangerButton glyph (trash = delete).
-    clearBtn->setIcon(labelIcon(QStringLiteral("trash"), modalCtaInk("--danger"), MENU_SCRIPT_ICON));
-    runBtn->setIcon(labelIcon(QStringLiteral("play"), pal.onAccent, MENU_SCRIPT_ICON));
+  void ScriptMenuPanel::restyle(const Palette&) {
+    // Each glyph in its own label's ink, re-inked with the sheet (setCtaIcon).
+    setCtaIcon(copyBtn, QStringLiteral("clipboard"), MENU_SCRIPT_ICON);
+    setCtaIcon(downloadBtn, QStringLiteral("file-down"), MENU_SCRIPT_ICON);
+    setCtaIcon(uploadBtn, QStringLiteral("file-up"), MENU_SCRIPT_ICON);
+    setCtaIcon(clearBtn, QStringLiteral("trash"), MENU_SCRIPT_ICON, "--danger");
+    setCtaIcon(runBtn, QStringLiteral("play"), MENU_SCRIPT_ICON, "--success");
     edit->restyleFormats();   // the formats hold resolved colours; the verdict on screen stands
     // The glyphs just set change what the row needs, and the MENU sizes this panel while it is
     // still hidden — so the width is re-derived here, never from a stale hint on the way in.

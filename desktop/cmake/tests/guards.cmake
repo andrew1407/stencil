@@ -24,6 +24,14 @@ stencil_headless_test(stencil_medialoader_headless
   DEFS ${STENCIL_FIXTURE_WALKER_DEFS}
   LIBS Qt6::Gui Qt6::Network Qt6::Multimedia)
 
+# A GIF played as a clip (io/clip/gifPlayback): every jump lands on its frame, the frames kept or, past the
+# frame budget, re-read from the first.
+stencil_headless_test(stencil_gifplayback_headless
+  SOURCES tests/io/gifPlayback.headless.cpp src/io/clip/gifPlayback.cpp
+    src/io/MediaLoader.cpp src/io/MediaLoaderVideo.cpp src/io/clip/gifFrames.cpp src/io/mediaTypes.cpp
+    ${STENCIL_FETCHGUARD_SOURCES} resources/app.qrc
+  LIBS Qt6::Gui Qt6::Network Qt6::Multimedia)
+
 # The SSRF guard (net/fetchGuard, a port of cli/src/net.zig) and the shared host corpus under every
 # policy of net/blockedRanges.json, a server target's check included. Nothing is fetched; the DNS
 # cases resolve `localhost` and a `.invalid` name.

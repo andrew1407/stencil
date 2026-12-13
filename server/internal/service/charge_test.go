@@ -1,7 +1,7 @@
 package service
 
-// STORAGE_QUOTA_PER_SESSION_BYTES at the service: an upload is charged to its writer, refused with the
-// quota's own error, and with the cap off (or no writer) the ledger is never touched.
+// STORAGE_QUOTA_PER_SESSION_BYTES at the service: an upload is charged to its writer and refused with the
+// quota's own error. The cap being off is held through the routes (httpapi's sessionquota_test.go).
 
 import (
 	"context"
@@ -14,19 +14,6 @@ import (
 	"stencil/server/internal/store"
 	"stencil/server/internal/testutil"
 )
-
-// noLedger fails any ledger call: the off path must not make one.
-type noLedger struct{ t *testing.T }
-
-func (l noLedger) Admit(context.Context, store.Charge, func(int64) error, func() error) error {
-	l.t.Fatal("the ledger was asked to admit with the per-session cap off")
-	return nil
-}
-
-func (l noLedger) Credit(context.Context, string, string) error {
-	l.t.Fatal("the ledger was asked to credit with the per-session cap off")
-	return nil
-}
 
 func chargedSvc(t *testing.T, quota int64) (*FileService, *testutil.MemStore) {
 	t.Helper()
@@ -65,19 +52,6 @@ func TestUploadsAreChargedToTheirWriter(t *testing.T) {
 	}
 	if err := upload(svc, "p_2", protocol.KindResult, "", "123456789012"); err != nil {
 		t.Fatalf("an upload with no session is charged to nobody: %v", err)
-	}
-}
-
-func TestSessionQuotaOffNeverTouchesTheLedger(t *testing.T) {
-	svc, _ := chargedSvc(t, 0)
-	svc.Charges = noLedger{t}
-	for i, kind := range []string{protocol.KindOriginal, protocol.KindResult, "variant2", protocol.KindChat} {
-		if err := upload(svc, "p_1", kind, "s_a", strings.Repeat("x", 100*(i+1))); err != nil {
-			t.Fatal(err)
-		}
-	}
-	if err := svc.Remove(context.Background(), "p_1", "variant2"); err != nil {
-		t.Fatal(err)
 	}
 }
 

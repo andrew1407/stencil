@@ -68,9 +68,10 @@ namespace stencil::gui {
       if (dialogFrame.contains(global)) return Zone::NONE;
       if (!parentWidget()) return Zone::NONE;
       const QPoint p = parentWidget()->mapFromGlobal(global);
-      if (!rect().contains(p)) return Zone::NONE;
-      if (p.y() > height() * SPLIT) return Zone::REMOVE;
-      return p.x() < width() / 2 ? Zone::HERE : Zone::NEW_WINDOW;
+      // Only a painted box takes the drop: the gutter and the gap above Remove are no zone, as in the browser.
+      for (const Zone z : {Zone::HERE, Zone::NEW_WINDOW, Zone::REMOVE})
+        if (zoneRect(z, size()).contains(p)) return z;
+      return Zone::NONE;
     }
 
     // Browser twin: css/components/projects/projects.css .project-dropzones / .pdz*. The top 70% splits

@@ -19,7 +19,6 @@ const fetchCalls = fetchStub.calls;
 
 const { applyExternalLaunch, MAX_LAUNCH_SCRIPT } = await import('../../../js/core/launch/controller.js');
 const { netPorts } = await import('../../../js/net/ports.js');
-const constants = (await import('../../../../common/config/constants.json', { with: { type: 'json' } })).default;
 
 // The decode boundary: the real load reads its file and the picture decodes after `decode.delayMs`,
 // or never; the settle's crop rebuild is where the mock's picture appears. `reads` is every load.
@@ -172,10 +171,6 @@ test('a picture that never decodes gives up rather than hanging the boot', async
   }
   assert.equal(reads.length, 1, 'the load started');
   assert.equal(mock.image, null, 'no picture — and the boot carried on anyway');
-});
-
-test('the script cap is the shared LAUNCH.scriptMaxChars', () => {
-  assert.equal(MAX_LAUNCH_SCRIPT, constants.LAUNCH.scriptMaxChars);
 });
 
 test('scriptMode only rides the wire: open and run both just hand the script over', async () => {

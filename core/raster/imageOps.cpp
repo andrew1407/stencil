@@ -31,7 +31,7 @@ namespace stencil::core {
     const int x1 = static_cast<int>(std::max<long long>(hi, 0));
     const std::size_t rowBytes = static_cast<std::size_t>(rw) * RGBA_BYTES;
     for (int dy = dy0; dy < dy1; ++dy) {
-      const int sy = ry + dy;
+      const long long sy = static_cast<long long>(ry) + dy;  // 64-bit, as the columns are
       std::uint8_t* o = dst + rgbaOffset(0, dy, rw);
       if (sy < 0 || sy >= srcH || x1 <= x0) {  // no source pixels on this row
         std::memset(o, 0, rowBytes);
@@ -39,7 +39,7 @@ namespace stencil::core {
       }
       if (x0 > 0) std::memset(o, 0, static_cast<std::size_t>(x0) * RGBA_BYTES);
       std::memcpy(o + static_cast<std::size_t>(x0) * RGBA_BYTES,
-                  src + rgbaOffset(rx + x0, sy, srcW),
+                  src + rgbaOffset(rx + x0, static_cast<int>(sy), srcW),
                   static_cast<std::size_t>(x1 - x0) * RGBA_BYTES);
       if (x1 < rw) std::memset(o + static_cast<std::size_t>(x1) * RGBA_BYTES, 0,
                                static_cast<std::size_t>(rw - x1) * RGBA_BYTES);

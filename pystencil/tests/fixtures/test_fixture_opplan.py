@@ -13,7 +13,7 @@ import unittest
 from tests.helpers.fixturebase import _LLM_FIXTURES, _OVERRIDES, _load, _opplan_text
 from tests.helpers.nativecase import NativeCase
 
-from pystencil.llm import LlmError, parse_op_plan
+from pystencil.llm import LlmPlanError, parse_op_plan
 
 _OPPLAN_DIR = _LLM_FIXTURES / "opPlan"
 _PROFILES = {"editor", "console", "bot", "mcp", "extension", "all"}
@@ -72,7 +72,7 @@ class TestOpPlanWalk(NativeCase):
           self.assertIsInstance(plan.reply, str)
           self.assertIsInstance(plan.actions, list)
         else:
-          with self.assertRaises(LlmError):
+          with self.assertRaises(LlmPlanError):  # the class the inline reject tests catch
             parse_op_plan(text)
     self.assertGreaterEqual(walked, 150, "console/all coverage collapsed")
 

@@ -66,3 +66,19 @@ test('a row mid-exit makes the re-list a full rebuild', () => {
   assert.notEqual(t.body.children[0], first);
   assert.deepEqual(shown(t.body), fresh(points));
 });
+
+// A point comes from a project file or a peer: whatever it holds, a cell shows a number.
+test('a point that is no number builds number cells, never markup', async () => {
+  const { descendants } = await import('../../helpers/menuDom.js');
+  const hostile = '<img src=x onerror=alert(1)>';
+  const points = [{ x: hostile, y: hostile }, { x: 3, y: 4 }];
+  const t = tableOn(points);
+  t.table.update(points, 0);
+  const row = t.body.children.find((r) => String(r.dataset.ptIdx) === '0');
+  assert.deepEqual(descendants(row).filter((n) => n.tagName === 'IMG'), [], 'no element is made from a coordinate');
+  assert.deepEqual(row.children.slice(0, 5).map((c) => c.textContent.trim()), ['1', 'NaN', 'NaN', 'NaN', 'NaN']);
+  points[1].x = hostile;
+  t.table.update(points, 0);
+  const moved = t.body.children.find((r) => String(r.dataset.ptIdx) === '1');
+  assert.equal(moved.children[1].textContent.trim(), 'NaN', 'and a kept row is rewritten as text');
+});

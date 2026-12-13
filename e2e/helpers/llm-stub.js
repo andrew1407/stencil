@@ -2,6 +2,7 @@
 // harness terminates here. One zero-dep Node http server speaks the three llm-contract §6
 // wire shapes (openai-compat /chat/completions, ollama /api/chat, Anthropic /v1/messages).
 // `queue()` texts are served FIFO, every request is recorded, and CORS is answered (the app calls cross-origin).
+// A queued reply may carry pictures (llm-providers.md §6.6), each in its wire's own shape.
 import http from 'node:http';
 
 // Fixed port for the collaboration-server proxy spec: LLM_BASE_URL is baked into the server's
@@ -25,7 +26,7 @@ const CORS_HEADERS = {
 export async function startLlmStub({ port = 0, host = '127.0.0.1' } = {}) {
   /** @type {{ method: string, path: string, headers: Record<string,string>, body: any }[]} */
   const requests = [];
-  /** @type {string[]} */
+  /** @type {{ text: string, images: { mediaType?: string, data?: string, url?: string }[] }[]} */
   const queue = [];
   // While `hold()` is armed every POST reply waits for `release()`, so calls stay in flight upstream.
   /** @type {{ promise: Promise<void>, resolve: () => void } | null} */
@@ -61,19 +62,26 @@ export async function startLlmStub({ port = 0, host = '127.0.0.1' } = {}) {
     let body = null;
     try { body = JSON.parse(await readBody(req)); } catch { /* recorded as null */ }
     requests.push({ method: req.method, path, headers: { ...req.headers }, body });
-    const text = queue.length ? queue.shift() : FALLBACK_TEXT;
+    const { text, images } = queue.length ? queue.shift() : { text: FALLBACK_TEXT, images: [] };
+    // An image is { mediaType, data } (base64), or { url } sent as it stands where the wire takes a URL.
+    const urlOf = (i) => i.url ?? `data:${i.mediaType};base64,${i.data}`;
     if (gate) await gate.promise; // held responses answer only after release()
 
     if (path.endsWith('/chat/completions')) {          // §6.2 openai-compat
-      json(200, { choices: [{ index: 0, message: { role: 'assistant', content: text }, finish_reason: 'stop' }] });
+      const message = { role: 'assistant', content: text };
+      if (images.length) message.images = images.map((i) => ({ type: 'image_url', image_url: { url: urlOf(i) } }));
+      json(200, { choices: [{ index: 0, message, finish_reason: 'stop' }] });
     } else if (path.endsWith('/api/chat')) {           // §6.1 ollama native chat
-      json(200, { message: { role: 'assistant', content: text }, done: true });
+      const message = { role: 'assistant', content: text };
+      if (images.length) message.images = images.map((i) => i.data);
+      json(200, { message, done: true });
     } else if (path.endsWith('/v1/messages')) {        // §6.3 upstream / §6.5 direct Anthropic Messages shape
       json(200, {
         id: 'msg_e2e', type: 'message', role: 'assistant',
         model: (body && body.model) || 'claude-e2e',
         stop_reason: 'end_turn',
-        content: [{ type: 'text', text }],
+        content: [{ type: 'text', text },
+          ...images.map((i) => ({ type: 'image', source: { type: 'base64', media_type: i.mediaType, data: i.data } }))],
       });
     } else {
       json(404, { error: `llm stub: unknown endpoint ${path}` });
@@ -91,8 +99,8 @@ export async function startLlmStub({ port = 0, host = '127.0.0.1' } = {}) {
     url: `http://127.0.0.1:${bound}`,
     port: bound,
     requests,
-    /** Queue the next raw model reply (objects are JSON-stringified). */
-    queue: (text) => queue.push(typeof text === 'string' ? text : JSON.stringify(text)),
+    /** Queue the next raw model reply (objects are JSON-stringified), with the pictures it carries. */
+    queue: (text, { images = [] } = {}) => queue.push({ text: typeof text === 'string' ? text : JSON.stringify(text), images }),
     /** Hold every subsequent POST response open until release(). */
     hold: () => {
       let resolve;

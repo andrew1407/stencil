@@ -4,7 +4,6 @@
 #include "CanvasWidget.hpp"
 #include "../../support/theme/faceSwap.hpp"
 #include "../../support/skinPrefs.hpp"
-#include "../../support/vice/inks.hpp"
 #include "../../support/skin/SkinLookStrategy.hpp"
 #include "theme.hpp"
 #include "tipContent.hpp"

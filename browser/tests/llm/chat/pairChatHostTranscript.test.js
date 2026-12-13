@@ -8,15 +8,17 @@ import { appendChatRow, chatLog, onChatLog } from '../../../js/llm/chat/session.
 import { wirePairChat } from '../../../js/llm/chat/pairChat.js';
 import { setSharedAssistant, sharedAssistant } from '../../../js/llm/chat/hostAssistant.js';
 import { createChatPersistence } from '../../../js/llm/chat/persistence.js';
-import { fakePairCtl, pairChatApp, tick } from '../../helpers/pairChatRig.js';
+import { fakePairCtl, pairChatApp } from '../../helpers/pairChatRig.js';
+import { mockClock, runOut } from '../../helpers/timers.js';
 
 const CAP = PAIR.caps.maxChatEntries;
 const OK = async () => ({ ok: true });
 
-test('as host, what sharing adds is held to the last caps.maxChatEntries; its rows from before stay, no guest restarted', () => {
+test('as host, what sharing adds is held to the last caps.maxChatEntries; its rows from before stay, no guest restarted', (t) => {
   const { app } = pairChatApp();
   const ctl = fakePairCtl({ role: 'host', status: 'hosting' });
   const off = wirePairChat(app, ctl, { probe: OK });
+  t.after(off);
   const before = ['mine 1', 'mine 2'].map((text) => appendChatRow({ role: 'user', text }));
   ctl.set({ chatShare: true });
   let most = 0;
@@ -32,7 +34,6 @@ test('as host, what sharing adds is held to the last caps.maxChatEntries; its ro
   assert.equal(ctl.shared.length, 1, 'a trim restarts no guest\'s transcript: each holds the same last entries');
   assert.equal(ctl.entries.at(-1).text, `shared ${CAP * 2}`);
   assert.deepEqual(before.map((r) => chatLog().includes(r)), [true, true]);
-  off();
 });
 
 const savedChats = (app) => {
@@ -42,20 +43,21 @@ const savedChats = (app) => {
   return app.chatPersistence;
 };
 
-test('as host, a project opened while it shared brings its own saved chat back once sharing stops', async () => {
+test('as host, a project opened while it shared brings its own saved chat back once sharing stops', async (t) => {
+  mockClock(t);
   const { app } = pairChatApp({ controller: { clearConversation() {}, seedHistory() {} } });
   const persistence = savedChats(app);
   const ctl = fakePairCtl({ role: 'host', status: 'hosting' });
   const off = wirePairChat(app, ctl, { probe: OK });
+  t.after(off);
   appendChatRow({ role: 'user', text: 'mine' });
   ctl.set({ chatShare: true });
   appendChatRow({ role: 'user', text: 'a guest\'s', by: 'Ann' });
   app.storage.activeId = 'p2';
   ctl.set({ chatShare: false });
-  await tick();
+  await runOut(t);
   await persistence.flush();
   assert.deepEqual(chatLog().map((r) => r.text), ['saved for p2']);
-  off();
 });
 
 test('the hold says whether it reopened a project opened meanwhile; on the same one it did not', () => {

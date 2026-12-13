@@ -68,6 +68,13 @@ namespace stencil::gui {
   }
 
   void ActionsBuilder::createCoreActions() {
+    createImageActions();
+    createEditViewActions();
+    createProjectActions();
+  }
+
+  // Opening, cropping, turning, filtering and comparing the picture.
+  void ActionsBuilder::createImageActions() {
     // One Open dialog for local file, URL and blank canvas (browser: #load-image-btn and #open-image-btn share it).
     hooks.acts->open = newAction("Open Image…", hooks.keys->value("loadImage", "Ctrl+O"));
     hooks.setActionTip(hooks.acts->open,
@@ -98,6 +105,10 @@ namespace stencil::gui {
     hooks.setActionTip(hooks.acts->cycleCompare,
         "Cycle the compare view (none → original → vertical split → horizontal split); "
         "hold Alt+Shift+O to peek at the original");
+  }
+
+  // Drawing, editing the lines, zoom and the view toggles.
+  void ActionsBuilder::createEditViewActions() {
     // hotkeysConfig startDraw=Alt+A toggles: refreshActions hands that one key to whichever is live.
     hooks.acts->startDraw = newAction("Start Drawing", hooks.keys->value("startDraw", "Alt+A"));
     hooks.acts->stopDraw = newAction("Stop Drawing", QString());
@@ -126,6 +137,10 @@ namespace stencil::gui {
     hooks.acts->fullscreen = newAction("Full Screen", hooks.keys->value("fullscreen", "Alt+F"));
     hooks.acts->settings = newAction("Visuals && Settings…", hooks.keys->value("openVisuals", "Alt+V"));
     hooks.setActionTip(hooks.acts->settings, "Default visuals & highlight styles");   // the browser #visuals-btn title
+  }
+
+  // Projects, servers, the assistant, the session and quitting.
+  void ActionsBuilder::createProjectActions() {
     hooks.acts->projects = newAction("Projects…", hooks.keys->value("openProjects", "Ctrl+Shift+P"));
     hooks.acts->connect = newAction("Servers…", hooks.keys->value("openServers", "Ctrl+Shift+K"));
     hooks.setActionTip(hooks.acts->connect,

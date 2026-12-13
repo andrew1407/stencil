@@ -46,14 +46,9 @@ test('precedence, parentheses and right-associative **', () => {
 });
 
 test('invalid input answers null so the caller can keep the old value', () => {
-  for (const bad of ['', '   ', 'abc', '45 +', '+', '()', '(1', '1)', '1 2', '45 & 9', '1/0', '$5', null, undefined, 42]) {
+  for (const bad of ['', '   ', 'abc', '45 +', '+', '()', '(1', '1)', '1 2', '45 & 9', '1/0', '10 ** 400', '$5', null, undefined, 42]) {
     assert.equal(ev(bad), null, `expected null for ${JSON.stringify(bad)}`);
   }
-});
-
-test('non-finite results are rejected, not returned as Infinity/NaN', () => {
-  assert.equal(ev('1/0'), null);
-  assert.equal(ev('10 ** 400'), null);   // overflows to Infinity
 });
 
 test('a missing current value treats the field as 0', () => {

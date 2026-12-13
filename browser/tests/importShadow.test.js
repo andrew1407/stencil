@@ -6,17 +6,10 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { filesUnder } from './helpers/moduleSource.js';
 
 const JS = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'js');
 
-const walk = (dir, out = []) => {
-  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-    const p = path.join(dir, e.name);
-    if (e.isDirectory()) { if (e.name !== 'wasm' && e.name !== 'node_modules') walk(p, out); }
-    else if (e.name.endsWith('.js')) out.push(p);
-  }
-  return out;
-};
 
 const importedNames = (src) => {
   const names = new Set();
@@ -68,7 +61,9 @@ const KNOWN = new Set();
 
 test('no browser/js module declares a binding that shadows one of its own imports', () => {
   const found = [];
-  for (const file of walk(JS)) {
+  const files = filesUnder(JS, { skip: ['wasm', 'node_modules'] });
+  assert.ok(files.length > 500, 'the walk reaches the whole tree: a lint over nothing passes');
+  for (const file of files) {
     for (const hit of shadowedImports(fs.readFileSync(file, 'utf8'))) {
       const site = `${path.relative(JS, file)}:${hit}`;
       if (!KNOWN.has(`${path.relative(JS, file)} ${hit.split(': ')[1]}`)) found.push(site);

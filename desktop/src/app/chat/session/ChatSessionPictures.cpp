@@ -2,11 +2,30 @@
 // line on the turn's one bubble, the pictures laid on it. History, the saved doc and the shared rows stay text.
 #include "ChatSessionController.hpp"
 #include "replyImages.hpp"
+#include "mainWindowChatParts.hpp"
+#include "CanvasWidget.hpp"
 
 namespace stencil::gui {
 
+  // A model that already rejected images this session stops receiving the auto-attached working image.
+  bool ChatSessionController::attachWorkingImage(llm::ChatMessage& user, const QString& llmKey) {
+    const bool textOnlyModel = !chatTextOnlyKey.isEmpty() && chatTextOnlyKey == llmKey;
+    if (textOnlyModel || !chatDock->useCurrentImage() || !canvas->hasImage() || (user.peer && !turnPicture)) return false;
+    // Re-encode only when the rendered pixels changed (digest match reuses the downscale + PNG + base64).
+    const QImage rendered = canvas->renderToImage(/*withOverlay=*/true);
+    const QByteArray digest = imageDigest(rendered);
+    if (digest != chatImageDigest) {
+      chatImageEncoded = encodeChatImage(rendered);
+      chatEdgeMapEncoded = encodeEdgeMap(rendered);
+      chatImageDigest = digest;
+    }
+    user.images.append(chatImageEncoded);
+    return true;
+  }
+
   void ChatSessionController::takeReplyPictures(const llm::LlmReply& reply) {
-    const llm::SettledPictures got = llm::settleReplyPictures(reply.images, llm::replyImageCaps().maxSide);
+    const llm::ReplyImageCaps& caps = llm::replyImageCaps();
+    const llm::SettledPictures got = llm::settleReplyPictures(reply.images, caps.maxSide, caps.maxPixels);
     turnPictures.pictures += got.pictures;
     turnPictures.dropped += got.dropped + reply.dropped;
   }

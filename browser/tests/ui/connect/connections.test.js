@@ -6,7 +6,8 @@ import { normalizeUrl, wsUrl, isLoopbackHost, isInsecureRemote, parseInviteUrl, 
 import { ServerConnection } from '../../../js/net/serverConnection.js';
 import { ConnectionManager } from '../../../js/net/connectionManager.js';
 import { makeMockServer, StubWS } from '../../helpers/connectionsRig.js';
-import { conn, openModal, rows, find, sleep } from '../../helpers/connectModalRig.js';
+import { conn, openModal, rows, find } from '../../helpers/connectModalRig.js';
+import { until } from '../../helpers/timers.js';
 
 test('normalizeUrl is secure by default: bare remote → https, loopback → http', () => {
   // Bare REMOTE host defaults to https (don't leak a token over cleartext).
@@ -96,7 +97,7 @@ test('the connect modal offers Invite on credentialed connected rows', async (t)
   const invites = rows(list).map((r) => !!find(r, 'connect-invite'));
   assert.deepEqual(invites, [true, false, false], 'gated to credentialed live rows');
   find(rows(list)[0], 'connect-invite').dispatch('click');
-  await sleep(10);
+  await until(() => notes.length, 'the invite toast');
   assert.deepEqual(copied, ['http://adm:1#token=t'], 'the minted link lands on the clipboard');
   assert.deepEqual(notes.at(-1), ['Invite link copied', 'ok']);
 });

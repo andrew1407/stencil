@@ -85,11 +85,14 @@ const defaultMotionPrefs = () => ({
   multiWindow: DEFAULT_MULTI_WINDOW, speed: DEFAULT_MOTION_SPEED, consoleSpeed: DEFAULT_CONSOLE_SPEED,
 });
 
+// A switch stored as text reads as the word says (QVariant::toBool, the desktop's reading): "false" is off.
+const asSwitch = (v) => (typeof v === 'string' ? !['', '0', 'false'].includes(v.trim().toLowerCase()) : !!v);
+
 const mergePatch = (base, patch = {}) => {
   const next = { ...base };
   if (patch.mode !== undefined) next.mode = normalizeMotionMode(patch.mode);
   if (patch.drawing !== undefined) next.drawing = normalizeDrawingStyle(patch.drawing);
-  if (patch.multiWindow !== undefined) next.multiWindow = !!patch.multiWindow;
+  if (patch.multiWindow !== undefined) next.multiWindow = asSwitch(patch.multiWindow);
   if (patch.speed !== undefined) next.speed = clampMotionSpeed(patch.speed);
   if (patch.consoleSpeed !== undefined) next.consoleSpeed = clampConsoleSpeed(patch.consoleSpeed);
   return next;

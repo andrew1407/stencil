@@ -127,9 +127,17 @@
     playstencil: { motion: 'transition', accent: 'blue', theme: 'light' },
     feelstencil: { motion: 'transition', accent: 'grass', theme: 'light' } });   // each skin's <name>.json look
   const readName = function () { return readPref(SKEY, function (v) { return Object.hasOwn(LOOK, v); }, ''); };
-  const applySkin = function (name) {
+  const stamp = function (name) {
     if (name) document.documentElement.setAttribute('data-skin', name);
     else document.documentElement.removeAttribute('data-skin');
+  };
+  // A skin not fetched yet is stamped once its sheets and painters are in (lib/skin/sheets.js), so no frame wears it
+  // unstyled; a later call outruns an earlier one still waiting.
+  let stamping = 0;
+  const applySkin = function (name) {
+    const turn = ++stamping, sheets = window.StencilSkinSheets;
+    if (!name || !sheets || sheets.ready(name)) { stamp(name); return; }
+    sheets.wear(name).then(function () { if (turn === stamping) stamp(name); });
   };
   const accentNow = function () { return window.StencilAccent ? window.StencilAccent.get() : ''; };
   const themeNow = function () { return window.StencilTheme.get(); };

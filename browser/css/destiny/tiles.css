@@ -66,7 +66,6 @@
     color: var(--ds-dim) !important;
     border-color: color-mix(in oklch, var(--ds-rule) 45%, var(--ds-black)) !important;
     box-shadow: none !important;
-    text-shadow: none;
     opacity: 1 !important;
 }
 /* An unlit slot's emblem is pewter, not silver. */
@@ -98,7 +97,6 @@ textarea:not(.script-input)):focus, :root[data-skin="destiny"] :is(.script-edito
     border-color: var(--ds-glow);
     box-shadow: 0 0 0 1px color-mix(in srgb, var(--ds-glow) 30%, transparent);
 }
-:root[data-skin="destiny"] #project-name-input:is(:read-only, :disabled) { background: transparent; border-color: transparent; }
 /* A radio (css/skin/checks.css) chosen is lit in the accent round an ivory pearl (user report). */
 :root[data-skin="destiny"] input[type="radio"]:checked:not(#_) {
     border-color: var(--ds-glow); background: radial-gradient(circle, #f2f0e6 0 2.4px, transparent 3px), var(--ds-slot-fill);
@@ -147,7 +145,7 @@ textarea:not(.script-input)):focus, :root[data-skin="destiny"] :is(.script-edito
 /* Tabs: silver words on the panel; chosen, white over the accent's fading rule. */
 :root[data-skin="destiny"] .oi-tabs { border-bottom-color: var(--ds-rule); }
 :root[data-skin="destiny"] .oi-tab {
-    background: transparent; border: 0; color: var(--ds-muted); box-shadow: none; border-radius: 0;
+    border: 0; color: var(--ds-muted); border-radius: 0;
     font-family: var(--ds-head); letter-spacing: 0.04em;
 }
 :root[data-skin="destiny"] .oi-tab:hover:not(:disabled) { color: var(--ds-ink); }

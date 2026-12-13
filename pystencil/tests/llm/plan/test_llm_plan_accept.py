@@ -1,4 +1,7 @@
-"""Op-plan parsing, acceptance side: what a valid plan may look like (contract §1)."""
+"""Op-plan parsing, acceptance side: what a valid plan may look like (contract §1).
+
+The verdict-only rejects (shapes, limits, grammars) are cases in the shared corpus,
+common/fixtures/llm/opPlan, walked by tests/fixtures/test_fixture_opplan.py."""
 
 from __future__ import annotations
 
@@ -134,3 +137,28 @@ class ParseOpPlanAcceptanceTest(NativeCase):
     self.assertEqual(plan.actions[0], {"op": "frame", "index": 3})
     plan = parse_op_plan(_plan_json(actions=[{"op": "frame", "indices": [0, 30]}]))
     self.assertEqual(plan.actions[0], {"op": "frame", "indices": [0, 30]})
+
+  def test_missing_or_empty_reply_is_tolerated(self) -> None:
+    # §1 reply tolerance: "Done." + a warning, the plan itself survives
+    # (this parser folds warnings into the displayed reply text).
+    plan = parse_op_plan('{"actions":[{"op":"rotate","dir":"left"}]}')
+    self.assertTrue(plan.reply.startswith("Done."))
+    self.assertEqual(len(plan.actions), 1)
+    self.assertTrue(any("omitted its reply" in w for w in plan.warnings))
+    # An EMPTY plan says so — a bare "Done." would read as a success that
+    # never occurred (contract §1).
+    plan = parse_op_plan('{"reply":"   "}')
+    self.assertIn("empty plan", plan.reply)
+    self.assertFalse(any("still ran" in w for w in plan.warnings))
+
+  def test_layout_empty_point_list_is_valid(self) -> None:
+    # An empty point list is a valid (per-line defaults apply) line — the
+    # registry schema, like the browser reference, puts no floor on "points".
+    plan = parse_op_plan(_plan_json(actions=[{"op": "layout", "lines": [{"points": []}]}]))
+    self.assertEqual(plan.actions[0]["lines"], [{"points": []}])
+
+  def test_variant_tolerates_extra_keys(self) -> None:
+    # The registry envelope tolerates extra keys on a variant object (allowUnknown);
+    # only ops are strict about unknown fields.
+    plan = parse_op_plan(_plan_json(variants=[{"label": "x", "actions": [], "seed": 1}]))
+    self.assertEqual(plan.variants[0].label, "x")

@@ -58,42 +58,44 @@ class MainWindowGuiTest : public QObject {
              "a toolbar combo built before the window was shown went unwired");
 
     // This suite runs under STENCIL_NO_ANIM; lift it just here so the REAL motion runs in
-    // the REAL window, then put it back for everything after.
-    qunsetenv("STENCIL_NO_ANIM");
+    // the REAL window; the reduced half after it pins motion off again.
     const QRect boxGeom = box->geometry();
     const QRect comboGeom = combo->geometry();
     const bool was = box->isChecked();
-    box->setChecked(!was);
-    QCOMPARE(box->isChecked(), !was);
-    QCOMPARE(box->geometry(), boxGeom);
-    // Rapid toggling: the last state is the one that survives, with nothing stranded.
-    bool last = false;
-    for (int i = 0; i < 6; ++i) { last = i % 2 == 0; box->setChecked(last); QTest::qWait(20); }
-    QTRY_VERIFY(win.findChildren<QWidget*>(
-                       QString::fromLatin1(stencil::gui::CHECK_SWAP_OBJECT_NAME)).isEmpty());
-    QCOMPARE(box->isChecked(), last);
-    QCOMPARE(box->geometry(), boxGeom);
-    // Toggled from elsewhere (the context menu, Alt+P), the mirrored box dusts too (browser setChecked).
-    win.acts.showPoints->toggle();
-    QCOMPARE(box->isChecked(), !last);
-    QVERIFY2(!win.findChildren<QWidget*>(QString::fromLatin1(stencil::gui::CHECK_SWAP_OBJECT_NAME)).isEmpty(),
-             "the toolbar's synced Points box changed without its dust");
-    QTRY_VERIFY(win.findChildren<QWidget*>(
-                       QString::fromLatin1(stencil::gui::CHECK_SWAP_OBJECT_NAME)).isEmpty());
+    {
+      const auto motion = withMotion();
+      box->setChecked(!was);
+      QCOMPARE(box->isChecked(), !was);
+      QCOMPARE(box->geometry(), boxGeom);
+      // Rapid toggling: the last state is the one that survives, with nothing stranded.
+      bool last = false;
+      for (int i = 0; i < 6; ++i) { last = i % 2 == 0; box->setChecked(last); QTest::qWait(20); }
+      QTRY_VERIFY(win.findChildren<QWidget*>(
+                         QString::fromLatin1(stencil::gui::CHECK_SWAP_OBJECT_NAME)).isEmpty());
+      QCOMPARE(box->isChecked(), last);
+      QCOMPARE(box->geometry(), boxGeom);
+      // Toggled from elsewhere (the context menu, Alt+P), the mirrored box dusts too (browser setChecked).
+      win.acts.showPoints->toggle();
+      QCOMPARE(box->isChecked(), !last);
+      QVERIFY2(!win.findChildren<QWidget*>(QString::fromLatin1(stencil::gui::CHECK_SWAP_OBJECT_NAME)).isEmpty(),
+               "the toolbar's synced Points box changed without its dust");
+      QTRY_VERIFY(win.findChildren<QWidget*>(
+                         QString::fromLatin1(stencil::gui::CHECK_SWAP_OBJECT_NAME)).isEmpty());
 
-    if (combo->count() > 1) {
-      const int other = combo->currentIndex() == 0 ? 1 : 0;
-      combo->setCurrentIndex(other);
-      QCOMPARE(combo->currentIndex(), other);
-      QCOMPARE(combo->geometry(), comboGeom);
-      QTRY_VERIFY(!stencil::gui::ValueSwapOverlay::running(combo));
-      QCOMPARE(combo->currentIndex(), other);
-      QVERIFY2(combo->styleSheet().isEmpty(),
-               "the swap left its transparent-text override on the combo");
-      QCOMPARE(combo->geometry(), comboGeom);
+      if (combo->count() > 1) {
+        const int other = combo->currentIndex() == 0 ? 1 : 0;
+        combo->setCurrentIndex(other);
+        QCOMPARE(combo->currentIndex(), other);
+        QCOMPARE(combo->geometry(), comboGeom);
+        QTRY_VERIFY(!stencil::gui::ValueSwapOverlay::running(combo));
+        QCOMPARE(combo->currentIndex(), other);
+        QVERIFY2(combo->styleSheet().isEmpty(),
+                 "the swap left its transparent-text override on the combo");
+        QCOMPARE(combo->geometry(), comboGeom);
+      }
+
     }
-
-    qputenv("STENCIL_NO_ANIM", "1");
+    const auto still = withoutMotion();
     box->setChecked(was);
     QCOMPARE(box->isChecked(), was);   // reduced motion still changes the state
     QVERIFY(win.findChildren<QWidget*>(

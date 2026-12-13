@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert';
-import { buildLayoutPayload, mergeLines, sanitizeLines } from '../../js/core/layout.js';
+import { buildLayoutPayload, mergeLines, sanitizeLines, layoutTooLarge, LAYOUT_BYTES_MAX, wireCropRect, normalizeCropRect } from '../../js/core/layout.js';
+import constants from '../../../common/config/constants.json' with { type: 'json' };
 
 // ── mergeLines (concurrent co-edit conflict resolution) ──
 test('mergeLines: unions distinct lines from both editors', () => {
@@ -49,105 +50,37 @@ test('mergeLines: handles empty / non-array inputs', () => {
 });
 
 // ── buildLayoutPayload ──────────────────────────────────────────
-test('buildLayoutPayload passes the lines array through by reference', () => {
-    const lines = [{ points: [{ x: 1, y: 2 }] }];
-    const out = buildLayoutPayload({ imageWidth: 10, imageHeight: 20, lines });
-    assert.strictEqual(out.lines, lines);
-});
-
-test('buildLayoutPayload preserves the dimension numbers', () => {
-    const out = buildLayoutPayload({ imageWidth: 800, imageHeight: 600, lines: [] });
-    assert.strictEqual(out.imageWidth, 800);
-    assert.strictEqual(out.imageHeight, 600);
-});
-
-test('buildLayoutPayload serializes byte-identically to the old inline literal', () => {
-    const payload = buildLayoutPayload({ imageWidth: 800, imageHeight: 600, lines: [{ points: [{ x: 1, y: 2 }] }] });
-    const expected =
-`{
-  "imageWidth": 800,
-  "imageHeight": 600,
-  "lines": [
-    {
-      "points": [
-        {
-          "x": 1,
-          "y": 2
-        }
-      ]
-    }
-  ]
-}`;
-    assert.strictEqual(JSON.stringify(payload, null, 2), expected);
-});
-
-test('buildLayoutPayload includes crop/rotation/filter only when provided', () => {
-    const full = buildLayoutPayload({
-        imageWidth: 10, imageHeight: 20, lines: [],
-        imageFilter: 'bw', filterColor: '#7c3aed',
-        cropRect: { x: 1, y: 2, width: 3, height: 4 }, rotationQuarters: 3,
-    });
-    // The internal {width,height} rect leaves in the canonical {w,h} wire spelling.
-    assert.deepStrictEqual(full.cropRect, { x: 1, y: 2, w: 3, h: 4 });
-    assert.strictEqual(full.rotationQuarters, 3);
-    assert.strictEqual(full.imageFilter, 'bw');
-    assert.strictEqual(full.filterColor, '#7c3aed');
-
-    // Absent → omitted entirely (keeps file-export bytes stable).
-    const bare = buildLayoutPayload({ imageWidth: 10, imageHeight: 20, lines: [] });
-    assert.ok(!('cropRect' in bare));
-    assert.ok(!('rotationQuarters' in bare));
-    assert.ok(!('imageFilter' in bare));
-
-    // rotationQuarters 0 is a meaningful value → kept (not dropped as falsy).
-    const zeroRot = buildLayoutPayload({ imageWidth: 1, imageHeight: 1, lines: [], rotationQuarters: 0 });
-    assert.strictEqual(zeroRot.rotationQuarters, 0);
-});
-
-test('buildLayoutPayload emits cropRect canonically ({w,h} only, both input spellings)', () => {
-    // Live path: currentLayoutPayload passes the app's internal {width,height} rect.
-    const legacy = buildLayoutPayload({ imageWidth: 10, imageHeight: 20, lines: [], cropRect: { x: 1, y: 2, width: 3, height: 4 } });
-    assert.deepStrictEqual(legacy.cropRect, { x: 1, y: 2, w: 3, h: 4 });
-    assert.ok(!('width' in legacy.cropRect) && !('height' in legacy.cropRect));
-    // Canonical input passes through unchanged (what the corpus fixtures pin).
-    const canon = buildLayoutPayload({ imageWidth: 10, imageHeight: 20, lines: [], cropRect: { x: 1, y: 2, w: 3, h: 4 } });
+// Lines by reference, the dimensions, key order and bytes, and each optional field present only when
+// given (falsy values kept, nulls dropped) are walked from common/fixtures/layout/payload.json
+// (tests/config/formatFixtures.test.js); here the cropRect spellings the corpus does not hold.
+test('buildLayoutPayload emits cropRect as {x,y,w,h} and reads no {width,height}', () => {
+    const canon = buildLayoutPayload({ imageWidth: 10, imageHeight: 20, lines: [], cropRect: { x: 1, y: 2, w: 3, h: 4, width: 9, height: 9 } });
     assert.deepStrictEqual(canon.cropRect, { x: 1, y: 2, w: 3, h: 4 });
-    // Both spellings present → canonical wins.
-    const both = buildLayoutPayload({ imageWidth: 1, imageHeight: 1, lines: [], cropRect: { x: 0, y: 0, w: 5, h: 6, width: 9, height: 9 } });
-    assert.deepStrictEqual(both.cropRect, { x: 0, y: 0, w: 5, h: 6 });
 });
 
-test('buildLayoutPayload includes page format + formulas only when provided', () => {
-    const full = buildLayoutPayload({
-        imageWidth: 10, imageHeight: 20, lines: [],
-        pageSize: 'custom', customPageWidth: 15, customPageHeight: 25,
-        allowFormulas: true, formulaX: 'x*2', formulaY: 'y+1',
-    });
-    assert.strictEqual(full.pageSize, 'custom');
-    assert.strictEqual(full.customPageWidth, 15);
-    assert.strictEqual(full.customPageHeight, 25);
-    assert.strictEqual(full.allowFormulas, true);
-    assert.strictEqual(full.formulaX, 'x*2');
-    assert.strictEqual(full.formulaY, 'y+1');
-
-    // Absent → omitted entirely (file-export/clipboard bytes stay stable).
-    const bare = buildLayoutPayload({ imageWidth: 10, imageHeight: 20, lines: [] });
-    assert.ok(!('pageSize' in bare));
-    assert.ok(!('customPageWidth' in bare));
-    assert.ok(!('customPageHeight' in bare));
-    assert.ok(!('allowFormulas' in bare));
-    assert.ok(!('formulaX' in bare));
-    assert.ok(!('formulaY' in bare));
-
-    // allowFormulas:false and empty formulas are meaningful → kept (not dropped as falsy).
-    const off = buildLayoutPayload({ imageWidth: 1, imageHeight: 1, lines: [], allowFormulas: false, formulaX: '', formulaY: '' });
-    assert.strictEqual(off.allowFormulas, false);
-    assert.strictEqual(off.formulaX, '');
-    assert.strictEqual(off.formulaY, '');
+test('wireCropRect / normalizeCropRect: internal {width,height} ↔ wire {w,h}; the legacy wire spelling still reads, canonical winning', () => {
+    assert.deepStrictEqual(wireCropRect({ x: 1, y: 2, width: 3, height: 4 }), { x: 1, y: 2, w: 3, h: 4 });
+    assert.equal(wireCropRect(null), null);
+    assert.deepStrictEqual(normalizeCropRect({ x: 1, y: 2, w: 3, h: 4 }), { x: 1, y: 2, width: 3, height: 4 });
+    assert.deepStrictEqual(normalizeCropRect({ x: 1, y: 2, width: 3, height: 4 }), { x: 1, y: 2, width: 3, height: 4 });
+    assert.deepStrictEqual(normalizeCropRect({ x: 1, y: 2, w: 3, h: 4, width: 9, height: 9 }), { x: 1, y: 2, width: 3, height: 4 });
+    assert.equal(normalizeCropRect({ x: 1, y: 2, width: 'a', height: 4 }), null);
+    // A legacy rect passed through re-emits in the canonical keys alone.
+    assert.deepStrictEqual(buildLayoutPayload({ cropRect: { x: 1, y: 2, width: 3, height: 4 } }).cropRect, { x: 1, y: 2, w: 3, h: 4 });
 });
 
 // A plain state object identical to what Storage.#buildLayout resolves from the live app and viewport;
 // order and values stay byte-identical, since the cross-tab / reopen round-trip reads it back.
+
+test('sanitizeLines keeps every CSS colour form, the slash syntax included, and drops a resource load or an escape', () => {
+  const pts = [{ x: 0, y: 0 }];
+  for (const color of ['#ff0000', 'red', 'rgb(255, 0, 0)', 'rgb(255 0 0 / 50%)', 'hsl(120 50% 50% / .5)', 'oklch(0.7 0.1 200/0.4)']) {
+    assert.equal(sanitizeLines([{ points: pts, color }])[0].color, color, color);
+  }
+  for (const color of ['url(//evil.example/x.svg#a)', 'URL(/x)', 'image-set(a.png 1x)', 'red;background:x', 'red" onload="x', '<b>']) {
+    assert.ok(!('color' in sanitizeLines([{ points: pts, color }])[0]), color);
+  }
+});
 
 test('sanitizeLines floors a line\'s thickness and point size at 0 and keeps every other value', () => {
   const pts = [{ x: 0, y: 0 }];
@@ -160,4 +93,28 @@ test('sanitizeLines floors a line\'s thickness and point size at 0 and keeps eve
   assert.deepEqual([big.thickness, big.pointSize], [99, 1e9], 'a stored layout comes back as written');
   assert.deepEqual([mid.thickness, mid.pointSize], [0.5, 0], 'a fraction and pointSize 0 (no points) are kept');
   assert.equal('pointSize' in sanitizeLines([{ points: pts, pointSize: 'x' }])[0], false);
+});
+
+test('sanitizeLines keeps a colour or style that is a CSS word and drops one that could leave an attribute', () => {
+  const pts = [{ x: 0, y: 0 }, { x: 1, y: 1 }];
+  const kept = { color: '#FF0000', pointColor: '', fillColor: 'rgba(0, 128, 255, 0.5)', style: 'dashed' };
+  assert.deepEqual(sanitizeLines([{ points: pts, ...kept }])[0], { points: pts, ...kept, locked: false });
+  for (const named of ['transparent', 'red', '#abc', '#11223344', 'hsl(120 50% 50%)']) {
+    assert.equal(sanitizeLines([{ points: pts, color: named }])[0].color, named);
+  }
+  const hostile = ['"><img src=x onerror=alert(1)>', "red' onfocus='x", 'red;background:url(//x.test/a)', '<b>', 'a&b', 'x'.repeat(65)];
+  for (const bad of hostile) {
+    const line = sanitizeLines([{ points: pts, color: bad, pointColor: bad, fillColor: bad, style: bad }])[0];
+    assert.deepEqual(line, { points: pts, locked: false }, bad);
+  }
+});
+
+test('a layout file or clipboard text over LIMITS.layoutBytesMax is too large, measured in UTF-8 bytes', () => {
+  assert.strictEqual(LAYOUT_BYTES_MAX, constants.LIMITS.layoutBytesMax);
+  assert.strictEqual(layoutTooLarge({ size: LAYOUT_BYTES_MAX }), false);
+  assert.strictEqual(layoutTooLarge({ size: LAYOUT_BYTES_MAX + 1 }), true);
+  assert.strictEqual(layoutTooLarge('{"lines":[]}'), false);
+  const third = Math.floor(LAYOUT_BYTES_MAX / 3) + 1;
+  assert.strictEqual(layoutTooLarge('\u20ac'.repeat(third)), true, 'three bytes a character');
+  assert.strictEqual(layoutTooLarge(null), false);
 });

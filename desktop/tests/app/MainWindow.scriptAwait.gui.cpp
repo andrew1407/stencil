@@ -1,5 +1,6 @@
 // MainWindow GUI e2e — a .stc script across the loads it waits on: an @source download and its
-// @frame reload park the run with no nested loop under it, and the later edits land in order.
+// @frame reload park the run with no nested loop under it, and the later edits land in order; while it
+// is parked no other run (the console's included) or chat turn gets in.
 // Shared ground (helpers, the loaded window, the motion pins) is in MainWindow.gui.hpp.
 #include "../MainWindow.gui.hpp"
 #include "../support/recordingSink.hpp"
@@ -48,6 +49,11 @@ class MainWindowGuiTest : public QObject {
     win.parts.scriptHost.runScriptFromFile(path);
     QCOMPARE(http.requests, 1);
     QVERIFY(notices->shown.contains(QStringLiteral("Wait for the running plan or script to finish")));
+    QString consoleSaid;   // the console's run takes the same gate
+    win.parts.console.runScript(QStringLiteral("@filter bw\n"), [&](const stencil::support::ConsoleOutput& out) {
+      if (!out.lines.isEmpty()) consoleSaid = out.lines.first().text;
+    });
+    QVERIFY2(consoleSaid.startsWith(QStringLiteral("error: wait for")), qPrintable(consoleSaid));
     const auto historyBefore = win.chatSession->chatHistory.size();
     win.chatSession->onChatSend(QStringLiteral("now crop it"));
     QCOMPARE(win.chatSession->chatHistory.size(), historyBefore);

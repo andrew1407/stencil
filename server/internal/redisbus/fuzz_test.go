@@ -10,11 +10,8 @@ import (
 	"strconv"
 	"testing"
 
-	"stencil/server/internal/testutil"
+	"stencil/server/internal/testutil/canon"
 )
-
-// readerBytes is the buffer conn.go reads through, so the line cap is the production one.
-const readerBytes = 64 << 10
 
 // appendReply writes r in RESP2's canonical form: no sign or leading zero a reader would drop.
 func appendReply(b []byte, r reply) []byte {
@@ -58,22 +55,24 @@ func withinCaps(r reply, depth int) bool {
 
 func FuzzReadReply(f *testing.F) {
 	var corpus []struct {
-		Wire string `json:"wire"`
+		Wire corpusWire `json:"wire"`
 	}
-	testutil.ReadFixture(f, "redis/replies.json", &corpus)
+	canon.Fixture(f, "redis/replies.json", &corpus)
 	for _, c := range corpus {
-		f.Add([]byte(c.Wire))
+		if len(c.Wire) <= 2*maxLineBytes {
+			f.Add([]byte(c.Wire))
+		}
 	}
 	f.Fuzz(func(t *testing.T, wire []byte) {
-		got, err := readReply(bufio.NewReaderSize(bytes.NewReader(wire), readerBytes))
+		got, err := readReply(bufio.NewReaderSize(bytes.NewReader(wire), maxLineBytes))
 		if err != nil {
 			return
 		}
-		if !withinCaps(got, 0) {
+		canonical := appendReply(nil, got)
+		if !withinCaps(got, 0) || len(canonical) > maxReplyBytes {
 			t.Fatalf("read a reply past the caps from %q", wire)
 		}
-		canonical := appendReply(nil, got)
-		again, err := readReply(bufio.NewReaderSize(bytes.NewReader(canonical), readerBytes))
+		again, err := readReply(bufio.NewReaderSize(bytes.NewReader(canonical), maxLineBytes))
 		if err != nil {
 			t.Fatalf("%q read once, but its canonical form %q is refused: %v", wire, canonical, err)
 		}

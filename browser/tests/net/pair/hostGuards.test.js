@@ -1,7 +1,7 @@
 // What a peer cannot do to a host or a guest (contracts/pair §4–§6, §8): an `ext` that names no type, a
-// field of the wrong type or a record too large for one event, tokens and chat messages past their caps,
-// a share that would reset a version, more requests than `maxStreams`, an answer no Response takes, a
-// host's name with control characters, a second join over a waiting one, and an invite outliving its open clock.
+// field of the wrong type or a record too large for one event (a guest's write or the host's own share), tokens and chat
+// messages past their caps, a share that would reset a version and more requests than `maxStreams`. The link's own
+// guards (names, answers, stalled writers, joins, invites) are in hostGuards-link.test.js.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import PAIR from '../../../../common/config/pair.json' with { type: 'json' };
@@ -9,15 +9,9 @@ import { loopbackPair } from '../../../js/net/pair/link.js';
 import { PairHost } from '../../../js/net/pair/host/guests.js';
 import { PairGuest } from '../../../js/net/pair/tunnel.js';
 import { respond, contentTypeForExt } from '../../../js/net/pair/host/responder.js';
-import { chunkMessage, jsonBytes } from '../../../js/net/pair/endpoint.js';
-import { RtcLink } from '../../../js/net/pair/rtc/link.js';
-import { createInvite, answerInvite } from '../../../js/net/pair/rtc/invite.js';
-import { PairController } from '../../../js/net/pair/controller.js';
-import { ConnectionManager } from '../../../js/net/connectionManager.js';
-import { FakeRTCPeerConnection, live } from '../../helpers/fakeRtc.js';
-import { seededStore, routeRequest, streamBody } from '../../helpers/pairRig.js';
+import { jsonBytes } from '../../../js/net/pair/endpoint.js';
+import { seededStore, routeRequest, SECRET } from '../../helpers/pairRig.js';
 
-const SECRET = 'AAECAwQFBgcICQoLDA0ODw';
 const tick = (ms = 5) => new Promise((r) => setTimeout(r, ms));
 const text = (res) => JSON.parse(new TextDecoder().decode(res.body));
 const peerOf = (store, extra = {}) => {
@@ -43,6 +37,18 @@ test('a record that could not ride one event is refused before it is stored or a
   assert.deepEqual(events, [], 'nothing reaches the guests, whose links a 64 KiB event would close');
   assert.equal(store.version('p1'), 3);
   assert.equal(store.chargedBytes, 0);
+});
+
+test('the host\'s own project whose record could not ride one event is refused, not shared', () => {
+  const store = seededStore();
+  const events = [];
+  store.onEvent((e) => events.push(e));
+  const big = { id: 'big', name: 'Notes', description: 'd'.repeat(PAIR.caps.maxRecordBytes), createdAt: 1, updatedAt: 1 };
+  assert.equal(store.share({ record: big }), null);
+  assert.equal(store.has('big'), false, 'no guest could ever be told of it');
+  assert.equal(store.get('big'), null);
+  assert.deepEqual(events, []);
+  assert.equal(store.share({ record: { ...big, description: 'short' } }).id, 'big', 'once it fits, it shares');
 });
 
 test('a lone surrogate never reaches the wire as an escape a strict reader refuses', async () => {
@@ -126,99 +132,4 @@ test('a guest never opens more than maxStreams requests: the rest wait their tur
     { headers: { authorization: `Bearer ${token}` }, signal: ac.signal }).then(() => 'ok', (e) => e.name));
   ac.abort();
   assert.ok((await Promise.all(held)).every((r) => r === 'AbortError'), 'an abort reaches a request still waiting for its place');
-});
-
-// A hand-driven host end: the guest's hello is welcomed as `welcome` says, then `answer(stream, head)`.
-const rawHost = async (welcome = {}) => {
-  const [a, b] = loopbackPair();
-  const send = (type, stream, bytes) => { for (const f of chunkMessage(type, stream, bytes, a.maxChunk)) a.send(f); };
-  const guest = new PairGuest(b, { name: 'Ann' });
-  const opened = guest.open();
-  await tick();
-  send('welcome', 0, jsonBytes({ v: PAIR.protocolVersion, name: 'Host', linkId: 'abcd1234', access: 'edit', ...welcome }));
-  await opened;
-  return { guest, answer: (stream, head, body = new Uint8Array(0)) => send('response', stream, streamBody(head, body)) };
-};
-
-test('a host\'s name is shown without its control characters', async () => {
-  const { guest } = await rawHost({ name: 'Stu\ndio\u0007\u001b[2J' });
-  assert.equal(guest.welcome.name, 'Studio[2J');
-  guest.close();
-});
-
-test('an answer no Response takes fails that one request instead of leaving it waiting', async () => {
-  const { guest, answer } = await rawHost();
-  const first = guest.fetchImpl(`${guest.address}/projects`);
-  await tick();
-  answer(1, { status: 101, headers: {} });
-  await assert.rejects(first, /malformed answer/);
-  const second = guest.fetchImpl(`${guest.address}/projects`);
-  await tick();
-  answer(3, { status: 200, headers: { 'bad header name': 'x' } });
-  await assert.rejects(second, /malformed answer/);
-  assert.equal(guest.pendingCount, 0);
-  assert.equal(guest.closed, false, 'the link goes on');
-  guest.close();
-});
-
-test('a writer waiting on a full buffer leaves no close listener behind', async () => {
-  const pc = new FakeRTCPeerConnection();
-  const channel = pc.createDataChannel('stencil-pair');
-  channel.readyState = 'open';
-  const link = new RtcLink(pc, channel);
-  const before = link.listenerCount;
-  for (let i = 0; i < 20; i++) {
-    channel.bufferedAmount = PAIR.rtc.bufferedHighBytes + 1;
-    const waited = link.drained();
-    channel.bufferedAmount = 0;
-    channel.dispatchEvent(new Event('bufferedamountlow'));
-    await waited;
-  }
-  assert.equal(link.listenerCount, before);
-  link.close();
-  await tick();   // the connection closes once its channel has: a parting bye is not cut off
-  assert.equal(live.size, 0);
-});
-
-const STORE = { get: () => null, getMeta: () => null, upsert: () => {}, list: () => [] };
-const controller = (name) => new PairController(
-  { connections: new ConnectionManager(), activeProjectId: null, storage: { store: STORE } }, { RTCPeerConnectionImpl: FakeRTCPeerConnection, name: () => name });
-
-test('a join waiting on its host holds the place: a second join is refused, and the first still lands', async (t) => {
-  const host = controller('Host');
-  const guest = controller('Ann');
-  t.after(() => { host.dispose(); guest.dispose(); });
-  const inv = await host.invite();
-  const j = await guest.join(inv.code);
-  await assert.rejects(guest.join((await host.invite()).code), /already pairing/);
-  await assert.rejects(guest.host(), /already pairing/);
-  await inv.accept(j.code);
-  await j.joined;
-  assert.equal(guest.state.status, 'joined');
-  assert.equal(guest.active, true, 'the controller owns the link the host answered');
-  guest.leave();
-  assert.equal(guest.active, false);
-  await tick(20);
-  assert.equal(host.state.peers.length, 0);
-});
-
-test('an invite answered after helloTimeoutMs still opens: its open clock starts with the answer', async (t) => {
-  t.mock.timers.enable({ apis: ['setTimeout'] });
-  const invite = await createInvite({ name: 'Host', RTCPeerConnectionImpl: FakeRTCPeerConnection });
-  t.mock.timers.tick(PAIR.timing.helloTimeoutMs + 1);
-  const answer = await answerInvite(invite.code, { name: 'Ann', RTCPeerConnectionImpl: FakeRTCPeerConnection });
-  const { link } = await invite.accept(answer.code);
-  assert.equal(link.closed, false);
-  link.close();
-  (await answer.link).close();
-});
-
-test('a leave while an invite gathers closes its offer instead of keeping it for the TTL', async (t) => {
-  const host = controller('Host');
-  t.after(() => host.dispose());
-  await host.host();
-  const making = host.invite();
-  host.leave();
-  await assert.rejects(making, /the pairing ended/);
-  assert.equal(live.size, 0);
 });

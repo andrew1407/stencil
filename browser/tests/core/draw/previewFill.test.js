@@ -3,7 +3,7 @@
 // and ending the trial or replacing the image puts the base back. No reload, no history.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { recordingCtx } from '../../helpers/recordingCtx.js';
+import { layeredStage } from '../../helpers/drawStageRig.js';
 import { PixelCanvas } from '../../helpers/pixelCanvas.js';
 
 globalThis.OffscreenCanvas = PixelCanvas;
@@ -30,14 +30,7 @@ test('the trial colour is what each filter paints over a whole fill of it', () =
 const stage = () => {
   const app = { image: solid(6, 4, '#ffffff'), imageFilter: 'none', canvas: { width: 6, height: 4 }, lines: [],
     showLines: true, compareMode: 'none', strokeFx: { pointsOf: (l) => l.points } };
-  const base = recordingCtx(app.canvas);
-  app.ctx = base.ctx;
-  const overlay = { width: 0, height: 0, getContext: () => recordingCtx(overlay).ctx };
-  const r = new Renderer(app);
-  const image = app.image;
-  app.image = null;
-  r.useOverlay(overlay);
-  app.image = image;
+  const { r, base } = layeredStage(Renderer, app);
   const take = () => base.calls.splice(0).map(([k, v]) => (k === 'set:fillStyle' ? `fill ${v}` : k));
   return { app, r, take };
 };

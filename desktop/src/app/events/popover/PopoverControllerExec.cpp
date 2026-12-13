@@ -29,6 +29,21 @@
 
 namespace stencil::gui {
 
+  namespace {
+    // Never wider than the part of the window on screen, less its margins (support::popoverRect clamps the place).
+    QSize anchoredSize(QDialog& dlg, QWidget* window, const QRect& anchorGlobal, QRect& seen) {
+      const QScreen* screenOf = QGuiApplication::screenAt(anchorGlobal.center());
+      if (!screenOf) screenOf = window->screen();
+      seen = support::visiblePart(QRect(window->mapToGlobal(QPoint(0, 0)), window->size()),
+                                  screenOf ? screenOf->availableGeometry() : QRect());
+      const QSize cap(qMin(420, qMax(200, seen.width() - 16)), qMin(560, int(seen.height() * 0.78)));
+      dlg.setMinimumSize(0, 0);
+      dlg.setMaximumSize(cap);
+      const bool shell = dlg.findChild<QWidget*>(QStringLiteral("modalShell")) != nullptr;
+      return {shell ? cap.width() : qMin(dlg.sizeHint().width(), cap.width()), qMin(dlg.sizeHint().height(), cap.height())};
+    }
+  }  // namespace
+
   int PopoverController::exec(QDialog& dlg, QAction* opener) {
     if (support::multiWindow() && !state.anchor) return runSideBySide(dlg);
     const QList<QPointer<QShortcut>> chords = wireWindowSwitching(dlg, state.dialogActions, opener);
@@ -63,28 +78,9 @@ namespace stencil::gui {
     // This branch flies itself — opt out of the app-wide DialogRevealFilter or its flight piles on.
     dlg.setProperty(support::NO_DIALOG_REVEAL_PROPERTY, true);
     const QRect anchorGlobal(anchor->mapToGlobal(QPoint(0, 0)), anchor->size());
-    const QScreen* screenOf = QGuiApplication::screenAt(anchorGlobal.center());
-    if (!screenOf) screenOf = hooks.window->screen();
-    const QRect seen = support::visiblePart(QRect(hooks.window->mapToGlobal(QPoint(0, 0)), hooks.window->size()),
-                                            screenOf ? screenOf->availableGeometry() : QRect());
-    // Never wider than the part of the window on screen, less its margins (support::popoverRect clamps the place).
-    const QSize cap(qMin(420, qMax(200, seen.width() - 16)), qMin(560, int(seen.height() * 0.78)));
-    dlg.setMinimumSize(0, 0);
-    dlg.setMaximumSize(cap);
-    const bool shell = dlg.findChild<QWidget*>(QStringLiteral("modalShell")) != nullptr;
-    const QSize want(shell ? cap.width() : qMin(dlg.sizeHint().width(), cap.width()),
-                     qMin(dlg.sizeHint().height(), cap.height()));
-
-    auto* overlay = new QWidget(hooks.window);
-    overlay->setObjectName(QStringLiteral("popoverOverlay"));   // themed + found by tests
-    // The popover extends the logo's hover (browser: the menu lives inside .app-logo-wrap).
-    if (anchor == hooks.logoButton()) hooks.holdLogoHover(overlay);
-    overlay->setAutoFillBackground(true);
-    dlg.setParent(overlay);
-    dlg.setWindowFlags(Qt::Widget);   // a plain child now: no frame, no title, no window
-    dlg.setGeometry(QRect(QPoint(0, 0), want));
-    dlg.show();
-
+    QRect seen;
+    const QSize want = anchoredSize(dlg, hooks.window, anchorGlobal, seen);
+    QWidget* overlay = mountAnchored(dlg, anchor, want);
     // WINDOW coordinates, kept inside the part of the window its screen shows.
     const QRect box(hooks.window->mapFromGlobal(support::popoverRect(anchorGlobal, want, seen)
                                       .topLeft()),
@@ -96,26 +92,7 @@ namespace stencil::gui {
     overlay->show();
     dlg.setFocus(Qt::PopupFocusReason);   // Escape and typing go to the popover
     // Falls back to a plain grow+fade when the flight declines.
-    if (!support::motionReduced()) {
-      const QPixmap shot = overlay->grab();
-      gui::DisintegrateOverlay* dust =
-          shot.isNull() ? nullptr
-                        : gui::DisintegrateOverlay::overSurface(
-                              shot, box, hooks.window, fromBox.center(), /*gather=*/true,
-                              POPOVER_OPEN_MS, overlay->palette().color(QPalette::WindowText),
-                              support::DIALOG_DUST_MAX_CELLS);
-      QGraphicsOpacityEffect* fx = gui::veilBehindDust(overlay);
-      if (dust) {
-        auto* fade = new QPropertyAnimation(fx, "opacity", overlay);
-        fade->setDuration(support::motionMs(POPOVER_OPEN_MS));
-        fade->setKeyValueAt(0.0, 0.0);
-        fade->setKeyValueAt(0.55, 0.0);
-        fade->setKeyValueAt(1.0, 1.0);
-        fade->start(QAbstractAnimation::DeleteWhenStopped);
-      } else {
-        popoverEntrance(hooks.window, overlay, fx, shot, fromBox, box, popoverFlightMs(dlg, true));
-      }
-    }
+    if (!support::motionReduced()) popoverOpen(hooks.window, overlay, fromBox, box, popoverFlightMs(dlg, true));
     installPopoverHalo(overlay);
     state.active = &dlg;
     state.openAnchor = anchor;
@@ -123,26 +100,7 @@ namespace stencil::gui {
     // Alt-GLIDE: the modal loop blocks Enter/hover events, so a poll watches the cursor.
     QTimer glide;
     glide.setInterval(80);
-    QObject::connect(&glide, &QTimer::timeout, hooks.window, [this, anchor] {
-      if (!state.active) return;
-      // altHeldForTest: the offscreen GUI test's stand-in for a held Alt (QTest never sets platform modifier state).
-      if (!support::altKeyHeld() && !hooks.altHeldForTest())
-        return;
-      if (support::pointerInPopupOf(state.overlay)) return;   // in a list one of its selectors opened
-      const bool onBox = popoverRectGlobal().contains(QCursor::pos());
-      for (auto it = state.buttons.cbegin(); it != state.buttons.cend(); ++it) {
-        auto* b = static_cast<QToolButton*>(it.key());
-        if (b == anchor || !b->isVisible() || !it.value()->isEnabled()) continue;
-        // The cursor-rect half is blind to what COVERS the icon; underMouse() sees the overlay, so only the fallback is guarded.
-        const bool hovering = b->underMouse() ||
-                              (!onBox && b->rect().contains(b->mapFromGlobal(QCursor::pos())));
-        if (!hovering) continue;
-        state.peekNextButton = b;
-        state.peekNextAction = it.value();
-        dismiss();
-        break;
-      }
-    });
+    QObject::connect(&glide, &QTimer::timeout, hooks.window, [this, anchor] { glideTick(anchor); });
     glide.start();
     // A nested loop, not exec(): the caller still blocks and reads a DialogCode, but there is no modal window at all.
     QPointer<QDialog> alive(&dlg);
@@ -164,21 +122,8 @@ namespace stencil::gui {
       if (closing) return;   // a second reject during the collapse is a no-op
       closing = true;
       if (!overlayAlive || support::motionReduced()) return end();
-      const QPixmap shot = alive ? alive->grab() : QPixmap();
-      if (alive) {
-        auto* frozen = new QLabel(overlayAlive);
-        frozen->setPixmap(shot);
-        frozen->setGeometry(alive->geometry());
-        frozen->show();
-      }
-      if (!shot.isNull() && gui::DisintegrateOverlay::overSurface(
-                                shot, overlayAlive->geometry(), hooks.window, homeBox().center(),
-                                /*gather=*/false, POPOVER_CLOSE_MS,
-                                overlayAlive->palette().color(QPalette::WindowText),
-                                support::DIALOG_DUST_MAX_CELLS)) {
-        overlayAlive->hide();
-        return end();
-      }
+      QPixmap shot;
+      if (popoverCloseDust(hooks.window, overlayAlive, alive, homeBox().center(), shot)) return end();
       // The flight's ghost belongs to the window and can land after this frame has returned.
       popoverExit(hooks.window, overlayAlive, shot, homeBox(), popoverFlightMs(dlg, false),
                   [loopAlive = QPointer<QEventLoop>(&loop), end] { if (loopAlive) end(); });
@@ -187,26 +132,62 @@ namespace stencil::gui {
     QObject::connect(qApp, &QCoreApplication::aboutToQuit, &loop, end);
     if (!ended) loop.exec();
     glide.stop();
+    return unmountAnchored(alive, overlayAlive);
+  }
+
+  QWidget* PopoverController::mountAnchored(QDialog& dlg, QWidget* anchor, const QSize& want) {
+    auto* overlay = new QWidget(hooks.window);
+    overlay->setObjectName(QStringLiteral("popoverOverlay"));   // themed + found by tests
+    // The popover extends the logo's hover (browser: the menu lives inside .app-logo-wrap).
+    if (anchor == hooks.logoButton()) hooks.holdLogoHover(overlay);
+    overlay->setAutoFillBackground(true);
+    dlg.setParent(overlay);
+    dlg.setWindowFlags(Qt::Widget);   // a plain child now: no frame, no title, no window
+    dlg.setGeometry(QRect(QPoint(0, 0), want));
+    dlg.show();
+    return overlay;
+  }
+
+  void PopoverController::glideTick(QWidget* anchor) {
+    if (!state.active) return;
+    // altHeldForTest: the offscreen GUI test's stand-in for a held Alt (QTest never sets platform modifier state).
+    if (!support::altKeyHeld() && !hooks.altHeldForTest())
+      return;
+    if (support::pointerInPopupOf(state.overlay)) return;   // in a list one of its selectors opened
+    const bool onBox = popoverRectGlobal().contains(QCursor::pos());
+    for (auto it = state.buttons.cbegin(); it != state.buttons.cend(); ++it) {
+      auto* b = static_cast<QToolButton*>(it.key());
+      if (b == anchor || !b->isVisible() || !it.value()->isEnabled()) continue;
+      // The cursor-rect half is blind to what COVERS the icon; underMouse() sees the overlay, so only the fallback is guarded.
+      const bool hovering = b->underMouse() ||
+                            (!onBox && b->rect().contains(b->mapFromGlobal(QCursor::pos())));
+      if (!hovering) continue;
+      state.peekNextButton = b;
+      state.peekNextAction = it.value();
+      dismiss();
+      break;
+    }
+  }
+
+  int PopoverController::unmountAnchored(QDialog* dlg, QWidget* overlay) {
     state.active.clear();
     state.openAnchor.clear();
     state.overlay.clear();
-    const int result = alive ? alive->result() : int(QDialog::Rejected);
+    const int result = dlg ? dlg->result() : int(QDialog::Rejected);
     // The dialog is a stack object — never leave it parented to the overlay about to be deleted.
-    if (alive) {
-      alive->hide();
-      alive->setParent(nullptr);
+    if (dlg) {
+      dlg->hide();
+      dlg->setParent(nullptr);
     }
-    if (overlayAlive) {
-      overlayAlive->hide();   // off the hit test now, not when the deferred delete runs
-      overlayAlive->deleteLater();
+    if (overlay) {
+      overlay->hide();   // off the hit test now, not when the deferred delete runs
+      overlay->deleteLater();
     }
     support::resyncHover(hooks.window);
     openAfterPopover();
     return result;
   }
 
-  // exec() centred, or as a compact popover when a gesture armed state.anchor. Fade out before
-  // reject (the ghost shows only after unmap); state.active drops first (re-entrancy).
   void PopoverController::dismiss() {
     if (!state.active) return;
     // The linger poll would otherwise spend the closing animation watching the floating chat dock.

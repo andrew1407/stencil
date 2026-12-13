@@ -1,6 +1,7 @@
 using System.Text;
 using Stencil.TelegramBot.Application.Editing;
 using Stencil.TelegramBot.Domain.Abstractions;
+using Stencil.TelegramBot.Domain.Project;
 using Stencil.TelegramBot.Domain.Llm;
 using Stencil.TelegramBot.Domain.Sessions;
 using Stencil.TelegramBot.Application.Llm.Plan;
@@ -88,13 +89,13 @@ internal sealed class ProfileActions
             {
                 string json = _editing.ExportLayoutJson(session);
                 ctx.Exports.Add(new PromptExport(
-                    safeLabel(session.ImageLabel) + ".json", Encoding.UTF8.GetBytes(json), "Layout JSON"));
+                    StencilProjectFile.FileStem(session.ImageLabel, "layout") + ".json", Encoding.UTF8.GetBytes(json), "Layout JSON"));
             }
             else
             {
                 byte[] bytes = await _editing.ExportProjectFileAsync(ctx.UserId, ct);
                 ctx.Exports.Add(new PromptExport(
-                    safeLabel(session.ImageLabel) + ".stencil", bytes, "Stencil project"));
+                    StencilProjectFile.FileStem(session.ImageLabel, "layout") + ".stencil", bytes, "Stencil project"));
             }
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -111,20 +112,5 @@ internal sealed class ProfileActions
             return name.Length > 0 ? name : uri.Host;
         }
         return "image";
-    }
-
-    private static string safeLabel(string? label)
-    {
-        if (string.IsNullOrWhiteSpace(label))
-        {
-            return "layout";
-        }
-        StringBuilder sb = new();
-        foreach (char c in label)
-        {
-            sb.Append(char.IsLetterOrDigit(c) || c is '-' or '_' ? c : '_');
-        }
-        string cleaned = sb.ToString().Trim('_');
-        return cleaned.Length == 0 ? "layout" : cleaned;
     }
 }

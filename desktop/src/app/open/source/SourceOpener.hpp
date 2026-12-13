@@ -97,12 +97,13 @@ namespace stencil::gui {
     bool leavePairedProject();
     void openImageHere(const QString& path, bool incognito);
     void openImageInNewWindow(const QString& path, bool incognito);
-    // `fallbacks`: the ranked candidates to try after `src` (a linked image's other urls).
+    // `fallbacks`: the ranked candidates to try after `src` (a linked image's other urls). `strict`:
+    // the source is a page's choice (a web drop), so loopback is refused too (fetchGuard's strict tier).
     void openSourceHere(const QString& src, int frame, bool incognito,
-                        const QStringList& fallbacks = {});
+                        const QStringList& fallbacks = {}, bool strict = false);
     // `cropRect` is what the Open-Image stage was left on; empty ⇒ the new window centres it.
     void openSourceInNewWindow(const QString& src, int frame, bool incognito,
-                               const QStringList& fallbacks = {}, bool hasPreview = false,
+                               const QStringList& fallbacks = {}, bool strict = false, bool hasPreview = false,
                                bool cropToPage = false, bool cropAlbum = false,
                                const QString& cropPage = QString(),
                                const core::CropRect& cropRect = {});
@@ -116,6 +117,9 @@ namespace stencil::gui {
     // the echoes wait behind it as behind a push, so neither reloads the old picture.
     void replaceServerOriginal(std::function<void()> done = {}, const QString& blankColor = QString());
     void loadLocalImageReset(const QString& path, std::function<void(bool)> done);
+    // A new picture is on the canvas, its bytes recorded: its provenance (`fill`: a recolourable blank's),
+    // the actions, the fit and the arrival, in the one order every load path shares.
+    void settleArrival(const QString& fill = {}, const QString& source = {}, const QString& resource = {});
     void onLaunchImageLoaded(const QImage& image, const QString& localPath);
     void applyQuickCrop();
     // `strict`: the URL came from a link, so loopback is refused too (fetchGuard's strict tier).
@@ -148,6 +152,8 @@ namespace stencil::gui {
     // Every load "here" passes it, so a guest leaves its host's project first.
     void freshEditorIn(bool incognito);
     void newEditor();
+    // Forgets what a media load carried for its picture (layout, provenance, quick crop).
+    void dropPendingLoad();
     // What is open is kept before the editor moves on: its project, else the session; nothing of an incognito one.
     void keepWhatIsOpen();
     // Fills the Open dialog's Save to picker; the urls it offers.

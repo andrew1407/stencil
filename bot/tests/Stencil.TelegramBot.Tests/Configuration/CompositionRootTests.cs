@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Stencil.TelegramBot.Application.DependencyInjection;
 using Stencil.TelegramBot.Application.Editing;
 using Stencil.TelegramBot.Application.Llm;
@@ -17,6 +18,7 @@ using Stencil.TelegramBot.Infrastructure.Sessions;
 using Stencil.TelegramBot.Bot.Telegram.Api;
 using Stencil.TelegramBot.Bot.Telegram.Sync;
 using Stencil.TelegramBot.Domain.Llm.Wire;
+using Stencil.TelegramBot.Tests.Doubles;
 
 namespace Stencil.TelegramBot.Tests.Configuration;
 
@@ -124,13 +126,15 @@ public sealed class CompositionRootTests : IDisposable
     }
 
     [Fact]
-    public void Should_Use_The_Redis_Session_Store_With_Redis()
+    public async Task Should_Use_The_Redis_Session_Store_With_Redis()
     {
-        // Registration only: the client dials lazily, so nothing here reaches a server.
+        // The client dials lazily, so resolving the store reaches no server.
         ServiceCollection services = wired(makeOptions(redisUrl: "redis://localhost:6379"));
 
         ServiceDescriptor store = services.Last(d => d.ServiceType == typeof(ISessionStore));
         Assert.Equal(typeof(RedisSessionStore), store.ImplementationType);
+        await using ServiceProvider provider = services.BuildServiceProvider(validateScopes: true);
+        Assert.IsType<RedisSessionStore>(provider.GetRequiredService<ISessionStore>());
     }
 
     [Fact]
@@ -156,6 +160,28 @@ public sealed class CompositionRootTests : IDisposable
         await faulting.StartAsync(CancellationToken.None);
         await faulting.StopAsync(CancellationToken.None);
         Assert.True(BotComposition.AnyLoopFaulted(crashed));
+    }
+
+    /// <summary>A start-up that fails is logged, stops the host and is reported as a failure — never an exception out of Program; a stop asked meanwhile is a plain shutdown.</summary>
+    [Fact]
+    public async Task Should_Report_A_Failed_Start_And_Treat_A_Stop_Meanwhile_As_A_Shutdown()
+    {
+        MockLogger<CompositionRootTests> logger = new();
+        int stops = 0;
+        Task stop() { stops++; return Task.CompletedTask; }
+        using CancellationTokenSource shutdown = new();
+
+        Assert.True(await BotComposition.RanAsync(() => Task.CompletedTask, stop, logger, shutdown.Token));
+        Assert.Equal(0, stops);
+        Assert.False(await BotComposition.RanAsync(() => throw new HttpRequestException("no route"), stop, logger, shutdown.Token));
+        Assert.Equal(1, stops);
+        Assert.Contains(logger.Entries, e => e.Level == LogLevel.Critical);
+        // A cancellation that is not the shutdown's is a failure like any other.
+        Assert.False(await BotComposition.RanAsync(() => throw new OperationCanceledException(), stop, logger, shutdown.Token));
+
+        await shutdown.CancelAsync();
+        Assert.True(await BotComposition.RanAsync(() => throw new OperationCanceledException(), stop, logger, shutdown.Token));
+        Assert.Equal(3, stops);
     }
 
     [Fact]

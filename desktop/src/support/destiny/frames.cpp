@@ -1,4 +1,5 @@
 #include "frames.hpp"
+#include "../skin/framedLook.hpp"
 
 #include "ground.hpp"
 #include "../motionPrefs.hpp"
@@ -62,9 +63,7 @@ namespace stencil::support {
 
   // The widget's own paint first, then the skin's under its children.
   bool DestinyFrames::paintOver(QWidget* w, QPaintEvent* e) {
-    inside.insert(w);
-    QCoreApplication::sendEvent(w, e);
-    inside.remove(w);
+    paintOwnFirst(inside, w, e);
     QPainter p(w);
     const DestinyTokens& t = destinyTokensNow();
     if (isGround(w)) {
@@ -82,9 +81,7 @@ namespace stencil::support {
 
   // tiles.css: the slot's 1px dark ring inside its rim, 55% black at rest, 45% hot, 50% chosen.
   bool DestinyFrames::paintInset(QWidget* w, QPaintEvent* e) {
-    inside.insert(w);
-    QCoreApplication::sendEvent(w, e);
-    inside.remove(w);
+    paintOwnFirst(inside, w, e);
     const auto* b = qobject_cast<const QAbstractButton*>(w);
     const bool chosen = b && b->isChecked(), hot = w->isEnabled() && w->underMouse();
     QPainter p(w);

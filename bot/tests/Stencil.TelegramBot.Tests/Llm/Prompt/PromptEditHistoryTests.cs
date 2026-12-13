@@ -172,4 +172,26 @@ public sealed class PromptEditHistoryTests : PromptServiceTestBase
     }
 
     // ── §10 lineStyle (the pen-default /color /thickness /points /style /fill paths) ──
+
+    /// <summary>§2.1: an action that fails is a note, never a rollback — what the actions before it did stays applied and stays one undo step, and the turn still answers.</summary>
+    [Fact]
+    public async Task Should_Keep_An_Earlier_Edit_Applied_And_Undoable_When_A_Later_Action_Fails()
+    {
+        await SeedImage();
+        string original = (await _store.GetAsync(UserId)).OriginalImagePath!;
+        const string url = "http://93.184.216.34/a.png";
+        _cli.FailWhen = static r => r.Input == url;
+        Reply($$"""{"reply":"","actions":[{"op":"filter","mode":"bw"},{"op":"openUrl","url":"{{url}}"}]}""");
+
+        PromptOutcome outcome = await Prompt($"make it bw, then open {url}");
+
+        Assert.True(outcome.Applied);
+        Assert.Contains(outcome.Warnings, w => w.Contains("Skipped opening"));
+        UserSession session = await _store.GetAsync(UserId);
+        Assert.Equal("bw", session.Edits.Filter);
+        Assert.Equal(original, session.OriginalImagePath);
+        Assert.Single(session.EditHistory);
+        await _editing.UndoAsync(UserId);
+        Assert.Null((await _store.GetAsync(UserId)).Edits.Filter);
+    }
 }

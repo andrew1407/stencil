@@ -1,19 +1,38 @@
 // The Pairing window's controls by role: one device pairs with one host at a time, so a tab the role
 // rules out greys (Advanced stays while hosting: a new invite reads its STUN and TURN), and every control
-// that rests says why in its tip's warning note. Browser twin: ui/pair/modal.js roleTabs.
+// that rests says why in its tip's warning note; and what a let-in guest's line and a closing window end.
+// Browser twin: ui/pair/modal.js roleTabs.
 #include "PairDialog.hpp"
+#include "PairInviteCards.hpp"
+#include "PairJoinPage.hpp"
+#include "PairShareList.hpp"
 
 #include <algorithm>
 #include "tipContent.hpp"
 
 #include <QCheckBox>
+#include <QLabel>
 #include <QLineEdit>
-#include <QListWidget>
 #include <QPushButton>
-#include <QSignalBlocker>
 #include <QTabWidget>
+#include <QTimer>
 
 namespace stencil::gui {
+
+  PairDialog::~PairDialog() {
+    closing = true;   // each withdrawal below is the controller's `changed`: a window going re-reads nothing for it
+    inviteCards->withdrawAll();
+    // A closed window keeps nothing (user report): an answer still waiting on its host is withdrawn too.
+    if (joinPage->waiting() && h.leave) h.leave();
+  }
+
+  void PairDialog::connecting(int before) {
+    connectingFrom = before;   // refresh() clears it once the guest is in
+    // A hello that never lands ends on the host's own clock and says nothing: the line goes with it.
+    QTimer::singleShot(connectingMs, this, [this, words = note->text()] {
+      if (connectingFrom >= 0 && note->text() == words) say(QString());
+    });
+  }
 
   void PairDialog::gate(QWidget* w, bool on, const QString& why) {
     setTipReason(w, on ? QString() : why);
@@ -40,37 +59,11 @@ namespace stencil::gui {
     const QString isHosting = tr("This Stencil is hosting; disconnect first");
     const QString busy = guest ? joinedHost : isHosting;
     gate(hostBtn, !active, busy);
-    shareList->setEnabled(!guest);
-    gate(shareAll, !guest && shareList->count() > 0, guest ? tr("Only the host shares projects") : tr("No saved projects to tick"));
-    if (hosting) {   // the ticks are what the guests may open, a project the editor led them to included
-      const QSignalBlocker quiet(shareList);
-      for (int i = 0; i < shareList->count(); ++i) {
-        QListWidgetItem* item = shareList->item(i);
-        item->setCheckState(s.shared.contains(item->data(Qt::UserRole).toString()) ? Qt::Checked : Qt::Unchecked);
-      }
-      countShares();
-    }
+    shareList->gate(s, hosting, guest);
     gate(followBox, !guest, tr("Only the host leads its guests"));
     gate(chatShareBox, !guest, tr("Only the host shares its chat"));
-    // One invite at a time: the next waits until this one's guest is in, or it is cancelled or spent.
-    const bool open = minting || std::any_of(cards.begin(), cards.end(), [](const InviteCard& c) { return c.phase != Phase::WITHDRAWN; });
-    const QString finish = tr("Finish the open invite first: let its guest in or cancel it");
-    const QString noRoom = tr("No room for another guest; cancel an invite first");
-    gate(inviteBtn, s.webrtc && !guest && !s.full && !open,
-         !s.webrtc ? noRtc : guest ? tr("Only the host invites guests") : open ? finish : noRoom);
-    for (InviteCard& c : cards) {
-      const bool waiting = c.phase == Phase::WAITING;
-      const bool pasted = !c.answer->text().trimmed().isEmpty();
-      gate(c.letIn, s.webrtc && hosting && waiting && pasted,
-           !s.webrtc ? noRtc : !waiting ? tr("This guest is connecting") : tr("Paste the guest's answer first"));
-      gate(c.renew, s.webrtc && hosting && !s.full && !open, !s.webrtc ? noRtc : open ? finish : noRoom);
-    }
-    const bool offered = !offerIn->text().trimmed().isEmpty();
-    gate(joinBtn, s.webrtc && !active && !joinWaiting && offered,
-         !s.webrtc ? noRtc : joinWaiting ? tr("Waiting for the host; Cancel starts over")
-                       : active ? busy : tr("Paste an invite code first"));
-    if (auto* paste = findChild<QPushButton*>(QStringLiteral("pairPasteOffer")))
-      gate(paste, s.webrtc && !active && !joinWaiting, !s.webrtc ? noRtc : joinWaiting ? tr("Waiting for the host; Cancel starts over") : busy);
+    inviteCards->gate(s, hosting, guest, noRtc);
+    joinPage->gate(s, active, busy, noRtc);
   }
 
 }  // namespace stencil::gui

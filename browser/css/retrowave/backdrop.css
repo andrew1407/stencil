@@ -9,7 +9,6 @@
         repeating-linear-gradient(0deg, var(--rw-grid) 0 1px, transparent 1px 48px),
         var(--rw-sky);
 }
-:root[data-skin="retrowave"] .container { background: transparent; border-color: transparent; box-shadow: none; }
 :root[data-skin="retrowave"] :is(.controls-wrapper, .canvas-viewport, .coordinates-panel, .coord-status, .drop-hint) {
     --rw-frame: var(--rw-a);
     border: 1.5px solid color-mix(in srgb, var(--rw-frame) calc(35% + 65% * var(--rw-on)), transparent) !important;
@@ -23,9 +22,6 @@
     background: linear-gradient(180deg, color-mix(in srgb, var(--rw-a) 12%, transparent), transparent 140px),
                 color-mix(in srgb, var(--rw-night) 85%, transparent);
     padding: 8px 12px;
-}
-:root[data-skin="retrowave"] .controls {
-    background: linear-gradient(180deg, color-mix(in srgb, var(--rw-a) 10%, transparent), transparent 140px), var(--rw-night);
 }
 /* The table's header sits on the raised panel, by day a pale one: its words in the ink, never the accent's white. */
 :root[data-skin="retrowave"] .coordinates-table th { color: var(--rw-ink); }
@@ -47,12 +43,10 @@
         var(--rw-night);
 }
 :root[data-skin="retrowave"] .canvas-container { box-shadow: 0 0 0 1px var(--rw-a), 0 0 calc(18px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--rw-a) 50%, transparent); }
-:root[data-skin="retrowave"] .canvas-viewport:is(.canvas-assembling, .canvas-clearing) .canvas-container { box-shadow: none; }
 :root[data-skin="retrowave"] .empty-message { color: var(--rw-muted); text-shadow: var(--rw-text-glow); }
 
 /* The mark is unlit at rest; hovered, its tile steps up a little and holds, its tube frame burning bright with a glow
    around it in the accent's neon: no beat, no lift and no rays, as the other skins' mark has (animations/logoHover.css). */
-:root[data-skin="retrowave"] .app-logo { filter: none; transition: transform 0.2s ease-out, filter 0.2s ease-out; }
 :root[data-skin="retrowave"] .app-logo-wrap.logo-hover .app-logo {
     animation: none;
     transform: scale(1.1);
@@ -60,7 +54,6 @@
 }
 :root[data-skin="retrowave"] .app-logo > rect:last-child { transition: stroke 0.2s ease-out, stroke-width 0.2s ease-out; }
 :root[data-skin="retrowave"] .app-logo-wrap.logo-hover .app-logo > rect:last-child { stroke: color-mix(in srgb, var(--rw-a) 45%, var(--rw-core)); stroke-width: 2.4; }
-:root[data-skin="retrowave"] .app-logo-wrap::before { content: none; }
 :root[data-skin="retrowave"] #project-name-input { text-shadow: var(--rw-text-glow); }
 
 :root[data-skin="retrowave"] *::-webkit-scrollbar { width: 10px; height: 10px; }
@@ -74,10 +67,9 @@
 :root[data-skin="retrowave"] *::-webkit-scrollbar-thumb:hover { background: var(--rw-a); }
 /* Folded, the panel is its reopen arrow alone, a tile: no second tube round it. */
 :root[data-skin="retrowave"] .coordinates-panel.coord-collapsed {
-    border: 0 !important; box-shadow: none !important; overflow: visible;   /* its 34px fit the tile and its glow */
+    border: 0 !important; box-shadow: none !important;   /* its 34px fit the tile and its glow */
 }
 /* Incognito: the canvas frame's own tube burns dashed, its glow kept; nothing is drawn over the picture. */
-:root[data-skin="retrowave"] .incognito-frame .ig-edge { display: none; }
 /* An outline, so the box keeps its 1.5px border and the canvas does not move: its inner edge sits on the border's. */
 :root[data-skin="retrowave"] body.incognito-mode .canvas-viewport {
     border-color: transparent !important;

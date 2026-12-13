@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { installMemoryStorage } from '../../helpers/memoryStorage.js';
 import { paintRecorder } from '../../helpers/recordingCtx.js';
+import { installDom, createStubElement } from '../../helpers/dom.js';
 
 installMemoryStorage();
 const beam = await import('../../../js/ui/canvas/incognitoBeam.js');
@@ -96,11 +97,50 @@ test('every other skin\'s beam masks the real .ig-edge parts, standing whole und
   const look = frameLook(vp, (el) => (el === vp ? { outlineStyle: 'none', outlineWidth: '0px' } : edge));
   assert.equal(look.box, 'frame');
   assert.equal(look.color, 'rgb(219, 39, 119)');
-  const css = read('css/components/incognito.css');
-  const rules = css.slice(css.indexOf('body.ig-beam'));
-  assert.doesNotMatch(rules, /background|dash|outline-(width|style)/, 'no second pattern is laid over the frame');
-  assert.match(rules, /body\.ig-beam \.ig-t, body\.ig-beam \.ig-b \{ width: 100%; \}/);
-  assert.match(read('js/ui/canvas/incognitoBeam.js'), /const masked = frame \?\? twin/);
+  // No second pattern over the frame, the parts spanning the edge: rows in tests/ui/cssContracts/canvas.test.js.
+});
+
+// Under Neon on a light-ready page, the beam masks the skin's own frame parts where the skin draws them, and twins
+// the viewport's outline only where it draws that instead.
+const beamPage = (outline) => {
+  const doc = installDom({}, { requestAnimationFrame: () => 1, cancelAnimationFrame() {} });
+  const made = [];
+  doc.createElement = (tag) => {
+    const el = createStubElement(tag, tag === 'canvas' ? { getContext: () => paintRecorder() } : {});
+    made.push(el);
+    return el;
+  };
+  doc.querySelectorAll = () => [];
+  const box = { left: 0, top: 0, width: 400, height: 300 };
+  const frame = createStubElement('div', { getBoundingClientRect: () => box, querySelectorAll: () => [] });
+  const sec = createStubElement('section', { getBoundingClientRect: () => box, clientLeft: 0, clientTop: 0 });
+  const vp = doc.register('canvas-viewport', createStubElement('div', { getBoundingClientRect: () => box, parentElement: sec,
+    querySelector: (sel) => (outline ? null : sel === '.incognito-frame' || sel === '.ig-edge' ? frame : null) }));
+  globalThis.getComputedStyle = (el) => (el === vp && outline
+    ? { outlineStyle: 'dashed', outlineWidth: '3px', outlineColor: 'rgb(219, 39, 119)', outlineOffset: '0px' }
+    : { outlineStyle: 'none', outlineWidth: '0px', backgroundColor: 'rgb(219, 39, 119)', backgroundImage: 'none' });
+  const masked = (el) => el.style.getPropertyValue?.('mask-image') || el.style['mask-image'];
+  return { doc, frame, made, masked, twins: () => made.filter((el) => el.className === 'ig-beam-frame') };
+};
+
+test('the beam masks the skin\'s own frame where it has one, and an outline twin only where it draws an outline', async () => {
+  const { setMotionPrefs } = await import('../../../js/ui/motion/motionPrefs.js');
+  setMotionPrefs({ mode: 'neon' });
+  try {
+    const parts = beamPage(false);
+    try {
+      incognitoBeam(false);
+      assert.equal(incognitoBeam(true), true, 'the beam plays');
+      assert.deepEqual([parts.twins().length, !!parts.masked(parts.frame)], [0, true], 'the frame parts wear the mask, no twin');
+    } finally { parts.doc.restore(); }
+    const outlined = beamPage(true);
+    try {
+      incognitoBeam(false);
+      incognitoBeam(true);
+      const [twin] = outlined.twins();
+      assert.ok(twin && outlined.masked(twin), 'the outline is twinned and the twin wears the mask');
+    } finally { outlined.doc.restore(); }
+  } finally { setMotionPrefs({ mode: 'none' }); delete globalThis.getComputedStyle; }
 });
 
 test('the beam strokes no dashes of its own: only its glowing trail and head', () => {
@@ -135,6 +175,5 @@ test('the badge\'s rim frames its whole box with clearance, though its slot is s
   assert.ok(RIM_GAP_PX >= 3, 'the tube\'s bright layers stay off the glyphs');
   const slid = rimBox(badge, { ...badge, width: 90 }, false);
   assert.equal(slid.width, 90, 'a group that is not a badge still rims its sliding slot');
-  assert.match(read('js/ui/projects/window/projectTitle.js'), /revealControls\(tag, shown, 'inline-flex', \{ whole: true \}\)/);
-  assert.match(read('js/ui/projects/window/projectTitle.js'), /incognitoBeam\(shown\)/);
+  // The status line asks for both: projects/window/infoIncognitoMotion.test.js, under Neon.
 });

@@ -204,3 +204,13 @@ test('a saved number is the user\'s own zoom, kept even an unscrolled shade past
   r.storage.loadPayloadIntoApp({ image: 'data:image/png;base64,AAAA', layout: { lines: [] } }, { landing: true });
   assert.equal(fitted, 1, 'no zoom saved: it was at its fit, and takes the room it has now');
 });
+
+// Project A sat at its fit (0.5); project B was saved at a chosen zoom of that same number.
+test('a project restored at a chosen zoom does not inherit the last picture\'s fit', (t) => {
+  const r = rigWithDecode(t);
+  r.app.zoomPan.fitShown = 2;
+  r.storage.activeId = 'p2';
+  r.storage.loadPayloadIntoApp(saved('data:image/png;base64,AAAA'), { landing: true });
+  assert.equal(r.app.zoomPan.zoom, 2, 'the chosen zoom is restored');
+  assert.equal(r.app.zoomPan.fitShown, null, 'and is no fit: the next room change leaves it alone, and it is saved as a number');
+});

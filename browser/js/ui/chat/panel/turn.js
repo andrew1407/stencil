@@ -25,9 +25,9 @@ export function createPanelTurn(deps) {
     if (panelIsOpen() || !toast) return;
     notify(toast.text, toast.type, { onClick: () => setOpen(true) });
   };
-// The shared logged-turn frame; runTurn rethrows a failed turn so stencil.prompt gets
-// the typed rejection too.
-  const runTurn = async (text) => {
+// The shared logged-turn frame; runTurn rethrows a failed turn so stencil.prompt gets the typed rejection
+// too. `from.card`: an ask card's picked labels, which the §10 echo guard never reads as the user's.
+  const runTurn = async (text, from) => {
     if (sending || chatTurnInFlight()) {
       notify(chatBusyError().message, 'info');
       throw chatBusyError();
@@ -36,7 +36,7 @@ export function createPanelTurn(deps) {
     updateControls();
     markChatBusy(!panelIsOpen());
     const res = await runLoggedChatTurn(ctrl(), text, {
-      settings: loadLlmSettings(),
+      settings: loadLlmSettings(), card: !!from?.card,
 // Sending is an explicit "take me to the newest": pin even if the user had scrolled up.
       begin: (abort) => { turnAbort = abort; stickToBottom(transcript); },
       onResult: (r) => {

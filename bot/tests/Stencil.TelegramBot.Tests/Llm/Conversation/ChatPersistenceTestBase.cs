@@ -1,17 +1,10 @@
-using Microsoft.Extensions.Logging.Abstractions;
-using Stencil.TelegramBot.Application.Editing;
 using Stencil.TelegramBot.Application.Servers;
-using Stencil.TelegramBot.Bot.Telegram;
 using Stencil.TelegramBot.Domain.Projects;
 using Stencil.TelegramBot.Domain.Sessions;
 using Stencil.TelegramBot.Infrastructure.Configuration;
 using Stencil.TelegramBot.Infrastructure.Sessions;
-using Stencil.TelegramBot.Infrastructure.Workspace;
 using Stencil.TelegramBot.Tests.Doubles;
 using Stencil.TelegramBot.Bot.Telegram.Api;
-using Stencil.TelegramBot.Bot.Telegram.Commands;
-using Stencil.TelegramBot.Bot.Telegram.Messaging;
-using Stencil.TelegramBot.Bot.Telegram.Access;
 using Stencil.TelegramBot.Tests.Telegram;
 
 namespace Stencil.TelegramBot.Tests.Llm.Conversation;
@@ -24,57 +17,30 @@ public abstract class ChatPersistenceTestBase : IDisposable
     protected const string Server = "http://srv:8090";
     protected const string ProjectId = "p_1";
 
-    protected readonly string _dataDir;
     protected readonly MockStencilCli _cli = new();
     protected readonly MockBotClient _bot = new();
     protected readonly MockLlmClient _llm = new();
     protected readonly InMemorySessionStore _store = new();
     protected readonly MockServerClientFactory _factory = new();
-    protected readonly CommandHandlers _handlers;
-    protected readonly CallbackAction _callbacks;
-    protected readonly UpdateRouter _router;
+    private readonly HandlerRig _rig;
 
-    protected ChatPersistenceTestBase()
-    {
-        _dataDir = TempDirs.New("bot-chatsave");
-        BotOptions options = new() { DataDir = _dataDir, AllowedUsers = AnyUser.Instance };
-        EditingService editing = new(_cli, new UserWorkspace(options), _store);
-        ServerService servers = new(_factory, _store, editing, _cli);
-        _handlers = TestHandlers.Create(options, _store, _cli, _bot, _llm, servers: servers, editing: editing);
-        _callbacks = new CallbackAction(_handlers, _bot, _store);
-        _router = new UpdateRouter(
-            _handlers,
-            _callbacks,
-            editing,
-            _store,
-            _bot,
-            new UserGate(),
-            options,
-            NullLogger<UpdateRouter>.Instance);
-    }
+    protected ChatPersistenceTestBase() =>
+        _rig = new HandlerRig("bot-chatsave", UserId, ChatId, new BotOptions { AllowedUsers = AnyUser.Instance },
+            _store, _cli, _bot, _llm, servers: rig => new ServerService(_factory, rig.Store, rig.Editing, rig.Cli));
 
     public void Dispose()
     {
-        TempDirs.Delete(_dataDir);
+        _rig.Dispose();
         GC.SuppressFinalize(this);
     }
 
     protected MockStencilServerClient ServerClient => _factory.ClientFor(Server);
 
-    protected Task Send(string text) =>
-        _router.HandleMessageAsync(
-            new Message
-            {
-                Chat = new Chat { Id = ChatId },
-                From = new User { Id = UserId },
-                Text = text,
-            },
-            CancellationToken.None);
+    protected Task Send(string text) => _rig.Send(text);
 
-    protected Task Tap(string data) =>
-        _callbacks.HandleAsync(TestHandlers.Tap(UserId, ChatId, data), CancellationToken.None);
+    protected Task Tap(string data) => _rig.Tap(data);
 
-    protected IEnumerable<SendMessageRequest> Messages => _bot.Requests.OfType<SendMessageRequest>();
+    protected IEnumerable<SendMessageRequest> Messages => _rig.Messages;
 
     /// <summary>Seed a server project and open it, bypassing DNS-touching /connect validation.</summary>
     protected async Task OpenProjectAsync()
@@ -98,5 +64,4 @@ public abstract class ChatPersistenceTestBase : IDisposable
 
     protected IEnumerable<(string Id, string Kind, byte[] Data, string Ext, int W, int H)> ChatPuts =>
         ServerClient.Puts.Where(p => p.Kind == ProjectFileKind.CHAT);
-
 }

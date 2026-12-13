@@ -4,12 +4,12 @@
 // the spec asserts it EXECUTED — the saved PNG's real dimensions swapped.
 import { test, expect } from '@playwright/test';
 import path from 'node:path';
-import { cliAvailable, pngSize, makeBlankInput } from '../../helpers/cli/run.js';
+import { needsCli, pngSize, makeBlankInput } from '../../helpers/cli/run.js';
 import { runConsole } from '../../helpers/cli/console.js';
 import { startLlmStub } from '../../helpers/llm-stub.js';
 
 test.describe('cli /prompt (LLM assistant)', () => {
-  test.skip(!cliAvailable(), 'build the CLI first: (cd cli && zig build) or set STENCIL_CLI');
+  needsCli(test);
 
   /** @type {Awaited<ReturnType<typeof startLlmStub>>} */
   let stub;

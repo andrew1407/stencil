@@ -10,7 +10,7 @@ export interface TranscriptView {
   appendDiv(className: string, text: string, opts?: { arrive?: boolean }): Element;
   dismissible(el: Element, autoMs?: number): Element;
   /** What the per-message context menu acts on: the message's text (+ its attachments). */
-  msgMeta: WeakMap<Element, { text: string; resendText?: string; attachments?: Attachment[] }>;
+  msgMeta: WeakMap<Element, { text: string; resendText?: string; attachments?: Attachment[]; card?: boolean }>;
   addMsg(cls: string, text: string): Element;
   addWarn(text: string): Element;
   addAttachments(list: Attachment[]): Element;

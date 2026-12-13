@@ -44,10 +44,8 @@
     flex: 1;
 }
 /* Reset All is the dialog's affirmative action: the accent fill of a plain <button>, as the
-   desktop twins' makeModalCta; only the compact footer sizing is its own. */
+   desktop twins' makeModalCta, at a plain button's size — as tall as Visuals' Edit… above it. */
 #reset-all-hotkeys, #vs-reset {
-    font-size: 12.5px;
-    padding: 5px 12px;
     border-radius: 6px;
     cursor: pointer;
 }

@@ -19,17 +19,19 @@ const cleanTitle = (t, fallback) => {
 // `known`: the item ids this surface has; every other id is left out of the answer.
 export const defaultToolbarLayout = (known = null) => normalizeToolbarLayout(null, known);
 
-// Unknown and repeated ids go, an item the saved layout lacks returns to its home section (or a new
-// one of that name at the end), a section left with no item goes, and a locked item is never excluded.
+// Only the first CANON.sectionsMax sections are read; unknown and repeated item ids go, a section
+// whose id repeats an earlier one's goes whole, an item the saved layout lacks returns to its home
+// section (or a new one of that name at the end), a section left with no item goes, and a locked
+// item is never excluded. The desktop twin reads a layout by the same rule.
 export const normalizeToolbarLayout = (saved, known = null) => {
   const isKnown = (id) => ITEM_DEF.has(id) && (!known || known.has(id));
-  const src = Array.isArray(saved?.sections) ? saved.sections : CANON.sections;
+  const src = (Array.isArray(saved?.sections) ? saved.sections : CANON.sections).slice(0, CANON.sectionsMax);
   const seenItems = new Set(), seenSections = new Set();
   const sections = [];
   for (const s of src) {
     if (!s || typeof s !== 'object') continue;
-    let id = String(s.id ?? '').slice(0, 64) || 'custom';
-    while (seenSections.has(id)) id += '_';
+    const id = String(s.id ?? '').slice(0, 64) || 'custom';
+    if (seenSections.has(id)) continue;
     const canon = CANON.sections.find((c) => c.id === id);
     const items = [];
     for (const it of Array.isArray(s.items) ? s.items : []) {

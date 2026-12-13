@@ -70,8 +70,9 @@ public sealed class RespRandomBytesTests
         .. SharedFixtures.Cases(_replies).Select(c =>
         {
             using JsonDocument doc = c.Parse();
-            bool refused = doc.RootElement.TryGetProperty("invalid", out _);
-            return refused && !invalid ? null : Encoding.UTF8.GetBytes(doc.RootElement.GetProperty("wire").GetString()!);
+            bool refused = doc.RootElement.TryGetProperty("invalid", out _) || doc.RootElement.TryGetProperty("pastCap", out _);
+            byte[] wire = RespCorpusTests.WireOf(doc.RootElement.GetProperty("wire"));
+            return (refused && !invalid) || wire.Length > 2 * RespWire.MAX_LINE_BYTES ? null : wire;
         }).OfType<byte[]>(),
     ];
 
@@ -154,10 +155,11 @@ public sealed class RespRandomBytesTests
         return reply.Kind == '*' && !reply.IsNull ? $"*{body}" : $"{reply.Kind}{body}\r\n";
     }
 
+    // An array header past the depth cap is outside them even when the array is null.
     private static bool insideCaps(RespReply reply, int depth) =>
-        reply.Elements is null
-        || (depth < RespWire.MAX_DEPTH && reply.Elements.Count <= RespWire.MAX_ARRAY_LENGTH
-            && reply.Elements.All(element => insideCaps(element, depth + 1)));
+        reply.Kind != '*'
+        || (depth < RespWire.MAX_DEPTH && (reply.Elements is null
+            || (reply.Elements.Count <= RespWire.MAX_ARRAY_LENGTH && reply.Elements.All(element => insideCaps(element, depth + 1)))));
 
     private static string show(byte[] wire) =>
         "\"" + string.Concat(wire.Select(b => b is >= 0x20 and < 0x7F and not (byte)'\\' ? ((char)b).ToString() : $"\\x{b:X2}")) + "\"";

@@ -1,10 +1,6 @@
 using Stencil.TelegramBot.Domain.Llm;
 using Stencil.TelegramBot.Infrastructure.Configuration;
-using Stencil.TelegramBot.Infrastructure.Sessions;
-using Stencil.TelegramBot.Tests.Doubles;
 using Stencil.TelegramBot.Bot.Telegram.Api;
-using Stencil.TelegramBot.Bot.Telegram.Commands;
-using Stencil.TelegramBot.Bot.Telegram.Messaging;
 using Stencil.TelegramBot.Domain.Llm.Wire;
 using Stencil.TelegramBot.Tests.Telegram;
 
@@ -39,41 +35,17 @@ public sealed class ChatApiTests : IDisposable
         },
     };
 
-    private readonly string _dataDir;
-    private readonly MockStencilCli _cli = new();
-    private readonly MockBotClient _bot = new();
-    private readonly MockLlmClient _llm = new();
-    private readonly InMemorySessionStore _store = new();
-    private readonly CommandHandlers _handlers;
-    private readonly CallbackAction _callbacks;
+    private readonly HandlerRig _rig = new("bot-chatapi", _userId, _chatId, new BotOptions { LlmProfiles = [_local, _studio] },
+        profiles: [_local, _studio]);
 
-    public ChatApiTests()
-    {
-        _dataDir = TempDirs.New("bot-chatapi");
-        BotOptions options = new() { DataDir = _dataDir, LlmProfiles = [_local, _studio] };
-        _handlers = TestHandlers.Create(options, _store, _cli, _bot, _llm, profiles: [_local, _studio]);
-        _callbacks = new CallbackAction(_handlers, _bot, _store);
-    }
-
-    public void Dispose()
-    {
-        TempDirs.Delete(_dataDir);
-    }
-
-    private Task dispatch(string text) =>
-        _handlers.DispatchAsync(_userId, _chatId, CommandParser.Parse(text), CancellationToken.None);
-
-    private Task tap(string data) =>
-        _callbacks.HandleAsync(TestHandlers.Tap(_userId, _chatId, data), CancellationToken.None);
-
-    private IEnumerable<SendMessageRequest> Messages => _bot.Requests.OfType<SendMessageRequest>();
+    public void Dispose() => _rig.Dispose();
 
     [Fact]
     public async Task Should_List_Every_Configured_Api_With_A_Button_Each_On_Bare_Chat_Api()
     {
-        await dispatch("/chatapi");
+        await _rig.Dispatch("/chatapi");
 
-        SendMessageRequest list = Assert.Single(Messages);
+        SendMessageRequest list = Assert.Single(_rig.Messages);
         Assert.Contains("Llama (local)", list.Text);
         Assert.Contains("llama3.2-vision", list.Text);
         Assert.Contains("LM Studio", list.Text);
@@ -88,16 +60,16 @@ public sealed class ChatApiTests : IDisposable
     [Fact]
     public async Task Should_Store_The_Pick_Per_User_And_Call_It_On_The_Next_Turn()
     {
-        await tap("api:llama");
+        await _rig.Tap("api:llama");
 
-        Assert.Equal("llama", (await _store.GetAsync(_userId)).LlmProfile);
-        Assert.Contains("Llama (local)", Messages.Last().Text);
+        Assert.Equal("llama", (await _rig.Store.GetAsync(_userId)).LlmProfile);
+        Assert.Contains("Llama (local)", _rig.Messages.Last().Text);
 
-        await dispatch("/blank");
-        await dispatch("/prompt make it sepia");
+        await _rig.Dispatch("/blank");
+        await _rig.Dispatch("/prompt make it sepia");
 
         // The turn ran against the picked profile, not the bot's default.
-        LlmOptions used = Assert.Single(_llm.Requests).Options!;
+        LlmOptions used = Assert.Single(_rig.Llm.Requests).Options!;
         Assert.Equal(LlmOptions.PROVIDER_OLLAMA, used.Provider);
         Assert.Equal("http://192.168.1.9:11434", used.BaseUrl);
         Assert.Equal("llama3.2-vision", used.Model);
@@ -106,12 +78,12 @@ public sealed class ChatApiTests : IDisposable
     [Fact]
     public async Task Should_Tick_The_Current_Api_And_Select_By_Name()
     {
-        await dispatch("/chatapi lmstudio");
-        Assert.Equal("lmstudio", (await _store.GetAsync(_userId)).LlmProfile);
+        await _rig.Dispatch("/chatapi lmstudio");
+        Assert.Equal("lmstudio", (await _rig.Store.GetAsync(_userId)).LlmProfile);
 
-        await dispatch("/chatapi");
+        await _rig.Dispatch("/chatapi");
 
-        SendMessageRequest list = Messages.Last();
+        SendMessageRequest list = _rig.Messages.Last();
         Assert.Contains("Now using: LM Studio", list.Text);
         InlineKeyboardMarkup keyboard = Assert.IsType<InlineKeyboardMarkup>(list.ReplyMarkup);
         Assert.Contains("✅", keyboard.InlineKeyboard.Last().Single().Text);
@@ -120,13 +92,13 @@ public sealed class ChatApiTests : IDisposable
     [Fact]
     public async Task Should_Name_The_Existing_Apis_For_An_Unknown_Name()
     {
-        await dispatch("/chatapi gpt5");
+        await _rig.Dispatch("/chatapi gpt5");
 
-        SendMessageRequest reply = Assert.Single(Messages);
+        SendMessageRequest reply = Assert.Single(_rig.Messages);
         Assert.Contains("No chat API called", reply.Text);
         Assert.Contains("llama", reply.Text);
         Assert.Contains("lmstudio", reply.Text);
-        Assert.Null((await _store.GetAsync(_userId)).LlmProfile);
+        Assert.Null((await _rig.Store.GetAsync(_userId)).LlmProfile);
     }
 
     [Fact]
@@ -134,12 +106,12 @@ public sealed class ChatApiTests : IDisposable
     {
         // A session left pointing at a profile that is no longer configured (an env change
         // between restarts) must still get a working turn.
-        await _store.SaveAsync((await _store.GetAsync(_userId)) with { LlmProfile = "gone" });
+        await _rig.Store.SaveAsync((await _rig.Store.GetAsync(_userId)) with { LlmProfile = "gone" });
 
-        await dispatch("/blank");
-        await dispatch("/prompt make it sepia");
+        await _rig.Dispatch("/blank");
+        await _rig.Dispatch("/prompt make it sepia");
 
-        LlmOptions used = Assert.Single(_llm.Requests).Options!;
+        LlmOptions used = Assert.Single(_rig.Llm.Requests).Options!;
         Assert.Equal(new LlmOptions().Provider, used.Provider);
     }
 }

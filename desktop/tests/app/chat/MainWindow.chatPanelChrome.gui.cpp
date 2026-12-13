@@ -8,6 +8,15 @@ class MainWindowGuiTest : public QObject {
  private slots:
   void initTestCase() { prepareGuiTestCase(); }
 
+  // The status line carries a provider's model id or error: text, never markup.
+  void llmStatusReadsTheProvidersWordsAsText() {
+    const stencil::gui::Settings defaults;
+    stencil::gui::LlmSettingsForm form(defaults, stencil::gui::LlmSettingsForm::RowMode::HIDE_ROWS);
+    auto* status = form.findChild<QLabel*>("llmStatus");
+    QVERIFY(status);
+    QCOMPARE(status->textFormat(), Qt::PlainText);
+  }
+
   // §12.2: the save-chats toggle has to say who can READ a saved chat, right where it is offered;
   // a server project's chat file carries the project's own access. LlmSettingsForm is the host.
   void chatSaveDisclosureSitsAtTheToggle() {

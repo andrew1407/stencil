@@ -44,7 +44,6 @@ test('a release away from the icon opens its window there, out of the cursor and
   const half = DROP_ANCHOR_PX / 2;
   assert.deepEqual(opened[0][0], { left: 420 - half, top: 310 - half, right: 420 + half, bottom: 310 + half,
     width: DROP_ANCHOR_PX, height: DROP_ANCHOR_PX }, 'a cursor-sized square on the release point');
-  assert.equal(DROP_ANCHOR_PX, 24, 'the size the desktop flies from too');
 });
 
 test('back over the icon, or Escape, nothing opens', () => {

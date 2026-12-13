@@ -1,7 +1,7 @@
 // The Host tab's code invites: one card per guest, as many as the guest cap leaves room for. A
 // waiting card takes the answer (Let in, copy again, cancel); a spent invite whose connection failed,
 // or one that expired unanswered, offers a new invite for the same guest (contract §8 Invites).
-// Desktop twin: dialogs/pair/PairDialogInvites.cpp.
+// Desktop twin: dialogs/pair/host/PairInviteCards.cpp.
 import { icon } from '../icons.js';
 import { notify } from '../../utils.js';
 import { opensSoftKeyboard } from '../../utils/dom.js';

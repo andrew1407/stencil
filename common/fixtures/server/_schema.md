@@ -38,8 +38,12 @@ requests are `common/fixtures/llm/providerWire/server.json`, which every client 
 - `token` — the session token a hello carries.
 - `hellos` — `{ name, frame }`: each opens the feed (the server answers no frame); a client's hello is
   one of them exactly, `clientId` aside when it mints its own.
-- `notices` — `{ name, hello?, frame }`: with a `hello`, the server refuses that hello with `frame` and
-  hangs up; without one, `frame` is the goodbye a live feed gets. A client never takes a notice for a
-  project event.
+- `notices` — `{ name, hello?, state?, frame }`: with a `hello`, the server refuses that hello with
+  `frame` and hangs up; without one, `frame` is the goodbye a live feed gets. A `state` names what the
+  server holds when it refuses a hello that would otherwise open the feed: `perIpFull` (the client's
+  address already holds `MAX_CONNECTIONS_PER_IP` live connections), `serverFull` (the server holds
+  `MAX_CONNECTIONS`), `helloThrottled` (the address has spent its failed-hello budget,
+  `HELLO_RATE_PER_MINUTE`) or `storeDown` (the session store does not answer). A client never takes a
+  notice for a project event.
 - `events` — `{ name, from, frame }`: `frame` is the one frame the exchange case `from` publishes,
   compared as that case's answers are; a client decodes it into its own event.

@@ -7,7 +7,6 @@ import {
   SWAP_DUST_MOTES, SWAP_DUST_MIN_T, SWAP_DUST_MAX_T, swapEdgePolygon, SWAP_EDGE_POINTS,
 } from '../../../js/ui/motion.js';
 import { STYLE_DUST, STYLE_WATER, STYLE_FIRE, edgeBaseOf } from '../../../js/ui/dust/cloud.js';
-import { ANIMATIONS_CSS } from '../../helpers/css.js';
 import { box } from '../../helpers/motionRig.js';
 
 test('swapRadius reaches the furthest viewport corner', () => {
@@ -48,10 +47,7 @@ test('swapEase walks the wipe’s own curve, easing in slightly and never backwa
   // ::view-transition-new(root) in animations.css) — behind the diagonal early on…
   assert.ok(swapEase(0.2) > 0.1 && swapEase(0.2) < 0.2, `eases in slightly (got ${swapEase(0.2)})`);
   assert.ok(swapEase(0.5) < 0.5, 'still behind the diagonal at half time');
-  // …and the control points are the CSS's, verbatim.
-  const css = ANIMATIONS_CSS;
-  assert.ok(/animation: themeSwapReveal var\(--swap-ms, 280ms\) cubic-bezier\(0\.4, 0\.25, 0\.95, 1\)/.test(css),
-    'the JS curve and the declared reveal share one set of control points');
+  // …and the control points are the CSS's, verbatim (a row in tests/ui/cssContracts/motion-swap.test.js).
 });
 
 // The clip is a polygon ring wearing the particle style (cloud.js edgeJitter); even

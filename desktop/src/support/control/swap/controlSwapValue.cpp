@@ -95,8 +95,6 @@ namespace stencil::gui {
     }
     QPainter p(layer);
     p.setRenderHint(QPainter::SmoothPixmapTransform, true);
-    static const QEasingCurve OUT_CURVE(QEasingCurve::OutQuint);
-    struct Grain { QPointF at; double r; QColor c; support::GrainShape shape; double heading; };
     std::vector<Grain> grains;
     std::vector<QRect> cut;
     for (int cy = 0; cy < rows; ++cy) {
@@ -107,38 +105,13 @@ namespace stencil::gui {
         bool away = false;
         if (cx < cols) {
           const double n = DisintegrateOverlay::cellNoise(cx, cy);
-          const double m = DisintegrateOverlay::cellNoise(cx + 41, cy + 17);
-          const double q = DisintegrateOverlay::cellNoise(cx + 97, cy + 53);
           // A word comes apart the way it is read, left to right.
           const double along = cols > 1 ? double(cx) / (cols - 1) : 0.0;
           const double delay = (gather ? 1.0 - along : along) * 0.4 + n * 0.1;
-          double k = (t - delay) / std::max(0.05, 1.0 - delay);
+          const double k = (t - delay) / std::max(0.05, 1.0 - delay);
           away = gather ? k < 1.0 : k > 0.0;
-          if (away) {
-            k = std::clamp(k, 0.0, 1.0);
-            const double e = OUT_CURVE.valueForProgress(k);
-            const double far = gather ? 1.0 - e : e;
-            QColor c = DisintegrateOverlay::cellColour(*cells, cx, cy);
-            const double alpha = c.alphaF() * (0.78 + n * 0.22)
-                * (gather ? DisintegrateOverlay::gatherAlpha(k) : DisintegrateOverlay::scatterAlpha(k));
-            if (far < 1.0 && alpha > 0.02) {
-              const QPointF home(box.x() + (cx + 0.5) * cw, box.y() + (cy + 0.5) * ch);
-              const double tx = (m - 0.5) * VALUE_SWAP_THROW_PX;
-              const double ty = (0.3 + n * 0.7) * VALUE_SWAP_THROW_PX;
-              const double w = DisintegrateOverlay::cellNoise(cx + 13, cy + 71);
-              Grain g{home + QPointF(far * tx, far * ty) + DisintegrateOverlay::swirlAt(far, tx, ty, q),
-                      DisintegrateOverlay::moteRadius(cw, ch, n) * (1.0 - far * (0.6 - n * 0.25)), c,
-                      support::grainShape(style, w), support::headingOf(tx, ty, gather)};
-              const support::StyleFrame sf = support::styleFrame(style, k, far, w, std::hypot(tx, ty), this->t * ms);
-              g.at += QPointF(sf.sx, sf.sy);
-              g.r *= sf.scale;
-              g.c = support::tintedStop(accent, shade,
-                                        style == support::ParticleStyle::DUST ? support::dustMix(w, false) : sf.mix,
-                                        support::tintOf(w), dark);
-              g.c.setAlphaF(std::min(1.0, alpha * sf.glow));
-              grains.push_back(g);
-            }
-          }
+          const std::optional<Grain> grain = away ? cellGrain(*cells, box, cw, ch, cx, cy, k, gather) : std::nullopt;
+          if (grain) grains.push_back(*grain);
         }
         if (away) {
           if (runStart < 0) runStart = cx;
@@ -149,6 +122,41 @@ namespace stencil::gui {
         }
       }
     }
+    paintCloudLayer(p, pm, cut, grains);
+  }
+
+  std::optional<ValueSwapOverlay::Grain> ValueSwapOverlay::cellGrain(const QImage& cells, const QRectF& box, double cw,
+                                                                    double ch, int cx, int cy, double k, bool gather) const {
+    static const QEasingCurve OUT_CURVE(QEasingCurve::OutQuint);
+    const double n = DisintegrateOverlay::cellNoise(cx, cy);
+    const double m = DisintegrateOverlay::cellNoise(cx + 41, cy + 17);
+    const double q = DisintegrateOverlay::cellNoise(cx + 97, cy + 53);
+    k = std::clamp(k, 0.0, 1.0);
+    const double e = OUT_CURVE.valueForProgress(k);
+    const double far = gather ? 1.0 - e : e;
+    QColor c = DisintegrateOverlay::cellColour(cells, cx, cy);
+    const double alpha = c.alphaF() * (0.78 + n * 0.22)
+        * (gather ? DisintegrateOverlay::gatherAlpha(k) : DisintegrateOverlay::scatterAlpha(k));
+    if (far >= 1.0 || alpha <= 0.02) return std::nullopt;
+    const QPointF home(box.x() + (cx + 0.5) * cw, box.y() + (cy + 0.5) * ch);
+    const double tx = (m - 0.5) * VALUE_SWAP_THROW_PX;
+    const double ty = (0.3 + n * 0.7) * VALUE_SWAP_THROW_PX;
+    const double w = DisintegrateOverlay::cellNoise(cx + 13, cy + 71);
+    Grain g{home + QPointF(far * tx, far * ty) + DisintegrateOverlay::swirlAt(far, tx, ty, q),
+            DisintegrateOverlay::moteRadius(cw, ch, n) * (1.0 - far * (0.6 - n * 0.25)), c,
+            support::grainShape(style, w), support::headingOf(tx, ty, gather)};
+    const support::StyleFrame sf = support::styleFrame(style, k, far, w, std::hypot(tx, ty), this->t * ms);
+    g.at += QPointF(sf.sx, sf.sy);
+    g.r *= sf.scale;
+    g.c = support::tintedStop(accent, shade,
+                              style == support::ParticleStyle::DUST ? support::dustMix(w, false) : sf.mix,
+                              support::tintOf(w), dark);
+    g.c.setAlphaF(std::min(1.0, alpha * sf.glow));
+    return g;
+  }
+
+  void ValueSwapOverlay::paintCloudLayer(QPainter& p, const QPixmap& pm, const std::vector<QRect>& cut,
+                                         const std::vector<Grain>& grains) {
     // A clip on the blit, never a clear (DisintegrateOverlay.hpp paintEvent).
     QRegion keep(rect());
     if (!cut.empty()) {

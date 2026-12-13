@@ -2,7 +2,7 @@
 // matching those rows against a query.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { isEditorTab, editorRow, matchEditors } from '../../../src/lib/menu/editorTabs.js';
+import { isEditorTab, editorRow, matchEditors, inlineThumbnail } from '../../../src/lib/menu/editorTabs.js';
 
 test('isEditorTab: origin match, ignoring path/query/fragment on either side', () => {
   const editorUrl = 'http://localhost:8080/';
@@ -114,4 +114,14 @@ test('matchEditors: regex mode, with an invalid pattern matching nothing', () =>
   ];
   assert.deepEqual(matchEditors(rows, 'sun.*\\d', { regex: true }).map(r => r.tabId), [1]);
   assert.deepEqual(matchEditors(rows, '[', { regex: true }).map(r => r.tabId), []);
+});
+
+// The preview is the editor page's own string and lands in an <img src>: an address there would be a request.
+test('editorRow shows only an inline picture as the preview, never a URL the page chose', () => {
+  for (const thumbnail of ['http://192.168.1.1/admin.png', 'https://tracker.example/p.gif?id=1', 'data:text/html,<b>x</b>',
+    'javascript:alert(1)', { src: 'x' }, `data:image/png;base64,${'A'.repeat(2_000_001)}`]) {
+    assert.equal(editorRow({ id: 1 }, { thumbnail }).thumbnail, '', String(thumbnail).slice(0, 40));
+    assert.equal(inlineThumbnail(thumbnail), '');
+  }
+  assert.equal(editorRow({ id: 1 }, { thumbnail: 'data:image/jpeg;base64,AAA' }).thumbnail, 'data:image/jpeg;base64,AAA');
 });

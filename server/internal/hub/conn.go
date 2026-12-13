@@ -32,7 +32,7 @@ func (h *Hub) WSHandler() http.Handler {
 			return // Accept already wrote a response
 		}
 		ctx := withClientIP(req.Context(), h.hello.requestIP(req))
-		if err := h.HandleConn(ctx, conn); err != nil && !h.refusals.refused(err, time.Now()) {
+		if err := h.HandleConn(ctx, conn); err != nil && !h.refusals.refused(err) {
 			log.Printf("hub: ws connection ended: %v", err)
 		}
 	})
@@ -80,7 +80,7 @@ func (h *Hub) ServeListener(ln net.Listener) error {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			if err := h.HandleConn(h.ctx, transport.NewTCP(c)); err != nil && !h.refusals.refused(err, time.Now()) {
+			if err := h.HandleConn(h.ctx, transport.NewTCP(c)); err != nil && !h.refusals.refused(err) {
 				log.Printf("hub: tcp connection ended: %v", err)
 			}
 		}()

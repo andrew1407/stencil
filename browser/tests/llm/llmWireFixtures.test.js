@@ -9,6 +9,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 import { createLlmClient, sanitizeProviderText, LlmError } from '../../js/llm/client.js';
+import { withProvider } from '../../js/llm/settings.js';
 import { parseChatDoc, buildChatDoc, CHAT_DOC_VERSION } from '../../js/llm/chat/store.js';
 
 const FIXTURES = fileURLToPath(new URL('../../../common/fixtures/llm/', import.meta.url));
@@ -46,9 +47,27 @@ const PROVIDER_MAP = { ollama: 'ollama', openai: 'openai-compat', server: 'stenc
 // A web or extension page must ask Anthropic for a browser origin (llm-providers.md §6.5).
 const DIRECT_BROWSER_ACCESS = 'anthropic-dangerous-direct-browser-access';
 
+// replyImages `payloads`: N bytes, the head's first and zeros after, as base64 wherever the placeholder stands.
+const payloadText = ({ head, bytes }) => {
+  const buf = Buffer.alloc(bytes);
+  Buffer.from(head, 'base64').copy(buf);
+  return buf.toString('base64');
+};
+const withPayloads = (value, texts) => {
+  if (typeof value === 'string') return Object.hasOwn(texts, value) ? texts[value] : value;
+  if (Array.isArray(value)) return value.map((v) => withPayloads(v, texts));
+  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, withPayloads(v, texts)]));
+  return value;
+};
+const expand = (fx) => {
+  if (!fx.payloads) return fx;
+  const texts = Object.fromEntries(Object.entries(fx.payloads).map(([k, p]) => [k, payloadText(p)]));
+  return { ...fx, response: withPayloads(fx.response, texts), expectImages: withPayloads(fx.expectImages, texts) };
+};
+
 // One family's cases: the request each builds, then the reply, pictures or typed error it extracts.
 const walkWire = (family) => async (t) => {
-  for (const fx of loadFamily(family)) {
+  for (const fx of loadFamily(family).map(expand)) {
     await t.test(`${fx.file}: ${fx.name}`, async () => {
       assert.ok(PROVIDER_MAP[fx.provider], `unknown provider "${fx.provider}"`);
       const captured = {};
@@ -71,8 +90,11 @@ const walkWire = (family) => async (t) => {
         }
         return { ok: true, json: async () => JSON.parse(JSON.stringify(fx.response)) };
       };
+      // unsetBaseUrl: the settings layer fills the provider's default, as the settings form does.
+      const settings = fx.unsetBaseUrl
+        ? withProvider(fx.settings, PROVIDER_MAP[fx.provider]) : { ...fx.settings, provider: PROVIDER_MAP[fx.provider] };
       const client = createLlmClient({
-        settings: { ...fx.settings, provider: PROVIDER_MAP[fx.provider] },
+        settings,
         fetchImpl,
         getToken: () => fx.token ?? '',
       });
@@ -104,6 +126,8 @@ const walkWire = (family) => async (t) => {
         assert.ok(error, `expected LlmError(${fx.expectError.kind}), got reply ${JSON.stringify(reply)}`);
         assert.equal(error.kind, fx.expectError.kind);
         assert.equal(error.message, fx.expectError.message);
+        const key = fx.settings.apiKey ?? '';
+        assert.ok(key.length < 8 || !error.message.includes(key), 'the configured key never reaches the error text');
         if ('status' in fx.expectError) assert.equal(error.status, fx.expectError.status);
       } else {
         assert.equal(error, undefined, `unexpected LlmError: ${error?.kind} ${error?.message}`);

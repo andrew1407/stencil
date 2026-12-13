@@ -15,7 +15,7 @@ import { AccentController } from '../ui/accent/controller.js';
 import { wireControls } from '../ui/bindings/index.js';
 import { createEditorState } from './editorState.js';
 import { DEFAULT_ACCENT, isAccent } from './settings/accents.js';
-import { buildExternalLaunchUrl } from './launch/deepLink.js';
+import { launchUrlFor } from './launch/handoff.js';
 import * as launch from './launch/controller.js';
 import { wireExtensionBridge } from './launch/extensionBridge.js';
 import { leaveThenRemove } from '../ui/motion/enterLeave.js';
@@ -174,8 +174,9 @@ export class DrawingApp extends EditingBase {
       const base = location.origin + location.pathname;
       const payload = openFlow.applyOpenOpts(
         { dataUrl: reader.result, name: file.name, incognito: !!isIncognito }, opts);
-      const url = buildExternalLaunchUrl(base, payload);
-      window.open(url, '_blank');
+      const url = launchUrlFor(base, payload);
+      if (url) window.open(url, '_blank');
+      else notify('The image is too large to open in a new tab', 'fail');
     };
     reader.onerror = () => notify('Could not read the image', 'fail');
     reader.readAsDataURL(file);

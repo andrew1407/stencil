@@ -1,4 +1,5 @@
 #include "faceSwap.hpp"
+#include "../sheets/solidBorders.hpp"
 
 namespace stencil::gui {
 
@@ -101,8 +102,8 @@ namespace stencil::gui {
     if (!btn) return;
     btn->setProperty(FACE_BASE_SHEET_PROPERTY, sheet);
     const bool swapping = btn->property(FACE_SWAPPING_PROPERTY).toBool();
-    btn->setStyleSheet(swapping ? detail::swapSheet(btn, btn->property(FACE_LABEL_COLOR_PROPERTY).toString())
-                                : sheet);
+    btn->setStyleSheet(stencil::support::solidSheet(swapping ? detail::swapSheet(btn, btn->property(FACE_LABEL_COLOR_PROPERTY).toString())
+                                : sheet));
   }
 
   void detail::setLabelAlpha(QAbstractButton* btn, const QColor& color, double alpha) {
@@ -118,7 +119,7 @@ namespace stencil::gui {
     if (already && btn->property(FACE_LABEL_COLOR_PROPERTY).toString() == rgba) return;
     btn->setProperty(FACE_LABEL_COLOR_PROPERTY, rgba);
     btn->setProperty(FACE_SWAPPING_PROPERTY, true);
-    btn->setStyleSheet(swapSheet(btn, rgba));
+    btn->setStyleSheet(stencil::support::solidSheet(swapSheet(btn, rgba)));
     // Qt matches property selectors at POLISH time.
     if (!already) repolish(btn);
   }
@@ -127,7 +128,7 @@ namespace stencil::gui {
     if (!btn->property(FACE_SWAPPING_PROPERTY).toBool()) return;
     btn->setProperty(FACE_SWAPPING_PROPERTY, false);
     btn->setProperty(FACE_LABEL_COLOR_PROPERTY, QString());
-    btn->setStyleSheet(btn->property(FACE_BASE_SHEET_PROPERTY).toString());
+    btn->setStyleSheet(stencil::support::solidSheet(btn->property(FACE_BASE_SHEET_PROPERTY).toString()));
     repolish(btn);   // …and the frame that turns it off, for the same reason
   }
 

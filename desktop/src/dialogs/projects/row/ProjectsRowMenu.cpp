@@ -5,15 +5,11 @@
 #include "projectsRowChrome.hpp"
 #include "menuIconColumn.hpp"
 #include "iconSet.hpp"
-#include "DescriptionDialog.hpp"
-#include "ExpirationDialog.hpp"
-#include "KeywordsDialog.hpp"
 #include "../../../support/menu/menuReveal.hpp"
 #include "../../../support/theme/theme.hpp"
 #include "../../../support/menu/menuDangerRow.hpp"
 #include "../copy/copyProjectMenu.hpp"
 #include "../../../support/motion/MenuShimmer.hpp"
-#include "../../../support/modal/modalReveal.hpp"
 #include "ProjectDragMenu.hpp"
 #include "../../../support/motionPrefs.hpp"
 
@@ -45,8 +41,8 @@ namespace stencil::gui {
     }
   }  // namespace
 
-  QMenu* ProjectsDialog::showRowMenu(QListWidgetItem* it, const QPoint& globalPos, const QPoint* heldFrom) {
-    if (!it || it->data(Qt::UserRole).isNull()) return nullptr;
+  void ProjectsDialog::addRowMenuActions(QMenu& menu, QListWidgetItem* it, const QRect& kebabGlobal,
+                                         QAction*& removeAct, QColor& dangerColor) {
     // Read NOW, never through `it` later: a rebuild under the open menu moves or drops it, so each action re-finds its row.
     const QString rowId = it->data(Qt::UserRole).toString();
     const QString rowServer = it->data(Qt::UserRole + 1).toString();
@@ -64,84 +60,9 @@ namespace stencil::gui {
         if (QListWidgetItem* row = rowNow()) { list->setCurrentItem(row); (this->*slot)(); }
       };
     };
-    std::unique_ptr<QMenu> owned(new QMenu(this));
-    QMenu& menu = *owned;
-
-    // Where a window raised from this menu flies back to: the menu is gone by close time, so the
-    // motes pour into the row's "..." chip. Browser twin: projectsModal.js passes `menuBtn`.
-    const QRect kebabGlobal = [this, it]() -> QRect {
-      auto* del = static_cast<ProjectRowDelegate*>(list->itemDelegate());
-      if (!del) return {};
-      const QRect chip = del->kebabChipFor(list->visualItemRect(it));
-      return chip.isValid() ? QRect(list->viewport()->mapToGlobal(chip.topLeft()), chip.size())
-                            : QRect();
-    }();
-
-    // "Add description" — the row's free-text description, written by the owner window (the
-    // stay-open pattern, as a rename is). An empty value clears.
-    auto editDescription = [this, rowId, rowServer, kebabGlobal] {
-      const QString& id = rowId;
-      const QString& server = rowServer;
-      QString current;
-      if (server.isEmpty()) {
-        for (const auto& p : projects)
-          if (QString::fromStdString(p.meta.id) == id) {
-            current = QString::fromStdString(p.meta.description);
-            break;
-          }
-      } else {
-        for (const auto& sp : this->remote)
-          if (sp.id == id && sp.serverUrl == server) { current = sp.description; break; }
-      }
-      // The toolbar's own Description window, over this one (browser row/actions.js editMeta).
-      DescriptionDialog dlg(current, this);
-      support::revealDialog(dlg, nullptr, support::gestureAnchorRect(), kebabGlobal);
-      if (dlg.exec() != QDialog::Accepted) return;
-      const QString text = dlg.text();
-      if (text == current) return;        // nothing changed
-      emit descriptionRequested(id, server, text);
-    };
-
-    // "Add keywords" — the row's search keywords as chips, normalized by KeywordsDialog the way the
-    // browser store's setKeywords does. Empty clears.
-    auto editKeywords = [this, rowId, rowServer, kebabGlobal] {
-      const QString& id = rowId;
-      const QString& server = rowServer;
-      QStringList current;
-      if (server.isEmpty()) {
-        for (const auto& p : projects)
-          if (QString::fromStdString(p.meta.id) == id) {
-            for (const auto& k : p.meta.keywords) current << QString::fromStdString(k);
-            break;
-          }
-      } else {
-        for (const auto& sp : this->remote)
-          if (sp.id == id && sp.serverUrl == server) { current = sp.keywords; break; }
-      }
-      KeywordsDialog dlg(current, this);
-      support::revealDialog(dlg, nullptr, support::gestureAnchorRect(), kebabGlobal);
-      if (dlg.exec() != QDialog::Accepted) return;
-      const QStringList next = dlg.keywords();
-      if (next == current) return;          // nothing changed
-      emit keywordsRequested(id, server, next);
-    };
-
-    // "Set expiration" opens the expiration editor OVER this window (browser parity: ui/base.js
-    // `stacked`), so the owner is signalled and calls setProjects() rather than closing the list.
-    auto editExpiration = [this, rowId, rowServer, kebabGlobal] {
-      if (!rowServer.isEmpty()) return;   // local only
-      const QString& id = rowId;
-      const core::ProjectMeta* meta = nullptr;
-      for (const auto& p : projects)
-        if (QString::fromStdString(p.meta.id) == id) { meta = &p.meta; break; }
-      if (!meta) return;
-      ExpirationDialog exp(QString::fromStdString(meta->name), meta->expiresAt,
-                           QString::fromStdString(meta->refreshPeriod), meta->autoRefresh,
-                           now, this);
-      support::revealDialog(exp, nullptr, support::gestureAnchorRect(), kebabGlobal);
-      if (exp.exec() != QDialog::Accepted) return;
-      emit expirationRequested(id, exp.expiresAtMs(), exp.refreshPeriod(), exp.autoRefresh());
-    };
+    const auto editDescription = [this, rowId, rowServer, kebabGlobal] { editRowDescription(rowId, rowServer, kebabGlobal); };
+    const auto editKeywords = [this, rowId, rowServer, kebabGlobal] { editRowKeywords(rowId, rowServer, kebabGlobal); };
+    const auto editExpiration = [this, rowId, rowServer, kebabGlobal] { editRowExpiration(rowId, rowServer, kebabGlobal); };
 
     // "Clear color" only when the row HAS a custom colour (browser modal parity): nothing to clear else.
     // "Copy ›" then "Make a copy ›" ride right after "Open in another app" (browser row/actions.js).
@@ -153,8 +74,6 @@ namespace stencil::gui {
       }, "Copy project"));
     };
     const bool hasColor = !rowColor(it).isEmpty();
-    QAction* removeAct = nullptr;   // marked as the danger row once the sheet is on (below)
-    QColor dangerColor;
     // Same actions, order and flat shape as the browser modal's overflow menu, which
     // groups by order alone and draws no rules (slots act on the current row).
     if (remote) {
@@ -197,6 +116,26 @@ namespace stencil::gui {
       dangerColor = themePalette(palette().color(QPalette::Window).lightness() < 128).danger;
       removeAct = menu.addAction(themedIcon("trash", dangerColor, 15), "Remove", this, onRow(&ProjectsDialog::deleteSelected));
     }
+  }
+
+  QMenu* ProjectsDialog::showRowMenu(QListWidgetItem* it, const QPoint& globalPos, const QPoint* heldFrom) {
+    if (!it || it->data(Qt::UserRole).isNull()) return nullptr;
+    std::unique_ptr<QMenu> owned(new QMenu(this));
+    QMenu& menu = *owned;
+
+    // Where a window raised from this menu flies back to: the menu is gone by close time, so the
+    // motes pour into the row's "..." chip. Browser twin: projectsModal.js passes `menuBtn`.
+    const QRect kebabGlobal = [this, it]() -> QRect {
+      auto* del = static_cast<ProjectRowDelegate*>(list->itemDelegate());
+      if (!del) return {};
+      const QRect chip = del->kebabChipFor(list->visualItemRect(it));
+      return chip.isValid() ? QRect(list->viewport()->mapToGlobal(chip.topLeft()), chip.size())
+                            : QRect();
+    }();
+
+    QAction* removeAct = nullptr;   // marked as the danger row once the sheet is on (below)
+    QColor dangerColor;
+    addRowMenuActions(menu, it, kebabGlobal, removeAct, dangerColor);
     // The same glass shimmer every other ctx row's hover sweeps (browser
     // .project-menu-item parity; mainWindow's canvas context menu already plays it).
     new support::MenuShimmer(&menu, &menu);   // lives as long as the menu

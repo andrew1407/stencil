@@ -2,7 +2,6 @@ using System.Text.Json;
 using Stencil.TelegramBot.Bot;
 using Stencil.TelegramBot.Bot.Telegram;
 using Stencil.TelegramBot.Infrastructure.Configuration;
-using Stencil.TelegramBot.Infrastructure.Sessions;
 using Stencil.TelegramBot.Tests.Doubles;
 using Stencil.TelegramBot.Tests.Telegram.Access;
 using Stencil.TelegramBot.Bot.Telegram.Api;
@@ -141,9 +140,9 @@ public sealed class UpdatePumpTests
     [Fact]
     public async Task Should_Keep_An_Unlisted_Flood_Out_Of_Every_Pump_Slot()
     {
-        string dataDir = TempDirs.New("bot-flood");
         MockBotClient bot = new();
-        UpdateRouter router = AccessAdmissionTests.RouterFor(dataDir, new InMemorySessionStore(), new MockStencilCli(), bot, null, null, 1);
+        using HandlerRig rig = AccessAdmissionTests.AdmittingOnly([1], "bot-flood", bot);
+        UpdateRouter router = rig.Router;
         // Two slots, one held by a listed user's running update: a single enqueued stranger would fill
         // the other, and the third would block the poller.
         await using UpdatePump pump = new(_logger, new BotOptions { UpdateWorkers = 1, UpdateQueueCapacity = 2 });
@@ -162,16 +161,15 @@ public sealed class UpdatePumpTests
         Assert.True(await pump.EnqueueAsync(1, () => Task.CompletedTask).WaitAsync(TimeSpan.FromSeconds(10)));
         Assert.Equal(4, bot.Requests.Count); // one refusal per stranger
         release.SetResult();
-        TempDirs.Delete(dataDir);
     }
 
     [Fact]
     public async Task Should_Not_Rerun_An_Edited_Message()
     {
-        string dataDir = TempDirs.New("bot-edited");
         MockBotClient bot = new();
         MockStencilCli cli = new();
-        UpdateRouter router = AccessAdmissionTests.RouterFor(dataDir, new InMemorySessionStore(), cli, bot, null, null, 1);
+        using HandlerRig rig = AccessAdmissionTests.AdmittingOnly([1], "bot-edited", bot, cli: cli);
+        UpdateRouter router = rig.Router;
         UpdatePump pump = new(_logger, new BotOptions());
         UpdateIntake intake = new(pump, router, CancellationToken.None);
 
@@ -184,6 +182,5 @@ public sealed class UpdatePumpTests
 
         Assert.Equal(0, cli.EditCalls);
         Assert.Empty(bot.Requests);
-        TempDirs.Delete(dataDir);
     }
 }

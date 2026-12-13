@@ -184,8 +184,10 @@ pub fn apply(
 
 /// §2 pageFit, the /fit path: readouts only, but the pick rides the saved/synced layout.
 pub fn applyFit(session: *Session, fit: []const u8, anchor: []const u8, edited: *bool) bool {
-    session.page_fit = core.pageFit.fitName(fit) orelse return false;
-    if (anchor.len != 0) session.page_anchor = core.pageFit.anchorName(anchor) orelse return false;
+    const to = core.pageFit.fitName(fit) orelse return false;
+    const at = if (anchor.len == 0) session.page_anchor else core.pageFit.anchorName(anchor) orelse return false;
+    session.page_fit = to;
+    session.page_anchor = at;
     edited.* = true;
     const place = core.pageFit.isPlace(session.page_fit);
     logo.print(msg.fit_set, .{ session.page_fit, if (place) " at " else "", if (place) session.page_anchor else "" });
@@ -196,4 +198,13 @@ pub fn applyFit(session: *Session, fit: []const u8, anchor: []const u8, edited: 
 fn writeResult(session: *Session, io: std.Io, path: []const u8, page_label: []const u8) void {
     pipeline.writeOutputLabeled(session.gpa, io, session.current().*, path, session.default_fmt, page_label) catch return;
     pairPictures.wroteResult(session, io, path, session.default_fmt);
+}
+
+test "applyFit: an anchor the core does not know leaves the fit as it was" {
+    var session = Session{ .gpa = std.testing.allocator };
+    defer session.deinit();
+    var edited = false;
+    try std.testing.expect(!applyFit(&session, "placePortrait", "sideways", &edited));
+    try std.testing.expectEqualStrings("crop", session.page_fit);
+    try std.testing.expect(!edited);
 }

@@ -10,6 +10,7 @@
 #include <QHostAddress>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QList>
 #include <QNetworkRequest>
 #include <QString>
 #include <QUrl>
@@ -65,6 +66,11 @@ namespace stencil::net::fetchGuard {
   bool isBlockedHost(const QString& host, bool strict);
 
   bool isNumericHost(const QString& host);
+
+  // The name lookup behind resolvesToBlocked and checkAsync: Qt's (QHostInfo) unless a suite installs
+  // its own, so the DNS leg runs offline. It answers a name's addresses, none when it does not resolve.
+  using Resolver = std::function<QList<QHostAddress>(const QString& host)>;
+  void setResolver(Resolver resolver);   // an empty one puts Qt's back
 
   // Blocking; prefer checkAsync on the GUI thread. A name that resolves to nothing is refused. As in
   // net.zig, a record flipped before Qt's own connect (DNS rebinding) still gets through.

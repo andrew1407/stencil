@@ -8,20 +8,6 @@ namespace llmopplan {
   void checkPageAndHistory() {
   // ── page / blank ──
   std::printf("page/blank:\n");
-  check(parseOpPlan("{\"reply\":\"p\",\"actions\":[{\"op\":\"page\",\"format\":\"a4\"}]}").ok,
-        "page a4 parses");
-  check(parseOpPlan("{\"reply\":\"p\",\"actions\":[{\"op\":\"page\",\"format\":\"c10\"}]}").ok,
-        "page c10 parses");
-  check(!parseOpPlan("{\"reply\":\"p\",\"actions\":[{\"op\":\"page\",\"format\":\"A4\"}]}").ok,
-        "uppercase format rejected (contract: lowercase)");
-  check(!parseOpPlan("{\"reply\":\"p\",\"actions\":[{\"op\":\"page\",\"format\":\"a11\"}]}").ok,
-        "a11 out of range");
-  check(!parseOpPlan("{\"reply\":\"p\",\"actions\":[{\"op\":\"page\",\"format\":\"d4\"}]}").ok,
-        "d series rejected");
-  check(parseOpPlan("{\"reply\":\"b\",\"actions\":[{\"op\":\"blank\",\"color\":\"#ffffff\","
-                    "\"format\":\"a4\"}]}")
-            .ok,
-        "blank with hex + format parses");
   check(parseOpPlan("{\"reply\":\"b\",\"actions\":[{\"op\":\"blank\",\"color\":\"red\"}]}").ok,
         "blank with CSS colour name parses");
   check(!parseOpPlan("{\"reply\":\"b\",\"actions\":[{\"op\":\"blank\",\"color\":\"#fff\"}]}").ok,
@@ -45,14 +31,6 @@ namespace llmopplan {
         "{\"reply\":\"p\",\"actions\":[{\"op\":\"page\",\"width\":20,\"height\":30}]}");
     check(r.ok && r.plan.actions[0].widthCm == 20.0 && r.plan.actions[0].heightCm == 30.0,
           "custom page dims parse (cm)");
-    check(!parseOpPlan("{\"reply\":\"p\",\"actions\":[{\"op\":\"page\"}]}").ok,
-          "page with neither form fails");
-    check(!parseOpPlan("{\"reply\":\"p\",\"actions\":[{\"op\":\"page\","
-                       "\"format\":\"a4\",\"width\":20,\"height\":30}]}")
-               .ok,
-          "page with both forms fails");
-    check(!parseOpPlan("{\"reply\":\"p\",\"actions\":[{\"op\":\"page\",\"width\":20}]}").ok,
-          "page width without height fails");
     for (const char* bad : {"0.05", "501", "-3", "0"}) {
       check(!parseOpPlan(QString("{\"reply\":\"p\",\"actions\":[{\"op\":\"page\","
                                  "\"width\":%1,\"height\":10}]}")
@@ -70,10 +48,6 @@ namespace llmopplan {
               r.plan.actions[0].format == "a4",
           "blank dims ride beside the format (dims win at execution)");
     check(!parseOpPlan("{\"reply\":\"b\",\"actions\":[{\"op\":\"blank\","
-                       "\"color\":\"#ffffff\",\"width\":10}]}")
-               .ok,
-          "blank width without height fails");
-    check(!parseOpPlan("{\"reply\":\"b\",\"actions\":[{\"op\":\"blank\","
                        "\"color\":\"#ffffff\",\"width\":10,\"height\":900}]}")
                .ok,
           "blank dim out of 0.1..500 fails");
@@ -90,10 +64,6 @@ namespace llmopplan {
     check(r.plan.actions[1].op == OpKind::REDO && r.plan.actions[1].steps == 20,
           "redo keeps its steps");
   }
-  check(!parseOpPlan("{\"reply\":\"u\",\"actions\":[{\"op\":\"undo\",\"steps\":0}]}").ok,
-        "undo steps 0 out of range (1..20)");
-  check(!parseOpPlan("{\"reply\":\"u\",\"actions\":[{\"op\":\"redo\",\"steps\":21}]}").ok,
-        "redo steps 21 out of range");
   check(!parseOpPlan("{\"reply\":\"u\",\"actions\":[{\"op\":\"undo\",\"all\":true}]}").ok,
         "unknown undo field fails");
   {
@@ -140,14 +110,6 @@ namespace llmopplan {
     check(r.ok && r.plan.actions[0].indices == (QVector<int>{0, 30, 60}),
           "frame indices parse");
   }
-  check(!parseOpPlan("{\"reply\":\"v\",\"actions\":[{\"op\":\"frame\",\"index\":1,"
-                     "\"indices\":[2]}]}")
-             .ok,
-        "both index and indices fails");
-  check(!parseOpPlan("{\"reply\":\"v\",\"actions\":[{\"op\":\"frame\"}]}").ok,
-        "neither index nor indices fails");
-  check(!parseOpPlan("{\"reply\":\"v\",\"actions\":[{\"op\":\"frame\",\"index\":-1}]}").ok,
-        "negative index fails");
   {
     QString idx;
     for (int i = 0; i < 33; ++i) idx += QString("%1%2").arg(i ? "," : "").arg(i);

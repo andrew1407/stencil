@@ -137,6 +137,7 @@ namespace stencil::gui {
     row->setContentsMargins(10, 0, 4, 0);
     row->setSpacing(4);
     auto* label = new QLabel(word, chip);
+    label->setTextFormat(Qt::PlainText);   // a shared project's keyword: data, never markup
     QFont f = label->font();
     f.setPixelSize(13);   // browser .kw-chip font-size
     label->setFont(f);

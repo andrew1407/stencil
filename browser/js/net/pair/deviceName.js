@@ -1,6 +1,6 @@
 // Names across a pairing (contracts/pair §4–§5): what a browser calls itself to a peer — the browser and
 // the system, as in "Chrome on macOS", never a project's or a file's name — and a peer's name as shown.
-// Desktop twin: the machine's name, without its .local, in desktop/src/app/pair/MainWindowPair.cpp.
+// Desktop twin: the machine's name, without its .local, in desktop/src/app/pair/window/PairWindow.cpp.
 import PAIR from '../../../../common/config/pair.json' with { type: 'json' };
 
 // §4: a cap in characters counts code points, so every surface cuts at the same place.

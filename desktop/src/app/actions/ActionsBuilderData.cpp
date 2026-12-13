@@ -9,6 +9,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QPlainTextEdit>
+#include <utility>
 
 namespace stencil::gui {
 
@@ -103,26 +104,15 @@ namespace stencil::gui {
     QObject::connect(hooks.acts->shareImage, &QAction::triggered, &w,
                      [this] { hooks.dataExport()->shareImage(hooks.buttonForAction(hooks.acts->shareImage)); });
     // Text selection under the focus first (browser parity); the image is the fallback.
-    QObject::connect(hooks.acts->copyImage, &QAction::triggered, &w, [this] {
-      if (copyFocusedSelection()) return;
-      hooks.dataExport()->copyImageToClipboard("current");
-    });
-    QObject::connect(hooks.acts->copyImageCurrentRow, &QAction::triggered, &w, [this] {
-      if (copyFocusedSelection()) return;
-      hooks.dataExport()->copyImageToClipboard("current");
-    });
-    QObject::connect(hooks.acts->copyImageSplit, &QAction::triggered, &w, [this] {
-      if (copyFocusedSelection()) return;
-      hooks.dataExport()->copyImageToClipboard("split");
-    });
-    QObject::connect(hooks.acts->copyImageOriginal, &QAction::triggered, &w, [this] {
-      if (copyFocusedSelection()) return;
-      hooks.dataExport()->copyImageToClipboard("original");
-    });
-    QObject::connect(hooks.acts->copyImageTint, &QAction::triggered, &w, [this] {
-      if (copyFocusedSelection()) return;
-      hooks.dataExport()->copyImageToClipboard("tint");
-    });
+    const std::pair<QAction*, const char*> copies[] = {
+        {hooks.acts->copyImage, "current"},       {hooks.acts->copyImageCurrentRow, "current"},
+        {hooks.acts->copyImageSplit, "split"},    {hooks.acts->copyImageOriginal, "original"},
+        {hooks.acts->copyImageTint, "tint"}};
+    for (const auto& copy : copies)
+      QObject::connect(copy.first, &QAction::triggered, &w, [this, variant = copy.second] {
+        if (copyFocusedSelection()) return;
+        hooks.dataExport()->copyImageToClipboard(variant);
+      });
     QObject::connect(hooks.acts->pasteImage, &QAction::triggered, &w, [this] { hooks.parts->sourceOpener.pasteImage(); });
 
   }

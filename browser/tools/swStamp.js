@@ -51,7 +51,7 @@ export const allModules = (root = ROOT) => {
   return { modules, json };
 };
 
-// The stylesheets and classic scripts index.html loads, and the icons it and its manifest name.
+// The stylesheets and classic scripts index.html loads, every skin's sheets, and the icons it and its manifest name.
 const shellAssets = (root) => {
   const html = readFileSync(resolve(root, 'index.html'), 'utf8');
   const sheets = [...html.matchAll(/<link\b[^>]*\brel="stylesheet"[^>]*\bhref="([^"]+)"/g)].map((m) => m[1]);
@@ -59,7 +59,9 @@ const shellAssets = (root) => {
   const scripts = [...html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"/g)].map((m) => m[1]);
   const manifest = JSON.parse(readFileSync(resolve(root, 'manifest.webmanifest'), 'utf8'));
   const named = (manifest.icons || []).map((i) => i.src);
-  return [...sheets, ...scripts, ...icons, ...named].filter((u) => !/^[a-z]+:/i.test(u));
+  const table = resolve(root, 'js/config/skinSheets.json');   // linked on a skin's first wear, not by index.html
+  const skins = existsSync(table) ? Object.values(JSON.parse(readFileSync(table, 'utf8'))).flat() : [];
+  return [...sheets, ...skins, ...scripts, ...icons, ...named].filter((u) => !/^[a-z]+:/i.test(u));
 };
 
 // The precache list (paths relative to sw.js) and the VERSION hashed from every listed file.

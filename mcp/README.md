@@ -30,7 +30,7 @@ the Zig CLI, so results match the other editors. For the project overview see th
 
 ## Build
 
-Needs Rust 1.99.1 (`rust-toolchain.toml`; rustup fetches it) and, at runtime, the Stencil CLI
+Needs Rust 1.100.1 (`rust-toolchain.toml`; rustup fetches it) and, at runtime, the Stencil CLI
 (`zig build` in [`../cli`](../cli), or `STENCIL_CLI` pointing at a binary).
 
 ```bash
@@ -49,7 +49,7 @@ ships a slim runtime with `ffmpeg` and `STENCIL_CLI` pre-wired. Build **from the
 
 ```bash
 docker build -f mcp/Dockerfile -t stencil-mcp .
-docker run --rm -i -v "$PWD:/work" -w /work stencil-mcp   # MCP over stdio: run with -i
+docker run --rm -i --user "$(id -u):$(id -g)" -v "$PWD:/work" stencil-mcp   # MCP over stdio: run with -i
 ```
 
 ## Configuration

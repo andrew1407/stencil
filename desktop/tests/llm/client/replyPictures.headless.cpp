@@ -24,7 +24,7 @@ namespace {
   }
 
   void settles() {
-    const SettledPictures s = settleReplyPictures({png(4, 3), png(9, 2), {QStringLiteral("image/png"), "iVBORw0KGgo="}}, 8);
+    const SettledPictures s = settleReplyPictures({png(4, 3), png(9, 2), {QStringLiteral("image/png"), "iVBORw0KGgo="}}, 8, 64);
     check(s.pictures.size() == 1 && s.pictures[0].image.size() == QSize(4, 3), "a picture within maxSide decodes");
     check(s.pictures.value(0).mediaType == QLatin1String("image/png") && !s.pictures.value(0).bytes.isEmpty(),
           "it keeps the bytes the model sent and their type");
@@ -33,12 +33,15 @@ namespace {
     const QByteArray wide = stencil::testsupport::animatedGif(QSize(9, 4), {Qt::red}, {10});
     const SettledPictures c = settleReplyPictures({{QStringLiteral("image/gif"), gif.toBase64()},
                                                    {QStringLiteral("image/gif"), wide.toBase64()},
-                                                   {QStringLiteral("video/mp4"), "AAAAGGZ0eXBpc29t"}}, 8);
+                                                   {QStringLiteral("video/mp4"), "AAAAGGZ0eXBpc29t"}}, 8, 64);
     check(c.pictures.size() == 2 && c.pictures[0].isClip() && c.pictures[0].image.size() == QSize(6, 4) &&
               c.pictures[0].bytes == gif, "a GIF clip keeps its bytes and shows its first frame");
     check(c.pictures.value(1).mediaType == QLatin1String("video/mp4") && c.pictures.value(1).image.isNull(),
           "a video is kept for its player to decode");
     check(c.dropped == 1, "a GIF past maxSide is dropped");
+    const SettledPictures p = settleReplyPictures({png(8, 4), png(8, 5)}, 8, 32);
+    check(p.pictures.size() == 1 && p.pictures[0].image.size() == QSize(8, 4) && p.dropped == 1,
+          "a picture past maxPixels is dropped though each side fits");
   }
 
   void notes() {

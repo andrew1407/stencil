@@ -1,8 +1,8 @@
 // js/ui/pageFit/icons.js — one glyph per page-fit mode and anchor, in the geometry the desktop
-// paints too, and the CSS that plays each on hover (css/animations/pageFit.css).
+// paints too. The CSS that plays each on hover (css/animations/pageFit.css) is rows in
+// tests/ui/cssContracts/layout.test.js.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ANIMATIONS_CSS } from '../../helpers/css.js';
 import {
   PAGE_FIT_ICONS, PAGE_ANCHOR_ICONS, pageFitIcon, pageAnchorIcon, anchorSquare,
   CROP_DASH, cropDashPath, FIT_SHAFT_LEN, PAGE_RECTS,
@@ -65,26 +65,4 @@ test('anchors: a 12-unit frame, the 5-unit square at its anchor inset 1.5', () =
     assert.deepEqual(rectOf(svg, 'pf-inner'), [{ x: at[a][0], y: at[a][1], width: 5, height: 5 }], a);
     assert.deepEqual(anchorSquare(a), { x: at[a][0], y: at[a][1] });
   }
-});
-
-test('the CSS plays each glyph on hover, from the trigger and once on a change', () => {
-  const css = ANIMATIONS_CSS;
-  for (const part of ['pf-shaft', 'pf-head'])
-    assert.match(css, new RegExp(`\\.accent-dd-opt:hover \\.${part}, \\.accent-dd-trigger:hover \\.${part}, \\.mm-play \\.${part} \\{ animation:`), part);
-  assert.match(css, /\.mm-play \.pf-dash \{\s*animation: pfDash 0\.031s linear calc\(var\(--i\) \* 0\.03s\) both;/, 'one dash after another, 2.25× the first pace');
-  assert.match(css, /@keyframes pfDash \{ from \{ stroke-dashoffset: 1; \} to \{ stroke-dashoffset: 0; \} \}/, 'each dash draws itself');
-  assert.match(css, /@keyframes pfShaft \{ from \{ stroke-dashoffset: 3\.6; \} to \{ stroke-dashoffset: 0; \} \}/, 'out of the centre');
-  assert.match(css, /@keyframes pfShake \{\s*0%, 100%\s*\{ transform: none; \}\s*16\.7%, 50%, 83\.3% \{ transform: translateX\(-1\.2px\); \}\s*33\.3%, 66\.7%\s*\{ transform: translateX\(1\.2px\); \}/, 'left and right, three times');
-  assert.match(css, /\.mm-play\.pf-a-center \.pf-inner \{ animation: pfSettle 0\.9s/, 'the centre anchor shakes 1.5× slower than place');
-  assert.match(css, /@keyframes pfSettle \{\s*0%, 100%\s*\{ transform: none; \}\s*8\.7%, 29\.3%, 59\.2% \{ transform: translateX\(-1\.2px\); \}\s*18\.4%, 42\.3%\s*\{ transform: translateX\(1\.2px\); \}/, '…its swings slowing toward the end');
-  assert.match(css, /\.accent-dd-trigger \.pf-icon \{ width: 21px; height: 21px; \}/, 'the toolbar face: 1.3×');
-  assert.match(css, /animation: pfAnchor 0\.675s/, 'the other anchors travel 1.5× slower than the 0.45s fit');
-  assert.match(css, /\.accent-dd-opt \.pf-icon \{ width: 20px; height: 20px; stroke-width: 1\.2; \}/, 'menu rows: larger, thinner');
-  assert.match(css, /@keyframes pfAnchor \{ from \{ transform: translate\(var\(--pf-dx\), var\(--pf-dy\)\); \} to \{ transform: none; \} \}/);
-  // Each anchor starts at the centre square: its offset is centre − anchor.
-  for (const a of PAGE_ANCHORS.filter((k) => k !== 'center')) {
-    const { x, y } = anchorSquare(a);
-    assert.ok(css.includes(`.pf-a-${a} { --pf-dx: ${5.5 - x}px; --pf-dy: ${5.5 - y}px; }`), a);
-  }
-  assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\s*\.pf-icon \* \{ animation: none !important; \}/);
 });

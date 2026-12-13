@@ -65,7 +65,7 @@ namespace {
     const QString sdp = offer.value("sdp").toString();
     check(sdp.contains(QLatin1String("a=candidate")) && !sdp.contains(QLatin1String(".local")),
           "the offer carries plain host candidates, no mDNS names");
-    check(h.hostVerify.size() == 6 && h.hostVerify == h.guestVerify, "both sides show the same six digits");
+    check(h.hostVerify.size() == 8 && h.hostVerify == h.guestVerify, "both sides show the same eight digits");
     check(h.hostLink->kind() == QLatin1String("rtc") && h.hostLink->maxChunk() == config().chunkRtc,
           "the link is a WebRTC one, chunked at chunk.rtc");
 

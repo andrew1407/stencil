@@ -3,9 +3,9 @@
 // and /undo brings them back. Driven through console.handle, the path the interactive loop uses.
 const std = @import("std");
 const console = @import("../../src/console.zig");
+const Scratch = @import("console_harness.zig").Scratch;
 const testing = std.testing;
 
-const layout_in = "stencil_console_crop_lines.json";
 const layout_json = "{\"lines\":[{\"points\":[{\"x\":2,\"y\":3},{\"x\":7,\"y\":1}],\"color\":\"#00ff00\",\"pointSize\":3,\"thickness\":2}]}";
 
 fn has(session: *console.Session, needle: []const u8) bool {
@@ -23,12 +23,14 @@ fn greenPixels(session: *console.Session) usize {
 const Fixture = struct {
     threaded: std.Io.Threaded,
     session: console.Session,
+    scratch: Scratch,
 
     fn init(self: *Fixture) !void {
-        self.* = .{ .threaded = std.Io.Threaded.init(testing.allocator, .{}), .session = .{ .gpa = testing.allocator } };
-        try std.Io.Dir.cwd().writeFile(self.io(), .{ .sub_path = layout_in, .data = layout_json });
+        self.threaded = std.Io.Threaded.init(testing.allocator, .{});
+        self.session = .{ .gpa = testing.allocator };
+        self.scratch = try Scratch.init(self.io());
         _ = try console.handle(&self.session, self.io(), "/blank 16 12 red");
-        _ = try console.handle(&self.session, self.io(), "/apply " ++ layout_in);
+        _ = try console.handle(&self.session, self.io(), try self.scratch.line("/apply {s}", .{try self.scratch.write("lines.json", layout_json)}));
     }
 
     fn io(self: *Fixture) std.Io {
@@ -36,7 +38,7 @@ const Fixture = struct {
     }
 
     fn deinit(self: *Fixture) void {
-        std.Io.Dir.cwd().deleteFile(self.io(), layout_in) catch {};
+        self.scratch.deinit();
         self.session.deinit();
         self.threaded.deinit();
     }

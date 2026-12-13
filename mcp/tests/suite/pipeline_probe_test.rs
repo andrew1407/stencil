@@ -78,3 +78,27 @@ async fn a_failed_contour_render_yields_no_edge_map() {
     let cli = FakeCli::failing("error: cannot read 'a.png'\n");
     assert!(run::edge_map(&cli, "a.png").await.is_none());
 }
+
+/// `--project-file` is the one report mode that writes: it is spawned inside its root with the
+/// output relative under `--confine-output`, the document's `path` joined back onto the root,
+/// and an output outside the root never reaches the CLI.
+#[tokio::test]
+async fn a_project_file_download_is_spawned_confined_to_its_root() {
+    let argv: Vec<std::borrow::Cow<'static, str>> =
+        ["--server", "http://a.test", "--project-file", "p_1_a", "result", "--no-clobber", "/work/out/shot.png"]
+            .map(Into::into)
+            .to_vec();
+    let cli = FakeCli::printing(true, r#"{"path":"out/shot.png","bytes":9}"#, "");
+    let doc = inspect::project_file(&cli, &argv, "/work", Some("http://a.test=t")).await.unwrap();
+
+    assert_eq!(doc["path"], "/work/out/shot.png");
+    let call = cli.call();
+    assert_eq!(call.dir.as_deref(), Some(std::path::Path::new("/work")));
+    assert_eq!(call.argv[call.argv.len() - 3..], ["--no-clobber", "--confine-output", "out/shot.png"]);
+    assert_eq!(call.env, [(SERVER_TOKENS.to_string(), "http://a.test=t".to_string())]);
+
+    let outside = FakeCli::printing(true, "{}", "");
+    let refused = inspect::project_file(&outside, &argv, "/elsewhere", None).await.unwrap_err();
+    assert_eq!(refused, "error: refusing an unconfined run");
+    assert!(outside.never_ran());
+}

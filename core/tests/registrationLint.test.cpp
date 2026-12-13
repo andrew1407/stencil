@@ -2,6 +2,7 @@
 // add_executable(stencil_tests …) block in core/CMakeLists.txt would never run, and a big folder
 // (tests/abi, tests/raster) could drop out and still clear the registry floor in testMain.cpp.
 #include "doctest.h"
+#include "repoFiles.hpp"
 
 #include <filesystem>
 #include <fstream>
@@ -11,16 +12,6 @@
 
 namespace {
   namespace fs = std::filesystem;
-
-  fs::path coreRoot() {
-    fs::path dir = fs::current_path();
-    for (int i = 0; i < 16; ++i) {
-      if (fs::exists(dir / "CLAUDE.md")) return dir / "core";
-      if (!dir.has_parent_path() || dir.parent_path() == dir) break;
-      dir = dir.parent_path();
-    }
-    return {};
-  }
 
   // The tests/… entries of the stencil_tests block, which ends at the first line that is only ")".
   std::set<std::string> listedTests(const std::string& cmake) {
@@ -42,7 +33,7 @@ namespace {
 }  // namespace
 
 TEST_CASE("every core test file is registered in stencil_tests, and every entry exists") {
-  const fs::path root = coreRoot();
+  const fs::path root = repoFiles::coreRoot();
   REQUIRE(fs::exists(root / "CMakeLists.txt"));
   std::ifstream in(root / "CMakeLists.txt", std::ios::binary);
   std::stringstream buf;

@@ -18,6 +18,34 @@ type replyImageCase struct {
 	wireCase
 	ExpectImages  []protocol.LlmImage `json:"expectImages"`
 	ExpectDropped int                 `json:"expectDropped"`
+	Payloads      map[string]payload  `json:"payloads"`
+}
+
+// payload is a corpus `payloads` entry: `Bytes` bytes, the head's decoded bytes first and zeros after.
+type payload struct {
+	Head  string `json:"head"`
+	Bytes int    `json:"bytes"`
+}
+
+// withPayloads puts each generated payload's base64 wherever its placeholder stands in the case.
+func withPayloads(t *testing.T, c replyImageCase) replyImageCase {
+	t.Helper()
+	for name, p := range c.Payloads {
+		head, err := base64.StdEncoding.DecodeString(p.Head)
+		if err != nil {
+			t.Fatalf("%s: payload %s: %v", c.Name, name, err)
+		}
+		raw := make([]byte, p.Bytes)
+		copy(raw, head)
+		text := base64.StdEncoding.EncodeToString(raw)
+		c.Response = json.RawMessage(strings.ReplaceAll(string(c.Response), `"`+name+`"`, `"`+text+`"`))
+		for i := range c.ExpectImages {
+			if c.ExpectImages[i].Data == name {
+				c.ExpectImages[i].Data = text
+			}
+		}
+	}
+	return c
 }
 
 func TestReplyImageFixtures(t *testing.T) {
@@ -25,6 +53,7 @@ func TestReplyImageFixtures(t *testing.T) {
 	readCorpus(t, "replyImages/cases.json", &cases)
 	walked := map[string]int{}
 	for _, c := range cases {
+		c = withPayloads(t, c)
 		if c.Provider == "server" {
 			checkRelayShape(t, c)
 			walked["server"]++

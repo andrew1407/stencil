@@ -2,7 +2,6 @@
 // hidden page holds every element off the pointer until it moves again, and the teardown takes it all back.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { HOVER_STALE_CLASS, clearStuckHovers, wireHoverResync } from '../../../../js/ui/bindings/pointer/hoverResync.js';
 
 const target = (extra = {}) => {
@@ -42,17 +41,23 @@ test('a focus loss, a fullscreen switch or a hidden page holds hover off until t
   assert.ok(stale(), 'a hidden page does');
 });
 
+// A drag from another window and a wheel turn send no pointermove: a drop zone or a scroller held off never hears them.
+test('a file dragged in or a wheel turn ends the hold too', () => {
+  const { win, stale } = setup();
+  for (const type of ['dragenter', 'wheel']) {
+    win.fire('blur');
+    assert.ok(stale());
+    win.fire(type);
+    assert.ok(!stale(), `${type}: hover back`);
+  }
+});
+
 test('the teardown removes every listener and clears the hold', () => {
   const { win, doc, off, stale } = setup();
   win.fire('blur');
   off();
   assert.equal(win.count() + doc.count(), 0);
   assert.ok(!stale());
-});
-
-test('held off, no element takes the pointer, so none reads :hover', () => {
-  const css = readFileSync(new URL('../../../../css/layout/buttonStates.css', import.meta.url), 'utf8');
-  assert.match(css, /body\.hover-stale \* \{ pointer-events: none !important; \}/);
 });
 
 test('a press with no move first hands its click on to the control under the pointer, once', () => {

@@ -20,6 +20,14 @@ test "drift: core's layout caps are constants.json LIMITS" {
     try testing.expectEqual(limit(limits, "layoutLinesMax"), caps.lines);
     try testing.expectEqual(limit(limits, "layoutLinePointsMax"), caps.line_points);
     try testing.expectEqual(limit(limits, "layoutPointsMax"), caps.points);
+    try testing.expectEqual(limit(limits, "layoutBytesMax"), caps.bytes);
+}
+
+test "a document past the byte cap is refused unread" {
+    const caps = core.LayoutCaps{ .lines = 4, .line_points = 3, .points = 7, .bytes = 16 };
+    try testing.expectError(error.LayoutTooLarge, layout.parseCapped(testing.allocator, "{\"lines\":[],\"x\":1}", caps));
+    var fits = try layout.parseCapped(testing.allocator, "{\"lines\":[]}", caps);
+    fits.deinit();
 }
 
 /// `{"lines":[…]}` of `n_lines` lines holding `n_points` points each.

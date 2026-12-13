@@ -199,3 +199,14 @@ test('a failed fetch is caught and reported as a fail (no throw escapes)', async
   assert.equal(reads.length, 0);
   assert.deepEqual(notifications.at(-1), ['Stencil: failed to load the shared image', 'fail']);
 });
+
+test('a hand-off token claims the payload from the offering tab, then loads it', async () => {
+  resetGlobals();
+  const { offerHandoff } = await import('../../js/core/launch/handoff.js');
+  const token = offerHandoff({ dataUrl: 'data:image/png;base64,AAAA', name: 'big.png' });
+  globalThis.location.hash = fragmentFor({ handoff: token });
+  const mock = makeMock();
+  await run(mock);
+  assert.equal(fetchCalls[0][0], 'data:image/png;base64,AAAA');
+  assert.equal(mock.imageBaseName, 'big');
+});

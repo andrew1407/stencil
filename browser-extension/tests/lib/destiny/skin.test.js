@@ -1,28 +1,15 @@
 // The destiny skin on an extension page (lib/destiny/, the StencilSkin half in lib/prefs/shellPrefs.js): its word
 // stores Fire, Crimson and the dark face and gives them back, the hold opens it where the browser's row does, every
 // glyph the rune table has becomes a silver emblem on the 24 grid and the mark the orb, and an off puts every one back.
+// The word's look, stored and given back, is one table over the skins: tests/lib/skin/wordLook.test.js.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadAccent } from '../../helpers/accentSandbox.js';
 import { heldShow, heldSkin, drawingOf } from '../../../src/lib/skin/hold.js';
-import { installSkins } from '../../../src/lib/skin/install.js';
-import { fakePage } from '../../helpers/aquaPage.js';
+import { installSkins, loadSkinPainters } from '../../../src/lib/skin/install.js';
+import { fakePage, holdWin } from '../../helpers/aquaPage.js';
 import { DESTINY, OFF_TOAST, destinyIconArt, destinyFavicon, hasDestinyIcon } from '../../../src/lib/destiny/rules.js';
 import { swapDestinyIcons } from '../../../src/lib/destiny/skin.js';
-
-test('the word stores Fire, Crimson and dark as the user\'s own; off gives back all three', () => {
-  const page = loadAccent({ stored: { stencil_motion: 'water', stencil_accent: 'grass', stencil_theme: 'light' } });
-  assert.equal(page.skin.destiny.set(true), true);
-  assert.equal(page.dataSkin(), 'destiny');
-  assert.equal(page.store.get('stencil_motion'), DESTINY.look.motion.mode);
-  assert.equal(page.store.get('stencil_accent'), DESTINY.look.accent);
-  assert.equal(page.dataTheme(), DESTINY.look.theme);
-  page.skin.destiny.set(false);
-  assert.equal(page.dataSkin(), null);
-  assert.equal(page.motion.get(), 'water');
-  assert.equal(page.store.get('stencil_accent'), 'grass');
-  assert.equal(page.theme.get(), 'light');
-});
 
 test('one skin at a time: creed on gives destiny\'s look back first', () => {
   const page = loadAccent({ stored: { stencil_theme: 'light', stencil_motion: 'slide', stencil_accent: 'grass' } });
@@ -33,11 +20,6 @@ test('one skin at a time: creed on gives destiny\'s look back first', () => {
   page.skin.creed.set(false);
   assert.equal(page.motion.get(), 'slide');
   assert.equal(page.store.get('stencil_accent'), 'grass');
-});
-
-const holdWin = (accent, motion, theme) => ({
-  StencilAccent: { get: () => accent }, StencilMotion: { get: () => motion }, StencilSkin: { aqua: { get: () => false } },
-  document: { documentElement: { style: { getPropertyValue: () => '' }, getAttribute: (k) => (k === 'data-theme' ? theme : null) } },
 });
 
 test('the hold opens destiny on Crimson, Fire and dark; less is the firework', () => {
@@ -66,11 +48,15 @@ test('a glyph is a silver emblem with a sheen of its own; a name the table lacks
   assert.match(OFF_TOAST, /^Destiny off/);
 });
 
-test('installSkins: the emblems and the orb go on, an off puts every one back with its own paint', () => {
+test('installSkins: the emblems and the orb go on once its painters land, an off puts every one back with its own paint', async () => {
   const p = fakePage('destiny', { accent: 'blue' });
   p.win.MutationObserver.prototype.disconnect = () => {};
   try {
     const dispose = installSkins(p.doc, p.win);
+    const own = p.logo.innerHTML;
+    await loadSkinPainters('destiny');
+    await new Promise((r) => setImmediate(r));
+    assert.notEqual(p.logo.innerHTML, own, 'stamped before its painters came, it is painted when they land');
     assert.match(p.gears[0].innerHTML, /ds-rune|linearGradient id="ds/);
     assert.equal(p.gears[0].getAttribute('viewBox'), '0 0 24 24');
     assert.equal(p.gears[0].getAttribute('stroke'), null, 'the line-art paint set aside');

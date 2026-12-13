@@ -120,7 +120,7 @@ export const renderChatLog = (transcript, log, { onConfigure, onAskSubmit, onRet
     if (!row.card || !row.reconnect) el.querySelector('.chat-reconnect-cta')?.remove();
 // Retry sends the same text through the normal path; built once, since the row's buttons
 // survive a repaint.
-    if (retryable && !el.querySelector('.chat-retry-cta')) el.appendChild(retryButton(() => onRetry(row.retryText)));
+    if (retryable && !el.querySelector('.chat-retry-cta')) el.appendChild(retryButton(() => onRetry(row.retryText, { card: !!row.retryCard })));
 // Built once; every settled row gets one, the first included.
     if (!el.querySelector('.chat-row-menu-btn')) {
       const more = chatRowMenuButton(row);
@@ -150,7 +150,7 @@ export const renderChatLog = (transcript, log, { onConfigure, onAskSubmit, onRet
       if (!askEl) {
         askEl = chatAskCard(row.ask, {
           previews: row.askPreviews || [],
-          onSubmit: (answer) => onAskSubmit?.(answer, row),
+          onSubmit: (answer, from) => onAskSubmit?.(answer, row, from),
         });
         askEl.dataset.row = askId;
         (cards || el).after(askEl);

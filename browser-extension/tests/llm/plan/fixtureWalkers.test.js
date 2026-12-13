@@ -1,7 +1,7 @@
 // Extension walkers over the SHARED fixture corpus in common/fixtures/ — the cross-surface
 // conformance net (each family's _schema.md documents its format). Node-only: the shipped
 // extension never reads browser/, its tests may. Walked here: opPlan (profile "extension") and
-// its oracle inputs, providerWire, replyImages, sanitizer, deepLink/telegramStart. Skipped for want of an implementation:
+// its oracle inputs, sanitizer, deepLink/telegramStart (providerWire and replyImages: ../wireFixtures.test.js). Skipped for want of an implementation:
 // chatDoc, launchPayload, layout, stencilProject. Divergences: tests/llm/plan/fixtureOverrides.json.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
 import { parseOpPlan } from '../../../src/llm/plan/plan.js';
-import { createLlmClient, sanitizeProviderText, LlmError } from '../../../src/llm/client.js';
+import { sanitizeProviderText } from '../../../src/llm/client.js';
 import { encodeTelegramStartPayload } from '../../../src/lib/menu/openIn.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -20,6 +20,8 @@ const OVERRIDES = JSON.parse(readFileSync(path.join(HERE, 'fixtureOverrides.json
 
 // The extension parser's fixed measurement context (opPlan/_schema.md).
 const CONTEXT = { listingLength: 8, tabsLength: 4 };
+// A rejection is the validator's own verdict; a TypeError from inside it is a crash, not a verdict.
+const REJECTED = (err) => err.constructor === Error && /^Invalid (plan|\w+ action): \S/.test(err.message);
 
 // ── opPlan ───────────────────────────────────────────────────────────────────
 const PROFILES = new Set(['editor', 'console', 'bot', 'mcp', 'extension', 'all']);
@@ -71,7 +73,7 @@ for (const { file, fx } of opPlanFixtures) {
       assert.ok(plan && typeof plan.reply === 'string' && Array.isArray(plan.actions),
         `${file}: a valid parse returns a plan`);
     } else {
-      assert.throws(() => parseOpPlan(text, CONTEXT), `${file}: expected the extension validator to reject this plan`);
+      assert.throws(() => parseOpPlan(text, CONTEXT), REJECTED, `${file}: expected the extension validator to reject this plan`);
     }
   });
 }
@@ -99,7 +101,7 @@ for (const c of oracleCases) {
   test(`opPlan oracle: ${c.name} → ${want}`, () => {
     const text = oracleText(c);
     if (want === 'valid') assert.doesNotThrow(() => parseOpPlan(text, CONTEXT), `${c.name}: the extension must accept it`);
-    else assert.throws(() => parseOpPlan(text, CONTEXT), `${c.name}: the extension must reject it`);
+    else assert.throws(() => parseOpPlan(text, CONTEXT), REJECTED, `${c.name}: the extension must reject it`);
   });
 }
 
@@ -127,83 +129,6 @@ const readFamily = (dir) => {
   }
   return cases;
 };
-
-// ── providerWire ─────────────────────────────────────────────────────────────
-// fixture "provider" → the §5 provider value the client is configured with.
-const PROVIDER_MAP = { ollama: 'ollama', openai: 'openai-compat', server: 'stencil-server', anthropic: 'anthropic' };
-// An extension page must ask Anthropic for a browser origin (llm-providers.md §6.5).
-const DIRECT_BROWSER_ACCESS = 'anthropic-dangerous-direct-browser-access';
-
-// One family's cases: the request each builds, then the reply, pictures or typed error it extracts.
-const walkWire = (family) => async (t) => {
-  for (const fx of loadFamily(path.join(LLM_FIXTURES, family))) {
-    await t.test(`${fx.file}: ${fx.name}`, async () => {
-      assert.ok(PROVIDER_MAP[fx.provider], `unknown provider "${fx.provider}"`);
-      const captured = {};
-      let requests = 0;
-      const fetchImpl = async (url, init) => {
-        requests++;
-        captured.url = url;
-        captured.headers = init.headers || {};
-        captured.method = init.method;
-        captured.redirect = init.redirect;
-        captured.body = JSON.parse(init.body);
-        if (fx.errorResponse) {
-          const b = fx.errorResponse.body;
-          return {
-            ok: false,
-            status: fx.errorResponse.status,
-            // resp.json() rejects on a non-JSON body, exactly like fetch's.
-            json: async () => JSON.parse(typeof b === 'string' ? b : JSON.stringify(b)),
-          };
-        }
-        return { ok: true, json: async () => JSON.parse(JSON.stringify(fx.response)) };
-      };
-      const client = createLlmClient({
-        settings: { ...fx.settings, provider: PROVIDER_MAP[fx.provider] },
-        fetchImpl,
-        getToken: () => fx.token ?? '',
-      });
-
-      let reply; let error;
-      try {
-        reply = await client.chatReply({ system: fx.chat.system, messages: fx.chat.messages });
-      } catch (err) {
-        if (!(err instanceof LlmError)) throw err;
-        error = err;
-      }
-
-      // The request the builder produced — exact URL, auth, and body; or none at all.
-      if (fx.expectNoRequest) {
-        assert.equal(requests, 0, 'nothing may be sent');
-      } else {
-        assert.equal(captured.method, 'POST');
-        assert.equal(captured.headers['Content-Type'], 'application/json');
-        assert.equal(captured.url, fx.expectUrl);
-        assert.equal(captured.headers.Authorization, fx.expectAuthorization);
-        for (const [name, value] of Object.entries(fx.expectHeaders || {})) assert.equal(captured.headers[name], value, name);
-        assert.equal(captured.headers[DIRECT_BROWSER_ACCESS], fx.provider === 'anthropic' ? 'true' : undefined);
-        assert.equal(captured.redirect, 'error', 'no provider\'s 30x carries a key or token onward');
-        assert.deepEqual(captured.body, fx.expectBody);
-      }
-
-      // The response handling — extracted reply or typed error.
-      if (fx.expectError) {
-        assert.ok(error, `expected LlmError(${fx.expectError.kind}), got reply ${JSON.stringify(reply)}`);
-        assert.equal(error.kind, fx.expectError.kind);
-        assert.equal(error.message, fx.expectError.message);
-        if ('status' in fx.expectError) assert.equal(error.status, fx.expectError.status);
-      } else {
-        assert.equal(error, undefined, `unexpected LlmError: ${error?.kind} ${error?.message}`);
-        assert.equal(reply.text, fx.expectReply);
-        assert.deepEqual(reply.images, fx.expectImages ?? []);
-        assert.equal(reply.dropped, fx.expectDropped ?? 0);
-      }
-    });
-  }
-};
-test('providerWire: request bodies and reply extraction match the golden vectors', walkWire('providerWire'));
-test('replyImages: each wire\'s reply pictures are kept, typed and capped (§6.6)', walkWire('replyImages'));
 
 // The extension's sanitizer mirrors the browser's byte-for-byte (same regexes, same UTF-16 caps),
 // so every vector — DIVERGENCE(server,…) included — matches the literal browser expectation.

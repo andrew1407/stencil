@@ -5,7 +5,7 @@
 import { test, expect } from '@playwright/test';
 import { APP_URL } from '../../../helpers/boot.js';
 import { startLlmStub } from '../../../helpers/llm-stub.js';
-import { SYSTEM_PROMPT_HEAD, contentText, openChatPanel, sendChat } from '../../../helpers/chat.js';
+import { SYSTEM_PROMPT_HEAD, contentText, expectAnthropicDirect, openChatPanel, sendChat } from '../../../helpers/chat.js';
 
 const KEY = 'sk-ant-e2e-0123456789abcdef-not-a-real-key';
 const ITEM = 'stencil_llm_session_key';
@@ -53,16 +53,10 @@ test.describe('assistant: your own Anthropic key, held for the tab', () => {
 
     expect(stub.requests).toHaveLength(1);
     const r = stub.requests[0];
-    expect(r.path).toBe('/v1/messages');
-    expect(r.headers['x-api-key']).toBe(KEY);
-    expect(r.headers['anthropic-version']).toBe('2023-06-01');
-    expect(r.headers['anthropic-dangerous-direct-browser-access']).toBe('true');
-    expect(r.headers.authorization).toBeUndefined();
-    expect(r.body.model).toBe('claude-e2e');
+    expectAnthropicDirect(r, KEY);
     expect(r.body.max_tokens).toBe(32_768);
     expect(r.body.system.startsWith(SYSTEM_PROMPT_HEAD)).toBeTruthy();
     expect(contentText(r.body.messages.at(-1).content)).toContain('say hello');
-    expect(JSON.stringify(r.body)).not.toContain(KEY);
     expect(await localValues(page)).not.toContain(KEY);
     expect(await page.evaluate(() => window.stencil.llm.apiKey)).toBe('[redacted]');
 

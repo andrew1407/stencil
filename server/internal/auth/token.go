@@ -59,7 +59,12 @@ func Verify(ctx context.Context, resolver SessionResolver, token string, nowMs i
 	if token == "" {
 		return Session{}, ErrInvalidToken
 	}
-	sess, err := resolver.ResolveToken(ctx, HashToken(token))
+	return VerifyHash(ctx, resolver, HashToken(token), nowMs)
+}
+
+// VerifyHash is Verify for a caller that kept only the token's hash, as a long-lived connection does.
+func VerifyHash(ctx context.Context, resolver SessionResolver, tokenHash []byte, nowMs int64) (Session, error) {
+	sess, err := resolver.ResolveToken(ctx, tokenHash)
 	if errors.Is(err, ErrInvalidToken) {
 		return Session{}, ErrInvalidToken
 	}

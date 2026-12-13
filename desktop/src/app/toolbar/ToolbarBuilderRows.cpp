@@ -50,10 +50,7 @@ namespace stencil::gui {
     hooks.tools->openImageBtn = new OpenImageButton(&w);
     // The pair's empty-state half, named for modal/imageAnchor.hpp (browser #load-image-btn).
     hooks.tools->openImageBtn->setObjectName(QLatin1String(OPEN_IMAGE_BTN_NAME));
-    hooks.tools->openImageBtn->setDefaultAction(hooks.acts->open);
-    hooks.tools->openImageBtn->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-    hooks.tools->openImageBtn->setAutoRaise(true);
-    hooks.tools->openImageBtn->setIconSize(QSize(TOOL_ICON, TOOL_ICON));
+    dressActionButton(hooks.tools->openImageBtn, hooks.acts->open, Qt::ToolButtonTextBesideIcon);
     {  // 14px label, matching the browser's #load-image-btn (its default button font).
       QFont f = hooks.tools->openImageBtn->font();
       f.setPixelSize(14);
@@ -75,6 +72,17 @@ namespace stencil::gui {
     hooks.tools->connectionsSection = makeToolSection("Connections & chat", {hooks.acts->connect, hooks.acts->pair, hooks.acts->chat});
     addWrapped(tb, hooks.tools->connectionsSection);
     addWrappedSeparator(tb);
+    buildImageFilterControls();
+    addWrapped(tb, makeToolSection("Edit",
+                                   {hooks.acts->crop, hooks.acts->flipImage, hooks.acts->rotateLeft, hooks.acts->rotateRight, hooks.acts->undo, hooks.acts->redo},
+                                   {hooks.nameBar->blankColorBtn}, {hooks.tools->imageFilter, hooks.tools->filterColorBtn, hooks.tools->pageFit, hooks.tools->pageAnchor}));
+
+    buildDrawAndZoomButtons();
+    // Draw / Zoom / Settings sit on the rows below: all seven sections need ~1230px, and the
+    // browser splits them the same way.
+  }
+
+  void ToolbarBuilder::buildImageFilterControls() {
     // Filter combo + tint swatch are built here, wired in buildStyleToolbar; data carries the
     // canonical value.
     hooks.tools->imageFilter = new SearchComboBox(&w, /*searchable=*/false);
@@ -91,10 +99,9 @@ namespace stencil::gui {
     hooks.tools->filterColorBtn->setToolTip("Tint color");
     hooks.updateColorSwatch(hooks.tools->filterColorBtn, hooks.tools->filterColorValue);
     hooks.tools->filterColorBtn->setVisible(false);   // shown only for the "custom" filter
-    addWrapped(tb, makeToolSection("Edit",
-                                   {hooks.acts->crop, hooks.acts->flipImage, hooks.acts->rotateLeft, hooks.acts->rotateRight, hooks.acts->undo, hooks.acts->redo},
-                                   {hooks.nameBar->blankColorBtn}, {hooks.tools->imageFilter, hooks.tools->filterColorBtn, hooks.tools->pageFit, hooks.tools->pageAnchor}));
+  }
 
+  void ToolbarBuilder::buildDrawAndZoomButtons() {
     // One Start/Stop button (refreshActions swaps its default action, like the browser's #draw-
     // toggle); the toggle is wired in buildStyleToolbar.
     hooks.tools->drawModeBtn = new QToolButton(&w);
@@ -112,12 +119,14 @@ namespace stencil::gui {
     // browser.
     hooks.tools->zoomFitBtn = new QToolButton(&w);
     hooks.tools->zoomFitBtn->setProperty("zoomFit", true);
-    hooks.tools->zoomFitBtn->setDefaultAction(hooks.acts->fit);
-    hooks.tools->zoomFitBtn->setToolButtonStyle(Qt::ToolButtonIconOnly);
-    hooks.tools->zoomFitBtn->setAutoRaise(true);
-    hooks.tools->zoomFitBtn->setIconSize(QSize(TOOL_ICON, TOOL_ICON));
-    // Draw / Zoom / Settings sit on the rows below: all seven sections need ~1230px, and the
-    // browser splits them the same way.
+    dressActionButton(hooks.tools->zoomFitBtn, hooks.acts->fit);
+  }
+
+  void ToolbarBuilder::dressActionButton(QToolButton* btn, QAction* act, Qt::ToolButtonStyle style) {
+    btn->setDefaultAction(act);
+    btn->setToolButtonStyle(style);
+    btn->setAutoRaise(true);
+    btn->setIconSize(QSize(TOOL_ICON, TOOL_ICON));
   }
 
   // Item data is the PAGE_FIT key the glyph and the settings read; the anchor waits for a place fit.

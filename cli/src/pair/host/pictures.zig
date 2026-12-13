@@ -4,6 +4,7 @@
 const std = @import("std");
 const config = @import("../config.zig");
 const header = @import("../../imageHeader/sniff.zig");
+const Blob = @import("../wire/blob.zig").Blob;
 
 pub const ImageType = config.ImageType;
 
@@ -15,7 +16,8 @@ pub const id_len = 16;
 /// What an entry names of a held picture, as the wire carries it.
 pub const Ref = struct { id: [id_len]u8, type: ImageType };
 
-const Held = struct { ref: Ref, bytes: []u8, entry: u32 };
+/// `blob` is held by the store and by every response still sending the picture.
+const Held = struct { ref: Ref, blob: *Blob, entry: u32 };
 
 /// Whether `bytes` start with `t`'s signature: PNG, JPEG `FF D8 FF`, WebP `RIFF????WEBP`.
 pub fn signed(t: ImageType, bytes: []const u8) bool {
@@ -100,7 +102,7 @@ pub const Store = struct {
     }
 
     pub fn clear(self: *Store, gpa: std.mem.Allocator) void {
-        for (self.held.items) |h| gpa.free(h.bytes);
+        for (self.held.items) |h| h.blob.release(gpa);
         self.held.clearRetainingCapacity();
         self.total = 0;
     }
@@ -111,19 +113,27 @@ pub const Store = struct {
         if (p.bytes.len > cap) return null;
         try self.held.ensureUnusedCapacity(gpa, 1);
         const bytes = try gpa.dupe(u8, p.bytes);
-        while (self.total + bytes.len > cap) self.dropAt(gpa, 0);
+        errdefer gpa.free(bytes);
+        const blob = try Blob.create(gpa, bytes);
+        while (self.total + p.bytes.len > cap) self.dropAt(gpa, 0);
         var ref = Ref{ .id = undefined, .type = p.type };
         while (true) {
             randomId(io, &ref.id);
             if (self.get(&ref.id) == null) break;
         }
-        self.held.appendAssumeCapacity(.{ .ref = ref, .bytes = bytes, .entry = entry });
-        self.total += bytes.len;
+        self.held.appendAssumeCapacity(.{ .ref = ref, .blob = blob, .entry = entry });
+        self.total += p.bytes.len;
         return ref;
     }
 
     pub fn get(self: *const Store, id: []const u8) ?Picture {
-        for (self.held.items) |h| if (std.mem.eql(u8, &h.ref.id, id)) return .{ .type = h.ref.type, .bytes = h.bytes };
+        for (self.held.items) |h| if (std.mem.eql(u8, &h.ref.id, id)) return .{ .type = h.ref.type, .bytes = h.blob.bytes };
+        return null;
+    }
+
+    /// The picture under `id` for a response to send without copying it: its blob, retained.
+    pub fn share(self: *const Store, id: []const u8) ?struct { type: ImageType, blob: *Blob } {
+        for (self.held.items) |h| if (std.mem.eql(u8, &h.ref.id, id)) return .{ .type = h.ref.type, .blob = h.blob.retain() };
         return null;
     }
 
@@ -137,8 +147,8 @@ pub const Store = struct {
 
     fn dropAt(self: *Store, gpa: std.mem.Allocator, i: usize) void {
         const h = self.held.orderedRemove(i);
-        self.total -= h.bytes.len;
-        gpa.free(h.bytes);
+        self.total -= h.blob.bytes.len;
+        h.blob.release(gpa);
     }
 };
 
@@ -164,6 +174,18 @@ test "a held picture has an id the pattern takes, and the oldest go past the sto
     s.dropEntry(a, 2);
     try std.testing.expectEqual(@as(usize, 0), s.total);
     try std.testing.expect(s.get(&second.id) == null);
+}
+
+test "a shared picture outlives its eviction until the response sending it lets go" {
+    const a = std.testing.allocator;
+    var s: Store = .{};
+    defer s.deinit(a);
+    const ref = (try s.add(a, std.testing.io, 20, 1, .{ .type = .png, .bytes = png1 })).?;
+    const sending = s.share(&ref.id).?;
+    s.dropEntry(a, 1);
+    try std.testing.expect(s.get(&ref.id) == null);
+    try std.testing.expectEqualStrings(png1, sending.blob.bytes);
+    sending.blob.release(a);
 }
 
 test "a posted picture is a known type, decodes, fits the caps and carries its signature and a size within them" {

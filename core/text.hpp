@@ -38,6 +38,13 @@ namespace stencil::core {
     return out;
   }
 
+  constexpr bool equalsIgnoreAsciiCase(std::string_view a, std::string_view b) {
+    if (a.size() != b.size()) return false;
+    for (std::size_t i = 0; i < a.size(); ++i)
+      if (toLowerAsciiChar(a[i]) != toLowerAsciiChar(b[i])) return false;
+    return true;
+  }
+
   inline std::string_view trimAscii(std::string_view in) {
     std::size_t a = 0, b = in.size();
     while (a < b && isAsciiSpace(in[a])) ++a;

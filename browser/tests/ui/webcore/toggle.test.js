@@ -3,29 +3,13 @@
 // picture, the word and the name; off, what they replaced is back. The trigger reaches it by the typed word.
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { installDom, createStubElement } from '../../helpers/dom.js';
-import { installMemoryStorage } from '../../helpers/memoryStorage.js';
+import { installSkinPage } from '../../helpers/skinToggleRig.js';
+import { until } from '../../helpers/timers.js';
 
 let doc, store, toasts;
-beforeEach(() => {
-  store = installMemoryStorage()._map;   // its backing Map: the cases read and seed raw entries
-  toasts = [];
-  const balloon = createStubElement('stencil-notifications', { notify: (msg, type, opts) => toasts.push({ msg, type, opts }) });
-  const link = createStubElement('link');
-  doc = installDom({
-    body: createStubElement('body'),
-    getElementById: (id) => (id === 'notify-balloon' ? balloon : null),
-    querySelector: (sel) => (sel === 'link[rel="icon"]' ? link : null),
-  });
-  doc.link = link;
-  doc.documentElement.setAttribute('data-theme', 'dark');
-  globalThis.matchMedia = () => ({ matches: false });
-  globalThis.requestAnimationFrame = (fn) => setTimeout(fn, 0);
-  globalThis.File = class { constructor(parts, name, opts) { this.name = name; this.type = opts?.type; } };
-  doc.createElement = (tag) => (tag === 'canvas'
-    ? createStubElement('canvas', { getContext: () => ({ fillRect() {} }), toBlob: (cb) => cb({}) })
-    : createStubElement(tag));
-});
+beforeEach(() => ({ doc, store, toasts } = installSkinPage({
+  theme: 'dark', toast: (msg, type, opts) => ({ msg, type, opts }), scene: true,
+})));
 
 const { toggleWebcore, webcoreActive } = await import('../../../js/ui/webcore/toggle.js');
 const { motionPrefs, motionReduced, setMotionPrefs, reloadMotionPrefs, MOTION_STORAGE_KEY } = await import('../../../js/ui/motion/motionPrefs.js');
@@ -72,8 +56,6 @@ test('on: stamped, pixel-drawn on the light face; still, Gray and light stored a
   const app = makeApp();
   assert.equal(await toggleWebcore(app), true);
   assert.equal(webcoreActive(), true);
-  assert.equal(doc.documentElement.getAttribute('data-skin'), 'webcore');
-  assert.equal(doc.documentElement.hasAttribute('data-skin-still'), true, 'a still interface');
   assert.equal(doc.documentElement.getAttribute('data-theme'), 'light', 'a dark face turns light, as retrowave turns dark');
   assert.equal(motionReduced(), true, 'the interface stops moving');
   assert.equal(motionPrefs().drawing, 'none', 'the lines stop animating');
@@ -83,7 +65,6 @@ test('on: stamped, pixel-drawn on the light face; still, Gray and light stored a
   assert.equal(JSON.parse(store.get(MOTION_STORAGE_KEY)).drawing, 'none');
   assert.equal(app.accent, 'grey', 'the word sets Gray');
   assert.equal(store.get(ACCENT_STORAGE_KEY), 'grey');
-  assert.equal(store.get(SKIN_STORAGE_KEY), 'webcore', 'the skin itself is kept for the next launch');
   assert.match(doc.link.href, /^data:image\/svg\+xml,/);
   assert.equal(app.calls.length, 0, 'an editor with a picture keeps it');
   // Off: what the word replaced, the line-art, the accent favicon; the accent back while still, so no dust wipe (user report).
@@ -92,9 +73,7 @@ test('on: stamped, pixel-drawn on the light face; still, Gray and light stored a
   app.accents.setAccent = (...a) => { pouredStill = motionReduced(); return setAccent(...a); };
   assert.equal(await toggleWebcore(app), false);
   assert.equal(pouredStill, true, 'the accent pours back before the motion returns');
-  await tick();
-  assert.equal(doc.documentElement.hasAttribute('data-skin'), false);
-  assert.equal(doc.documentElement.hasAttribute('data-skin-still'), false, 'and stands still no longer');
+  await until(() => !doc.documentElement.hasAttribute('data-skin-still'), 'the page stands still no longer');
   assert.equal(doc.documentElement.getAttribute('data-theme'), 'dark', 'off gives the dark face back');
   assert.equal(store.get(THEME_STORAGE_KEY), 'dark');
   assert.equal(motionPrefs().mode, 'particles', 'the motion it replaced is back');
@@ -102,7 +81,6 @@ test('on: stamped, pixel-drawn on the light face; still, Gray and light stored a
   assert.equal(JSON.parse(store.get(MOTION_STORAGE_KEY)).mode, 'particles');
   assert.equal(app.accent, 'violet', 'and the accent');
   assert.equal(store.get(ACCENT_STORAGE_KEY), 'violet');
-  assert.equal(store.has(SKIN_STORAGE_KEY), false, 'off forgets it');
 });
 
 test('a relaunch re-wears the stored skin over the stored settings, sceneless and silent', async () => {

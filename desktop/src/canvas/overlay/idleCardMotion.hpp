@@ -4,7 +4,14 @@
 // so the app-wide hover watcher (support/icon/iconMotion.hpp) cannot reach it.
 // These mirror the canon's entry for that glyph (common/config/iconMotion.json, "image",
 // mode "settle"); tests/support/icon/iconMotion.headless.cpp pins every one against the JSON.
+class QPolygonF;
+
 namespace stencil::gui {
+
+  // The settle hand-evaluated (idleCardMotion.cpp): the sun's rise at `ms` into the play, and the ridge
+  // polyline drawn up to `frac` of its length (stroke-dashoffset 23 → 0).
+  double idleGlyphOrbDy(double ms);
+  QPolygonF idleGlyphRidgeUpTo(double frac);
 
   inline constexpr double IDLE_GLYPH_RIDGE_MS = 340;       // parts[ic-ridge].durationMs
   inline constexpr double IDLE_GLYPH_RIDGE_LEN = 23;       // …dashArray — the polyline's length

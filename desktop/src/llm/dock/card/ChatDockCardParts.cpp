@@ -112,7 +112,8 @@ namespace stencil::gui {
       // requeueLastTurnAttachments), then send the same text through the normal path.
       for (const QVariant& v : card->property("chatImages").toList())
         addAttachmentImage(v.value<QImage>());
-      emit sendRequested(text);
+      // A card's words again, typed or not: its first send holds what it may open (§10).
+      sendMarked(this, true, [&] { emit sendRequested(text); });
     };
     // No h.moreMoved: the pills win and the trigger gets out of THEIR way, so a moved trigger has
     // nothing to tell them - and wiring it back to updateJumpButtons would be reentrant.

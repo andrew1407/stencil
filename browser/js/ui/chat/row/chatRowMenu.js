@@ -89,7 +89,7 @@ const openChatRowMenu = (row, x, y, hooks, trigger = null, target = null) => {
       if (!(await copyText(row.text))) notify('Could not copy the message', 'fail');
     },
     insert: () => hooks.onInsert?.(row.text),
-    resend: () => hooks.onResend?.(row.text, row.attachments || []),
+    resend: () => hooks.onResend?.(row.text, row.attachments || [], { card: !!row.fromCard }),
     save: (it) => { if (pic) hooks.pictures?.saveAs(pic.still(), it.dest, it.open); },
     download: (it) => { if (pic) hooks.pictures?.download(it.what === 'frame' ? pic.still() : pic.pic); },
   };

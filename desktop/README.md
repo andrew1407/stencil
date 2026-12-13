@@ -146,7 +146,7 @@ for you to send, and that guest's card takes the answer code they send back — 
 Up to eight guests and open invites at once; an invite left unanswered for ten minutes, or whose
 connection fails, is withdrawn, and its card offers **New invite for guest N**. On **Join**,
 paste a host's invite code and send back the answer code shown. The guest's window and the
-host's guest list then show the same six-digit verification code for that guest — compare them
+host's guest list then show the same eight-digit verification code for that guest — compare them
 before you edit. **Advanced** takes a STUN address for pairing across networks;
 on one network none is needed. The shared projects open from **Projects** like server projects,
 and when either side leaves they stay as plain local projects.

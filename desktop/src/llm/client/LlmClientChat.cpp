@@ -71,7 +71,7 @@ namespace stencil::llm {
               return o.value("choices").toArray().at(0).toObject()
                   .value("message").toObject().value("content");
             },
-            "malformed response (no choices[0].message.content)"));
+            "malformed response (no choices[0].message.content)", cfg.apiKey));
   }
 
   // stencil-server — Anthropic proxy (contract §6.3)

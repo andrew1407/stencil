@@ -8,7 +8,7 @@ import { createPictureBubbles, turnOrigin } from '../../../../src/popup/assistan
 import { stubDoc, stubEl } from '../../../helpers/domStub.js';
 
 const img = (data, mediaType = 'image/png') => ({ mediaType, data });
-const sizes = { A: [10, 20], B: [9000, 10], C: [0, 0] };
+const sizes = { A: [10, 20], B: [9000, 10], C: [0, 0], WIDE: [8192, 4096], HUGE: [8192, 4097] };
 const decode = async ({ dataUrl }) => {
   const key = dataUrl.slice(dataUrl.indexOf(',') + 1);
   if (key === 'BAD') throw new Error('undecodable');
@@ -24,6 +24,12 @@ test('every round decodes its pictures once; past maxSide, empty or undecodable 
   assert.equal(result.dropped, 3);
   assert.equal(result.continuation.pictures.length, 1);
   assert.equal(result.continuation.dropped, 1);
+});
+
+test('a picture within maxSide but past maxPixels is dropped too; one at maxPixels is kept', async () => {
+  const result = { images: [img('WIDE'), img('HUGE')] };
+  await preparePictures(result, { decode, maxSide: 8192 });
+  assert.deepEqual([result.pictures.map((p) => p.data), result.dropped], [['WIDE'], 1]);
 });
 
 const bubbleEl = () => {

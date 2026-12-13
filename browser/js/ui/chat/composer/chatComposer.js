@@ -162,7 +162,8 @@ export const wireChatComposer = ({ input, sendBtn, attachBtn, attachInput }, { i
   };
   input.addEventListener('input', () => onInput?.());
   input.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); return; }
+    // Enter that confirms an IME candidate belongs to the composition, not to the message.
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); return; }
     if (e.key === 'Escape' && voice?.isListening()) { e.preventDefault(); e.stopPropagation(); voice.toggleListening(); }
   });
   const gesture = createSendGesture({

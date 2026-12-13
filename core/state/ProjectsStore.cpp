@@ -1,5 +1,6 @@
 #include "ProjectsStore.hpp"
 
+#include "nameFold.hpp"
 #include "text.hpp"
 
 #include <algorithm>
@@ -52,11 +53,25 @@ namespace stencil::core {
       return s.size() - tag.size();
     }
 
-    // The first `n` bytes, backed off to a lead byte so no UTF-8 sequence is split.
-    std::string_view cutUtf8(std::string_view s, std::size_t n) {
-      if (s.size() <= n) return s;
-      while (n > 0 && (static_cast<unsigned char>(s[n]) & 0xC0) == 0x80) --n;
-      return s.substr(0, n);
+    // A name is measured in characters, as the server and the browser measure it: every byte of
+    // UTF-8 but a continuation starts one.
+    bool startsChar(char c) { return (static_cast<unsigned char>(c) & 0xC0) != 0x80; }
+
+    std::size_t countChars(std::string_view s) {
+      std::size_t n = 0;
+      for (const char c : s) n += startsChar(c);
+      return n;
+    }
+
+    // The first `n` characters: the cut lands on a lead byte, so no sequence is split.
+    std::string_view cutChars(std::string_view s, std::size_t n) {
+      std::size_t i = 0;
+      for (; i < s.size(); ++i) {
+        if (!startsChar(s[i])) continue;
+        if (n == 0) break;
+        --n;
+      }
+      return s.substr(0, i);
     }
   }  // namespace
 
@@ -138,7 +153,7 @@ namespace stencil::core {
 
   bool ProjectsStore::isExpired(const ProjectMeta& meta, long long now) const {
     if (meta.expiresAt == 0) return false;  // keep forever
-    return now > meta.expiresAt;
+    return meta.expiresAt < 0 || now > meta.expiresAt;
   }
 
   std::optional<long long> ProjectsStore::expiresAt(const ProjectMeta& meta) const {
@@ -179,33 +194,33 @@ namespace stencil::core {
 
   bool ProjectsStore::nameExists(const std::string& name,
                                  const std::string& exceptId) const {
-    const std::string n = trimLowerAscii(name);
+    const std::string n = foldName(name);
     if (n.empty()) return false;
     for (const auto& m : registry) {
       if (m.id.empty() || m.id == exceptId) continue;
-      if (trimLowerAscii(m.name) == n) return true;
+      if (foldName(m.name) == n) return true;
     }
     return false;
   }
 
   std::string ProjectsStore::copySuffixName(const std::string& name) const {
-    std::string_view base = trimAscii(name);
+    std::string_view base = trimName(name);
     const std::size_t cut = copySuffixStart(base);
-    if (cut != std::string_view::npos) base = trimAscii(base.substr(0, cut));
+    if (cut != std::string_view::npos) base = trimName(base.substr(0, cut));
     const std::string root = base.empty() ? std::string("Untitled") : std::string(base);
     for (long long n = 0;; ++n) {
       const std::string suffix = n == 0 ? std::string("-copy") : "-copy(" + std::to_string(n) + ")";
       const std::string candidate =
-          std::string(trimAscii(cutUtf8(root, MAX_NAME_LENGTH - suffix.size()))) + suffix;
+          std::string(trimName(cutChars(root, MAX_NAME_LENGTH - suffix.size()))) + suffix;
       if (!nameExists(candidate)) return candidate;
     }
   }
 
   ProjectsStore::NameCheck ProjectsStore::validateName(
       const std::string& name, const std::string& exceptId) const {
-    const std::string clean = std::string(trimAscii(name));
+    const std::string clean = std::string(trimName(name));
     if (clean.empty()) return {false, "Name can't be empty"};
-    if (clean.size() > MAX_NAME_LENGTH)
+    if (countChars(clean) > MAX_NAME_LENGTH)
       return {false, "Name is too long (max 80 characters)"};
     if (nameExists(clean, exceptId)) return {false, "\"" + clean + "\" is already taken"};
     return {true, ""};

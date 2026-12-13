@@ -1,9 +1,9 @@
 // The fullscreen panels beside a docked chat (js/ui/fullscreen/triggers.js): the strip, the
 // selection overlay, the points list and its handle take the canvas's own columns, follow the
-// chat as it opens, closes or docks, and ease there through the stylesheet.
+// chat as it opens, closes or docks, and ease there through the stylesheet (whose transitions and offsets are rows
+// in tests/ui/cssContracts/fullscreen.test.js).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { installDom, createStubElement } from '../../helpers/dom.js';
 import { createFsPanels } from '../../../js/ui/fullscreen/panels.js';
 import { syncFsTriggers } from '../../../js/ui/fullscreen/triggers.js';
@@ -63,6 +63,25 @@ test('a chat on its way out, or one docked outside fullscreen, places nothing', 
   assert.deepEqual(across('fs-controls-panel'), ['', ''], 'the page\'s own columns are never written');
 });
 
+test('outside fullscreen the panels are cleared once, and a later sync measures nothing until it opens again', (t) => {
+  let reads = 0;
+  const { doc, across } = placementDom(t, () => null);
+  const viewport = doc.getElementById('canvas-viewport');
+  const measure = viewport.getBoundingClientRect;
+  viewport.getBoundingClientRect = () => { reads++; return measure(); };
+  syncFsTriggers();
+  doc.body.classList.remove('fullscreen-mode');
+  syncFsTriggers();
+  assert.deepEqual(across('fs-controls-panel'), ['', '']);
+  reads = 0;
+  syncFsTriggers();
+  syncFsTriggers();
+  assert.equal(reads, 0, 'a resize or a chat drag on the page reads no layout for panels nobody sees');
+  doc.body.classList.add('fullscreen-mode');
+  syncFsTriggers();
+  assert.deepEqual(across('fs-controls-panel'), ['0px', '1280px'], 'and fullscreen places them again');
+});
+
 test('the panels follow the chat\'s layout and the fullscreen switch over the app bus', (t) => {
   let chat = null;
   const { doc, handlers, across } = placementDom(t, () => chat);
@@ -78,26 +97,12 @@ test('the panels follow the chat\'s layout and the fullscreen switch over the ap
   assert.deepEqual(across('fs-controls-panel'), ['0px', '1280px'], 'the switch re-reads the columns');
 });
 
-test('the stylesheet eases the strip, the overlay, the list and its handle to their new columns', () => {
-  const css = readFileSync(new URL('../../../css/components/fullscreen.css', import.meta.url), 'utf8');
-  assert.match(css, /#fs-controls-panel \{[^}]*transition: transform 0\.25s ease, opacity 0\.25s ease, left 0\.25s ease, width 0\.25s ease;/);
-  assert.match(css, /#fs-points-panel \{[^}]*transition: transform 0\.25s ease, opacity 0\.25s ease, right 0\.25s ease, top 0\.25s ease;/);
-  assert.match(css, /#fs-panel-resizer \{[^}]*transition: transform 0\.25s ease, opacity 0\.25s ease, right 0\.25s ease, top 0\.25s ease;/);
-  assert.match(css, /#fs-selection-panel \{[^}]*transition: top 0\.25s ease, left 0\.25s ease, width 0\.25s ease;/);
-  // Under the dust the slide is the motes', but the follow still eases.
-  assert.match(css, /#fs-controls-panel\.dust-driven \{ transition: left 0\.25s ease, width 0\.25s ease; \}/);
-  assert.match(css, /#fs-points-panel\.dust-driven \{ transition: right 0\.25s ease, top 0\.25s ease; \}/);
-});
-
 // The overlay spans the canvas, so a list revealed under it would lose its Points / Lines tabs (user report).
 test('a shown selection overlay pushes the list and its handle down to where its foot is going', (t) => {
   const { doc } = placementDom(t, () => null);
   const sel = doc.getElementById('fs-selection-panel');
   const layer = createStubElement('stencil-fullscreen-layer');
   doc.getElementById('fs-points-panel').parentElement = layer;
-  const css = readFileSync(new URL('../../../css/components/fullscreen.css', import.meta.url), 'utf8');
-  assert.match(css, /#fs-points-panel \{[^}]*top: var\(--fs-sel-bottom, 0px\);/);
-  assert.match(css, /#fs-panel-resizer \{[^}]*top: var\(--fs-sel-bottom, 0px\);/);
   syncFsTriggers();
   assert.equal(layer.style.getPropertyValue('--fs-sel-bottom'), '0px', 'no overlay, the list starts at the top');
   Object.assign(sel, { offsetHeight: 52, getBoundingClientRect: () => ({ top: 0, bottom: 52, left: 0, right: 1280, width: 1280, height: 52 }) });
@@ -105,12 +110,6 @@ test('a shown selection overlay pushes the list and its handle down to where its
   sel.style.top = '64px';   // easing down under a revealed strip
   syncFsTriggers();
   assert.equal(layer.style.getPropertyValue('--fs-sel-bottom'), '116px');
-});
-
-test('the stylesheet shifts the list and its handle by --fs-dock-right, the handle past the list\'s own width', () => {
-  const css = readFileSync(new URL('../../../css/components/fullscreen.css', import.meta.url), 'utf8');
-  assert.match(css, /#fs-points-panel \{[^}]*right: var\(--fs-dock-right, 0px\);/);
-  assert.match(css, /#fs-panel-resizer \{[^}]*right: calc\(clamp\(240px, var\(--coord-panel-width, var\(--coord-panel-default\)\), 86vw\) \+ var\(--fs-dock-right, 0px\)\);/);
 });
 
 test('the top band and the strip hold the window\'s top while the canvas glides in from the page', (t) => {

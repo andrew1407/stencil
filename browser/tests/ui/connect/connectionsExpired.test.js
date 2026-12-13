@@ -6,10 +6,10 @@ import { ConnectionManager } from '../../../js/net/connectionManager.js';
 import { createStencil } from '../../../js/console/stencilApi.js';
 import { StencilConnectModal } from '../../../js/ui/connect/modal.js';
 import { EVENTS } from '../../../js/eventBus/appBus.js';
-import { COMPONENTS_CSS } from '../../helpers/css.js';
 import { installDom, createStubElement } from '../../helpers/dom.js';
 import { StubWS, deadSessionServer, facadeApp } from '../../helpers/connectionsRig.js';
-import { conn, openModal, rows, find, hasClass, sleep } from '../../helpers/connectModalRig.js';
+import { conn, openModal, rows, find, hasClass } from '../../helpers/connectModalRig.js';
+import { until, flush } from '../../helpers/timers.js';
 
 // One first boot of the facade over the saved set: a's token is refused now, b and d are down,
 // and c was refused on an earlier visit.
@@ -32,7 +32,9 @@ const boot = async (t) => {
   const app = facadeApp(server);
   delete app.connections;
   createStencil(app);
-  await sleep(20);
+  // The boot is over once it has said all it says: the one expired count and a toast per unreachable server.
+  await until(() => notes.filter(([m]) => /^Session expired|^Couldn't reach/.test(m)).length === 3, 'the first boot settled');
+  await flush();
   // Node's own process warnings (hotkeys.js reads its localStorage at import) are not the app's.
   const own = (m) => said[m].mock.calls.map((c) => c.arguments[0]).filter((a) => !/ExperimentalWarning/.test(a));
   return { mgr: app.connections, notes, opened, hosts, said: own };
@@ -143,17 +145,12 @@ test('the connections modal shows expired rows with a labelled Reconnect', async
   assert.match(find(row, 'connect-url').innerHTML, /data-title="Session expired — reconnect to sign in again"/);
   find(rows(list)[0], 'connect-reconnect-one').dispatch('click');
   find(row, 'connect-reconnect-one').dispatch('click');
-  await sleep(20);
+  await until(() => calls.length === 3 && notes.length, 'both reconnects settled');
   // Mint first, then ask for a token — and the token may be the ADMIN one.
   assert.deepStrictEqual(calls, [[live, undefined], [dead, ''], [dead, 'admin-token']]);
   assert.match(asked, /admin token, which mints a fresh session/);
   assert.deepStrictEqual(notes.at(-1), [`Reconnected to ${dead}`, 'ok']);
-  const css = COMPONENTS_CSS;
-  assert.match(css, /\.conn-status-expired \{ background: #e0a800/, 'amber, not the red of a dead server');
-  // The labelled button wears that amber as a FILL: every other row button is
-  // accent-filled, so an amber outline on an accent face was unreadable.
-  assert.match(css, /\.connect-row\.connect-expired \.connect-reconnect-one:not\(:disabled\) \{[^}]*background: #e0a800/,
-    'the row’s Reconnect is amber-filled to match the row it fixes');
+  // The amber status and the amber-filled Reconnect are rows in tests/ui/cssContracts/connect.test.js.
 });
 
 // A dead credential must not cost a doomed /projects call — and Chrome's own red 401 — on every
@@ -215,6 +212,4 @@ test('the Servers button says a session needs signing in again — in its toolti
   assert.strictEqual(btn.dataset.title, 'Servers — connect to share & co-edit projects');
   // No corner badge on the icon (desktop parity: its toolbar wears none).
   assert.strictEqual(btn.className, '', 'no badge class is set on the button');
-  const css = COMPONENTS_CSS;
-  assert.ok(!css.includes('conn-needs-auth'), 'no badge rule survives in the stylesheet');
 });

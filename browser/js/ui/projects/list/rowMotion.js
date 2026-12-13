@@ -5,6 +5,7 @@ import { leaveThenRemove, LEAVE_MS } from '../../motion/enterLeave.js';
 import { materialize } from '../../motion/control/chatFx.js';
 import { genieAway, genieIn, settleGenie, MENU_GENIE_MS } from '../../motion/genie/window.js';
 import { motionFlow } from '../../motion/motionPrefs.js';
+import { rowLeaveDust, ITEM_DUST_MS } from '../../motion/surface/tiles.js';
 
 // The strip on the list's left edge, level with the row's middle (chatFx.js chatTailHome's shape).
 export const leftHome = (r, view) => (r && view && r.height > 0
@@ -28,4 +29,19 @@ export function rowArrive(el, opts = {}) {
   const poured = motionFlow() === 'slide' && genieIn(el, leftHome(el?.getBoundingClientRect?.(), view),
     { ms: MENU_GENIE_MS, clip: view, landed: () => settleGenie(el) });
   if (!poured) materialize(el, opts);
+}
+
+// A server project's row plays out as `remove` deletes it. The list's hold (`beginRemoval`) and the retired key
+// (`retire`) end on every path, so a refused delete brings the row back; resolves to the error, or null.
+export async function leaveThenDelete({ row, beginRemoval, retire, remove }) {
+  const settle = beginRemoval();
+  const revive = retire();
+  let failed = null;
+  try {
+    await rowLeave(row, rowLeaveDust(1, 0, ITEM_DUST_MS));
+    await remove();
+  } catch (err) { failed = err; }
+  await settle();
+  revive();
+  return failed;
 }

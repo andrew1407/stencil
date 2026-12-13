@@ -46,9 +46,23 @@ public sealed class PictureCommands
             }
             return;
         }
+        // A file Telegram refuses is counted, not thrown: the turn's results and save-back follow this.
+        int refused = 0;
         for (int i = 0; i < pictures.Count; i++)
         {
-            await sendOneAsync(chatId, entry, i, pictures.Count == 1 ? null : Replies.PictureCaption(i + 1, pictures.Count), ct);
+            try
+            {
+                await sendOneAsync(chatId, entry, i, pictures.Count == 1 ? null : Replies.PictureCaption(i + 1, pictures.Count), ct);
+            }
+            catch (ApiRequestException ex)
+            {
+                _logger.LogWarning(ex, "Telegram refused reply picture {Index} of {Count}", i + 1, pictures.Count);
+                refused++;
+            }
+        }
+        if (refused > 0)
+        {
+            await _bot.SendMessage(chatId, Replies.Tag(Replies.Tone.WARNING, PictureNames.DroppedNote(refused)), cancellationToken: ct);
         }
     }
 
@@ -124,13 +138,14 @@ public sealed class PictureCommands
                 await saveAsync(userId, chatId, entry, n - 1, null, ct);
                 return;
             case "s":
-                IReadOnlyList<string> servers = await _pictures.ServersAsync(userId, ct);
-                if (parts.Length < 5 || !int.TryParse(parts[4], out int k) || k < 0 || k >= servers.Count)
+                string? server = parts.Length < 5 ? null
+                    : (await _pictures.ServersAsync(userId, ct)).FirstOrDefault(s => CallbackTokens.ServerKey(s) == parts[4]);
+                if (server is null)
                 {
                     await _bot.SendMessage(chatId, Replies.PictureServerGone(), cancellationToken: ct);
                     return;
                 }
-                await saveAsync(userId, chatId, entry, n - 1, servers[k], ct);
+                await saveAsync(userId, chatId, entry, n - 1, server, ct);
                 return;
         }
         await _bot.SendMessage(chatId, Replies.PictureGone(), cancellationToken: ct);

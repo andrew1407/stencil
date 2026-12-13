@@ -12,7 +12,10 @@ const SIGNATURES = new Map([
   ['image/jpeg', [0xff, 0xd8, 0xff]],
   ['image/webp', [0x52, 0x49, 0x46, 0x46, null, null, null, null, 0x57, 0x45, 0x42, 0x50]],
 ]);
-const BASE64 = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/;
+// Padded standard base64. Whole quads by length, then one flat class: a regex that repeats a 4-character
+// group recurses once per group and overflows the stack a few MiB in.
+const BASE64_TEXT = /^[A-Za-z0-9+/]*={0,2}$/;
+const isBase64 = (s) => s.length % 4 === 0 && BASE64_TEXT.test(s);
 
 export const isChatImageId = (id) => typeof id === 'string' && IMAGE_ID.test(id);
 export const isChatImageType = (t) => PAIR.chat.imageTypes.includes(t);
@@ -74,8 +77,9 @@ export const bytesToBase64 = (bytes) => {
 };
 // Null for anything but padded standard base64, or past `maxBytes` decoded (judged before decoding).
 export const base64ToBytes = (data, maxBytes = Infinity) => {
-  if (typeof data !== 'string' || !BASE64.test(data)) return null;
-  if (data.length / 4 * 3 - (data.match(/=+$/)?.[0].length ?? 0) > maxBytes) return null;
+  if (typeof data !== 'string') return null;
+  const pad = data.endsWith('==') ? 2 : data.endsWith('=') ? 1 : 0;
+  if (data.length / 4 * 3 - pad > maxBytes || !isBase64(data)) return null;
   return Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
 };
 

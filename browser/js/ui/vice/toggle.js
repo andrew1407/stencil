@@ -11,6 +11,7 @@ import { swapViceLogo, viceFavicon } from './logo.js';
 export const viceSkin = createSkinSession({
   name: SKIN_NAME,
   look: VICE.look,
+  tiles: true,
   offToast: OFF_TOAST,
   favicon: viceFavicon,
   scene: { imageName: IMAGE_NAME, projectName: PROJECT_NAME, image: VICE.image, wordLines,

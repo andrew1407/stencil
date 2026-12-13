@@ -17,11 +17,15 @@
 
 namespace stencil::gui {
 
-  // Expiry sweep (one week): the expired leave a pairing's share too.
+  // Expiry sweep (one week): the expired leave a pairing's share too. A project open in a window is
+  // never swept (the browser sweeps at boot, before any is open): its editor would keep an id with no row.
   void ProjectFlows::sweepExpiredProjects() {
     host.projectsStore.clearAll();
     std::vector<core::ProjectMeta> metas;
-    for (const auto& pr : host.projectList) metas.push_back(pr.meta);
+    for (const auto& pr : host.projectList) {
+      const QString id = QString::fromStdString(pr.meta.id);
+      if (id != host.activeProjectId && !host.projectOpenInOtherWindow(id)) metas.push_back(pr.meta);
+    }
     host.projectsStore.load(metas);
     const auto expired = host.projectsStore.sweepExpired(nowMs());
     if (!expired.empty()) {
@@ -79,7 +83,10 @@ namespace stencil::gui {
     wireProjectsRequests(dlg, unsavedSession);
     wireProjectsBlank(dlg, unsavedSession);
     if (w.execMaybePopover(dlg) != QDialog::Accepted) return;
+    runProjectsAction(dlg);
+  }
 
+  void ProjectFlows::runProjectsAction(ProjectsDialog& dlg) {
     typedef ProjectsDialog::Action Action;
     // Open is already confirmed IN-DIALOG (ProjectsDialog::finishOpen).
     if (dlg.getAction() == Action::OPEN) {
@@ -109,44 +116,13 @@ namespace stencil::gui {
     } else if (dlg.getAction() == Action::BATCH_MOVE_TO_LOCAL) {
       for (const auto& pr : dlg.batchItems()) w.projectTransfer->moveServerProjectToLocal(pr.second, pr.first);
     } else if (dlg.getAction() == Action::BATCH_COPY_TO_LOCAL) {
-      // Each import is async; refresh + notify once the last one lands.
-      const auto items = dlg.batchItems();
-      const int total = static_cast<int>(items.size());
-      if (total == 0) {
-        w.refreshActions();
-        SiblingWindows::refreshDockMenu(host.projectList);
-        w.notify->success(QStringLiteral("Made 0 local copy(ies)"));
-      } else {
-        auto remaining = std::make_shared<int>(total);
-        QPointer<QWidget> self(w.window);
-        for (const auto& pr : items) {
-          w.projectTransfer->importServerProjectToLocal(
-              pr.second, pr.first, /*removeFromServer=*/false, QString(),
-              [this, self, remaining, total](bool, QString) {
-                if (--*remaining == 0 && self) {
-                  w.refreshActions();
-                  SiblingWindows::refreshDockMenu(host.projectList);
-                  w.notify->success(QString("Made %1 local copy(ies)").arg(total));
-                }
-              });
-        }
-      }
+      copyServerBatchToLocal(dlg);
     } else if (dlg.getAction() == Action::SET_COLOR) {
       // Capture the selection by value — `dlg` dies when openProjects returns, before the async PUT completes.
       const QString cid = dlg.getSelectedId();
       const QString csrv = dlg.getSelectedServerUrl();
       const QString ccol = dlg.getSelectedColor();
-      QPointer<QWidget> self(w.window);
-      setProjectColorById(cid, csrv, ccol, [this, self, cid, csrv, ccol](bool ok) {
-        if (!self || !ok) return;
-        if (csrv.isEmpty() && host.activeProjectId == cid) {
-          w.projectTitle->updateProjectTitle();
-        } else if (!csrv.isEmpty() && w.remote.session->getLink().id == cid
-                   && w.remote.session->getLink().address == csrv) {
-          w.remote.session->getLink().color = normalizeProjectColor(ccol).value_or(QString());
-          w.projectTitle->updateProjectTitle();
-        }
-      });
+      applyProjectColor(cid, csrv, ccol);
     } else if (dlg.getAction() == Action::RENAME) {
       renameProjectById(dlg.getSelectedId(), dlg.getNewName());
     } else if (dlg.getAction() == Action::NEW) {
@@ -160,5 +136,44 @@ namespace stencil::gui {
       }
       createProject(dlg.getNewName());
     }
+  }
+
+  // Each import is async; refresh + notify once the last one lands.
+  void ProjectFlows::copyServerBatchToLocal(const ProjectsDialog& dlg) {
+    const auto items = dlg.batchItems();
+    const int total = static_cast<int>(items.size());
+    if (total == 0) {
+      w.refreshActions();
+      SiblingWindows::refreshDockMenu(host.projectList);
+      w.notify->success(QStringLiteral("Made 0 local copy(ies)"));
+    } else {
+      auto remaining = std::make_shared<int>(total);
+      QPointer<QWidget> self(w.window);
+      for (const auto& pr : items) {
+        w.projectTransfer->importServerProjectToLocal(
+            pr.second, pr.first, /*removeFromServer=*/false, QString(),
+            [this, self, remaining, total](bool, QString) {
+              if (--*remaining == 0 && self) {
+                w.refreshActions();
+                SiblingWindows::refreshDockMenu(host.projectList);
+                w.notify->success(QString("Made %1 local copy(ies)").arg(total));
+              }
+            });
+      }
+    }
+  }
+
+  void ProjectFlows::applyProjectColor(const QString& cid, const QString& csrv, const QString& ccol) {
+    QPointer<QWidget> self(w.window);
+    setProjectColorById(cid, csrv, ccol, [this, self, cid, csrv, ccol](bool ok) {
+      if (!self || !ok) return;
+      if (csrv.isEmpty() && host.activeProjectId == cid) {
+        w.projectTitle->updateProjectTitle();
+      } else if (!csrv.isEmpty() && w.remote.session->getLink().id == cid
+                 && w.remote.session->getLink().address == csrv) {
+        w.remote.session->getLink().color = normalizeProjectColor(ccol).value_or(QString());
+        w.projectTitle->updateProjectTitle();
+      }
+    });
   }
 }  // namespace stencil::gui

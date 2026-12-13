@@ -2,12 +2,10 @@ package validate
 
 import (
 	"encoding/json"
-	"os"
-	"path/filepath"
-	"runtime"
 	"testing"
 
 	"stencil/server/internal/protocol"
+	"stencil/server/internal/testutil/canon"
 )
 
 // A create states its image size as an upload does: 0..MaxImageSide, so an int4 overflow is a 400.
@@ -54,24 +52,22 @@ func TestLayoutIsCappedAndExpiryNonNegative(t *testing.T) {
 	}
 }
 
-// The cap is sized to the shared limit (common/config/constants.json LIMITS.layoutPointsMax), so a
-// layout any client may legitimately draw always fits.
+// The cap is the shared LIMITS.layoutBytesMax, read from a byte-equal copy of common/config/constants.json,
+// and leaves room for LIMITS.layoutPointsMax points, so a layout any client may draw always fits.
 func TestLayoutCapFitsTheSharedPointLimit(t *testing.T) {
-	_, thisFile, _, _ := runtime.Caller(0)
-	raw, err := os.ReadFile(filepath.Join(filepath.Dir(thisFile), "../../../common/config/constants.json"))
-	if os.IsNotExist(err) {
-		t.Skip("common/config/constants.json not present (standalone server checkout)")
-	}
-	if err != nil {
-		t.Fatal(err)
-	}
+	canon.Pin(t, "config/constants.json", constantsAsset)
+	raw := canon.Read(t, "config/constants.json")
 	var c struct {
 		LIMITS struct {
 			LayoutPointsMax int `json:"layoutPointsMax"`
+			LayoutBytesMax  int `json:"layoutBytesMax"`
 		} `json:"LIMITS"`
 	}
 	if err := json.Unmarshal(raw, &c); err != nil || c.LIMITS.LayoutPointsMax <= 0 {
 		t.Fatalf("read LIMITS.layoutPointsMax: %v", err)
+	}
+	if MaxLayoutBytes != c.LIMITS.LayoutBytesMax {
+		t.Fatalf("MaxLayoutBytes %d, want LIMITS.layoutBytesMax %d", MaxLayoutBytes, c.LIMITS.LayoutBytesMax)
 	}
 	const pointBytes = len(`{"x":1234.5678901234567,"y":8765.432109876543},`)
 	if need := c.LIMITS.LayoutPointsMax * pointBytes; MaxLayoutBytes < need {

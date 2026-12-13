@@ -56,7 +56,8 @@ wtest('projects: isExpired and isExpiringSoon agree across the whole window', ()
   const expired = core.op('projectIsExpired');
   const soon = core.op('projectIsExpiringSoon');
   const offsets = [-EXPIRY_MS, -1, 0, 1, WARN_MS - 1, WARN_MS, WARN_MS + 1, EXPIRY_MS];
-  const metas = [null, {}, { expiresAt: 0 }, { expiresAt: null }, ...offsets.map((d) => ({ expiresAt: NOW + d }))];
+  const odd = [-1, -1e15, 0.5, NaN, Infinity, -Infinity, 1e300, '1'].map((expiresAt) => ({ expiresAt }));
+  const metas = [null, {}, { expiresAt: 0 }, { expiresAt: null }, ...odd, ...offsets.map((d) => ({ expiresAt: NOW + d }))];
   for (const meta of metas) {
     assert.strictEqual(expired(meta, NOW), js.isExpired(meta, NOW), `isExpired ${JSON.stringify(meta)}`);
     assert.strictEqual(soon(meta, NOW), js.isExpiringSoon(meta, NOW), `isExpiringSoon ${JSON.stringify(meta)}`);

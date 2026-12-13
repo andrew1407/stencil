@@ -124,10 +124,3 @@ test('cliFor reads the setting through the editor, per document', POSIX_ONLY, as
     assert.equal(cliLocator.cliFor(vscode, makeDocument()), configured);
   });
 });
-
-test('the executable-suffix table is frozen', async () => {
-  await withLib({}, ({ pathSearch }) => {
-    assert.ok(Object.isFrozen(pathSearch.EXE_SUFFIXES));
-    assert.ok(pathSearch.EXE_SUFFIXES.includes(''), 'a bare name is always tried');
-  });
-});

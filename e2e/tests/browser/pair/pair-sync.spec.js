@@ -2,8 +2,7 @@
 // lists it once, linked to its host row with the paired double outline, the host lists its own
 // plainly, and a rename, colour, description or keywords made on either side reach the other.
 import { test, expect } from '../../../helpers/pairing/contexts.js';
-import { gotoApp } from '../../../helpers/boot.js';
-import { pairTabs } from '../../../helpers/pairing/tabs.js';
+import { pairTabs, twoTabs } from '../../../helpers/pairing/tabs.js';
 
 const active = (page) => page.evaluate(() => {
   const p = window.stencil.current;
@@ -18,8 +17,7 @@ const edit = (page, fields) => page.evaluate((f) => {
 }, fields);
 
 test('a paired project is one row on each side, and its edits travel both ways', async ({ browser }) => {
-  const host = await gotoApp(await (await browser.newContext()).newPage());
-  const guest = await gotoApp(await (await browser.newContext()).newPage());
+  const { host, guest } = await twoTabs(browser);
   await host.evaluate(async () => {
     await window.stencil.blank('#ff0000', { size: { width: 400, height: 300 } });
     await window.stencil.pair.host();

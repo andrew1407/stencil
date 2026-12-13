@@ -95,6 +95,8 @@ class MainWindowGuiTest : public QObject {
     QVERIFY2(atOpen == maxAtOpen && atOpen == bar->value(),
              qPrintable(QStringLiteral("opened at %1 of %2, landed at %3 of %4").arg(atOpen).arg(maxAtOpen)
                             .arg(bar->value()).arg(bar->maximum())));
+    for (const int v : seen)
+      QVERIFY2(v == bar->value(), qPrintable(QStringLiteral("it scrolled through %1 on the way to %2").arg(v).arg(bar->value())));
   }
 
   // Reduced motion (the None mode) still floats it at once.

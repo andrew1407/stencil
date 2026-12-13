@@ -34,10 +34,11 @@ export const withOriginal = (sig, hash, blankColor = null) => {
 // for a layout without a crop rect, which reloads.
 const peerView = (app, layout) => {
   const o = app.originalImage;
-  if (!o || !normalizeCropRect(layout?.cropRect)) return null;
+  const crop = normalizeCropRect(layout?.cropRect);
+  if (!o || !crop) return null;
   const q = Number.isInteger(layout.rotationQuarters) ? layout.rotationQuarters : 0;
   const [iw, ih] = q % 2 ? [o.height, o.width] : [o.width, o.height];
-  return { cropRect: app.imageModel.roundRect(layout.cropRect, iw, ih), rotationQuarters: q, mirrored: layout.mirrored === true };
+  return { cropRect: app.imageModel.roundRect(crop, iw, ih), rotationQuarters: q, mirrored: layout.mirrored === true };
 };
 
 // Lines land only when they differ, and a crop or turn is re-derived from the original as undo does.

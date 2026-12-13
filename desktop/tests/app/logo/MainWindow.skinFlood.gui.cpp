@@ -1,8 +1,9 @@
 // MainWindow GUI e2e — A skin change floods in the motion it LANDS on, never the one it leaves (browser
 // motion/surface/themeSwapPlay.js `mode`): on, the skin's own look motion; a switch, the incoming skin's; off, the
-// user's own given back; a landing on None plays no flood at all.
+// user's own given back; a landing on None plays no flood at all; a second word mid-flood lands on its own look.
 #include "../../MainWindow.gui.hpp"
 #include "skinPrefs.hpp"
+#include "../../../src/support/skin/skinDefaults.hpp"
 
 #include <QApplication>
 
@@ -80,6 +81,27 @@ class MainWindowGuiTest : public QObject {
     expectFlood(win, "vice → aqua", [&] { t.toggleAqua(); }, Shape::GENIE);
     expectFlood(win, "aqua off → the user's none", [&] { t.toggleAqua(); }, std::nullopt);
     QCOMPARE(win.settings.motionMode, QStringLiteral("none"));
+  }
+
+  // A second word while the first flood still plays: the window lands on the second skin's look, every
+  // flood reaps itself, and turning that skin off gives back the user's own motion and accent.
+  void aSkinSwitchedMidFloodLandsOnTheLastWord() {
+    const auto motion = withMotion();
+    MainWindow win(nullptr, /*restoreLast=*/false);
+    bootAs(win, QStringLiteral("water"));
+    const QString accent = win.settings.accentColor;
+    auto& t = win.parts.theme;
+    t.toggleRetrowave();
+    QVERIFY2(flood(win), "the first word floods");
+    t.toggleAqua();   // mid-flood
+    QVERIFY(support::skin() == support::Skin::AQUA);
+    QCOMPARE(win.settings.motionMode, support::skinLook(support::Skin::AQUA).motionMode);
+    QVERIFY2(landed(win), "every flood reaps itself");
+    t.toggleAqua();
+    QVERIFY(landed(win));
+    QVERIFY(support::skin() == support::Skin::DEFAULT);
+    QCOMPARE(win.settings.motionMode, QStringLiteral("water"));
+    QCOMPARE(win.settings.accentColor, accent);
   }
 };
 

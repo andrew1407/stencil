@@ -14,6 +14,7 @@ import (
 	"testing"
 
 	"stencil/server/internal/testutil"
+	"stencil/server/internal/testutil/canon"
 )
 
 // serverRouteCases are the routes.json cases the server answers as a paired host does.
@@ -85,7 +86,7 @@ func pairSeed(t *testing.T, raw []json.RawMessage) []testutil.CorpusSeed {
 
 func TestPairRoutesAgainstTheServer(t *testing.T) {
 	var routes pairRoutes
-	testutil.ReadFixture(t, "pair/routes.json", &routes)
+	canon.Fixture(t, "pair/routes.json", &routes)
 	want := map[string]bool{}
 	for _, n := range serverRouteCases {
 		want[n] = true

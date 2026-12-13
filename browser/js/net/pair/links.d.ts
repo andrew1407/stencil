@@ -4,6 +4,8 @@ import type { PairSession } from './session.js';
 export interface PairLinkRef { address: string; remoteId: string; version: number; }
 /** What a guest is told where only the host may replace or remove. */
 export declare const HOST_OWNS: string;
+/** A guest's stand-in for its host's project, or the host's project its editor shows (`active`): only the host removes it. */
+export declare const hostOwned: (app: { pairing?: unknown; remoteLink?: { address?: string } | null }, id: string | number | null, active: boolean) => boolean;
 export declare class PairLinks {
   constructor(session: () => PairSession | null);
   /** `localId` now stands for the host's `link.remoteId`; links to anything but the joined host are ignored. */

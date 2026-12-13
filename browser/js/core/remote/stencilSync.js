@@ -153,11 +153,9 @@ export class StencilSync {
     } else if (choice === 'merge') {
       this.#apply(ext, { mergeLines: true });
       const merged = await this.#current();
-      await this.#write(merged);
-      this.app.showSaveStatus?.('Merged with file', 'var(--success)', 'check');
+      if (await this.#write(merged)) this.app.showSaveStatus?.('Merged with file', 'var(--success)', 'check');
     } else if (choice === 'mine') {
-      await this.#write(await this.#current());
-      this.app.showSaveStatus?.('Kept your version', 'var(--success)', 'check');
+      if (await this.#write(await this.#current())) this.app.showSaveStatus?.('Kept your version', 'var(--success)', 'check');
     }
     // dismissed → leave the divergence; the next edit/poll re-prompts.
   }

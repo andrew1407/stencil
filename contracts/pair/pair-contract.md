@@ -50,7 +50,8 @@ Every frame is a 10-byte header and a payload, big-endian:
 | 10 | … | payload |
 
 A **message** is the run of frames with one type and one stream id, the last flagged FIN. Frames
-of different streams interleave; frames of one stream arrive in order.
+of different streams interleave; frames of one stream arrive in order. An empty frame adds nothing to
+its message, so a run of them holds nothing (`frames.json` `receive`).
 
 **A sender takes turns.** Each `request` or `response` stream is a lane of its own (its `cancel`
 rides it, after the request's frames); every other message — `hello`, `welcome`, `event`, `ping`,
@@ -97,7 +98,7 @@ violation closes the link with the code beside it (after a best-effort `bye`).
 | a type outside `frame.types` · a type this role never receives | `unknownType` · `unexpectedType` |
 | a JSON message over `maxJsonBytes` · not a JSON object, or nested deeper than `maxJsonDepth` | `jsonTooLarge` · `badJson` |
 | a head length over `maxHeadBytes` · a head that is not an object with its fields, or nested deeper than `maxJsonDepth` | `headTooLarge` · `badHead` |
-| a body over `maxBodyBytes` | `bodyTooLarge` |
+| a body over `maxBodyBytes` · a response to a guest's `GET /pair/chat/images/{id}` whose body is over `maxChatImageBytes` | `bodyTooLarge` |
 | a stream id of the wrong parity or role, a frame on a closed stream, a response to no open request, a second frame on a FIN'd stream | `badStream` |
 | more than `maxStreams` request or response streams open in one direction — a host's request stays open until its response's last frame has left — or a second `hello`, `welcome`, `bye` or `event` whose first frame is not its last begun before the unfinished one ends (they share one lane, §3; one whole in a single frame may pass it, as a parting `bye` does) | `tooManyStreams` |
 | a guest past `maxGuests` | `tooManyGuests` |
@@ -108,7 +109,10 @@ violation closes the link with the code beside it (after a best-effort `bye`).
 parses, a signaling code's payload (§8), and a response body or event a guest parses from the host — is
 refused before it is parsed when it nests deeper than `caps.maxJsonDepth`: each `[` or `{` outside a
 string is one level (a top-level object is depth 1), counted by a scan over the bytes that skips
-strings and their escapes; a `]` or `}` that closes no open level is refused the same way. A JSON message closes `badJson`, a head `badHead`, a request body is answered
+strings and their escapes; a `]` or `}` that closes no open level is refused the same way, and so is one
+in which the same scan counts more than `caps.maxJsonValues` `[`, `{` and `,` — so a body of many small
+values never costs a parser far more than its bytes (the cap holds a layout of `LIMITS.layoutPointsMax`
+points). A JSON message closes `badJson`, a head `badHead`, a request body is answered
 `400 badRequest` `invalid JSON body` (§6), a code is malformed (`json`), and a response body fails its
 request as a malformed answer does. A guest parses every response body but the bytes of a 2xx to a
 file's or a chat picture's `GET`.
@@ -116,7 +120,9 @@ file's or a chat picture's `GET`.
 **What a peer buffers.** Once a request's head is whole the host knows what it asks. A body that could
 change nothing — any request a `view` guest (§6b) may not make — is dropped as it arrives, unbuffered
 and counting nothing, and the request is answered its 403 at FIN. What an unfinished request holds is
-the bytes of it kept so far (the u32, the head and the body). The unfinished requests of all guests'
+the bytes of it kept so far (the u32, the head and the body). A guest reads a chat picture's answer to
+`caps.maxChatImageBytes` (§6c), refusing it as it arrives rather than buffering it to `maxBodyBytes`, so a
+host never holds a picture past that cap. The unfinished requests of all guests'
 links together — never the host's own guest's — hold at most `caps.maxGuestBytes`: the frame that takes
 them past it closes, `bodyTooLarge`, the guest link holding the most of them — the link it arrived on
 when no other holds more — and a link closed gives back all it held. A guest's unfinished responses
@@ -170,7 +176,9 @@ the link `badStream`. Its `name` is cleaned as a hello's is, and its `access` ta
 A host may end one guest's link while the pairing goes on — its user's choice, never a peer's —
 with `bye removed`; that guest's pairing ends, every other guest's stays.
 
-After `welcome` the guest's tunnel may send requests. `name` — in the hello, the welcome and both codes
+After `welcome` the guest's tunnel may send requests. A guest whose first handshake over a welcomed link
+fails may end its join or try again; one that tries again waits `retry.firstMs` after the first failure,
+doubling after each, to at most `retry.maxMs`. `name` — in the hello, the welcome and both codes
 — names the device to its peer, never a project or a file: the
 desktop's and the CLI's host name, its first label only (no `.local` or other domain; Windows' computer
 name), `Stencil` or `Stencil CLI` for none or `localhost`, and a browser's browser and system
@@ -221,7 +229,9 @@ type the server decodes — `name`, `source`, `resource`, `color`, `description`
 `keywords` an array of strings, `hasImage` a boolean, `imageW` and `imageH` integers 0–`caps.maxRecordSide`,
 `expiresAt` a whole number of milliseconds JavaScript holds exactly (0 to 2^53−1, as the server takes it); a `null` field is an absent one — and the record, as the compact JSON an
 `event` carries, is at most `caps.maxRecordBytes`, so it always rides one event. Anything else is 400
-`badRequest`: no charge, no event, the version unmoved.
+`badRequest`: no charge, no event, the version unmoved. The host's user sharing a project of its own
+whose record is past `caps.maxRecordBytes` is refused the same way: nothing is shared, and the user is
+told why.
 
 Every accepted write sends an `event` to **every** guest, the writer included (the client's echo
 guard drops its own): `created` for `POST /projects`, `updated` for a PUT or a file write. A
@@ -249,12 +259,14 @@ characters removed; any other event is dropped. A guest then:
   project that is not the host's, and keeps it on a no; every later focus is followed without
   asking. A focus that arrives while the guest is still joining is followed once it has joined.
 
-**Ownership.** What the host's projects show is the host's: a guest never replaces a picture
-(a `POST` of its `original` file on a project whose picture the host already stores) or removes a video (a `DELETE`
-of its `video` file) — both 403 `forbidden`, and a guest's editor offers neither. A guest may
-still give a project its first stored picture, so a project it creates on the host gets one — even
-when its create already claimed `hasImage`. A guest recolours a host's blank by its `blankColor`
-alone (a `PUT`): the host then redraws that blank in the new colour itself — in its open editor,
+**Ownership.** What the host's projects show is the host's: a guest never replaces a picture or a
+video (a `POST` of its `original` or `video` file on a project that already stores one) or removes a
+video (a `DELETE` of its `video` file) — each 403 `forbidden`, and a guest's editor offers none of
+them. A guest may still give a project its first stored picture, so a project it creates on the host
+gets one — even when its create already claimed `hasImage` — and its first video. A guest's
+`blankColor` on a project that holds a picture and is no blank is dropped from its `PUT`, the rest of
+which applies: a photo never becomes a blank at a guest's word. A guest recolours a host's blank by
+its `blankColor` alone (a `PUT`): the host then redraws that blank in the new colour itself — in its open editor,
 else at its stored picture's own size, never a size only a guest named, and none past the decode
 cap — and stores the picture as its own write, so no picture
 bytes a guest sent ever replace the host's.
@@ -302,7 +314,8 @@ The host sends each guest but its own an `event` `{type: "chat", on}`: `on: true
 guest's `welcome` while it shares and whenever it starts, `on: false` when it stops. Each `on: true`
 starts the shared transcript empty; the host then sends every entry, oldest first, and each entry
 added or changed after, as `{type: "chatEntry", id, role, text, by, pending, images}`: `id` a
-positive integer naming the entry (a later one with the same id replaces it), `role` `user` or
+positive integer naming the entry (a later one with the same id replaces it in its place, so the
+transcript keeps the order its entries began in), `role` `user` or
 `assistant`, `text` the entry's words, `by` the sender's `name` on a `user` entry (`""` otherwise),
 `pending` true while an answer is still coming, and `images` the pictures the entry shows, oldest
 first — on a `user` entry what its sender attached, on an `assistant` entry what the answer made —
@@ -313,7 +326,8 @@ Cards (an answer's question, its previews) stay on the host.
 **Pictures.** An image's bytes never ride an event: a guest reads them as
 `GET /pair/chat/images/{id}` (§6), its `id` matching `chat.imageIdPattern` and named by the host,
 its `type` one of `chat.imageTypes`. The host holds the pictures of the entries it holds, at most
-`caps.maxChatImageStore` bytes in all, the oldest going first; a picture it no longer holds is 404,
+`caps.maxChatImageStore` bytes in all, the oldest going first, and none past `caps.maxChatImageBytes`; a
+picture it does not hold is 404,
 and the guest shows its place empty, saying so. A guest attaches pictures to its message as
 `POST /pair/chat` `{text, images}` — `text` always a string, `images` absent or an array — each
 `{type, data}` with `data` the picture's bytes in padded standard base64 —

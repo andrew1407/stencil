@@ -5,7 +5,6 @@ import assert from 'node:assert';
 import { assistantEnabled, assistantItemHtml } from '../../../js/ui/contextMenu/contextMenu.js';
 import { menuPopOrigin } from '../../../js/ui/motion.js';
 import { publish, EVENTS } from '../../../js/eventBus/appBus.js';
-import { ANIMATIONS_CSS } from '../../helpers/css.js';
 import { layoutWith } from '../../helpers/ctxAssistantRig.js';
 import { mountContextMenu } from '../../helpers/ctxMenuMountRig.js';
 
@@ -92,9 +91,7 @@ test('flyouts survive the menu moving under a stationary cursor', async (t) => {
   m.pointer(55, 65);
   layout.dispatch('mouseenter');
   assert.ok(atFinish.length && !atFinish.includes('-9999px'), 'entry pop is settled before placing a flyout');
-  const anims = ANIMATIONS_CSS;
-  assert.ok(/#ctx-menu\.ctx-open \{[^}]*animation: menuPop[^}]*\}/.test(anims), 'the pop is still there…');
-  assert.ok(!/#ctx-menu\.ctx-open \{[^}]*animation: menuPop[^;]*both/.test(anims), '…and still not `both`-filled');
+  // The pop is still there, and still not `both`-filled: tests/ui/cssContracts/menus.test.js.
   // The pop moves items under a still cursor, which fires SYNTHETIC boundary events: with no
   // pointer motion since the placement there is no stealing and no closing.
   assist.dispatch('mouseenter');
@@ -119,11 +116,7 @@ test('the menu pops out of the click point, and Escape (consumed) closes it', as
   m.open(1000, 700);
   assert.strictEqual(m.menu.style.transformOrigin, menuPopOrigin(1000, 700, { left: 918, top: 700, width: 100, height: 20 }),
     'the origin is the click point relative to the clamped position');
-  const anims = ANIMATIONS_CSS;
-  assert.match(anims, /@keyframes menuPop \{ 0% \{ opacity: 0; transform: scale\(0\.05\); \} 8% \{ opacity: 1; \} 100% \{ opacity: 1; transform: none; \} \}/,
-    'the pop scales up from the origin');
-  assert.match(anims, /prefers-reduced-motion: reduce\) \{\s*#ctx-menu\.ctx-open, \.chat-row-menu \{ animation: none; \}/,
-    'both menus opt out under prefers-reduced-motion');
+  // The pop (scaling up from the origin) and its reduced-motion opt-out: tests/ui/cssContracts/menus.test.js.
   // Escape: capture phase, consumed only while OPEN — and a chat row menu floating on top goes
   // first (its own capture closer swallows the key).
   const pressed = [];

@@ -7,10 +7,10 @@
 #include <QObject>
 #include <QPointer>
 #include <QRect>
+#include <QTimer>
 #include <functional>
 
 class QMainWindow;
-class QShortcut;
 class QToolBar;
 class QVariantAnimation;
 class QWidget;
@@ -49,6 +49,11 @@ namespace stencil::gui {
     static constexpr double STACKED_SHARE = 0.4;
     // Under 960 a side chat gives way to here: the editor's floor plus its own 260 kept the window over 680.
     static constexpr int CHAT_NARROW_MIN_W = 200;
+    // While the window is drag-resized a step changes only this many px past its width, so a wobble across
+    // 960/680/460 does not restyle the window on every move; at rest the step is the exact one again.
+    static constexpr int RESIZE_BAND = 8;
+    // No resize for this long and the drag counts as settled: the step snaps to the browser's exact widths.
+    static constexpr int RESIZE_SETTLE_MS = 120;
 
     NarrowLayout(const Widgets& widgets, Hooks hooks);
     ~NarrowLayout() override;
@@ -65,11 +70,14 @@ namespace stencil::gui {
     void settleWide();
     // Re-reads the window's width (a resize does it on its own).
     void refresh();
+    // A drag-resize is under way: the step holds within RESIZE_BAND until it settles.
+    bool resizing() const { return settleTimer.isActive(); }
 
    protected:
     bool eventFilter(QObject* obj, QEvent* event) override;
 
    private:
+    void reread(bool held);
     void apply(support::WidthStep to);
     void applyToolbar(bool tight);
     void stackPanel(bool on);
@@ -95,7 +103,7 @@ namespace stencil::gui {
     Qt::DockWidgetArea chatArea = Qt::LeftDockWidgetArea;
     QRect chatFloatRect;
     QPointer<QWidget> scrim;
-    QPointer<QShortcut> escape;
+    QTimer settleTimer;   // restarted by every resize; its timeout is the drag at rest
   };
 
 }  // namespace stencil::gui

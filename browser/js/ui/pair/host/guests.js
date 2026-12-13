@@ -1,13 +1,13 @@
 // The Host tab's connected guests, folded under their header: each a Connections-style row with
 // its device, how it came in, what it may do (Viewer or Editor, §6b), its verification code and a trash
-// button that disconnects that guest alone (contract §5 `bye removed`). Desktop twin: dialogs/pair/PairDialogPeers.cpp.
+// button that disconnects that guest alone (contract §5 `bye removed`). Desktop twin: dialogs/pair/host/PairPeerList.cpp.
 import { escapeHtml } from '../../base.js';
 import { icon } from '../../icons.js';
 import { tabLabel } from '../../../net/pair/rtc/tabs.js';
 import { showRow, removeRow, wireFold, GUEST_ROW } from '../motion.js';
 import { accessSelect, enhanceAccess } from './access.js';
 
-const CODE_TIP = 'Verification code — this guest\'s Pairing window shows the same six digits · If they differ, someone is between you: disconnect this guest';
+const CODE_TIP = 'Verification code — this guest\'s Pairing window shows the same eight digits · If they differ, someone is between you: disconnect this guest';
 const KIND = { rtc: 'WebRTC', loopback: 'this browser' };
 
 const row = (p, name) => `<li class="connect-row pair-guest-row">`

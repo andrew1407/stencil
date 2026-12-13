@@ -37,6 +37,17 @@ test('buildTabsListing: a tab URL is reduced to origin + path before the model s
   assert.ok(!odd.includes('leak'));
 });
 
+test('the scanned page\'s own address is cut the same way, and bounded', async () => {
+  const { controller, calls } = makeController(['chat'], {
+    pageUrl: () => `https://mail.example.com/reset/${'p'.repeat(400)}?token=s3cr3t#msg-9`,
+  });
+  await controller.send('hi');
+  const [, shown] = /Current page: (.*)/.exec(calls[0].system);
+  assert.ok(shown.startsWith('https://mail.example.com/reset/ppp') && shown.endsWith('…'));
+  assert.equal(shown.length, 200);
+  assert.ok(!calls[0].system.includes('s3cr3t') && !calls[0].system.includes('msg-9'));
+});
+
 test('system suffix carries the tabs listing when getTabs answers', async () => {
   const { controller, calls } = makeController(['chat'], { getTabs: async () => TABS });
   await controller.send('hi');

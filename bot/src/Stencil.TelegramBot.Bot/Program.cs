@@ -43,15 +43,16 @@ Task polling = new UpdatePoller(bot).RunAsync(
     shutdown);
 
 await app.StartAsync(); // starts the hosted loops: the sync poller and the scratch sweeper
+bool ran;
 try
 {
-    await AnnounceAsync(bot, app.Services.GetRequiredService<IStencilCli>(), logger, shutdown);
-    await app.WaitForShutdownAsync();
-}
-catch
-{
-    await app.StopAsync();
-    throw;
+    ran = await BotComposition.RanAsync(
+        async () =>
+        {
+            await AnnounceAsync(bot, app.Services.GetRequiredService<IStencilCli>(), logger, shutdown);
+            await app.WaitForShutdownAsync();
+        },
+        () => app.StopAsync(), logger, shutdown);
 }
 finally
 {
@@ -60,7 +61,7 @@ finally
 logger.LogInformation("Shutting down");
 
 // The host stops on a loop's unhandled exception; the exit code is what tells a supervisor it was a crash.
-return BotComposition.AnyLoopFaulted(app.Services) ? 1 : 0;
+return ran && !BotComposition.AnyLoopFaulted(app.Services) ? 0 : 1;
 
 static async Task AnnounceAsync(TelegramBotClient bot, IStencilCli cli, ILogger logger, CancellationToken shutdown)
 {

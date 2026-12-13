@@ -132,7 +132,14 @@ const sizeBands = (el, span, edge, sel) => {
   setBand(el('fs-bottom-trigger'), hides('bottom') ? { left: 0, bottom: 0, width: winW, height: FS_TRIGGER_PX } : null);
 };
 
+// The page whose panels stand unplaced: outside fullscreen one pass clears them, and no later one measures anything.
+let unplaced = null;
+
 export const syncFsTriggers = () => {
+  const body = document.body;
+  const on = !!body?.classList?.contains('fullscreen-mode');
+  if (!on && body && unplaced === body) return;
+  unplaced = on ? null : body;
   const el = (id) => document.getElementById(id);
   const fsSel = el('fs-selection-panel');
   const sel = fsSel && fsSel.style.display !== 'none' ? fsSel.getBoundingClientRect().bottom : 0;

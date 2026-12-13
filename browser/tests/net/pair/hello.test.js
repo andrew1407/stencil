@@ -12,6 +12,7 @@ import { chunkMessage, jsonBytes } from '../../../js/net/pair/endpoint.js';
 import { HELLO } from '../../helpers/pairRig.js';
 import { deviceName } from '../../../js/net/pair/deviceName.js';
 import { PairController } from '../../../js/net/pair/controller.js';
+import { flush, until } from '../../helpers/timers.js';
 
 const FILL = 'AQEBAQEBAQEBAQEBAQEBAQ';   // the already-welcomed guests' own invite
 
@@ -54,7 +55,7 @@ test('hello.json welcomes: a guest takes each welcome as pinned, or closes with 
     guest.onClose((code) => { closed = code; });
     const opened = guest.open().catch(() => null);
     await opened;
-    await new Promise((r) => setTimeout(r, 5));
+    if (c.expect.close) await until(() => closed !== '', `${c.name} closes`); else await flush();
     if (c.expect.close) assert.equal(closed, c.expect.close, c.name);
     else {
       assert.equal(closed, '', `${c.name} stays open`);
@@ -74,7 +75,8 @@ test('a link lost while its welcome is sent is reported gone, never joined after
   const got = answer(b);
   for (const f of chunkMessage('hello', 0, jsonBytes({ v: 1, name: 'Ann', secret: FILL }), b.maxChunk)) b.send(f);
   await got;
-  await new Promise((r) => setTimeout(r, 20));
+  await until(() => changes.length > 0, 'the host told of the lost link');
+  await flush();
   assert.deepEqual(changes, ['left']);
   host.close();
 });

@@ -82,8 +82,8 @@ export const chatResultCard = (r) => {
   return card;
 };
 
-// The model's `ask` (§11) under its reply; submitting sends the answer as the user's next
-// turn (§11.3). Every string is model output → textContent. Answered once, then locked.
+// The model's `ask` (§11) under its reply; submitting sends the answer as the user's next turn (§11.3), `card`
+// when it is the picked labels and not text typed at the card. Model output → textContent. Answered once.
 export const chatAskCard = (ask, { onSubmit, previews = [] } = {}) => {
   const byIndex = new Map(previews.map((p) => [p.index, p.dataUrl]));
   const wrap = document.createElement('div');
@@ -175,7 +175,7 @@ export const chatAskCard = (ask, { onSubmit, previews = [] } = {}) => {
     sent.textContent = answer;
     actions.appendChild(sent);
     wrap.classList.add('chat-ask-answered');
-    onSubmit?.(answer);
+    onSubmit?.(answer, { card: !typed() });
   });
   return wrap;
 };

@@ -71,6 +71,15 @@ int main(int argc, char** argv) {
     if (!owner.contains(fi.fileName())) owner.insert(fi.fileName(), src.relativeFilePath(fi.absoluteFilePath()).section('/', 0, 0));
   }
 
+  QStringList unranked;   // a folder missing from RANK would be exempt from every rule below
+  for (const QString& g : src.entryList(QDir::Dirs | QDir::NoDotAndDotDot))
+    if (!RANK.contains(g)) unranked << g;
+  check(unranked.isEmpty(), qPrintable("every folder under desktop/src has a rank " + unranked.join(QLatin1Char(' '))));
+  // app/ is the top of the order, so the upward rule below is also "nothing below app/ includes an app/ header".
+  bool appOnTop = true;
+  for (auto r = RANK.cbegin(); r != RANK.cend(); ++r) appOnTop &= r.key() == QStringLiteral("app") || r.value() < RANK.value(QStringLiteral("app"));
+  check(appOnTop, "app/ ranks above every other folder");
+
   const QSet<QString> rankAllowed = setOf(RANK_ALLOWANCE, int(std::size(RANK_ALLOWANCE)));
   const QSet<QString> screenAllowed = setOf(PRIMARY_SCREEN_ALLOWANCE, int(std::size(PRIMARY_SCREEN_ALLOWANCE)));
   static const QRegularExpression INCLUDE(QStringLiteral("^\\s*#\\s*include\\s+\"([^\"]+)\""));

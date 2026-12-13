@@ -95,8 +95,8 @@ internal sealed class PlanExecutor
         return null;
     }
 
-    // §10: every openUrl URL must appear VERBATIM in the USER's own messages (the current turn
-    // included); assistant text and fetched content never count. Null = the plan may run.
+    // §10: every openUrl URL must stand as a whole word in text the USER typed in this session (the
+    // current turn included); assistant text and fetched content never count. Null = the plan may run.
     private string? openUrlEchoError(long userId, OpPlan plan, string? echoSource)
     {
         foreach (PlanAction action in plan.Actions)
@@ -112,21 +112,7 @@ internal sealed class PlanExecutor
 
     // A script is the user's own text, so it stands in for the chat history it never went through.
     private bool echoed(long userId, string url, string? echoSource) =>
-        echoSource is string source
-            ? source.Contains(url, StringComparison.Ordinal)
-            : urlEchoedByUser(userId, url);
-
-    private bool urlEchoedByUser(long userId, string url)
-    {
-        foreach (LlmMessage message in _history.SnapshotHistory(userId))
-        {
-            if (message.Role == LlmMessage.ROLE_USER && message.Text.Contains(url, StringComparison.Ordinal))
-            {
-                return true;
-            }
-        }
-        return false;
-    }
+        echoSource is string source ? UserEcho.WholeWordIn(source, url) : _history.UserWrote(userId, url);
 
     private static string? preflightError(UserSession session, OpPlan plan)
     {

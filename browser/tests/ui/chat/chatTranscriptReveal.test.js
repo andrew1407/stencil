@@ -6,7 +6,6 @@ import {
   revealFeather, observeReveal, REVEAL_FEATHER, REVEAL_SMOOTH_FEATHER, REVEAL_ITEM_CLASS, REVEAL_IN_CLASS,
   REVEAL_MASKED_CLASS, REVEAL_ENTERING_CLASS, REVEAL_SMOOTH_CLASS, REVEAL_NO_TRIGGER_CLASS, CHAT_ENTERING_CLASS,
 } from '../../../js/ui/motion.js';
-import { ANIMATIONS_CSS } from '../../helpers/css.js';
 import { makeEl, stubDom, rowsOf } from '../../helpers/chatTranscriptRig.js';
 import { revealScroller } from '../../helpers/revealRig.js';
 
@@ -27,17 +26,8 @@ test('revealFeather softens only the edge the scroller is really clipping', () =
   assert.deepStrictEqual(revealFeather(-0.4, H + 0.4, H), { in: '0%', out: '0%' });
 });
 
-test('the mask wipe reads those feathers, and the observer publishes them', (t) => {
-  const css = ANIMATIONS_CSS;
-  const rest = css.slice(css.indexOf('.reveal-item.reveal-masked {'),
-    css.indexOf('\n}', css.indexOf('.reveal-item.reveal-masked {')));
-  // Both spellings of the mask (the -webkit- one included) take the widths as vars.
-  assert.strictEqual(rest.split('calc(var(--vis-start, 0%) + var(--fade-in, 10%))').length - 1, 2);
-  assert.strictEqual(rest.split('calc(var(--vis-end, 100%) - var(--fade-out, 10%))').length - 1, 2);
-  // A hard-coded 10% either side is exactly the bug — it faded edges nothing was cutting.
-  assert.ok(!/\+ 10%\)/.test(rest) && !/- 10%\)/.test(rest), 'no unconditional feather is left');
-  const base = css.slice(css.indexOf('.reveal-item {'), css.indexOf('\n}', css.indexOf('.reveal-item {')));
-  assert.ok(/--fade-in: 10%/.test(base) && /--fade-out: 10%/.test(base), 'the entering state softens both ways');
+// The mask wipe reads those feathers as vars (both spellings, no hard-coded 10%): tests/ui/cssContracts/chat-transcript.test.js.
+test('the reveal observer publishes the feathers', (t) => {
   // Clipped at the top only: the grain row publishes the feather there and a hard bottom.
   const { root, els: [top, bottom], frame, restore } = revealScroller([[-120, 146], [400, 200]]);
   t.after(restore);

@@ -108,12 +108,16 @@
       QLabel#openInFallbackCmds {
         font-family: Menlo, Consolas, monospace; font-size: 12px; background: transparent;
       }
-      /* The logo's accent-preset popover: menu-tight rows. */
+      /* The logo's accent-preset popover (browser .accent-dd-menu): its box, and menu-tight rows. */
+      QDialog#accentPopover { background: %BG_CONTAINER%; border: 1px solid %BORDER%; border-radius: 8px; }
       QDialog#accentPopover QPushButton {
-        background: transparent; border: none; border-radius: 6px; text-align: left;
+        background: transparent; border: none; border-radius: 5px; text-align: left;
         padding: 5px 14px 5px 4px;
       }
-      /* %ACCENT_SOFT% is the browser's 18% accent wash; a solid fill read as a block (user report). */
-      QDialog#accentPopover QPushButton:hover {
-        background: %ACCENT_SOFT%; color: %TEXT%;
-      }
+      /* Browser .accent-dd-opt: the pointer's row in --bg-coord-hover, the current preset's in an 18% accent wash
+         that the pointer does not wash out (aria-selected comes after :hover); the 11% wash is the skins' rest. */
+      QDialog#accentPopover QPushButton:hover { background: %ACCENT_SOFT%; color: %TEXT%; }
+      /* pickRows: the original skin alone (ThemePainterAccent.cpp); every other skin lights its rows by [lit]. */
+      QDialog#accentPopover[pickRows="true"] QPushButton:hover { background: %BG_COORD_HOVER%; }
+      QDialog#accentPopover[pickRows="true"] QPushButton[currentAccent="true"],
+      QDialog#accentPopover[pickRows="true"] QPushButton[currentAccent="true"]:hover { background: %ACCENT_PICK%; }

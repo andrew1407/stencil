@@ -43,6 +43,8 @@ export const resumeInOpenEditor = async ({ source, name }) => {
 export const CROP_KEY_PREFIX = 'stencil-crop:';
 // ms an unread entry is kept (its page never opened); swept by the next launch.
 const CROP_ENTRY_TTL_MS = 60_000;
+// Unread entries kept at once, the new one included: a page asking in a loop cannot fill the session area.
+const CROP_PENDING_MAX = 3;
 
 // Only the crop entries are read: the session store also holds other features' values.
 const sweepStaleCrops = async (now) => {
@@ -52,8 +54,10 @@ const sweepStaleCrops = async (now) => {
     const crops = (all ? Object.keys(all) : await session.getKeys()).filter((k) => k.startsWith(CROP_KEY_PREFIX));
     if (!crops.length) return;
     const entries = all || await session.get(crops);
-    const stale = crops.filter((k) => !(now - (entries[k]?.t || 0) < CROP_ENTRY_TTL_MS));
-    if (stale.length) await session.remove(stale);
+    const fresh = crops.filter((k) => now - (entries[k]?.t || 0) < CROP_ENTRY_TTL_MS).sort((a, b) => entries[b].t - entries[a].t);
+    const kept = new Set(fresh.slice(0, CROP_PENDING_MAX - 1));
+    const gone = crops.filter((k) => !kept.has(k));
+    if (gone.length) await session.remove(gone);
   } catch { /* the set below reports a storage that does not answer */ }
 };
 

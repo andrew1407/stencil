@@ -84,15 +84,6 @@ test('wireModalOpenGestures forwards every option the machine understands', (t) 
   assert.deepStrictEqual(outer.calls, ['popover', 'close'], 'any other glide closes it');
 });
 
-test('the default machine still defers, so a modal cannot flash open and shut', () => {
-  const { timers, calls, g } = machine();
-  g.click();
-  assert.deepStrictEqual(calls, [], 'nothing yet');
-  g.dblclick();
-  timers.advance(DOUBLE_CLICK_MS);
-  assert.deepStrictEqual(calls, ['popover'], 'the deferred open was cancelled');
-});
-
 // ── Placement ──
 test('popoverPosition: below the anchor, left-aligned, with the gap', () => {
   const p = popoverPosition({

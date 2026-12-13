@@ -96,6 +96,59 @@ namespace stencil::gui::launchUri {
       const QJsonDocument doc = QJsonDocument::fromJson(s.toUtf8());
       return doc.isObject() ? std::optional<QJsonObject>(doc.object()) : std::nullopt;
     }
+
+    // The grammar keys a query kept, canonical-named, in order; `first` is the first value under one.
+    struct Kept { QString canonical, value; };
+    struct KeptKeys {
+      QList<Kept> kept;
+      std::optional<QString> first(const char* key) const {
+        for (const Kept& k : kept) if (k.canonical == QLatin1String(key)) return k.value;
+        return std::nullopt;
+      }
+    };
+    void warn(LaunchUri& q, WarningCode code, const char* key) { q.warnings.push_back({code, QLatin1String(key)}); }
+
+    // server+id, else a project locator, else a source URL, else a blank page.
+    void readPicture(LaunchUri& q, const KeptKeys& k) {
+      const auto server = text(k.first("server")), id = text(k.first("id"));
+      if (server && id) {
+        q.picture = ServerPicture{*server, *id, *numberOr(k.first("version"), 0.0)};
+      } else if (const auto locator = text(k.first("project"))) {
+        q.picture = projectPicture(*locator, server);
+        if (!q.picture) warn(q, WarningCode::BAD_VALUE, "project");
+      } else if (const auto src = text(k.first("source"))) {
+        if (isHttp(*src) || src->startsWith("data:", Qt::CaseInsensitive)) {
+          q.picture = SourcePicture{*src, numberOr(k.first("frame"), std::nullopt)};
+        } else warn(q, WarningCode::BAD_VALUE, "source");
+      } else if (k.first("blank")) {
+        q.picture = BlankPicture{text(k.first("blank")).value_or("#ffffff"), sizeOr(k.first("width")), sizeOr(k.first("height"))};
+      }
+    }
+
+    // Inline JSON (`layout-raw`, or a `layout` starting `{`) or an http(s) layout URL.
+    void readLayout(LaunchUri& q, const KeptKeys& k) {
+      if (const auto raw = text(k.first("layout-raw"))) {
+        if (const auto data = jsonObject(*raw)) q.layout = Layout{QString(), data}; else warn(q, WarningCode::BAD_JSON, "layout-raw");
+      } else if (const auto layout = text(k.first("layout"))) {
+        if (layout->startsWith('{')) {
+          if (const auto data = jsonObject(*layout)) q.layout = Layout{QString(), data}; else warn(q, WarningCode::BAD_JSON, "layout");
+        } else if (isHttp(*layout)) q.layout = Layout{*layout, std::nullopt};
+        else warn(q, WarningCode::BAD_VALUE, "layout");
+      }
+    }
+
+    // Each `connect` takes the `token` at its own position.
+    void readConnect(LaunchUri& q, const KeptKeys& k) {
+      QStringList tokens;
+      for (const Kept& each : k.kept) if (each.canonical == "token") tokens << each.value;
+      int n = 0;
+      for (const Kept& each : k.kept) {
+        if (each.canonical != "connect") continue;
+        const QString token = n < tokens.size() ? tokens[n] : QString();
+        ++n;
+        if (const auto url = text(each.value)) q.connect.push_back({*url, token});
+      }
+    }
   }  // namespace
 
   bool isLaunchQueryHash(const QString& hash) {
@@ -115,8 +168,7 @@ namespace stencil::gui::launchUri {
 
     LaunchUri q;
     q.fromHash = fromHash;
-    struct Kept { QString canonical, value; };
-    QList<Kept> kept;
+    KeptKeys k;
     const Grammar& g = grammar();
     for (int i = 0; i < pairs.size(); ++i) {
       const Pair& p = pairs[i];
@@ -127,67 +179,34 @@ namespace stencil::gui::launchUri {
       }
       const QString canonical = g.canonical.value(p.key);
       if (g.secret.contains(canonical) && i < queryLen) { q.warnings.push_back({WarningCode::SECRET_IN_QUERY, canonical}); continue; }
-      kept.append({canonical, p.value});
+      k.kept.append({canonical, p.value});
     }
-    const auto first = [&](const char* key) -> std::optional<QString> {
-      for (const Kept& k : kept) if (k.canonical == QLatin1String(key)) return k.value;
-      return std::nullopt;
-    };
-    const auto warn = [&](WarningCode code, const char* key) { q.warnings.push_back({code, QLatin1String(key)}); };
-
-    const auto server = text(first("server")), id = text(first("id"));
-    if (server && id) {
-      q.picture = ServerPicture{*server, *id, *numberOr(first("version"), 0.0)};
-    } else if (const auto locator = text(first("project"))) {
-      q.picture = projectPicture(*locator, server);
-      if (!q.picture) warn(WarningCode::BAD_VALUE, "project");
-    } else if (const auto src = text(first("source"))) {
-      if (isHttp(*src) || src->startsWith("data:", Qt::CaseInsensitive)) {
-        q.picture = SourcePicture{*src, numberOr(first("frame"), std::nullopt)};
-      } else warn(WarningCode::BAD_VALUE, "source");
-    } else if (first("blank")) {
-      q.picture = BlankPicture{text(first("blank")).value_or("#ffffff"), sizeOr(first("width")), sizeOr(first("height"))};
-    }
-    q.name = text(first("name"));
-    if (const auto raw = text(first("layout-raw"))) {
-      if (const auto data = jsonObject(*raw)) q.layout = Layout{QString(), data}; else warn(WarningCode::BAD_JSON, "layout-raw");
-    } else if (const auto layout = text(first("layout"))) {
-      if (layout->startsWith('{')) {
-        if (const auto data = jsonObject(*layout)) q.layout = Layout{QString(), data}; else warn(WarningCode::BAD_JSON, "layout");
-      } else if (isHttp(*layout)) q.layout = Layout{*layout, std::nullopt};
-      else warn(WarningCode::BAD_VALUE, "layout");
-    }
-    if (const auto v = first("incognito")) q.incognito = flag(*v);
-    const QString script = first("script").value_or(QString());
-    if (script.size() > launchScriptMaxChars()) warn(WarningCode::BAD_VALUE, "script"); else q.script = script;
-    if (const auto t = first("theme")) {
+    readPicture(q, k);
+    q.name = text(k.first("name"));
+    readLayout(q, k);
+    if (const auto v = k.first("incognito")) q.incognito = flag(*v);
+    const QString script = k.first("script").value_or(QString());
+    if (script.size() > launchScriptMaxChars()) warn(q, WarningCode::BAD_VALUE, "script"); else q.script = script;
+    if (const auto t = k.first("theme")) {
       const QString word = t->trimmed().toLower();
-      if (g.themes.contains(word)) q.theme = g.themes.value(word); else warn(WarningCode::BAD_VALUE, "theme");
+      if (g.themes.contains(word)) q.theme = g.themes.value(word); else warn(q, WarningCode::BAD_VALUE, "theme");
     }
-    if (const auto mc = text(first("main-color"))) q.settings.insert("mainTheme", *mc);
-    q.description = text(first("description"));
-    q.keywords = text(first("keywords"));
-    q.color = text(first("project-color"));
-    q.expire = text(first("expire"));
-    q.llm.provider = text(first("llm-provider"));
-    q.llm.model = text(first("llm-model"));
-    q.llm.baseUrl = text(first("llm-base-url"));
-    q.llm.serverUrl = text(first("llm-server-url"));
-    q.llm.apiKey = text(first("llm-api-key"));
-    if (const auto c = first("chat")) q.chatOpen = flag(*c) || c->trimmed().toLower() == "open";
-    if (const auto d = first("chat-dock")) {
+    if (const auto mc = text(k.first("main-color"))) q.settings.insert("mainTheme", *mc);
+    q.description = text(k.first("description"));
+    q.keywords = text(k.first("keywords"));
+    q.color = text(k.first("project-color"));
+    q.expire = text(k.first("expire"));
+    q.llm.provider = text(k.first("llm-provider"));
+    q.llm.model = text(k.first("llm-model"));
+    q.llm.baseUrl = text(k.first("llm-base-url"));
+    q.llm.serverUrl = text(k.first("llm-server-url"));
+    q.llm.apiKey = text(k.first("llm-api-key"));
+    if (const auto c = k.first("chat")) q.chatOpen = flag(*c) || c->trimmed().toLower() == "open";
+    if (const auto d = k.first("chat-dock")) {
       const QString dock = d->trimmed().toLower();
-      if (g.docks.contains(dock)) q.chatDock = dock; else warn(WarningCode::BAD_VALUE, "chat-dock");
+      if (g.docks.contains(dock)) q.chatDock = dock; else warn(q, WarningCode::BAD_VALUE, "chat-dock");
     }
-    QStringList tokens;
-    for (const Kept& k : kept) if (k.canonical == "token") tokens << k.value;
-    int n = 0;
-    for (const Kept& k : kept) {
-      if (k.canonical != "connect") continue;
-      const QString token = n < tokens.size() ? tokens[n] : QString();
-      ++n;
-      if (const auto url = text(k.value)) q.connect.push_back({*url, token});
-    }
+    readConnect(q, k);
     q.opensSession = q.picture.has_value() || q.incognito || !q.script.isEmpty();
     return q;
   }

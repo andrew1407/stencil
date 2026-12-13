@@ -1,4 +1,5 @@
 #include "frames.hpp"
+#include "../skin/framedLook.hpp"
 
 #include "sky.hpp"
 #include "words.hpp"
@@ -23,9 +24,8 @@
 namespace stencil::support {
 
   namespace {
-    // The wave's frame, ms (24 a second): each repaints every glass child over it, so it never runs at the display's rate;
-    // under other motion it steps at least every WAVE_HOLD_MS, a half rate still read as moving behind the 90% glass.
-    constexpr qint64 WAVE_FRAME_MS = 42, WAVE_HOLD_MS = 84;
+    // The wave's frame, ms (24 a second): each repaints every glass child over it, so it never runs at the display's rate.
+    constexpr qint64 WAVE_FRAME_MS = 42;
     qint64 waveMs() { return motionReduced() ? 0 : FramePulse::now() / WAVE_FRAME_MS * WAVE_FRAME_MS; }
 
     // tiles.css #controls-body .btn-icon: a toolbar key that is a bare glyph, never a tile (Draw and Open image are).
@@ -93,10 +93,7 @@ namespace stencil::support {
         const QRect row = menu ? hotMenuRow(menu) : QRect();   // windows.css [role="menuitem"]:hover: the shine
         const QVector<TextShadow> words = menu ? (row.isEmpty() ? QVector<TextShadow>{} : playStencilShine()) : playStencilWordShadow(w);
         if (words.isEmpty()) return false;
-        inside.insert(w);
-        const bool painted = paintWithTextShadow(w, static_cast<QPaintEvent*>(e), words, row);
-        inside.remove(w);
-        return painted;
+        return paintInside(inside, w, [&] { return paintWithTextShadow(w, static_cast<QPaintEvent*>(e), words, row); });
       }
       case QEvent::FocusIn: case QEvent::FocusOut:
         rings->onFocus(w, static_cast<QFocusEvent*>(e));
@@ -119,9 +116,7 @@ namespace stencil::support {
   }
 
   bool PlayStencilFrames::paintOver(QWidget* w, QPaintEvent* e) {
-    inside.insert(w);
-    QCoreApplication::sendEvent(w, e);
-    inside.remove(w);
+    paintOwnFirst(inside, w, e);
     QPainter p(w);
     const PsTokens& t = playStencilTokensNow();
     if (isGround(w) || isSkyShell(w)) {
@@ -134,10 +129,10 @@ namespace stencil::support {
     return true;
   }
 
-  // The wave flows on its own frame, standing aside for other motion up to WAVE_HOLD_MS.
+  // The wave flows on its own frame, beside every other motion.
   bool PlayStencilFrames::isBeatDue() {
     const qint64 beat = waveMs();
-    if (beat == lastBeat || !FramePulse::instance().ambientMayBeat(lastBeat, beat, WAVE_HOLD_MS)) return false;
+    if (beat == lastBeat) return false;
     priorBeat = lastBeat < 0 ? beat : lastBeat;
     lastBeat = beat;
     return true;

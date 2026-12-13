@@ -71,6 +71,24 @@ test('a call with no id is fire-and-forget: relayed, never answered', async () =
   assert.deepEqual(apiRes(posted), []);
 });
 
+test('a desktop hand-off is relayed only on the user\'s own click or key', async () => {
+  const { sent, posted, dispatch } = setupEnv({ swResponse: { ok: true } });
+  await loadBridge();
+  sent.length = 0;
+  const open = { type: 'stencil-page-open', url: 'http://cdn/a.png', desktop: true };
+
+  dispatch({ source: SRC.EXT_API, id: 'd1', message: open });
+  await flush();
+  assert.deepEqual(sent, [], 'no gesture: the OS handler is never launched');
+  assert.match(apiRes(posted)[0].error, /click or a key press/);
+
+  Object.defineProperty(globalThis.navigator, 'userActivation', { value: { isActive: true }, configurable: true });
+  try {
+    dispatch({ source: SRC.EXT_API, message: open });
+    assert.deepEqual(sent, [open]);
+  } finally { delete globalThis.navigator.userActivation; }
+});
+
 test('ignores editor-mode messages from another window', async () => {
   const { sent, posted, dispatch } = setupEnv({ swResponse: { ok: true } });
   await loadBridge();

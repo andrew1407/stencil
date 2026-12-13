@@ -32,7 +32,7 @@ foreach(_src IN LISTS _mw_gui)
   string(TOLOWER ${_x} _x_lc)
   add_test(NAME stencil_mainwindow_${_area}.${_x_lc}_gui COMMAND stencil_mainwindow_${_area}_gui ${_class})
   set_tests_properties(stencil_mainwindow_${_area}.${_x_lc}_gui PROPERTIES
-    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;STENCIL_NO_ANIM=1")
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen;STENCIL_NO_ANIM=1" TIMEOUT ${STENCIL_TEST_TIMEOUT})
 endforeach()
 list(REMOVE_DUPLICATES _mw_areas)
 foreach(_area IN LISTS _mw_areas)
@@ -68,7 +68,7 @@ if(STENCIL_DOCS_CAPTURE)
   add_executable(stencil_docs_capture ${_docs}/captureUseCases.cpp ${_docs}/captureStates.cpp
     ${_docs}/captureAssistant.cpp ${_docs}/captureDialogs.cpp ${_docs}/captureVideo.cpp
     ${_docs}/captureCopyScript.cpp ${_docs}/captureDrops.cpp ${_docs}/captureGestures.cpp
-    ${_docs}/captureEditing.cpp ${_docs}/captureToolbar.cpp ${_docs}/pairing/shots.cpp
+    ${_docs}/captureEditing.cpp ${_docs}/captureToolbar.cpp ${_docs}/skins/comparison.cpp ${_docs}/pairing/shots.cpp
     ${_docs}/pairing/guest.cpp)
   target_include_directories(stencil_docs_capture PRIVATE ${STENCIL_GUI_DIRS}
     ${CMAKE_CURRENT_SOURCE_DIR}/tests ${_docs})
@@ -236,9 +236,10 @@ stencil_headless_test(stencil_destiny_headless
   LIBS stencil_gui_objs Qt6::Widgets
   INCLUDE_TESTS)
 # The creed skin against the browser's (support/creed/): the sheet, sea, haze, bokeh, wave and the page's sea of light
-# value for value, the crest, the sky's drift and cache, the glyph states, the overlay and its logoStage row.
+# value for value, the crest, the sky's drift and cache, the glyph states, the overlay and its logoStage row, and the
+# sea standing aside for other motion.
 stencil_headless_test(stencil_creed_headless
-  SOURCES tests/support/creed/creed.headless.cpp
+  SOURCES tests/support/creed/creed.headless.cpp tests/support/creed/creedBeat.headless.cpp
   LIBS stencil_gui_objs Qt6::Widgets
   INCLUDE_TESTS)
 # The playstencil skin against the browser's (support/playstencil/): the ribbons, sparkles and word value for value, the
@@ -259,6 +260,12 @@ stencil_headless_test(stencil_feelstencil_headless
 stencil_headless_test(stencil_feelstencilpaint_headless
   SOURCES tests/support/feelstencil/feelstencilPaint.headless.cpp tests/support/feelstencil/feelstencilTiles.cpp
           tests/support/feelstencil/skinFocus.cpp
+  LIBS stencil_gui_objs Qt6::Widgets
+  INCLUDE_TESTS)
+
+# A picture's Sliding arrival (support/genie/canvasSlide): one pour at a time, an effect the canvas wears kept.
+stencil_headless_test(stencil_canvasslide_headless
+  SOURCES tests/support/genie/canvasSlide.headless.cpp
   LIBS stencil_gui_objs Qt6::Widgets
   INCLUDE_TESTS)
 

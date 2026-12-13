@@ -2,12 +2,11 @@
 //   1. lib/highlight/fitWidest.js — a dropdown is pinned to the WIDEST of its own options so a label swap
 //      cannot resize and shove the row; Node has no layout engine, so the stub below carries
 //      exactly the surface the module touches, with a fake type metric for the font.
-//   2. The pages must not guess that width as a px floor, and a HIDDEN control takes no width.
+//   2. The options page calls it on its search-mode list.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { themeCss } from '../helpers/sources.js';
 import { pinToWidestOption } from '../../src/lib/highlight/fitWidest.js';
 
 // ── Stub DOM ────────────────────────────────────────────────────────────────
@@ -43,12 +42,24 @@ const makeSelect = (labels, { widthOf = (t) => t.length * CHAR_PX } = {}) => {
 
 const MODES = [['common', 'Name + keywords'], ['names', 'Names only'], ['keywords', 'Keywords only']];
 
-test('the pin is the WIDEST option, not the selected one', () => {
-  const { select, name } = makeSelect(MODES);
-  select.value = 'names';                   // the NARROWEST label is showing
-  const pinned = pinToWidestOption(select);
-  assert.equal(pinned, 'Name + keywords'.length * CHAR_PX);
-  assert.equal(name.style.minWidth, `${'Name + keywords'.length * CHAR_PX}px`);
+// One row per reason a guessed px floor fails: the showing label, the font, a translation.
+const GERMAN = [['common', 'Name + keywords'], ['names', 'Nur Namen'], ['keywords', 'Schlüsselwörter und Namen']];
+const WIDEST = [
+  ['the widest option, not the showing one', MODES, 'names', 1, 'Name + keywords'],
+  ['the widest label and not a pixel more', MODES, 'common', 1, 'Name + keywords'],
+  ['wider at a bigger font', MODES, 'common', 2, 'Name + keywords'],
+  ['a longer translated label, wherever it sits', GERMAN, 'common', 1, 'Schlüsselwörter und Namen'],
+];
+test('the pin is the widest option\'s own width at the real font', () => {
+  for (const [what, labels, showing, scale, widest] of WIDEST) {
+    const { select, name } = makeSelect(labels, { widthOf: (t) => t.length * CHAR_PX * scale });
+    select.value = showing;
+    const pinned = pinToWidestOption(select);
+    assert.equal(pinned, widest.length * CHAR_PX * scale, what);
+    assert.equal(name.style.minWidth, `${pinned}px`, what);
+    select.value = labels.find(([, text]) => text === widest)[0];
+    assert.equal(name.offsetWidth, pinned, `${what}: the widest label exactly fills it`);
+  }
 });
 
 test('the width is stable across every label swap', () => {
@@ -60,31 +71,6 @@ test('the width is stable across every label swap', () => {
     select.value = value;
     assert.equal(widthNow(), pinned, `${value} resized the control`);
   }
-});
-
-test('the pin is the widest label and not a pixel more', () => {
-  // The point of measuring: no dead space left over once the widest label is showing.
-  const { select, name } = makeSelect(MODES);
-  const pinned = pinToWidestOption(select);
-  select.value = 'common';
-  assert.equal(name.offsetWidth, pinned, 'the widest label exactly fills the pinned width');
-});
-
-test('it measures at the real font, so a bigger one pins wider', () => {
-  // A hard-coded px floor cannot do this: another font size, a zoom level or a translated
-  // label moves the answer, and the guess stays put.
-  const small = makeSelect(MODES);
-  const large = makeSelect(MODES, { widthOf: (t) => t.length * CHAR_PX * 2 });
-  assert.equal(pinToWidestOption(large.select), pinToWidestOption(small.select) * 2);
-});
-
-test('a longer (translated) label pins wider, without reordering the options', () => {
-  const { select } = makeSelect([
-    ['common', 'Name + keywords'],
-    ['names', 'Nur Namen'],
-    ['keywords', 'Schlüsselwörter und Namen'],   // the widest is no longer the first
-  ]);
-  assert.equal(pinToWidestOption(select), 'Schlüsselwörter und Namen'.length * CHAR_PX);
 });
 
 test('the walk leaves the selection and the inline style exactly as it found them', () => {
@@ -104,32 +90,8 @@ test('an un-enhanced select is a no-op, not a crash', () => {
 
 // ── The pages keep their side of it ─────────────────────────────────────────
 
-test('the options page pins the search-mode list and floors nothing by hand', () => {
-  const css = readFileSync(new URL('../../src/options/options.css', import.meta.url), 'utf8');
+// options.js is the boot module no rig loads; the filter row's CSS is held by tests/pins/css.json.
+test('the options page pins the search-mode list', () => {
   const js = readFileSync(new URL('../../src/options/options.js', import.meta.url), 'utf8');
-  assert.match(js, /pinToWidestOption\(pinSearchModeEl\)/,
-    'the fixed three-label list is pinned to its widest label');
-  // The filter row's controls size to the label they show. A px floor here is a guess —
-  // it was 170px, ~60px of dead space around "All sites (n)" and "Any storage".
-  const row = /\.pin-filters select \{([^}]*)\}/.exec(css);
-  const dd = /\.pin-filters \.accent-dd \{([^}]*)\}/.exec(css);
-  assert.ok(row && dd, 'the pin-filters sizing rules are still there');
-  for (const [what, rule] of [['select', row[1]], ['.accent-dd', dd[1]]])
-    assert.doesNotMatch(rule, /min-width/, `.pin-filters ${what} must not re-floor its width`);
-  // …and the search box sizes to its typing room instead of claiming the whole row: the
-  // page's form fields are `width:100%`, which it inherits unless it says otherwise.
-  const search = /\.pin-filters input\[type="search"\] \{([^}]*)\}/.exec(css);
-  assert.ok(search, 'the pin-filters search rule is still there');
-  assert.match(search[1], /width:auto/, 'the search box must not take the form-field full width');
-});
-
-test('a hidden chip or dropdown takes no width', () => {
-  // Both components set `display` themselves, which out-specifies the UA's [hidden] rule — without
-  // these an (empty) box still paints in the filter row.
-  const css = themeCss();
-  assert.match(css, /\.chk\[hidden\] \{ display: none; \}/);
-  assert.match(css, /\.accent-dd\[hidden\] \{ display: none; \}/);
-  // The wrapper only ever gets `hidden` because customSelect mirrors the select's.
-  const cs = readFileSync(new URL('../../src/lib/control/customSelect.js', import.meta.url), 'utf8');
-  assert.match(cs, /wrap\.hidden = selectEl\.hidden/);
+  assert.match(js, /pinToWidestOption\(pinSearchModeEl\)/, 'the fixed three-label list is pinned to its widest label');
 });

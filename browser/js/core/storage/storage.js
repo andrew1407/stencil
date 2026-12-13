@@ -1,6 +1,6 @@
 import { PROJECT_ACTION } from '../../worker/messages.js';
 import { normalizePageSize } from '../settings/units.js';
-import { normalizeCropRect } from '../layout.js';
+import { normalizeCropRect, wireCropRect } from '../layout.js';
 import { editorMemento } from '../historyStack.js';
 import { createTrailingSave, landZoom } from '../zoom/pan.js';
 import { playCanvasArrival, takeCanvasLeave } from '../../ui/motion.js';
@@ -81,7 +81,7 @@ export class Storage {
     const sameImage = (payload.image || null) === (this.app.imageDataUrl || null);
     // A crop change keeps the image but resizes the canvas, so it needs the full reload;
     // both sides normalized so a canonical {w,h} stored rect compares equal.
-    const sameCrop = JSON.stringify(normalizeCropRect((payload.layout || {}).cropRect)) === JSON.stringify(normalizeCropRect(this.app.cropRect));
+    const sameCrop = JSON.stringify(normalizeCropRect((payload.layout || {}).cropRect)) === JSON.stringify(normalizeCropRect(wireCropRect(this.app.cropRect)));
     if (!sameImage || !sameCrop || !this.app.image) {
       this.loadPayloadIntoApp(payload);
       this.app.showSaveStatus('Synced from another tab', 'var(--accent)', 'refresh');
@@ -167,6 +167,7 @@ export class Storage {
           this.app.updateButtons();   // before the fit and the arrival, as the loader's (image/settle.js)
           const zp = this.app.zoomPan;
           landZoom(this.app, () => {
+            zp.fitShown = null;   // the last picture's fit names no zoom of this one
             if (savedAtFit(layout, zp.fitScale())) { zp.fitToWindow(); return; }
             zp.setZoom(layout.zoom);
             // BEFORE the arrival, so the dust forms over the slice the user will see.

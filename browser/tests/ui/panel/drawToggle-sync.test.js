@@ -97,7 +97,7 @@ test('holding the hotkey: every face still matches the state it was rendered for
   }
 });
 
-test('the swap is decoration: updateButtons re-syncing does not replay it', () => {
+test('the swap is decoration: re-syncing an unchanged face, as every redraw does, does not replay it', () => {
   const { app, drawBtn } = uiRig();
   syncDrawToggleUI(app);
   app.isDrawing = true;

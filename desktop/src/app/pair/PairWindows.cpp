@@ -158,9 +158,7 @@ namespace stencil::gui {
     }
     if (offerId != asking) return;
     wasWithdrawn = true;
-    if (!window) return;
-    for (QDialog* d : window->findChildren<QDialog*>(PROMPT_NAME))
-      if (!promptsBefore.contains(d)) d->reject();
+    if (question) question->reject();
   }
 
   void PairWindows::ask(int offerId, const QString& hostName, const QString& code) {
@@ -171,12 +169,22 @@ namespace stencil::gui {
     spec.confirmLabel = tr("Join");
     spec.confirmIcon = QStringLiteral("peers");
     spec.cancelLabel = tr("Decline");
-    promptsBefore = window ? window->findChildren<QDialog*>(PROMPT_NAME) : QList<QDialog*>();
+    // The question is the one prompt its own loop's first turn finds that was not open before: a
+    // prompt nested over it later is another flow's, and stays when the invite is withdrawn.
+    const QList<QDialog*> before = window ? window->findChildren<QDialog*>(PROMPT_NAME) : QList<QDialog*>();
     QPointer<PairWindows> self(this);
+    QTimer::singleShot(0, this, [this, before] {
+      if (!window || !asking) return;
+      for (QDialog* d : window->findChildren<QDialog*>(PROMPT_NAME))
+        if (!before.contains(d)) {
+          question = d;
+          return;
+        }
+    });
     const bool isJoining = window && !wasWithdrawn && confirmModal(window, spec);
     if (!self) return;
     asking = 0;
-    promptsBefore.clear();
+    question = nullptr;
     if (wasWithdrawn) {
       if (c) emit c->notice(tr("“%1” withdrew its invite").arg(label(hostName)), QStringLiteral("info"));
       return;

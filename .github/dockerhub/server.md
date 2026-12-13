@@ -29,7 +29,7 @@ services:
       interval: 5s
       retries: 10
   filestore-init:   # the server runs as UID 65532; hand it the volume once
-    image: alpine:3.24
+    image: alpine:3.25
     command: ["chown", "-R", "65532:65532", "/data/filestore"]
     volumes: [filestore:/data/filestore]
   server:

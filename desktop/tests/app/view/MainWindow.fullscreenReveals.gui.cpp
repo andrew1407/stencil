@@ -30,8 +30,7 @@ class MainWindowGuiTest : public QObject {
 
   // A surface leaving is out of reach until its exit has played: its band hovered mid-way, it blinked in and went.
   void aBandHoveredMidExitBringsNothingBackUntilItHasGone() {
-    const QByteArray noAnim = qgetenv("STENCIL_NO_ANIM");
-    qunsetenv("STENCIL_NO_ANIM");   // the exit's length is the motion's
+    const auto motion = withMotion();   // the exit's length is the motion's
     MainWindow win(nullptr, false);
     win.resize(1200, 800);
     win.show();
@@ -55,7 +54,6 @@ class MainWindowGuiTest : public QObject {
       QTest::qWait(stencil::gui::foldOutMs(band.y() == 3) + 100);
     }
     win.parts.fullscreen.state.pointer.reset();
-    qputenv("STENCIL_NO_ANIM", noAnim);
   }
 
   // The view moved with no resize (a chat docked on top, its gap gone) between relayouts: the first reveal held the

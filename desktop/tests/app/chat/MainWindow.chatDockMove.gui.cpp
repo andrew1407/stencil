@@ -40,7 +40,7 @@ class MainWindowGuiTest : public QObject {
       // The canvas area in the window: every edge of it moves by steps, the first frame where it stood.
       const auto box = [&win] { return QRect(win.scroll->mapTo(&win, QPoint(0, 0)), win.scroll->size()); };
       QVector<QRect> seen{box()};
-      win.parts.chatDockHost.pourChatMove(to, [&win, to] { win.addDockWidget(to, win.chatDock, Qt::Vertical); });
+      win.parts.chatDockHost.pourChatMove(to, [&win, area = to] { win.addDockWidget(area, win.chatDock, Qt::Vertical); });
       const QString what = QStringLiteral("%1 → %2: ").arg(int(from)).arg(int(to));
       const auto str = [](const QRect& r) { return QStringLiteral("%1,%2 %3x%4").arg(r.x()).arg(r.y()).arg(r.width()).arg(r.height()); };
       QVERIFY2(box() == seen.first(), qPrintable(what + "the canvas jumped as the move began: " + str(seen.first()) + " → " + str(box())));

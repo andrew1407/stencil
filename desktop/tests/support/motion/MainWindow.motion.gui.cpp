@@ -155,9 +155,7 @@ class MainWindowGuiTest : public QObject {
     settleLayout(&win, 150);
     // ctest runs this suite with STENCIL_NO_ANIM=1 (dialogs are driven immediately), and
     // revealDialog is a no-op under it — this test is about the flight, so turn it back on.
-    const QByteArray noAnim = qgetenv("STENCIL_NO_ANIM");
-    qunsetenv("STENCIL_NO_ANIM");
-    const auto restoreAnim = qScopeGuard([&] { if (!noAnim.isEmpty()) qputenv("STENCIL_NO_ANIM", noAnim); });
+    const auto motion = withMotion();
     // The cloud is already in flight by the time we can look, so read the point it aims
     // at — that is where the user sees the window come out of.
     const auto flightOrigin = [&](QWidget* anchor) {

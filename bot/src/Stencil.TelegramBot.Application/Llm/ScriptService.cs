@@ -1,5 +1,6 @@
 using Stencil.TelegramBot.Application.Editing;
 using Stencil.TelegramBot.Domain.Abstractions;
+using Stencil.TelegramBot.Domain.Editing;
 using Stencil.TelegramBot.Domain.Llm;
 using Stencil.TelegramBot.Domain.Sessions;
 using Stencil.TelegramBot.Application.Llm.Plan;
@@ -53,40 +54,47 @@ public sealed class ScriptService
                 $"That script is too long — the limit is {MAX_SCRIPT_CHARS / 1024} KB.", [], []);
         }
         string path = Path.Combine(_workspace.DirectoryFor(userId), $"script-{Guid.NewGuid():N}.stc");
+        RenderResult? rendered = null;
         try
         {
             await File.WriteAllTextAsync(path, scriptText, ct);
-            ScriptPlan plan = OpPlanParser.CheckScriptRegistry(
-                await _cli.ScriptPlanAsync(path, await frameAsync(userId, ct), ct));
+            (string? frame, rendered) = await frameAsync(userId, ct);
+            ScriptPlan plan = OpPlanParser.CheckScriptRegistry(await _cli.ScriptPlanAsync(path, frame, ct));
             return await applyAsync(userId, scriptText, plan, ct);
         }
         finally
         {
+            // A frame rendered for the CLI's header probe has no other reader.
+            if (rendered is not null)
+            {
+                _editing.Discard(rendered);
+            }
             try { File.Delete(path); } catch (IOException) { } catch (UnauthorizedAccessException) { }
         }
     }
 
     // A script's % lengths resolve against the frame the user sees — the frame PlanFrameMapper maps back
     // from. The CLI only header-probes it, so an unchanged size means no render is spawned.
-    private async Task<string?> frameAsync(long userId, CancellationToken ct)
+    private async Task<(string? Input, RenderResult? Rendered)> frameAsync(long userId, CancellationToken ct)
     {
         UserSession session = await _store.GetAsync(userId, ct);
         if (session.OriginalImagePath is not string original)
         {
-            return null;
+            return (null, null);
         }
         PlanFrameMapper frame = PlanFrameMapper.ForSession(session);
         if (frame.Width == session.OriginalWidth && frame.Height == session.OriginalHeight)
         {
-            return original;
+            return (original, null);
         }
         try
         {
-            return (await _editing.RenderAsync(userId, ct)).Path;
+            RenderResult render = await _editing.RenderAsync(userId, ct);
+            return (render.Path, render);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            return null;   // no frame → the CLI drops the shape ops rather than guessing a size
+            return (null, null);   // no frame → the CLI drops the shape ops rather than guessing a size
         }
     }
 

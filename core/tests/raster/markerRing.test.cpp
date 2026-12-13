@@ -3,28 +3,16 @@
 #include "doctest.h"
 #include "markers.hpp"
 #include "rasterize.hpp"
+#include "../repoFiles.hpp"
 
 #include <cstdint>
-#include <filesystem>
-#include <fstream>
-#include <sstream>
 #include <string>
 #include <vector>
 
 using namespace stencil::core;
 
 namespace {
-  int canonicalThreshold() {
-    namespace fs = std::filesystem;
-    fs::path p = fs::current_path();
-    while (!fs::exists(p / "CLAUDE.md") && p.has_parent_path() && p.parent_path() != p) p = p.parent_path();
-    std::stringstream src;
-    src << std::ifstream(p / "common/config/constants.json").rdbuf();
-    const std::string json = src.str();
-    const std::size_t row = json.find("\"darkFromLuma\"", json.find("\"MARKER_RING\""));
-    if (row == std::string::npos) return -1;
-    return std::stoi(json.substr(json.find(':', row) + 1));
-  }
+  double canonicalThreshold() { return repoFiles::constant("MARKER_RING", "darkFromLuma"); }
 
   // The ring pixel straight above a 3 px marker at (10.5, 10.5) on a grey ground.
   int ringRed(const char* colour) {

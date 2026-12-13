@@ -130,6 +130,21 @@ public sealed class BotApiWireTests : IDisposable
         Assert.Equal(3, _rig.Seen.Count);
     }
 
+    /// <summary>A typing indicator or a spinner dismissal is sent once: a flood wait on it would hold back the reply it announces, and a refused indicator fails nothing.</summary>
+    [Fact]
+    public async Task Should_Not_Wait_Out_A_Flood_Limit_For_An_Indicator_Or_A_Tap_Answer()
+    {
+        const string flood = """{"ok":false,"error_code":429,"description":"Too Many Requests","parameters":{"retry_after":0}}""";
+        _rig.Reply(flood, HttpStatusCode.TooManyRequests);
+
+        Assert.False(await _rig.Client.SendChatAction(1, ChatAction.TYPING));
+
+        Assert.Single(_rig.Seen);
+        _rig.Reply(flood, HttpStatusCode.TooManyRequests);
+        await Assert.ThrowsAsync<ApiRequestException>(() => _rig.Client.AnswerCallbackQuery("q"));
+        Assert.Equal(2, _rig.Seen.Count);
+    }
+
     [Fact]
     public async Task Should_Stop_Sending_After_The_Attempt_Count()
     {

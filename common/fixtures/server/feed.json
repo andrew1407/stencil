@@ -54,11 +54,79 @@
       }
     },
     {
+      "name": "per-ip-full",
+      "hello": {
+        "type": "hello",
+        "token": "tok-session"
+      },
+      "state": "perIpFull",
+      "frame": {
+        "type": "error",
+        "code": "rateLimited",
+        "message": "too many connections from this address"
+      }
+    },
+    {
+      "name": "server-full",
+      "hello": {
+        "type": "hello",
+        "token": "tok-session"
+      },
+      "state": "serverFull",
+      "frame": {
+        "type": "error",
+        "code": "rateLimited",
+        "message": "the server is at its connection limit"
+      }
+    },
+    {
+      "name": "hello-throttled",
+      "hello": {
+        "type": "hello",
+        "token": "tok-session"
+      },
+      "state": "helloThrottled",
+      "frame": {
+        "type": "error",
+        "code": "rateLimited",
+        "message": "too many failed handshakes; retry later"
+      }
+    },
+    {
+      "name": "store-down",
+      "hello": {
+        "type": "hello",
+        "token": "tok-session"
+      },
+      "state": "storeDown",
+      "frame": {
+        "type": "error",
+        "code": "internal",
+        "message": "the session store did not answer; retry"
+      }
+    },
+    {
       "name": "shutdown",
       "frame": {
         "type": "error",
         "code": "shuttingDown",
         "message": "server is shutting down; reconnect for the events feed"
+      }
+    },
+    {
+      "name": "session-revoked",
+      "frame": {
+        "type": "error",
+        "code": "unauthorized",
+        "message": "session revoked; reconnect with a fresh token"
+      }
+    },
+    {
+      "name": "token-expired",
+      "frame": {
+        "type": "error",
+        "code": "unauthorized",
+        "message": "token expired; reconnect with a fresh token"
       }
     }
   ],

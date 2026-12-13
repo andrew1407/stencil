@@ -193,7 +193,7 @@
         "font-family": "Arial, sans-serif",
         "padding": "14px 18px",
         "width": "558px",
-        "height": "435.4px"
+        "height": "427.4px"
       }
     },
     {
@@ -2497,9 +2497,10 @@
         "padding": "12px 18px",
         "gap": "8px",
         "width": "558px",
-        "height": "49px",
+        "height": "57px",
         "justify-content": "flex-end",
-        "align-items": "center"
+        "align-items": "center",
+        "overflow": "hidden"
       }
     },
     {
@@ -2512,7 +2513,7 @@
         "border-color": "rgb(136, 136, 136)",
         "font-size": "12px",
         "font-family": "Arial, sans-serif",
-        "width": "420.7px",
+        "width": "414.8px",
         "height": "14px",
         "text-align": "left"
       },
@@ -2529,12 +2530,13 @@
         "background-color": "rgb(124, 58, 237)",
         "border-color": "rgb(255, 255, 255)",
         "border-radius": "6px",
-        "font-size": "12.5px",
+        "font-size": "14px",
         "font-family": "Arial",
-        "padding": "5px 12px",
+        "padding": "8px 10px",
+        "margin": "0px 4px 0px 0px",
         "gap": "6px",
-        "width": "93.3px",
-        "height": "24px",
+        "width": "95.3px",
+        "height": "32px",
         "text-align": "center",
         "align-items": "center",
         "overflow": "hidden"
@@ -2548,7 +2550,7 @@
         "display": "block",
         "color": "rgb(255, 255, 255)",
         "border-color": "rgb(255, 255, 255)",
-        "font-size": "12.5px",
+        "font-size": "14px",
         "font-family": "Arial",
         "width": "14px",
         "height": "14px",
@@ -2563,10 +2565,10 @@
         "display": "block",
         "color": "rgb(255, 255, 255)",
         "border-color": "rgb(255, 255, 255)",
-        "font-size": "12.5px",
+        "font-size": "14px",
         "font-family": "Arial",
-        "width": "49.3px",
-        "height": "14px",
+        "width": "55.3px",
+        "height": "16px",
         "text-align": "center"
       },
       "text": "Reset All"

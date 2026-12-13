@@ -107,6 +107,11 @@
     --sb-thumb-hover:   var(--ps-ink);
     --sb-thumb-active:  var(--ps-ink);
     --resizer-grip:     var(--ps-rule-hi);
+    /* the shared tile layer's (css/skin/tiles.css) */
+    --sk-controls: transparent;
+    --sk-logo-filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3));
+    --sk-logo-transition: transform 0.25s ease-out, filter 0.25s ease-out;
+    --sk-scrim: var(--ps-scrim);
 }
 
 /* The dark face: the ground near black, lit at the top, the wave a pale silver in the accent's hue. */

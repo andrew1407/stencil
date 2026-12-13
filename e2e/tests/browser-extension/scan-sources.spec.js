@@ -3,10 +3,9 @@
 // distinct query string, so URLs stay distinct and countable) and the injected window.stencil
 // page API is read back. Manages its own persistent context; runs headed. The synchronous API
 // does not fetch the web-app manifest, so manifest icons are covered by unit tests instead.
-import { setTimeout as sleep } from 'node:timers/promises';
 import { test, expect } from '@playwright/test';
 import { APP_URL, SITE_URL } from '../../helpers/config.js';
-import { launchExtension } from '../../helpers/extension.js';
+import { launchExtension, seedExtension } from '../../helpers/extension.js';
 
 const FIXTURE_URL = SITE_URL + '__e2e__/all-image-sources.html';
 const EDITOR_URL = APP_URL;
@@ -18,10 +17,7 @@ test.describe('extension image-source coverage', () => {
   test.beforeAll(async () => {
     const ext = await launchExtension();
     context = ext.context;
-    const sw = await ext.background();
-    await sw.evaluate((editorUrl) => new Promise((r) =>
-      chrome.storage.sync.set({ exposeWindowStencil: true, editorUrl }, r)), EDITOR_URL);
-    await sleep(800);
+    await seedExtension(await ext.background(), { sync: { exposeWindowStencil: true, editorUrl: EDITOR_URL } });
   });
 
   test.afterAll(async () => { await context?.close(); });
@@ -29,8 +25,7 @@ test.describe('extension image-source coverage', () => {
   async function openHost() {
     const host = await context.newPage();
     await host.goto(FIXTURE_URL);
-    await host.waitForFunction(() => !!(/** @type {any} */ (window).stencil?.items), null, { timeout: 15_000 })
-      .catch(async () => { await host.reload(); await host.waitForFunction(() => !!window.stencil?.items, null, { timeout: 15_000 }); });
+    await host.waitForFunction(() => !!(/** @type {any} */ (window).stencil?.items), null, { timeout: 15_000 });
     return host;
   }
 

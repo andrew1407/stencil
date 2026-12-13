@@ -181,6 +181,18 @@ export const makeApp = (over = {}) => {
   return app;
 };
 
+// An app crop() runs on: an image of side `image` px, the crop `rect` on screen now, an A4 page, a
+// canvas of side `canvas` and a default crop of side `full` (both the image's unless given).
+export const cropApp = (rect, { image = 200, canvas = image, full = image } = {}) => makeApp({
+  originalImage: {},
+  cropRect: rect,
+  effectiveOriginalDims: () => ({ width: image, height: image }),
+  getPageDimensions: () => ({ width: 21, height: 29.7 }),
+  canvas: { width: canvas, height: canvas },
+  defaultCropRect: () => ({ x: 0, y: 0, width: full, height: full }),
+  applyCrop: function (r, o) { this.calls.push(['applyCrop', r, o]); },
+});
+
 export const called = (app, name) => app.calls.filter((c) => c[0] === name);
 export const lastCall = (app, name) => called(app, name).at(-1);
 

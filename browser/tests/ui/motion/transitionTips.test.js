@@ -4,7 +4,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { installDustPage, boxEl, rect } from '../../helpers/dustRig.js';
-import { ANIMATIONS_CSS } from '../../helpers/css.js';
 
 const { tipIn, tipFallbackIn, tipFallbackOut, tipGrowIn, tipCopyAway, TIP_GROW_CLASS, TIP_SHRINK_CLASS } =
   await import('../../../js/ui/motion/control/tips.js');
@@ -65,14 +64,6 @@ test('outside Transition neither plays', (t) => {
   assert.equal(tipGrowIn(el), false);
   assert.equal(tipCopyAway(el), false);
   assert.ok(!el.classList.contains(TIP_GROW_CLASS));
-});
-
-// A tip the dust once drove keeps .dust-driven for good, and its animation:none !important cancelled the grow:
-// Transition's tip only faded (user report). Its own keyframes must outrank that, both ways.
-test('the grow and the shrink outrank .dust-driven', () => {
-  assert.match(ANIMATIONS_CSS, /\.dust-driven \{ animation: none !important; \}/, 'the cancel the rules must beat');
-  assert.match(ANIMATIONS_CSS, /\.dust-driven\.tip-grow-in \{ animation: tipGrowIn [^}]*!important; \}/);
-  assert.match(ANIMATIONS_CSS, /\.dust-driven\.tip-shrink-out \{ animation: tipShrinkOut [^}]*!important; \}/);
 });
 
 // An image preview Alt resizes replays its entrance (popup/magnifier.js): in every moving mode, not

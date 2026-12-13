@@ -53,6 +53,9 @@ func TestSanitizeUpstreamText(t *testing.T) {
 		{name: "base64-shaped blob redacted", in: "image data iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB rejected",
 			absent: []string{"iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB"}},
 		{name: "empty stays empty", in: "", want: ""},
+		// A short local key matches no token shape: the configured key itself is redacted, the prose kept.
+		{name: "configured short key redacted", in: "Incorrect API key provided: lmstudio-local.", secret: "lmstudio-local",
+			want: "Incorrect API key provided: [redacted].", absent: []string{"lmstudio-local"}},
 	}
 	for _, tc := range cases {
 		got := sanitizeUpstreamText(tc.in, tc.secret)

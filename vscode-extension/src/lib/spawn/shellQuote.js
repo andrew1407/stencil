@@ -25,9 +25,10 @@ const SHELLS = Object.freeze({
     safe: SAFE_FISH, cd: 'cd', lead: '',
     quote: (text) => `'${text.replace(/[\\']/g, '\\$&')}'`,
   }),
+  // PowerShell ends a single-quoted string on ' and on U+2018, U+2019, U+201A, U+201B alike.
   powershell: Object.freeze({
     safe: SAFE_PS, cd: 'cd', lead: '& ',
-    quote: (text) => `'${text.split("'").join("''")}'`,
+    quote: (text) => `'${text.replace(/['\u2018\u2019\u201a\u201b]/g, '$&$&')}'`,
   }),
   cmd: Object.freeze({
     safe: SAFE_CMD, cd: 'cd /d', lead: '',
@@ -36,6 +37,10 @@ const SHELLS = Object.freeze({
 });
 
 const DEFAULT_KIND = 'posix';
+
+// A terminal reads its input as keys: a line break submits and a control character edits the
+// line, inside quotes too, so no quoting holds one (C0, DEL, C1 and the two line separators).
+const UNTYPEABLE = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/;
 
 // Windows with nothing reported is PowerShell, the default terminal there.
 const shellKind = (shell) => {
@@ -49,4 +54,4 @@ const shellKind = (shell) => {
 
 const shellFor = (kind) => SHELLS[kind] ?? SHELLS[DEFAULT_KIND];
 
-export { DEFAULT_KIND, SAFE_CMD, SAFE_FISH, SAFE_POSIX, SAFE_PS, SHELLS, shellFor, shellKind };
+export { DEFAULT_KIND, SAFE_CMD, SAFE_FISH, SAFE_POSIX, SAFE_PS, SHELLS, UNTYPEABLE, shellFor, shellKind };

@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using Stencil.TelegramBot.Bot.Telegram.Commands;
 namespace Stencil.TelegramBot.Bot.Telegram.Messaging;
 
@@ -39,6 +41,19 @@ internal static class CallbackTokens
         };
 
     private const string _fetchPrefix = "fetch:";
+
+    // A server named inside a token: 8 hex of its URL's SHA-256. An index would name another server
+    // once a reconnect reorders the connections.
+    public static string ServerKey(string url) =>
+        Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(url)))[..8];
+
+    // A project row's `fetch:<server key>:<id>`: the tap opens that server's project and no other's.
+    public static string FetchToken(string serverUrl, string id) => $"{_fetchPrefix}{ServerKey(serverUrl)}:{id}";
+
+    public static (string ServerKey, string Id)? FetchTap(string data) =>
+        data.StartsWith(_fetchPrefix, StringComparison.Ordinal) && data.Split(':') is [_, { Length: 8 } key, { Length: > 0 } id]
+            ? (key, id)
+            : null;
 
     // A verb the table names must exist in the command asset — a typo fails at startup.
     static CallbackTokens()

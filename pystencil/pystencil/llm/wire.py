@@ -12,6 +12,7 @@ import urllib.error
 import urllib.parse
 from typing import Any, Callable, NamedTuple, Sequence
 
+from .._ffi.types import NoneType
 from ..server import _parse_http_error, is_loopback_host
 from ..server.http import _MAX_ERROR_BYTES
 from .config import ANTHROPIC_VERSION, DEFAULT_MODEL, MAX_TOKENS, LlmConfig
@@ -100,16 +101,27 @@ def _field(value: Any, key: str) -> Any:
 
 
 def _ollama_reply(payload: Any) -> Any:
+  """``message.content``; ``done_reason`` ``length`` raises a truncation instead (§6.1)."""
+  err = stop_error("max_tokens" if _field(payload, "done_reason") == "length" else "", None)
+  if err is not None: raise err
   return _field(_field(payload, "message"), "content")
 
 
+# openai-compat finish reasons in the §6.3 stop vocabulary (§6.2).
+_OPENAI_STOPS = {"length": "max_tokens", "content_filter": "refusal"}
+
+
 def _openai_reply(payload: Any) -> Any:
-  """A string ``content``, or its ``text`` parts joined (§6.6); None otherwise."""
+  """A string ``content``, or its ``text`` parts joined (§6.6); None otherwise. A
+  ``finish_reason`` of ``length``/``content_filter`` raises instead (§6.2)."""
   choices = _field(payload, "choices")
   first = choices[0] if isinstance(choices, list) and choices else None
   content = _field(_field(first, "message"), "content")
-  if not isinstance(content, list): return content
-  return "".join(p["text"] for p in content if _field(p, "type") == "text" and isinstance(p.get("text"), str))
+  if isinstance(content, list):
+    content = "".join(p["text"] for p in content if _field(p, "type") == "text" and isinstance(p.get("text"), str))
+  err = stop_error(_OPENAI_STOPS.get(_field(first, "finish_reason"), ""), content)
+  if err is not None: raise err
+  return content
 
 
 def _server_reply(payload: Any) -> Any:
@@ -147,8 +159,8 @@ def _server_endpoint(_config: LlmConfig, server_url: str, token: str) -> tuple:
   """The collaboration server's URL, with the session token as the bearer."""
   if not server_url:
     raise LlmError(
-      "no stencil-server URL configured — set STENCIL_LLM_SERVER_URL or pass a ServerConnection"
-    )
+      "no stencil-server URL configured — set STENCIL_LLM_SERVER_URL or pass a ServerConnection",
+      code="config")
   return server_url, token or "", {}
 
 
@@ -176,11 +188,12 @@ def _anthropic_endpoint(config: LlmConfig, _server_url: str, _token: str) -> tup
   return base, None, headers
 
 
-def _proxy_error(e: urllib.error.HTTPError, _config: LlmConfig) -> LlmError:
+def _proxy_error(e: urllib.error.HTTPError, config: (LlmConfig | NoneType)) -> LlmError:
   """A ``{code, message}`` body when present (e.g. the server's 503 ``llmDisabled``); the
-  message alone is the text, since it already says the reason once (§6.3)."""
+  message alone is the text, since it already says the reason once (§6.3), the configured
+  key struck out of it."""
   code, message = _parse_http_error(e)
-  return LlmError(_clean_detail(message), code=code, status=e.code)
+  return LlmError(_clean_detail(message, config.api_key if config else ""), code=code, status=e.code)
 
 
 def _anthropic_error(e: urllib.error.HTTPError, config: LlmConfig) -> LlmError:

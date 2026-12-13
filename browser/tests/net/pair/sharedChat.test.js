@@ -9,13 +9,10 @@ import { ConnectionManager } from '../../../js/net/connectionManager.js';
 import { loopbackPair } from '../../../js/net/pair/link.js';
 import { PairSession } from '../../../js/net/pair/session.js';
 import { chatEventOf } from '../../../js/net/pair/chat.js';
+import { SECRET } from '../../helpers/pairRig.js';
+import { until } from '../../helpers/timers.js';
 
-const SECRET = 'AAECAwQFBgcICQoLDA0ODw';
 const ENTRY = { record: { ...RECORD, id: 'p1', name: 'Shared', createdAt: 1, updatedAt: 2, version: 0 }, layout: { lines: [] } };
-const until = async (ok, ms = 4000) => {
-  const end = Date.now() + ms;
-  while (!ok()) { if (Date.now() > end) throw new Error('timed out'); await new Promise((r) => setTimeout(r, 10)); }
-};
 
 const hostWith = async () => {
   const host = new PairSession({ connections: new ConnectionManager({}), name: 'Host' });
@@ -37,11 +34,11 @@ test('nothing until the host shares; then the transcript from the start, each en
   const { host, address } = await hostWith();
   const { guest, heard } = await join(host, address);
   host.chat.entry({ id: 1, role: 'user', text: 'not yet' });
-  await new Promise((r) => setTimeout(r, 30));
-  assert.deepEqual(heard, [], 'an entry while not shared is dropped');
   host.chat.share([{ id: 1, role: 'user', text: 'hello', by: 'Host' }, { id: 2, role: 'assistant', text: '…', pending: true }]);
-  await until(() => heard.length === 4);
-  assert.deepEqual(heard[0], { on: true });
+  await until(() => heard.length >= 4);
+  // One ordered link: an entry sent before the share would have been heard before it.
+  assert.deepEqual(heard[0], { on: true }, 'an entry while not shared is dropped');
+  assert.equal(heard.length, 4);
   assert.deepEqual(heard[1].entry, { id: 1, role: 'user', text: 'hello', by: 'Host', pending: false, images: [] });
   assert.equal(heard[2].entry.pending, true);
   assert.deepEqual(heard[3], { ready: false }, 'then whether the host\'s assistant answers');
@@ -55,8 +52,9 @@ test('nothing until the host shares; then the transcript from the start, each en
   await until(() => heard.length === 7);
   assert.deepEqual(heard[6], { on: false });
   host.chat.status(false);
-  await new Promise((r) => setTimeout(r, 30));
-  assert.equal(heard.length, 7, 'and nothing of it while the host does not share');
+  host.chat.share([]);
+  await until(() => heard.length >= 8);
+  assert.deepEqual(heard[7], { on: true }, 'nothing of the status while the host did not share: the next word is the new share');
   guest.leave(); host.leave();
 });
 
@@ -70,6 +68,17 @@ test('a guest joining while the host shares is sent all of it, capped at maxChat
   assert.equal(heard[1].entry.text, 'm6', 'the oldest past the cap stay on the host');
   assert.equal(heard.at(-2).entry.text, `m${many.length}`);
   assert.deepEqual(heard.at(-1), { ready: false });
+  guest.leave(); host.leave();
+});
+
+test('a replaced entry keeps its place: a guest joining later hears the transcript in the order its entries began', async () => {
+  const { host, address } = await hostWith();
+  host.chat.share([{ id: 1, role: 'user', text: 'draw it', by: 'Host' }, { id: 2, role: 'assistant', text: '…', pending: true }]);
+  host.chat.entry({ id: 3, role: 'user', text: 'and tint it', by: 'Host' });
+  host.chat.entry({ id: 2, role: 'assistant', text: 'Drawn.' });
+  const { guest, heard } = await join(host, address);
+  await until(() => heard.length === 5);
+  assert.deepEqual(heard.slice(1, 4).map((c) => [c.entry.id, c.entry.text]), [[1, 'draw it'], [2, 'Drawn.'], [3, 'and tint it']]);
   guest.leave(); host.leave();
 });
 

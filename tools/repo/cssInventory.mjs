@@ -81,7 +81,7 @@ function topLevelSplit(sel) {
 }
 
 // A selector list is order-free at equal specificity, so sort it into one canonical form.
-const normalizeSelector = (sel) => topLevelSplit(sel).map(collapse).filter(Boolean).sort().join(', ');
+export const normalizeSelector = (sel) => topLevelSplit(sel).map(collapse).filter(Boolean).sort().join(', ');
 // @media/@keyframes/… hold rules; @font-face/@property hold declarations.
 const holdsRules = (nodes) => nodes.some((n) => n.prelude !== undefined);
 

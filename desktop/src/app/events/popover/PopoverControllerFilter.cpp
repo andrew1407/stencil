@@ -57,10 +57,6 @@ namespace stencil::gui {
   }  // namespace
 
   std::optional<bool> PopoverController::filterGestures(QObject* obj, QEvent* event) {
-    // The pointer on the open popover's box, or on a list one of its selectors opened.
-    const auto pointerOnPopover = [this] {
-      return popoverRectGlobal().contains(QCursor::pos()) || support::pointerInPopupOf(state.overlay);
-    };
     // A press back on this window dismisses the popover (its exec() is modal, so the press would be discarded);
     // a press in a NESTED dialog belongs to another window and is left alone.
     if (state.active && event->type() == QEvent::MouseButtonPress) {
@@ -87,45 +83,7 @@ namespace stencil::gui {
       state.altPressAt = static_cast<QKeyEvent*>(event)->timestamp();
       // Export-options popups (browser export/optionsMenu.js altHover) are plain QMenus, so there is no exec()/pop.active
       // to fold them into. Checked FIRST and exclusive per keypress: one Alt hover opens at most one thing.
-      bool spent = false;   // this press opened something
-      if (!state.active && !state.peekExportMenu) {
-        auto tryOpen = [this](QAction* act, QMenu* menu) {
-          if (!act || !menu || !act->isEnabled()) return false;
-          QWidget* btn = hooks.buttonForAction(act);
-          if (!btn || !btn->isVisible()) return false;
-          if (!(btn->underMouse() || (!coveredByAnotherEditor(hooks.window) && btn->rect().contains(btn->mapFromGlobal(QCursor::pos())))))
-            return false;
-          state.peekExportMenu = menu;
-          menu->popup(btn->mapToGlobal(QPoint(0, btn->height())));
-          return true;
-        };
-        spent =
-            tryOpen(hooks.acts->copyImage, hooks.acts->copyImageOptionsMenu) || tryOpen(hooks.acts->saveImage, hooks.acts->saveImageOptionsMenu);
-      }
-      // Resting ON an open popover is not resting on the icons its box covers (same guard as the glide poll).
-      const bool onOpenBox = state.active && pointerOnPopover();
-      if (!spent) {
-        for (auto it = state.buttons.cbegin(); it != state.buttons.cend(); ++it) {
-          auto* btn = static_cast<QToolButton*>(it.key());
-          if (!it.value()->isEnabled()) continue;   // a disabled icon opens nothing
-          // underMouse() is what the offscreen GUI test can mock, but it is blind to an icon the open box COVERS — hence onOpenBox.
-          if (btn->isVisible() && (btn->underMouse() ||
-                                   (!onOpenBox && !coveredByAnotherEditor(hooks.window) &&
-                                    btn->rect().contains(btn->mapFromGlobal(QCursor::pos()))))) {
-            if (state.active && btn == state.openAnchor) break;
-            if (state.active) {
-              // A popover already shows: the reject unwinds exec(), and execMaybePopover opens the next.
-              state.peekNextButton = btn;
-              state.peekNextAction = it.value();
-              dismiss();
-            } else {
-              altPeekOpen(btn, it.value());
-            }
-            spent = true;
-            break;
-          }
-        }
-      }
+      const bool spent = openExportPeek() || altPeekUnderPointer();
       // Spent: the peek's exec() spans the Alt RELEASE, which clears altPress, so the press
       // climbing on to the next parent would read as a fresh one and reopen what just closed.
       if (spent) {
@@ -137,30 +95,7 @@ namespace stencil::gui {
     if (event->type() == QEvent::KeyRelease &&
         static_cast<QKeyEvent*>(event)->key() == Qt::Key_Alt &&
         !static_cast<QKeyEvent*>(event)->isAutoRepeat()) {
-      state.altPress = nullptr;
-      if (QAction* act = state.peekAction.data()) {
-        state.peekAction.clear();
-        // A colour peek released on a row picks it and lingers: the pointer is still inside.
-        if (QPushButton* row = act == hooks.acts->accent ? accentRowAt(state.active, QCursor::pos()) : nullptr) {
-          hooks.commitAccent(row->property("accentKey").toString());
-          startLingerPoll();
-        } else if (state.active) {
-          if (pointerOnPopover() || hasTypedContentInside(state.active))
-            startLingerPoll();
-          else
-            dismiss();
-        } else if (act == hooks.acts->chat && hooks.acts->chat->isChecked()) {
-          const bool engaged = hooks.chatDock() && hooks.chatDock()->isFloating() &&
-              (hooks.chatDock()->frameGeometry().contains(QCursor::pos()) || hooks.chatDock()->hasComposerText());
-          if (engaged) startLingerPoll();
-          else hooks.acts->chat->setChecked(false);
-        }
-      }
-      // Same rule for an export-options popup: a plain QMenu closes itself on any outside click, so no lingerPoll.
-      if (QMenu* menu = state.peekExportMenu.data()) {
-        state.peekExportMenu.clear();
-        if (!menu->geometry().contains(QCursor::pos())) menu->close();
-      }
+      endAltPeek();
     }
     // Losing the keyboard (Cmd-Tab eats a peek's Alt keyup) also ends the popover — except a NESTED dialog or a list
     // of its own selector took the focus for us (some platforms activate a popup), or the user has typed into the form.
@@ -178,6 +113,77 @@ namespace stencil::gui {
       }
     }
     return {};   // nothing here answered — the chain goes on
+  }
+
+  bool PopoverController::openExportPeek() {
+    if (state.active || state.peekExportMenu) return false;
+    auto tryOpen = [this](QAction* act, QMenu* menu) {
+      if (!act || !menu || !act->isEnabled()) return false;
+      QWidget* btn = hooks.buttonForAction(act);
+      if (!btn || !btn->isVisible()) return false;
+      if (!(btn->underMouse() || (!coveredByAnotherEditor(hooks.window) && btn->rect().contains(btn->mapFromGlobal(QCursor::pos())))))
+        return false;
+      state.peekExportMenu = menu;
+      menu->popup(btn->mapToGlobal(QPoint(0, btn->height())));
+      return true;
+    };
+    return tryOpen(hooks.acts->copyImage, hooks.acts->copyImageOptionsMenu) || tryOpen(hooks.acts->saveImage, hooks.acts->saveImageOptionsMenu);
+  }
+
+  bool PopoverController::altPeekUnderPointer() {
+    // Resting ON an open popover is not resting on the icons its box covers (same guard as the glide poll).
+    const bool onOpenBox = state.active && pointerOnPopover();
+    for (auto it = state.buttons.cbegin(); it != state.buttons.cend(); ++it) {
+      auto* btn = static_cast<QToolButton*>(it.key());
+      if (!it.value()->isEnabled()) continue;   // a disabled icon opens nothing
+      // underMouse() is what the offscreen GUI test can mock, but it is blind to an icon the open box COVERS — hence onOpenBox.
+      if (btn->isVisible() && (btn->underMouse() ||
+                               (!onOpenBox && !coveredByAnotherEditor(hooks.window) &&
+                                btn->rect().contains(btn->mapFromGlobal(QCursor::pos()))))) {
+        if (state.active && btn == state.openAnchor) return false;
+        if (state.active) {
+          // A popover already shows: the reject unwinds exec(), and execMaybePopover opens the next.
+          state.peekNextButton = btn;
+          state.peekNextAction = it.value();
+          dismiss();
+        } else {
+          altPeekOpen(btn, it.value());
+        }
+        return true;
+      }
+    }
+    return false;
+  }
+
+  void PopoverController::endAltPeek() {
+    state.altPress = nullptr;
+    if (QAction* act = state.peekAction.data()) {
+      state.peekAction.clear();
+      // A colour peek released on a row picks it and lingers: the pointer is still inside.
+      if (QPushButton* row = act == hooks.acts->accent ? accentRowAt(state.active, QCursor::pos()) : nullptr) {
+        hooks.commitAccent(row->property("accentKey").toString());
+        startLingerPoll();
+      } else if (state.active) {
+        if (pointerOnPopover() || hasTypedContentInside(state.active))
+          startLingerPoll();
+        else
+          dismiss();
+      } else if (act == hooks.acts->chat && hooks.acts->chat->isChecked()) {
+        const bool engaged = hooks.chatDock() && hooks.chatDock()->isFloating() &&
+            (hooks.chatDock()->frameGeometry().contains(QCursor::pos()) || hooks.chatDock()->hasComposerText());
+        if (engaged) startLingerPoll();
+        else hooks.acts->chat->setChecked(false);
+      }
+    }
+    // Same rule for an export-options popup: a plain QMenu closes itself on any outside click, so no lingerPoll.
+    if (QMenu* menu = state.peekExportMenu.data()) {
+      state.peekExportMenu.clear();
+      if (!menu->geometry().contains(QCursor::pos())) menu->close();
+    }
+  }
+
+  bool PopoverController::pointerOnPopover() const {
+    return popoverRectGlobal().contains(QCursor::pos()) || support::pointerInPopupOf(state.overlay);
   }
 
 }  // namespace stencil::gui

@@ -9,7 +9,7 @@ import { normalizeHex } from '../core/settings/accents.js';
 import { publish, EVENTS } from '../eventBus/appBus.js';
 import { splitKeywords, str } from './coerce.js';
 import { gateWrites } from './shell/gate.js';
-import { HOST_OWNS } from '../net/pair/links.js';
+import { HOST_OWNS, hostOwned } from '../net/pair/links.js';
 import { assertEditable } from '../core/app/viewerLock.js';
 
 export const DURATION_HELP = [
@@ -19,13 +19,6 @@ export const DURATION_HELP = [
   "  keep forever:  'off' · 'never' · 'none'",
   'Called with no argument this prints these formats; with one it applies the expiry.',
 ].join('\n');
-
-// A guest's stand-in for its host's project, or the host's project its editor shows: only the host removes it.
-const hostOwned = (app, id, active) => {
-  const p = app.pairing;
-  if (!p || p.state.role !== 'guest') return false;
-  return p.links.hosts(id) || (active && !!app.remoteLink?.address && app.remoteLink.address === p.state.address);
-};
 
 // The members that write what a shared project carries: a viewer guest's script reaches none of them on its
 // host's project (pair contract §6b), judged by the link that write would ride.

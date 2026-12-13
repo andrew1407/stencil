@@ -65,7 +65,8 @@ public sealed class LlmAttachmentLoader
     private async Task<LlmImage?> buildAsync(string path, string mediaType, long length, CancellationToken ct)
     {
         byte[] prefix = await readPrefixAsync(path, (int)Math.Min(length, _sniffPrefixBytes), ct);
-        if (ImageDimensionReader.TryRead(prefix, out int width, out int height)
+        // A small frame may still be megabytes (a header says nothing of the bytes behind it).
+        if (length <= _maxOriginalBytes && ImageDimensionReader.TryRead(prefix, out int width, out int height)
             && Math.Max(width, height) <= LlmImage.MAX_LONG_EDGE_PIXELS)
         {
             byte[] bytes = prefix.LongLength == length
@@ -73,7 +74,7 @@ public sealed class LlmAttachmentLoader
                 : await File.ReadAllBytesAsync(path, ct);
             return new LlmImage(mediaType, Convert.ToBase64String(bytes));
         }
-        // Oversized, or a header we couldn't read (a shrink-only pass is a no-op at worst).
+        // Oversized, heavy, or a header we couldn't read (a shrink-only pass is a no-op at worst).
         byte[]? scaled = await _downscaler.DownscaleToPngAsync(path, LlmImage.MAX_LONG_EDGE_PIXELS, ct);
         if (scaled is not null)
         {

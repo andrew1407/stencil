@@ -78,16 +78,19 @@ class Chat:
     *,
     system: (str | NoneType) = None,
     transient_images: (Iterable | NoneType) = None,
+    card: bool = False,
   ) -> tuple[str, OpPlan]:
     """Send one user turn; returns ``(reply, plan)``, nothing executed.
 
     The assistant turn stores the raw text, so the model sees its own JSON later.
     ``system`` overrides the prompt for this call only; ``transient_images`` ride this turn
-    only, never stored (§7's edge map).
+    only, never stored (§7's edge map). ``card`` marks a turn made of the labels picked at an
+    ``ask`` card — the model's words, which the §10 echo guard never reads as the user's.
     """
-    self.history.append(
-      {"role": "user", "text": str(text), "images": self._check_images(images)}
-    )
+    turn = {"role": "user", "text": str(text), "images": self._check_images(images)}
+    if card:
+      turn["card"] = True
+    self.history.append(turn)
     self.__trim()
     wire = self._wire_messages()
     transient = self._check_images(transient_images, cap=None)
@@ -161,7 +164,8 @@ class Chat:
       shown = chat_display_text(role, text)
       if shown is None:
         continue
-      chat.history.append({"role": role, "text": shown, "images": []})
+      # `restored`: read back, not typed in this session — the §10 echo guard skips it.
+      chat.history.append({"role": role, "text": shown, "images": [], "restored": True})
     chat.__trim()
     return chat
 

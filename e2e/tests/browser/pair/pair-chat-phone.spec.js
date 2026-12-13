@@ -4,6 +4,7 @@
 // and why Settings is greyed (no hover shows the tooltip), and unsharing gives the guest its own back.
 import { test, expect } from '../../../helpers/pairing/contexts.js';
 import { gotoApp, settleModalAnimations } from '../../../helpers/boot.js';
+import { twoTabs } from '../../../helpers/pairing/tabs.js';
 import { startLlmStub } from '../../../helpers/llm-stub.js';
 import { chatRows as rows, seedLlmSettings, openChatPanel, sendChat } from '../../../helpers/chat.js';
 
@@ -32,8 +33,7 @@ const menuStatus = async (page) => {
 
 for (const motion of ['particles', 'slide', 'transition', 'none']) {
   test(`on a phone the shared chat works by touch and says whose assistant answers (${motion})`, async ({ browser }) => {
-    const host = await gotoApp(await (await browser.newContext(PHONE)).newPage(), { motion });
-    const guest = await gotoApp(await (await browser.newContext(PHONE)).newPage(), { motion });
+    const { host, guest } = await twoTabs(browser, { context: PHONE, motion });
     expect(await guest.evaluate(() => matchMedia('(hover: none) and (pointer: coarse)').matches), 'device mode is a touch screen').toBe(true);
     await seedLlmSettings(host, stub.url);
     await host.addInitScript((url) => localStorage.setItem('drawingApp_llmSettings',

@@ -34,9 +34,7 @@ class MainWindowGuiTest : public QObject {
     }
     QVERIFY2(opener && icon, "no dialog icon on the revealed fullscreen rows");
 
-    const QByteArray noAnim = qgetenv("STENCIL_NO_ANIM");
-    qunsetenv("STENCIL_NO_ANIM");
-    const auto restoreAnim = qScopeGuard([&] { if (!noAnim.isEmpty()) qputenv("STENCIL_NO_ANIM", noAnim); });
+    const auto motion = withMotion();
     RevealOriginWatcher watcher;
     qApp->installEventFilter(&watcher);
     const auto removeWatcher = qScopeGuard([&] { qApp->removeEventFilter(&watcher); });
@@ -83,9 +81,7 @@ class MainWindowGuiTest : public QObject {
     QWidget* icon = win.buttonForAction(win.acts.projects);
     QVERIFY2(icon && icon->isVisible(), "the Projects icon is not on the revealed rows");
 
-    const QByteArray noAnim = qgetenv("STENCIL_NO_ANIM");
-    qunsetenv("STENCIL_NO_ANIM");
-    const auto restoreAnim = qScopeGuard([&] { if (!noAnim.isEmpty()) qputenv("STENCIL_NO_ANIM", noAnim); });
+    const auto motion = withMotion();
     RevealOriginWatcher watcher;
     qApp->installEventFilter(&watcher);
     const auto removeWatcher = qScopeGuard([&] { qApp->removeEventFilter(&watcher); });

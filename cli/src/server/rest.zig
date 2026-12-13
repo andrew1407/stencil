@@ -202,6 +202,7 @@ pub const Client = struct {
     pub const updateProjectKeywords = meta.updateProjectKeywords;
     pub const updateProjectName = meta.updateProjectName;
     pub const updateProjectExpiry = meta.updateProjectExpiry;
+    pub const deleteProject = meta.deleteProject;
 
     /// Upload raw image bytes for a project (kind = original|result). The server is
     /// codec-free, so width/height are passed in.

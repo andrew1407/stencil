@@ -4,11 +4,10 @@
 // and one invite at a time, its fields answering Enter as their buttons do.
 import { test, expect } from '../../../helpers/pairing/contexts.js';
 import { gotoApp } from '../../../helpers/boot.js';
-import { centre, pairTabs } from '../../../helpers/pairing/tabs.js';
+import { centre, pairTabs, twoTabs } from '../../../helpers/pairing/tabs.js';
 
 const paired = async (browser) => {
-  const host = await gotoApp(await (await browser.newContext()).newPage());
-  const guest = await gotoApp(await (await browser.newContext()).newPage());
+  const { host, guest } = await twoTabs(browser);
   await host.evaluate(async () => {
     await window.stencil.blank('#ff0000', { size: { width: 400, height: 300 } });
     await window.stencil.pair.host();

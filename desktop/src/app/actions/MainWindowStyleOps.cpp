@@ -15,6 +15,7 @@
 #include <QPixmap>
 #include <QSignalBlocker>
 #include <QToolButton>
+#include "../../support/sheets/solidBorders.hpp"
 
 // Line style, filter/tint and colour-swatch appliers — the shared apply paths behind the
 // toolbar controls and their context-menu twins. A filter pick is one undo step; `asUndoStep`
@@ -82,9 +83,9 @@ namespace stencil::gui {
     btn->setProperty("colorSwatch", true);   // a field, never a skin's round lens
     const bool skin = support::skinTraits().hasSquareCorners;   // the chip included
     if (const auto own = support::skinLook().swatchLook())   // tiles.css input[type=color]: the skin's well in its pale rule
-      btn->setStyleSheet(support::colorSwatchSheet(support::skinRgba(own->well), support::skinRgba(own->rim), support::skinRgba(own->rim),
-                                                   pal.textMain.name(), labelled, own->radius));
-    else btn->setStyleSheet(support::colorSwatchSheet(pal, labelled, skin));
+      btn->setStyleSheet(stencil::support::solidSheet(support::colorSwatchSheet(support::skinRgba(own->well), support::skinRgba(own->rim), support::skinRgba(own->rim),
+                                                   pal.textMain.name(), labelled, own->radius)));
+    else btn->setStyleSheet(stencil::support::solidSheet(support::colorSwatchSheet(pal, labelled, skin)));
     // A luminance-tuned outline keeps a colour near the input background visible in either theme.
     QPixmap pm(32, 16);
     pm.fill(Qt::transparent);

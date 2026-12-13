@@ -37,9 +37,11 @@ test('a stopped turn is dropped, and the retry replays one user turn', async () 
   assert.deepEqual(controller.history.map((m) => m.role), ['user', 'assistant']);
 });
 
+// The reply is in the history before its plan is judged: a plan that fails validation rejects the
+// turn, and the pair stays so the model sees its own reply on the next one.
 test('a failure after the reply landed keeps the answered pair', async () => {
-  const client = { chat: async () => '{"version":1,"reply":"x","actions":[{"op":"nope"}],"variants":[]}' };
-  const controller = createChatController({ getClient: () => client, getListing: () => [] });
-  await controller.send('hi').catch(() => {});
-  assert.deepEqual(controller.history.map((m) => m.role), ['user', 'assistant']);
+  const raw = '{"version":1,"reply":"x","actions":[{"op":"scanTab","tab":0}],"variants":[]}';
+  const controller = createChatController({ getClient: () => ({ chat: async () => raw }), getListing: () => [] });
+  await assert.rejects(controller.send('hi'), /no other open tabs/);
+  assert.deepEqual(controller.history, [{ role: 'user', text: 'hi' }, { role: 'assistant', text: raw }]);
 });

@@ -1,6 +1,6 @@
 // Live app → plain state readers: buildLayoutState feeds the pure serializeSession();
 // buildProjectMeta builds the registry row (the projects list reads only this, never the payload).
-import { serializeSession, buildLayoutPayload } from '../../layout.js';
+import { serializeSession, buildLayoutPayload, wireCropRect } from '../../layout.js';
 import { layoutLineLengthCm } from '../../settings/units.js';
 import { DEFAULT_PERIOD } from '../store/projectsStore.js';
 import { makeThumbnail } from '../../image/thumbnail.js';
@@ -12,7 +12,7 @@ export const buildLayoutState = (app) => {
     imageWidth: app.canvas.width,
     imageHeight: app.canvas.height,
     // Rotated-image pixels; the stored image stays the untouched original.
-    cropRect: app.cropRect,
+    cropRect: wireCropRect(app.cropRect),
     // 0..3 clockwise quarter-turns applied to the original before the crop is taken.
     rotationQuarters: app.rotationQuarters || 0,
     // The original mirrored left-right BEFORE the turn; true only, so an unflipped layout reads as before.
@@ -66,7 +66,7 @@ export const currentLayoutPayload = (app) => buildLayoutPayload({
   lines: app.lines,
   imageFilter: app.imageFilter,
   filterColor: app.filterColor,
-  cropRect: app.cropRect,
+  cropRect: wireCropRect(app.cropRect),
   rotationQuarters: app.rotationQuarters,
   mirrored: app.mirrored || undefined,
   pageSize: app.pageSize,

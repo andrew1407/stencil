@@ -41,6 +41,7 @@ pub fn parse(gpa: std.mem.Allocator, bytes: []const u8) !Layout {
 
 /// `parse` under explicit caps, so a test can reach them without a million-point document.
 pub fn parseCapped(gpa: std.mem.Allocator, bytes: []const u8, caps: core.LayoutCaps) !Layout {
+    if (bytes.len > caps.bytes) return error.LayoutTooLarge; // LIMITS.layoutBytesMax: refused unread
     var layout = Layout{ .arena = std.heap.ArenaAllocator.init(gpa) };
     errdefer layout.arena.deinit();
     const a = layout.arena.allocator();

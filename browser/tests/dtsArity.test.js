@@ -4,19 +4,13 @@
 // below and only shrink: a fixed one leaves the list, a new one fails.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { filesUnder } from './helpers/moduleSource.js';
 
 const JS = fileURLToPath(new URL('../js', import.meta.url));
 const read = (p) => readFileSync(p, 'utf8');
-const walk = (dir, out = []) => {
-  for (const e of readdirSync(dir, { withFileTypes: true })) {
-    const p = path.join(dir, e.name);
-    if (e.isDirectory()) { if (e.name !== 'wasm') walk(p, out); } else if (e.name.endsWith('.d.ts')) out.push(p);
-  }
-  return out;
-};
 const stripComments = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\/.*$/gm, '$1');
 
 // The text inside the parenthesis that opens at `at`, and the index after its close.
@@ -78,7 +72,7 @@ const declaredArities = (src) => {
 const mismatches = () => {
   const found = [];
   let compared = 0;
-  for (const dts of walk(JS).sort()) {
+  for (const dts of filesUnder(JS, { ext: '.d.ts' }).sort()) {
     const js = dts.replace(/\.d\.ts$/, '.js');
     if (!existsSync(js)) continue;
     const mod = moduleArities(read(js)), decl = declaredArities(read(dts));

@@ -16,22 +16,16 @@
 using namespace stencil::gui;
 namespace pair = stencil::net::pair;
 
+using stencil::guitest::PairPlan;
+
 class MainWindowGuiTest : public QObject {
   Q_OBJECT
 
   // `host` shares its open local project (a white picture, or a blank); `guest` joins and follows it.
+  static bool pairOver(MainWindow& host, MainWindow& guest, const stencil::guitest::PairPlan& plan, QString* sharedId = nullptr);
   static QString pairUp(MainWindow& host, MainWindow& guest, bool blank = false) {
-    PairFollow::writeOn(true);
-    host.show();
-    guest.show();
-    if (blank) host.parts.sourceOpener.createBlankImage(QColor("#ffffff"), 200, 150);
-    else host.loadImageWithLayout(QImage::fromData(stencil::guitest::pngOf(Qt::white)), stencil::guitest::layoutOf({}));
-    if (!blank) host.projectHost.createLocalProject(QStringLiteral("shared %1").arg(QDateTime::currentMSecsSinceEpoch()), false);
-    const QString id = host.projectHost.activeProjectId;
-    // an editor guest, as an edit invite makes it
-    if (!linkPair(*host.pairing, *guest.pairing, QStringLiteral("edit"), QStringLiteral("sync-secret")))
-      return QString();
-    return waitFor([&] { return guest.remote.session->getLink().id == id && guest.canvas->hasImage(); }) ? id : QString();
+    QString id;   // an editor guest, as an edit invite makes it
+    return pairOver(host, guest, {"edit", "sync-secret", blank ? "" : "shared", PairPlan::LINKED_IMAGE}, &id) ? id : QString();
   }
 
   // The rows `dlg` shows once its server listings have answered.
@@ -210,6 +204,8 @@ class MainWindowGuiTest : public QObject {
     host.pairing->leave();
   }
 };
+
+#include "../../MainWindowPairUp.gui.hpp"
 
 STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.pairSync.gui.moc"

@@ -116,9 +116,8 @@ public sealed class PromptSaveTests : PromptServiceTestBase
     }
 
     [Fact]
-    public async Task Should_Skip_With_A_Warning_On_Save_With_No_Working_Image()
+    public async Task Should_Refuse_The_Plan_Before_Any_Save_With_No_Working_Image()
     {
-        // A blank starts the plan (so the pre-flight passes), then the save runs on it.
         RecordingServerService projects = new();
         PromptService service = WithProjects(projects);
         Reply("""{"reply":"nothing","actions":[{"op":"save","name":"x"}]}""");

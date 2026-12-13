@@ -21,6 +21,81 @@
 namespace stencil::gui {
 
   using namespace chatdock;
+  namespace {
+
+    QHBoxLayout* askRow(QWidget* card, QWidget*& row) {
+      row = new QWidget(card);
+      auto* rowLay = new QHBoxLayout(row);
+      rowLay->setContentsMargins(0, 0, 0, 0);
+      rowLay->setSpacing(6);
+      return rowLay;
+    }
+
+    QAbstractButton* askPick(bool multi, QWidget* row) {
+      return multi ? static_cast<QAbstractButton*>(new QCheckBox(row))
+                   : static_cast<QAbstractButton*>(new QRadioButton(row));
+    }
+
+    // One option: its pick, the option's picture when it has one, and its words as the label.
+    QAbstractButton* addAskOptionRow(QWidget* card, QVBoxLayout* lay, QButtonGroup* group,
+                                     const stencil::llm::AskCard& ask, const QImage& preview) {
+      const int i = group->buttons().size();
+      QWidget* row = nullptr;
+      QHBoxLayout* rowLay = askRow(card, row);
+      QAbstractButton* pick = askPick(ask.multi, row);
+      pick->setObjectName(QStringLiteral("captionCheck"));   // the choice is the row beside it
+      group->addButton(pick, i);
+      rowLay->addWidget(pick, 0);
+      if (!preview.isNull()) {
+        auto* thumb = new QLabel(row);
+        thumb->setPixmap(QPixmap::fromImage(preview.scaled(56, 56, Qt::KeepAspectRatio, Qt::SmoothTransformation)));
+        new HoverPreview(thumb, preview, ask.options[i].label);   // hovered, the option's picture larger
+        rowLay->addWidget(thumb, 0);
+      }
+      auto* label = makePlainLabel(ask.options[i].label, row);
+      label->setWordWrap(true);
+      support::captionToggles(label, pick);   // the row's own words are its label
+      rowLay->addWidget(label, 1);
+      lay->addWidget(row);
+      return pick;
+    }
+
+    // The custom row: ticking it or typing in it means the same thing, so they stay in step.
+    void addAskCustomRow(QWidget* card, QVBoxLayout* lay, QButtonGroup* group,
+                         const stencil::llm::AskCard& ask, QAbstractButton*& customPick,
+                         QLineEdit*& customText) {
+      QWidget* row = nullptr;
+      QHBoxLayout* rowLay = askRow(card, row);
+      customPick = askPick(ask.multi, row);
+      group->addButton(customPick, ask.options.size());
+      rowLay->addWidget(customPick, 0);
+      customText = new QLineEdit(row);
+      customText->setPlaceholderText(ask.customLabel);
+      rowLay->addWidget(customText, 1);
+      lay->addWidget(row);
+    }
+
+    // Enabled only once something is chosen — a Submit that sends nothing is a dead control.
+    void wireAskSubmitEnable(QWidget* card, QPushButton* submit, const QVector<QAbstractButton*>& buttons,
+                             QAbstractButton* customPick, QLineEdit* customText) {
+      auto sync = [submit, buttons, customPick, customText]() {
+        bool any = false;
+        for (QAbstractButton* b : buttons) any = any || b->isChecked();
+        if (customPick && customPick->isChecked() && customText && !customText->text().trimmed().isEmpty()) any = true;
+        submit->setEnabled(any);
+      };
+      for (QAbstractButton* b : buttons) QObject::connect(b, &QAbstractButton::toggled, card, sync);
+      if (customPick) QObject::connect(customPick, &QAbstractButton::toggled, card, sync);
+      if (customText) {
+        QObject::connect(customText, &QLineEdit::textChanged, card, [customPick, sync]() {
+          if (customPick) customPick->setChecked(true);
+          sync();
+        });
+      }
+    }
+
+  }  // namespace
+
   QWidget* ChatDock::appendUser(const QString& text, const QList<QImage>& images) {
     QVBoxLayout* lay = appendCard("You", text, CardKind::BUBBLE);
     if (const QString by = property(NEXT_BY_PROPERTY).toString(); !by.isEmpty()) {
@@ -98,47 +173,11 @@ namespace stencil::gui {
     auto* group = new QButtonGroup(card);
     group->setExclusive(!ask.multi);
     QVector<QAbstractButton*> buttons;
-    for (int i = 0; i < ask.options.size(); ++i) {
-      auto* row = new QWidget(card);
-      auto* rowLay = new QHBoxLayout(row);
-      rowLay->setContentsMargins(0, 0, 0, 0);
-      rowLay->setSpacing(6);
-      QAbstractButton* pick = ask.multi ? static_cast<QAbstractButton*>(new QCheckBox(row))
-                                        : static_cast<QAbstractButton*>(new QRadioButton(row));
-      pick->setObjectName(QStringLiteral("captionCheck"));   // the choice is the row beside it
-      group->addButton(pick, i);
-      buttons.push_back(pick);
-      rowLay->addWidget(pick, 0);
-      if (i < previews.size() && !previews[i].isNull()) {
-        auto* thumb = new QLabel(row);
-        thumb->setPixmap(QPixmap::fromImage(previews[i].scaled(56, 56, Qt::KeepAspectRatio, Qt::SmoothTransformation)));
-        new HoverPreview(thumb, previews[i], ask.options[i].label);   // hovered, the option's picture larger
-        rowLay->addWidget(thumb, 0);
-      }
-      auto* label = makePlainLabel(ask.options[i].label, row);
-      label->setWordWrap(true);
-      support::captionToggles(label, pick);   // the row's own words are its label
-      rowLay->addWidget(label, 1);
-      lay->addWidget(row);
-    }
-
-    // The custom row: ticking it or typing in it means the same thing, so they stay in step.
+    for (int i = 0; i < ask.options.size(); ++i)
+      buttons.push_back(addAskOptionRow(card, lay, group, ask, i < previews.size() ? previews[i] : QImage()));
     QAbstractButton* customPick = nullptr;
     QLineEdit* customText = nullptr;
-    if (ask.allowCustom) {
-      auto* row = new QWidget(card);
-      auto* rowLay = new QHBoxLayout(row);
-      rowLay->setContentsMargins(0, 0, 0, 0);
-      rowLay->setSpacing(6);
-      customPick = ask.multi ? static_cast<QAbstractButton*>(new QCheckBox(row))
-                             : static_cast<QAbstractButton*>(new QRadioButton(row));
-      group->addButton(customPick, ask.options.size());
-      rowLay->addWidget(customPick, 0);
-      customText = new QLineEdit(row);
-      customText->setPlaceholderText(ask.customLabel);
-      rowLay->addWidget(customText, 1);
-      lay->addWidget(row);
-    }
+    if (ask.allowCustom) addAskCustomRow(card, lay, group, ask, customPick, customText);
 
     auto* submit = new QPushButton(QStringLiteral("Submit"), card);
     // The affirmative action of the card, so it wears the app's accent CTA face (theme.cpp
@@ -148,21 +187,7 @@ namespace stencil::gui {
     submit->setEnabled(false);
     lay->addWidget(submit, 0, Qt::AlignLeft);
 
-    // Enabled only once something is chosen — a Submit that sends nothing is a dead control.
-    auto sync = [submit, buttons, customPick, customText]() {
-      bool any = false;
-      for (QAbstractButton* b : buttons) any = any || b->isChecked();
-      if (customPick && customPick->isChecked() && customText && !customText->text().trimmed().isEmpty()) any = true;
-      submit->setEnabled(any);
-    };
-    for (QAbstractButton* b : buttons) connect(b, &QAbstractButton::toggled, card, sync);
-    if (customPick) connect(customPick, &QAbstractButton::toggled, card, sync);
-    if (customText) {
-      connect(customText, &QLineEdit::textChanged, card, [customPick, sync]() {
-        if (customPick) customPick->setChecked(true);
-        sync();
-      });
-    }
+    wireAskSubmitEnable(card, submit, buttons, customPick, customText);
 
     connect(submit, &QPushButton::clicked, card,
             [this, card, submit, buttons, customPick, customText, opts = ask.options]() {
@@ -183,7 +208,7 @@ namespace stencil::gui {
               sent->setWordWrap(true);
               applyMutedText(sent);
               if (auto* lay = qobject_cast<QVBoxLayout*>(card->layout())) lay->addWidget(sent);
-              emit sendRequested(answer);
+              sendMarked(this, custom.trimmed().isEmpty(), [&] { emit sendRequested(answer); });   // picked labels: the model's words
             });
   }
 }  // namespace stencil::gui

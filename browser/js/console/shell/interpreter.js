@@ -1,14 +1,27 @@
 // One console line against the facade: echo, parse, the secret words (CLI mode, slashed only),
 // the table lookup, then the handler, whose lines and error print through the host. Shared by
 // the console window and the CLI stage; the twin of cli/src/console/dispatch.zig.
-import { parseCommandLine } from './grammar.js';
+import { parseCommandLine, splitWords, parseConnectArgs } from './grammar.js';
 import { commandOf, completions } from './table.js';
 import { createHandlers } from './handlers.js';
 
 const MAX_HISTORY = 50;   // line_edit/history.zig: the last 50 lines, a repeat of the newest once
-// A line that types a key (`/llm key <value>`) is shown masked and recalled bare (llm/key.zig).
-const MASKED_ECHO = '/llm key ••••••••', MASKED_HISTORY = '/llm key';
-const typesKey = (row, arg) => row?.name === 'llm' && /^key\s+\S/i.test(arg);
+// A line that types a secret is shown masked and recalled without it (llm/key.zig): `/llm key
+// <value>` as `/llm key ••••••••` and bare `/llm key`; `/connect <url> <token>` with each token
+// as `••••••••` and recalled as its URLs alone (a recalled connect takes the saved credential).
+const MASK = '••••••••';
+// Split as the handler splits (a comma separates too), so every spelling it takes as a secret is masked.
+const maskOf = (row, arg) => {
+  if (row?.name === 'llm') {
+    const [word, value] = splitWords(arg);
+    return value !== undefined && word.toLowerCase() === 'key' ? { echo: `/llm key ${MASK}`, history: '/llm key' } : null;
+  }
+  if (row?.name !== 'connect') return null;
+  const targets = parseConnectArgs(arg);
+  if (!targets.some((t) => t.token != null)) return null;
+  const words = (withToken) => targets.flatMap((t) => (withToken && t.token != null ? [t.url, MASK] : [t.url]));
+  return { echo: ['/connect', ...words(true)].join(' '), history: ['/connect', ...words(false)].join(' ') };
+};
 
 const linesOf = (out) => (out == null ? [] : Array.isArray(out) ? out : [out]);
 
@@ -27,12 +40,12 @@ export const createInterpreter = ({ app, host, extra = {}, stencil = null }) => 
     // the arguments plain; a secret word's line whole in gold.
     const secret = slashed && host.cliMode() && !!host.isSecret?.(word);
     const row = secret ? null : commandOf(word, { cliMode: host.cliMode() });
-    const keyed = typesKey(row, arg);
-    const shown = keyed ? MASKED_ECHO : text;
+    const masked = maskOf(row, arg);
+    const shown = masked ? masked.echo : text;
     const head = shown.slice(0, shown.search(/\s/) < 0 ? shown.length : shown.search(/\s/));
     if (secret) host.print([`> ${text}`], 'secret');
     else host.print([{ text: `> ${shown}`, head: row ? `> ${head}` : '> ' }], 'echo');
-    const kept = keyed ? MASKED_HISTORY : text;
+    const kept = masked ? masked.history : text;
     if (past.at(-1) !== kept) past.push(kept);
     if (past.length > MAX_HISTORY) past.shift();
     cursor = past.length;

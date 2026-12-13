@@ -35,6 +35,25 @@ namespace stencil::gui {
     splitter->setChildrenCollapsible(false);
     splitter->setHandleWidth(8);  // a slightly easier grab than the 6 px default
 
+    buildTranscript();
+    splitter->addWidget(buildComposer());
+    splitter->setStretchFactor(0, 1);
+    splitter->setStretchFactor(1, 0);
+    const int transcript = menuChatTranscriptHeight();
+    // FIXED total, not just capped: a bare maximum lets the transcript collapse to its content
+    // sizeHint. Pinned, it always shows several exchanges.
+    splitter->setPillReference(input);
+    updateSendEnabled();  // empty input ⇒ send starts disabled (dock parity)
+    splitter->setFixedHeight(transcript + MENU_CHAT_COMPOSER_HEIGHT);
+    splitter->setSizes({transcript, MENU_CHAT_COMPOSER_HEIGHT});
+    col->addWidget(splitter);
+
+    setMinimumWidth(MENU_CHAT_WIDTH);
+    setMaximumWidth(MENU_CHAT_WIDTH + 120);
+  }
+
+  // The scrolling transcript, with the empty-state chips over the stretch.
+  void ChatMenuPanel::buildTranscript() {
     scroll = new QScrollArea(splitter);
     scroll->setObjectName(QStringLiteral("chatMenuTranscript"));
     scroll->setWidgetResizable(true);
@@ -57,7 +76,10 @@ namespace stencil::gui {
     rows->addStretch(1);
     scroll->setWidget(body);
     splitter->addWidget(scroll);
+  }
 
+  // The input beside the attach/send/stop actions, pinned to the input's bottom edge.
+  QWidget* ChatMenuPanel::buildComposer() {
     auto* composer = new QWidget(splitter);
     composer->setMinimumHeight(MENU_CHAT_COMPOSER_MIN);
     auto* ccol = new QVBoxLayout(composer);
@@ -90,20 +112,7 @@ namespace stencil::gui {
     btnCol->addLayout(btnRow);
     row->addWidget(btnWrap, 0, Qt::AlignBottom);
     ccol->addLayout(row, 1);
-    splitter->addWidget(composer);
-    splitter->setStretchFactor(0, 1);
-    splitter->setStretchFactor(1, 0);
-    const int transcript = menuChatTranscriptHeight();
-    // FIXED total, not just capped: a bare maximum lets the transcript collapse to its content
-    // sizeHint. Pinned, it always shows several exchanges.
-    splitter->setPillReference(input);
-    updateSendEnabled();  // empty input ⇒ send starts disabled (dock parity)
-    splitter->setFixedHeight(transcript + MENU_CHAT_COMPOSER_HEIGHT);
-    splitter->setSizes({transcript, MENU_CHAT_COMPOSER_HEIGHT});
-    col->addWidget(splitter);
-
-    setMinimumWidth(MENU_CHAT_WIDTH);
-    setMaximumWidth(MENU_CHAT_WIDTH + 120);
+    return composer;
   }
 
   QWidget* ChatMenuPanel::getInput() const { return input; }

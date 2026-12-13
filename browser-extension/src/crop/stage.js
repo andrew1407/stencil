@@ -72,7 +72,10 @@ const wireDrag = ({ cropBox }, { state, aspect, toImageSpace, changed }) => {
     changed();
   });
 
-  window.addEventListener('pointerup', () => { drag = null; });
+  // A cancelled pointer (a touch the browser took over) never sends pointerup.
+  const drop = () => { drag = null; };
+  window.addEventListener('pointerup', drop);
+  window.addEventListener('pointercancel', drop);
   return {
     reanchor: (e) => { if (drag) { drag.startCrop = { ...state.crop }; drag.start = toImageSpace(e.clientX, e.clientY); } },
   };
@@ -83,8 +86,11 @@ const createZoom = ({ viewport, imgEl }, state, layoutOverlay) => {
   const fitToWindow = () => {
     // clientWidth/Height include the padding, so subtract both gutters (plus a small fudge).
     const vw = viewport.clientWidth - VIEWPORT_PAD * 2 - 4;
-    const vh = (viewport.clientHeight - VIEWPORT_PAD * 2 - 4) || Math.round(window.innerHeight * 0.72);
-    state.fitScale = Math.min(vw / state.imgW, vh / state.imgH) || 1;
+    // A viewport not laid out yet measures 0, so its inner height is taken from the window.
+    const inner = viewport.clientHeight - VIEWPORT_PAD * 2 - 4;
+    const vh = inner > 0 ? inner : Math.round(window.innerHeight * 0.72);
+    const fit = Math.min(vw / state.imgW, vh / state.imgH);
+    state.fitScale = fit > 0 ? fit : 1;
     state.zoom = 1;
     applyZoom();
   };

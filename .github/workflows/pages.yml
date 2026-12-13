@@ -43,11 +43,11 @@ jobs:
     env:
       EMSDK_VERSION: '7.0.0'
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
 
       # ── The wasm core (same version/steps as ci.yml's wasm job) ──
       - name: Cache emsdk
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6
         with:
           path: emsdk
           key: emsdk-${{ env.EMSDK_VERSION }}
@@ -71,7 +71,7 @@ jobs:
 
       # ── The single-file copy ──
       - name: Set up Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7
         with:
           node-version: '26'
       # browser/package-lock.json is tracked, so install exactly what it pins.
@@ -111,14 +111,14 @@ jobs:
           du -sh _site && ls _site
 
       - name: Setup Pages
-        uses: actions/configure-pages@v6
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d  # v6
         with:
           # Create the Pages site if it does not exist yet, instead of 404ing on a repo
           # where Pages was never switched on (the job's `pages: write` permission above
           # is what allows it). Without this the action only READS the existing site.
           enablement: true
       - name: Upload artifact
-        uses: actions/upload-pages-artifact@v5
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9  # v5
         with:
           path: _site
 
@@ -132,4 +132,4 @@ jobs:
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v5
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346  # v5

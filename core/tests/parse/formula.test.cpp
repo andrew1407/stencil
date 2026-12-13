@@ -11,82 +11,42 @@ using namespace stencil::core;
 
 // Mirrors browser/tests/core/parse/formula.test.js.
 
-TEST_CASE("validate empty / whitespace = true (identity)") {
-  CHECK(FormulaParser::validate("", 'x'));
-  CHECK(FormulaParser::validate("  ", 'x'));
+TEST_CASE("validate: blank is the identity; a syntax error, an unknown name and a non-finite value are not") {
+  const struct { const char* expr; bool valid; } rows[] = {
+      {"", true}, {"  ", true}, {"x*2", true}, {"x+", false}, {"foo(x)", false}, {"1/0", false}};
+  for (const auto& r : rows) CHECK_MESSAGE(FormulaParser::validate(r.expr, 'x') == r.valid, r.expr);
 }
 
-TEST_CASE("validate valid expression true") {
-  CHECK(FormulaParser::validate("x*2", 'x'));
-}
-
-TEST_CASE("validate syntax error false") {
-  CHECK_FALSE(FormulaParser::validate("x+", 'x'));
-}
-
-TEST_CASE("validate unknown identifier (function) false") {
-  CHECK_FALSE(FormulaParser::validate("foo(x)", 'x'));
-}
-
-TEST_CASE("validate non-finite (1/0) false") {
-  CHECK_FALSE(FormulaParser::validate("1/0", 'x'));
-}
-
-TEST_CASE("apply with allowFormulas true") {
-  CHECK(FormulaParser::apply("x*2", 'x', 5, true) == doctest::Approx(10.0));
-}
-
-TEST_CASE("apply with allowFormulas false -> identity") {
-  CHECK(FormulaParser::apply("x*2", 'x', 5, false) == doctest::Approx(5.0));
-}
-
-TEST_CASE("apply with empty expr -> identity") {
-  CHECK(FormulaParser::apply("", 'x', 5, true) == doctest::Approx(5.0));
-}
-
-TEST_CASE("apply with invalid expr -> original value") {
-  CHECK(FormulaParser::apply("x+", 'x', 5, true) == doctest::Approx(5.0));
-}
-
-// Additional coverage for the recursive-descent grammar (new vs. the JS eval).
-
-TEST_CASE("operator precedence: + and *") {
-  CHECK(*FormulaParser::evaluate("2+3*4", 'x', 0) == doctest::Approx(14.0));
-}
-
-TEST_CASE("parentheses override precedence") {
-  CHECK(*FormulaParser::evaluate("(2+3)*4", 'x', 0) == doctest::Approx(20.0));
-}
-
-TEST_CASE("power is right-associative") {
-  CHECK(*FormulaParser::evaluate("2**3**2", 'x', 0) == doctest::Approx(512.0));  // 2^(3^2)
-}
-
-TEST_CASE("power binds tighter than multiply") {
-  CHECK(*FormulaParser::evaluate("2*3**2", 'x', 0) == doctest::Approx(18.0));
-}
-
-TEST_CASE("unary minus and exponent of negative") {
-  CHECK(*FormulaParser::evaluate("-2**2", 'x', 0) == doctest::Approx(-4.0));   // -(2^2)
-  CHECK(*FormulaParser::evaluate("2**-2", 'x', 0) == doctest::Approx(0.25));
-}
-
-TEST_CASE("variable substitution with y") {
-  CHECK(FormulaParser::apply("y/2+1", 'y', 10, true) == doctest::Approx(6.0));
-}
-
-TEST_CASE("decimal and whitespace tolerant") {
-  CHECK(*FormulaParser::evaluate("  1.5 *  x ", 'x', 4) == doctest::Approx(6.0));
-}
-
-TEST_CASE("rejects trailing operator and unbalanced parens") {
-  CHECK_FALSE(FormulaParser::evaluate("2*", 'x', 0).has_value());
-  CHECK_FALSE(FormulaParser::evaluate("(2+3", 'x', 0).has_value());
-  CHECK_FALSE(FormulaParser::evaluate("2)", 'x', 0).has_value());
-}
-
-TEST_CASE("wrong variable name is rejected") {
-  CHECK_FALSE(FormulaParser::evaluate("y", 'x', 1).has_value());
+// One row per rule of the grammar and of apply's fallbacks. `how`: 'e' = evaluate and apply both
+// give `want`; 'a' = apply alone (the identity fallbacks); 'x' = evaluate has no value.
+TEST_CASE("evaluate and apply: precedence, associativity, substitution, and the identity fallbacks") {
+  const struct { const char* expr; char var; double value; bool allow; char how; double want; } rows[] = {
+      {"x*2", 'x', 5, true, 'e', 10},
+      {"x*2", 'x', 5, false, 'a', 5},        // formulas off: the raw value
+      {"", 'x', 5, true, 'a', 5},            // empty: identity
+      {"x+", 'x', 5, true, 'a', 5},          // invalid: the original value
+      {"2+3*4", 'x', 0, true, 'e', 14},
+      {"(2+3)*4", 'x', 0, true, 'e', 20},
+      {"2**3**2", 'x', 0, true, 'e', 512},   // right-associative: 2^(3^2)
+      {"2*3**2", 'x', 0, true, 'e', 18},     // power binds tighter than multiply
+      {"-2**2", 'x', 0, true, 'e', -4},      // -(2^2)
+      {"2**-2", 'x', 0, true, 'e', 0.25},
+      {"y/2+1", 'y', 10, true, 'e', 6},
+      {"  1.5 *  x ", 'x', 4, true, 'e', 6},
+      {"x + 9", 'x', 3, true, 'e', 12},      // the page-coordinate examples
+      {"(y-7)*4", 'y', 10, true, 'e', 12},
+      {"2*", 'x', 0, true, 'x', 0},
+      {"(2+3", 'x', 0, true, 'x', 0},
+      {"2)", 'x', 0, true, 'x', 0},
+      {"y", 'x', 1, true, 'x', 1},           // the other axis's name
+  };
+  for (const auto& r : rows) {
+    CAPTURE(r.expr);
+    const auto v = FormulaParser::evaluate(r.expr, r.var, r.value);
+    if (r.how == 'x') { CHECK_FALSE(v.has_value()); continue; }
+    CHECK(FormulaParser::apply(r.expr, r.var, r.value, r.allow) == doctest::Approx(r.want));
+    if (r.how == 'e') CHECK(v.value_or(r.want + 1) == doctest::Approx(r.want));
+  }
 }
 
 // Security/robustness: untrusted input must never crash or hang the parser.
@@ -166,18 +126,4 @@ TEST_CASE("formula: a host locale with a ',' point still reads '.'") {
   std::size_t used = 0;
   CHECK(parseDecimalPrefix("12.5.7", &used).value_or(0.0) == 12.5);
   CHECK(used == 4);
-}
-
-// S11 parity: the browser examples used in the page-coord composition
-// (drawingApp.js validateAndApplyFormulas / pixelToPageCoords).
-TEST_CASE("S11 parity: x+9 shifts x by 9") {
-  CHECK(FormulaParser::apply("x + 9", 'x', 3.0, true) == doctest::Approx(12.0));
-}
-
-TEST_CASE("S11 parity: (y-7)*4") {
-  CHECK(FormulaParser::apply("(y-7)*4", 'y', 10.0, true) == doctest::Approx(12.0));
-}
-
-TEST_CASE("S11 parity: disabling formulas restores the raw cm value") {
-  CHECK(FormulaParser::apply("x + 9", 'x', 3.0, false) == doctest::Approx(3.0));
 }

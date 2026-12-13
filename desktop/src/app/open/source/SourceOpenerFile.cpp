@@ -27,8 +27,9 @@ namespace stencil::gui {
   // A link's `.stencil` URL: strict (no loopback), as every source a link names is fetched.
   void SourceOpener::openProjectUrl(const QString& url, bool incognito) {
     net::fetchGuard::get(&w, QUrl(url), /*strict=*/true, [this, incognito](const QByteArray& body, const QString& err) {
-      if (err.isEmpty()) openProjectData(QString(), body, {}, incognito);
-      else hooks.notify()->error(QStringLiteral("Could not fetch the project file: ") + err);
+      if (err.isEmpty()) return openProjectData(QString(), body, {}, incognito);
+      hooks.notify()->error(QStringLiteral("Could not fetch the project file: ") + err);
+      ++hooks.projectHost->docSource.loadFailures;
     });
   }
 
@@ -59,6 +60,7 @@ namespace stencil::gui {
         [this, path, parsed, done, incognito](const QImage& img) {
           if (img.isNull()) {
             hooks.notify()->error(parsed->err);
+            ++hooks.projectHost->docSource.loadFailures;
             if (done) done(false);
             return;
           }
@@ -66,8 +68,7 @@ namespace stencil::gui {
           const fileStore::ProjectFileData& pf = parsed->pf;
           hooks.projectHost->activeProjectId.clear();   // an opened project file is a fresh editor (Save to Project keeps it)
           hooks.loadImageWithLayout(img, pf.layout, pf.imageBytes, pf.imageExt);
-          hooks.projectHost->docSource.currentSource = pf.source;
-          hooks.projectHost->docSource.currentResource = pf.resource;
+          hooks.projectHost->docSource.setOrigin(pf.source, pf.resource);   // no blank (browser settle.js)
           // Only a file that carried a theme changes the user's; a custom-hex accent is ignored (desktop
           // uses presets).
           if (pf.hasTheme) {

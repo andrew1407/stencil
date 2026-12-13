@@ -90,8 +90,8 @@ namespace stencil::support {
     ghost->setAttribute(Qt::WA_TransparentForMouseEvents);
     const QRect hostBox(host->mapToGlobal(QPoint(0, 0)), host->size());
     const QRect flight = globalAt.united(otherEnd);
-    if (gui::DisintegrateOverlay::floatOver(host, flight, surface)
-        || (!hostBox.contains(flight) && QGuiApplication::platformName() != QLatin1String("offscreen"))) {
+    if (modalGhostIsWindow(hostBox, flight, gui::DisintegrateOverlay::floatOver(host, flight, surface),
+                           QGuiApplication::platformName() == QLatin1String("offscreen"))) {
       ghost->setWindowFlags(Qt::ToolTip | Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint
                             | Qt::WindowTransparentForInput | Qt::WindowDoesNotAcceptFocus
                             | Qt::NoDropShadowWindowHint);

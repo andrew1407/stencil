@@ -2,15 +2,17 @@
 // in place, and a fetch failure explains what the editor can reach.
 import { test } from 'node:test';
 import assert from 'node:assert';
-import { parseOpPlan, executeOpPlan } from '../../../js/llm/plan/opPlan.js';
+import { readFileSync } from 'node:fs';
+import { parseOpPlan, executeOpPlan, askAnswerText } from '../../../js/llm/plan/opPlan.js';
+import { typedByUser, urlEchoedByUser, writtenAsWord } from '../../../js/llm/plan/userEcho.js';
 import { plan, ok, bad, makeStub, dropsWithWarning } from '../../helpers/opPlanRig.js';
+import { makeClient, makeController } from '../../helpers/chatControllerRig.js';
 
 // ── §10 openUrl: user-echoed URLs only ──
 test('openUrl: http(s) url + optional incognito; junk fails', () => {
   assert.deepStrictEqual(ok({ op: 'openUrl', url: 'https://a.example/cat.jpg' }), { op: 'openUrl', url: 'https://a.example/cat.jpg' });
   assert.deepStrictEqual(ok({ op: 'openUrl', url: 'http://a.example/x.png', incognito: true }),
     { op: 'openUrl', url: 'http://a.example/x.png', incognito: true });
-  bad({ op: 'openUrl' });
   bad({ op: 'openUrl', url: 'ftp://a.example/x' });
   bad({ op: 'openUrl', url: 'not a url' });
   bad({ op: 'openUrl', url: 'https://a.example/x', incognito: 'yes' });
@@ -104,4 +106,54 @@ test('openUrl matches a whole typed URL, never a prefix of one', async () => {
   await assert.rejects(() => run('https://a.example/x', 'see https://a.example/x.png'), /not a URL you gave/);
   assert.deepStrictEqual(await run('https://a.example/x.png', 'open (https://a.example/x.png).'), [['load', 'https://a.example/x.png']]);
   assert.deepStrictEqual(await run('https://a.example/x.png', '"https://a.example/x.png"'), [['load', 'https://a.example/x.png']]);
+});
+
+// ── The shared user-echo vectors (common/fixtures/llm/userEcho); the editor runs no path op ──
+const ECHO = JSON.parse(readFileSync(new URL('../../../../common/fixtures/llm/userEcho/cases.json', import.meta.url), 'utf8'))
+  .filter((c) => c.kind === 'url');
+
+test('userEcho corpus: a URL is echoed only as a whole word of what the user typed', () => {
+  assert.ok(ECHO.length > 10, 'the corpus was read');
+  for (const c of ECHO) {
+    assert.strictEqual(writtenAsWord(c.text, c.value), c.echoed, c.name);
+    assert.strictEqual(urlEchoedByUser([{ role: 'user', text: c.text }, { role: 'assistant', text: 'ok' }], c.value), c.echoed, `${c.name} (earlier turn)`);
+  }
+});
+
+test('the echo guard reads only turns the user typed in this session', async () => {
+  const url = 'https://a.example/cat.png', said = `load ${url} please`;
+  assert.ok(typedByUser({ role: 'user', text: said }));
+  for (const not of [{ role: 'assistant' }, { role: 'user', peer: { name: 'Guest' } }, { role: 'user', restored: true }, { role: 'user', note: true }]) {
+    assert.ok(!urlEchoedByUser([{ ...not, text: said }], url), JSON.stringify(not));
+  }
+  // A restored chat's user turn (a saved project anyone may have written) opens nothing…
+  const reply = plan({ reply: 'Opening it.', actions: [{ op: 'openUrl', url }] });
+  const restored = makeController(makeClient(reply));
+  restored.controller.seedHistory([{ role: 'user', text: said }, { role: 'assistant', text: 'Which one?' }]);
+  await assert.rejects(() => restored.controller.send('yes, that one'), /not a URL you gave/);
+  assert.deepStrictEqual(restored.calls.filter(([op]) => op === 'load'), []);
+  // …and the same words typed in this session do.
+  const typed = makeController(makeClient(reply));
+  await typed.controller.send(said);
+  assert.ok(typed.calls.some(([op, loaded]) => op === 'load' && loaded === url));
+});
+
+test('the labels of picked ask options are the model\'s words: a URL in one opens nothing, typed at the card it does', async () => {
+  const url = 'https://a.example/cat.png';
+  const asks = plan({ reply: 'Which one?', ask: { question: 'Open which?', options: [{ label: url }, { label: 'neither' }], allowCustom: true } });
+  const opens = plan({ reply: 'Opening it.', actions: [{ op: 'openUrl', url }] });
+  const wire = makeClient([asks, opens]);
+  const picked = makeController(wire);
+  const { ask } = await picked.controller.send('find me a cat');
+  const label = askAnswerText(ask, { picked: [ask.options[0]] });
+  assert.strictEqual(label, url);
+  await assert.rejects(() => picked.controller.send(label, { card: true }), /is not a URL you gave in this conversation/);
+  await assert.rejects(() => picked.controller.send('yes, go on'), /is not a URL you gave in this conversation/);
+  assert.deepStrictEqual(picked.calls.filter(([op]) => op === 'load'), []);
+  // The mark stays in this process: no replayed turn carries it.
+  assert.ok(picked.controller.history.some((m) => m.card) && wire.calls.every((c) => c.messages.every((m) => !('card' in m))));
+  const custom = makeController(makeClient([asks, opens]));
+  await custom.controller.send('find me a cat');
+  await custom.controller.send(askAnswerText(ask, { picked: [ask.options[1]], custom: url }), { card: false });
+  assert.ok(custom.calls.some(([op, loaded]) => op === 'load' && loaded === url));
 });

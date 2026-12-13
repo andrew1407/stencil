@@ -7,6 +7,7 @@ const errors = @import("errors.zig");
 const parse = @import("parse.zig");
 const report = @import("../report/report.zig");
 const pair = @import("../pair/pair.zig");
+const job = @import("../net/job.zig");
 
 const Error = errors.Error;
 const TransportError = errors.TransportError;
@@ -110,12 +111,13 @@ pub fn judged(gpa: std.mem.Allocator, code: u32, body: []u8) TransportError![]u8
     return body;
 }
 
-/// The exchange with a paired host (contracts/pair §1): over its tunnel, never the network.
+/// The exchange with a paired host (contracts/pair §1): over its tunnel, never the network; with
+/// no `waiter` the thread's own watch, as a network exchange falls back to it.
 fn pairRequest(gpa: std.mem.Allocator, url: []const u8, method: std.http.Method, payload: ?[]const u8, headers: []const std.http.Header, waiter: ?net.Waiter) TransportError![]u8 {
     var hs: [8]pair.exchange.Header = undefined;
     if (headers.len > hs.len) return Error.HttpFailed;
     for (headers, hs[0..headers.len]) |h, *o| o.* = .{ .name = h.name, .value = h.value };
-    const res = pair.exchange.exchange(gpa, url, @tagName(method), payload orelse "", hs[0..headers.len], waiter) catch |e| return switch (e) {
+    const res = pair.exchange.exchange(gpa, url, @tagName(method), payload orelse "", hs[0..headers.len], waiter orelse job.threadWatch()) catch |e| return switch (e) {
         error.OutOfMemory => error.OutOfMemory,
         error.Cancelled => Error.Cancelled,
         error.BadReply => Error.BadResponse,

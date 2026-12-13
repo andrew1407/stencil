@@ -3,16 +3,14 @@
 // guest with work of its own is asked first. Once the pairing ends, the guest keeps nothing that only
 // showed the host's. Two isolated contexts, paired by codes.
 import { test, expect } from '../../../helpers/pairing/contexts.js';
-import { gotoApp } from '../../../helpers/boot.js';
-import { centre, pairTabs } from '../../../helpers/pairing/tabs.js';
+import { centre, pairTabs, twoTabs } from '../../../helpers/pairing/tabs.js';
 
 const blankHost = (page, color) => page.evaluate(async (c) => {
   await window.stencil.blank(c, { size: { width: 400, height: 300 }, confirm: false });
 }, color);
 
 test('a guest opens and follows what the host\'s editor shows, and clears with it', async ({ browser }) => {
-  const host = await gotoApp(await (await browser.newContext()).newPage());
-  const guest = await gotoApp(await (await browser.newContext()).newPage());
+  const { host, guest } = await twoTabs(browser);
   await blankHost(host, '#ff0000');
   await host.evaluate(() => window.stencil.pair.host());
   await pairTabs(host, guest);
@@ -34,8 +32,7 @@ test('a guest opens and follows what the host\'s editor shows, and clears with i
 });
 
 test('a guest with its own work open is asked before following, and may keep it', async ({ browser }) => {
-  const host = await gotoApp(await (await browser.newContext()).newPage());
-  const guest = await gotoApp(await (await browser.newContext()).newPage());
+  const { host, guest } = await twoTabs(browser);
   await blankHost(host, '#ff0000');
   await host.evaluate(() => window.stencil.pair.host());
   await blankHost(guest, '#00ff00');
@@ -57,8 +54,7 @@ test('a guest with its own work open is asked before following, and may keep it'
 });
 
 test('with following off, the guest keeps its own editor', async ({ browser }) => {
-  const host = await gotoApp(await (await browser.newContext()).newPage());
-  const guest = await gotoApp(await (await browser.newContext()).newPage());
+  const { host, guest } = await twoTabs(browser);
   await host.evaluate(() => { window.stencil.pair.follow = false; });
   await blankHost(host, '#ff0000');
   await host.evaluate(() => window.stencil.pair.host());
@@ -72,8 +68,7 @@ test('with following off, the guest keeps its own editor', async ({ browser }) =
 });
 
 test('the host leaves: the guest\'s editor and address bar clear, and the host\'s project leaves no copy behind', async ({ browser }) => {
-  const host = await gotoApp(await (await browser.newContext()).newPage());
-  const guest = await gotoApp(await (await browser.newContext()).newPage());
+  const { host, guest } = await twoTabs(browser);
   await blankHost(host, '#ff0000');
   await host.evaluate(() => window.stencil.pair.host());
   await pairTabs(host, guest);

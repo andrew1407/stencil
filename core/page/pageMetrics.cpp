@@ -1,5 +1,7 @@
 #include "pageMetrics.hpp"
 
+#include "text.hpp"
+
 #include <algorithm>
 #include <array>
 #include <string_view>
@@ -28,13 +30,6 @@ namespace stencil::core {
         {"C9", {4.0, 5.7}},    {"C10", {2.8, 4.0}},
     };
 
-    // constants.json PAGE_FIT, indexed by PageFit / PageAnchor (core/tests/page/pageFit.test.cpp).
-    constexpr std::array<std::string_view, 5> FIT_NAMES = {
-        "crop", "fitPortrait", "fitLandscape", "placePortrait", "placeLandscape"};
-    constexpr std::array<std::string_view, 9> ANCHOR_NAMES = {
-        "center", "bottomLeft", "bottomRight", "topLeft", "topRight",
-        "bottomCenter", "topCenter", "leftCenter", "rightCenter"};
-
     enum class Orientation { BY_IMAGE, PORTRAIT, LANDSCAPE };
     struct FitRule {
       Orientation orientation;
@@ -45,12 +40,6 @@ namespace stencil::core {
         {Orientation::LANDSCAPE, false}, {Orientation::PORTRAIT, true},
         {Orientation::LANDSCAPE, true},
     }};
-
-    bool equalsIgnoreCase(std::string_view a, std::string_view b) {
-      const auto lower = [](char c) { return c >= 'A' && c <= 'Z' ? static_cast<char>(c + 32) : c; };
-      return a.size() == b.size() &&
-             std::equal(a.begin(), a.end(), b.begin(), [&](char x, char y) { return lower(x) == lower(y); });
-    }
 
     // Share of the leftover page before the image: 0 = flush left/top, 1 = flush right/bottom.
     struct AnchorShare {
@@ -81,17 +70,17 @@ namespace stencil::core {
   }
 
   PageFit pageFitFromName(const std::string& name) {
-    const auto hit = std::find_if(FIT_NAMES.begin(), FIT_NAMES.end(),
-                                  [&](std::string_view n) { return equalsIgnoreCase(n, name); });
-    return hit == FIT_NAMES.end() ? PageFit::CROP
-                                  : static_cast<PageFit>(hit - FIT_NAMES.begin());
+    const auto hit = std::find_if(PAGE_FIT_MODES.begin(), PAGE_FIT_MODES.end(),
+                                  [&](std::string_view n) { return equalsIgnoreAsciiCase(n, name); });
+    return hit == PAGE_FIT_MODES.end() ? PageFit::CROP
+                                  : static_cast<PageFit>(hit - PAGE_FIT_MODES.begin());
   }
 
   PageAnchor pageAnchorFromName(const std::string& name) {
-    const auto hit = std::find_if(ANCHOR_NAMES.begin(), ANCHOR_NAMES.end(),
-                                  [&](std::string_view n) { return equalsIgnoreCase(n, name); });
-    return hit == ANCHOR_NAMES.end() ? PageAnchor::CENTER
-                                     : static_cast<PageAnchor>(hit - ANCHOR_NAMES.begin());
+    const auto hit = std::find_if(PAGE_FIT_ANCHORS.begin(), PAGE_FIT_ANCHORS.end(),
+                                  [&](std::string_view n) { return equalsIgnoreAsciiCase(n, name); });
+    return hit == PAGE_FIT_ANCHORS.end() ? PageAnchor::CENTER
+                                     : static_cast<PageAnchor>(hit - PAGE_FIT_ANCHORS.begin());
   }
 
   PageSize pageDimensions(const std::string& name,

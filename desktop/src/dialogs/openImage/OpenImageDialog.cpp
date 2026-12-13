@@ -41,7 +41,19 @@ namespace stencil::gui {
     buildTabs(layout, blankW, blankH);
     buildPreviewColumn(layout);
     buildCropRows(layout);
+    buildOptionRows(layout);
+    // Slack at the BOTTOM (browser: rows stack at the top of the body) — mid-body it
+    // split the URL row from the Incognito row with a band of empty space.
+    layout->addStretch(1);
+    buildFooterActions(chrome);
+    wirePreview();
+    connect(tabs, &QTabWidget::currentChanged, this, [this] { applyMode(); });
+    tabs->setCurrentIndex(startBlank ? TabBlank : TabFile);
+    applyMode();
+    constructed = true;   // tab switches from here on are USER switches — they fade
+  }
 
+  void OpenImageDialog::buildOptionRows(QVBoxLayout* layout) {
     // Applies to a file/URL open; hidden on the Blank tab (never honored there).
     incogRow = vsRow(this, tr("Incognito"),
                       checkCaptionRow(this, incognito,
@@ -86,10 +98,9 @@ namespace stencil::gui {
       wrap->addWidget(vsRow(act.replaceRow, tr("Replace"), checks));
     }
     layout->addWidget(act.replaceRow);
-    // Slack at the BOTTOM (browser: rows stack at the top of the body) — mid-body it
-    // split the URL row from the Incognito row with a band of empty space.
-    layout->addStretch(1);
+  }
 
+  void OpenImageDialog::buildFooterActions(ModalChrome& chrome) {
     // Footer actions (browser settings-footer: every enabled button accent-filled, Cancel included;
     // a disabled one drops to the grey chip). blank mode: Cancel / Create blank.
     QHBoxLayout* btnRow = addModalFooter(chrome);
@@ -113,10 +124,12 @@ namespace stencil::gui {
       connect(act.replace, &QPushButton::clicked, this, [this] { outcome = Outcome::REPLACE; accept(); });
       btnRow->addWidget(act.replace);
     }
-    btnRow->addWidget(act.here);
     btnRow->addWidget(act.newWindow);
+    btnRow->addWidget(act.here);
     btnRow->addWidget(act.createBlank);
+  }
 
+  void OpenImageDialog::wirePreview() {
     // Preview wiring (mirrors LinksDialog)
     preview = new MediaLoader(this);
     connect(preview, &MediaLoader::loaded, this,
@@ -174,10 +187,6 @@ namespace stencil::gui {
       refreshButtons();
     });
     url->installEventFilter(this);
-    connect(tabs, &QTabWidget::currentChanged, this, [this] { applyMode(); });
-    tabs->setCurrentIndex(startBlank ? TabBlank : TabFile);
-    applyMode();
-    constructed = true;   // tab switches from here on are USER switches — they fade
   }
 }
 

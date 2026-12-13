@@ -5,6 +5,7 @@ const std = @import("std");
 const net = @import("../../src/net.zig");
 const job = @import("../../src/net/job.zig");
 const server = @import("../../src/server/client.zig");
+const loopback = @import("loopback.zig");
 const testing = std.testing;
 
 test "a response over the fetch cap is refused, not buffered" {
@@ -108,67 +109,47 @@ test "a request that brings no watch runs under the one installed for its thread
 const Fake = struct {
     const Mode = enum { plain, flood, stall };
 
-    threaded: *std.Io.Threaded,
-    listener: std.Io.net.Server,
-    io: std.Io,
-    port: u16,
+    srv: loopback.Serving(Fake) = undefined,
+    io: std.Io = undefined, // the server's own, which the tests' clients share
+    port: u16 = 0,
     head: []const u8,
     mode: Mode,
     hits: std.atomic.Value(u32) = .init(0),
-    stopping: std.atomic.Value(bool) = .init(false),
-    thread: std.Thread = undefined,
 
     fn start(head: []const u8, mode: Mode) !*Fake {
-        const a = testing.allocator;
-        const threaded = try a.create(std.Io.Threaded);
-        threaded.* = std.Io.Threaded.init(a, .{});
-        const io = threaded.io();
-        const self = try a.create(Fake);
-        var port: u16 = 39871;
-        self.* = while (port < 39931) : (port += 1) {
-            var addr = std.Io.net.IpAddress.parse("127.0.0.1", port) catch unreachable;
-            const l = addr.listen(io, .{ .reuse_address = true }) catch continue;
-            break .{ .threaded = threaded, .listener = l, .io = io, .port = port, .head = head, .mode = mode };
-        } else return error.NoFreePort;
-        self.thread = try std.Thread.spawn(.{}, serve, .{self});
+        const self = try testing.allocator.create(Fake);
+        errdefer testing.allocator.destroy(self);
+        self.* = .{ .head = head, .mode = mode };
+        try self.srv.start(self, answer, 39871, 39931, true);
+        self.io = self.srv.io();
+        self.port = self.srv.port;
         return self;
     }
 
     fn stop(self: *Fake) void {
-        const a = testing.allocator;
-        self.stopping.store(true, .release); // ends a stalling serve loop
-        // One loopback dial wakes the accept on every OS: Windows refuses shutdown on a listener.
-        const wake = std.Io.net.IpAddress.parse("127.0.0.1", self.port) catch unreachable;
-        if (wake.connect(self.io, .{ .mode = .stream })) |s| s.close(self.io) else |_| {}
-        self.thread.join();
-        self.listener.deinit(self.io);
-        self.threaded.deinit();
-        a.destroy(self.threaded);
-        a.destroy(self);
+        self.srv.stop(); // also ends a stalling answer
+        testing.allocator.destroy(self);
     }
 
     fn url(self: *Fake, a: std.mem.Allocator) ![]u8 {
         return a.print("http://127.0.0.1:{d}/x", .{self.port});
     }
 
-    fn serve(self: *Fake) void {
-        const stream = self.listener.accept(self.io) catch return;
-        defer stream.close(self.io);
-        if (self.stopping.load(.acquire)) return;
+    fn answer(self: *Fake, io: std.Io, stream: std.Io.net.Stream, stopping: *const std.atomic.Value(bool)) void {
         _ = self.hits.fetchAdd(1, .release);
 
         var rbuf: [4096]u8 = undefined;
-        var reader = stream.reader(self.io, &rbuf);
+        var reader = stream.reader(io, &rbuf);
         while (reader.interface.takeDelimiterInclusive('\n')) |line| {
             if (line.len <= 2) break; // the blank line ending the request head
         } else |_| {}
 
         if (self.mode == .stall) {
-            while (!self.stopping.load(.acquire)) self.io.sleep(.fromMilliseconds(5), .awake) catch break;
+            while (!stopping.load(.acquire)) io.sleep(.fromMilliseconds(5), .awake) catch break;
             return;
         }
         var wbuf: [64 * 1024]u8 = undefined;
-        var writer = stream.writer(self.io, &wbuf);
+        var writer = stream.writer(io, &wbuf);
         writer.interface.writeAll(self.head) catch return;
         if (self.mode == .flood) {
             const chunk: [4096]u8 = @splat('x');

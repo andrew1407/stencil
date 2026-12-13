@@ -1,4 +1,5 @@
 #pragma once
+#include "ActionGate.hpp"
 #include "ActionsBuilder.hpp"
 #include "CanvasContextMenu.hpp"
 #include "ChatAppliers.hpp"
@@ -11,6 +12,7 @@
 #include "ExportMenus.hpp"
 #include "HoverTip.hpp"
 #include "MenuBuilder.hpp"
+#include "PairWindow.hpp"
 #include "PopoverController.hpp"
 #include "ScriptHost.hpp"
 #include "SettingsDialogs.hpp"
@@ -48,6 +50,8 @@ namespace stencil::gui {
     DockChrome::Hooks dockChrome;
     ThemePainter::Hooks theme;
     EditorView::Hooks view;
+    PairWindow::Hooks pair;
+    ActionGate::Hooks actionGate;
   };
 
   // The parts the window composes, one job each (see each header). A part holds its Hooks seam; the assembler
@@ -61,7 +65,8 @@ namespace stencil::gui {
           dialogs(std::move(seams.dialogs)), scriptHost(std::move(seams.scriptHost)),
           exportMenus(std::move(seams.exportMenus)), assembly(w), events(w),
           styleControls(std::move(seams.styleControls)), console(std::move(seams.console)),
-          fullscreen(std::move(seams.fullscreen)), chatDockHost(std::move(seams.chatDockHost)) {}
+          fullscreen(std::move(seams.fullscreen)), chatDockHost(std::move(seams.chatDockHost)),
+          pair(w, std::move(seams.pair)), actionGate(std::move(seams.actionGate)) {}
 
     ToolbarBuilder toolbarBuilder;
     ActionsBuilder actionsBuilder;
@@ -84,6 +89,8 @@ namespace stencil::gui {
     ConsoleHost console;
     FullscreenMode fullscreen;
     ChatDockHost chatDockHost;
+    PairWindow pair;
+    ActionGate actionGate;
   };
 
 }  // namespace stencil::gui

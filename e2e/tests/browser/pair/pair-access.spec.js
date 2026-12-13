@@ -3,14 +3,12 @@
 // refuses an edit by name, and the host's guest row (its select before the code) makes it an editor again;
 // new work a viewer names for the host is refused in its own tab, before any request, and the host keeps one project.
 import { test, expect } from '../../../helpers/pairing/contexts.js';
-import { gotoApp } from '../../../helpers/boot.js';
-import { pairTabs, pick } from '../../../helpers/pairing/tabs.js';
+import { pairTabs, pick, twoTabs } from '../../../helpers/pairing/tabs.js';
 
 const toast = (page, text) => page.locator('#notify-balloon .notify-toast', { hasText: text }).first();
 
 test('the host makes a guest a viewer on its invite card, the guest is told and locked, and the guest row frees it', async ({ browser }) => {
-  const host = await gotoApp(await (await browser.newContext()).newPage());
-  const guest = await gotoApp(await (await browser.newContext()).newPage());
+  const { host, guest } = await twoTabs(browser);
   await host.evaluate(async () => {
     await window.stencil.blank('#ff0000', { size: { width: 400, height: 300 } });
     await window.stencil.pair.host();
@@ -59,8 +57,7 @@ test('the host makes a guest a viewer on its invite card, the guest is told and 
 });
 
 test('new work a viewer names for the host is refused before it is sent: the host keeps one project', async ({ browser }) => {
-  const host = await gotoApp(await (await browser.newContext()).newPage());
-  const guest = await gotoApp(await (await browser.newContext()).newPage());
+  const { host, guest } = await twoTabs(browser);
   await host.evaluate(async () => {
     await window.stencil.blank('#ff0000', { size: { width: 400, height: 300 } });
     await window.stencil.pair.host();

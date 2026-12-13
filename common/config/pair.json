@@ -23,6 +23,7 @@
     "maxFrameBytes": 65536,
     "maxJsonBytes": 65536,
     "maxJsonDepth": 64,
+    "maxJsonValues": 4194304,
     "maxHeadBytes": 16384,
     "maxBodyBytes": 67108864,
     "maxStreams": 16,
@@ -52,6 +53,7 @@
     "gatherTimeoutMs": 10000,
     "inviteTtlMs": 600000
   },
+  "retry": { "firstMs": 2000, "maxMs": 60000 },
   "chunk": {
     "loopback": 65536,
     "rtc": 16384
@@ -81,7 +83,7 @@
     "maxCodeChars": 32768,
     "maxJsonBytes": 65536
   },
-  "verify": { "digits": 6 },
+  "verify": { "digits": 8 },
   "turn": { "sessionTtlMinutes": 720 },
   "closeCodes": [
     "leaving",

@@ -22,7 +22,7 @@ public sealed partial class ServerService
             {
                 Edits = saved.Edits,
                 ActiveProjectVersion = saved.Record.Version,
-                ActiveProjectLayoutJson = saved.LayoutJson,
+                ActiveProjectLayoutJson = ProjectLayoutWriter.SessionBase(saved.LayoutJson),
             };
             await _store.SaveAsync(session, ct);
             if (saved.Merged)

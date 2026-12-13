@@ -54,20 +54,17 @@ fn parseExts() []const []const u8 {
     @panic("embedded opRegistry.json has no cli openFile pathExtension rule");
 }
 
-/// §10 openUrl guard: the model may only ECHO the user — true when `url` appears verbatim in the
-/// current turn's text or a replayed USER turn (assistant text, a paired guest's turn and fetched content never count).
+/// §10 openUrl guard: the model may only ECHO the user — true when `url` stands as a whole word in the
+/// current turn's text or an earlier USER turn of this session (assistant text, a paired guest's turn, a turn restored
+/// from a saved chat and fetched content never count).
 pub fn urlEchoedByUser(history: []const Turn, current_text: []const u8, url: []const u8) bool {
-    if (std.mem.indexOf(u8, current_text, url) != null) return true;
-    for (history) |t| {
-        if (t.role == .user and !t.peer and std.mem.indexOf(u8, t.text, url) != null) return true;
-    }
-    return false;
+    return writtenByUser(history, current_text, url, false);
 }
 
 /// The same guard for a LOCAL path (`openFile`, a `save` destination): the path itself or a FOLDER it
-/// sits in ("save it to ~/Downloads"); a `..` anywhere voids the grant.
+/// sits in ("save it to ~/Downloads"); a `..` anywhere voids the folder grant.
 pub fn pathEchoedByUser(history: []const Turn, current_text: []const u8, path: []const u8) bool {
-    if (urlEchoedByUser(history, current_text, path)) return true;
+    if (writtenByUser(history, current_text, path, false)) return true;
     if (std.mem.indexOf(u8, path, "..") != null) return false;
     var end = path.len;
     while (std.mem.lastIndexOfScalar(u8, path[0..end], '/')) |slash| {
@@ -81,29 +78,36 @@ pub fn pathEchoedByUser(history: []const Turn, current_text: []const u8, path: [
 /// True when the user wrote `dir` as a path of its OWN, not merely as the head of a longer one:
 /// without that, naming one file would hand the model the whole folder it sits in.
 pub fn folderNamedByUser(history: []const Turn, current_text: []const u8, dir: []const u8) bool {
-    if (namedAsPathIn(current_text, dir)) return true;
+    return writtenByUser(history, current_text, dir, true);
+}
+
+fn writtenByUser(history: []const Turn, current_text: []const u8, value: []const u8, folder: bool) bool {
+    if (wholeWordIn(current_text, value, folder)) return true;
     for (history) |t| {
-        if (t.role == .user and !t.peer and namedAsPathIn(t.text, dir)) return true;
+        if (t.role == .user and !t.peer and !t.restored and !t.card and wholeWordIn(t.text, value, folder)) return true;
     }
     return false;
 }
 
-/// `needle` appears in `text` as a complete path token: at the end, or followed by whitespace
-/// or sentence punctuation — never by another path segment.
-pub fn namedAsPathIn(text: []const u8, needle: []const u8) bool {
+fn separates(c: u8) bool {
+    return std.ascii.isWhitespace(c) or c == '<' or c == '>' or c == '"' or c == '\'' or c == '`';
+}
+
+/// `needle` stands in `text` as a whole word (common/fixtures/llm/userEcho): it starts the text or
+/// follows a separator, opening brackets between them or not, and after any closing brackets and
+/// sentence punctuation comes a separator or the end — never more of a longer URL, host or path.
+/// A `folder` may carry its trailing slash.
+pub fn wholeWordIn(text: []const u8, needle: []const u8, folder: bool) bool {
+    if (needle.len == 0) return false;
     var i: usize = 0;
     while (std.mem.indexOfPos(u8, text, i, needle)) |at| : (i = at + 1) {
-        const after = at + needle.len;
-        if (after >= text.len) return true;
-        const c = text[after];
-        if (std.ascii.isWhitespace(c)) return true;
-        switch (c) {
-            ',', ';', ':', '"', '\'', ')', ']', '}', '!', '?' => return true,
-            // A dot only ends the token when it ends the sentence, so "~/Downloads.png"
-            // (a file the user named) never grants the "~/Downloads" folder.
-            '.' => if (after + 1 >= text.len or std.ascii.isWhitespace(text[after + 1])) return true,
-            else => {},
-        }
+        var open = at;
+        while (open > 0 and std.mem.indexOfScalar(u8, "([{", text[open - 1]) != null) open -= 1;
+        if (open != 0 and !separates(text[open - 1])) continue;
+        var close = at + needle.len;
+        if (folder and close < text.len and text[close] == '/') close += 1;
+        while (close < text.len and std.mem.indexOfScalar(u8, ")]}.,;:!?", text[close]) != null) close += 1;
+        if (close == text.len or separates(text[close])) return true;
     }
     return false;
 }

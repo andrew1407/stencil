@@ -116,6 +116,11 @@
     --sb-thumb-hover:   var(--rw-a);
     --sb-thumb-active:  var(--rw-b);
     --resizer-grip:     var(--rw-edge);
+    /* the shared tile layer's (css/skin/tiles.css) */
+    --sk-controls: linear-gradient(180deg, color-mix(in srgb, var(--rw-a) 10%, transparent), transparent 140px), var(--rw-night);
+    --sk-logo-filter: none;
+    --sk-logo-transition: transform 0.2s ease-out, filter 0.2s ease-out;
+    --sk-scrim: color-mix(in srgb, var(--rw-night) 55%, transparent);
 }
 
 /* The day face: pale lavender glass, ink-dark text, and the same trio drawn deeper so a tube still reads on white. */

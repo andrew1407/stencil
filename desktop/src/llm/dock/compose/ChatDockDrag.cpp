@@ -18,6 +18,7 @@
 #include <QMoveEvent>
 #include <QHideEvent>
 #include <functional>
+#include "../../../support/sheets/solidBorders.hpp"
 
 namespace stencil::gui {
 
@@ -60,7 +61,7 @@ namespace stencil::gui {
       // Aqua's dark face: the graphite art lifted to read (browser css/aqua/windows.css brightness(1.9)).
       const bool darkAqua = support::skinTraits().hasLiftedDarkGlyphs && support::skinDark();
       b->setIcon(darkAqua ? liftedIcon(art, HEADER_ICON, 1.9) : art);
-      b->setStyleSheet(active ? activeQss : QString());
+      b->setStyleSheet(stencil::support::solidSheet(active ? activeQss : QString()));
       // Webcore presses the current one in through its sheet (qss/webcore/chat.qss), matched at polish time.
       if (b->property("placementActive").toBool() != active) { b->setProperty("placementActive", active); repolish(b); }
       // The float button's `maximize` glyph has a second motion for the ALREADY-floating

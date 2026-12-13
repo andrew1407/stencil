@@ -10,14 +10,16 @@ use crate::{pipeline, plan};
 use super::response::PromptResult;
 
 /// Attach the round's input image for vision, plus the §7 edge map when one rendered.
-/// Returns the attachments and the §4 system suffix the edge map requires.
+/// Returns the attachments and the §4 system suffix the edge map requires. A URL input is the
+/// CLI's to fetch and is never opened here: its spelling is also a relative path
+/// (`https:/…`), which the roots did not admit.
 pub(super) async fn attach(
     round_input: &Option<String>,
     notes: &mut Vec<String>,
 ) -> (Vec<ImageAttachment>, String) {
     let mut images = Vec::new();
     let mut system_suffix = String::new();
-    if let Some(input) = &round_input {
+    if let Some(input) = round_input.as_ref().filter(|input| !crate::confine::is_remote(input)) {
         // Independent, so run together: the snapshot read and the edge-map CLI render.
         let local = std::path::Path::new(input.as_str()).is_file();
         let owned = input.clone();
@@ -133,7 +135,8 @@ pub(super) async fn prepare_outputs(
     Ok(requests)
 }
 
-/// `output_dir` plus each output's own parent (§10 saves nest), in one hop off the runtime.
+/// `output_dir` plus each output's own parent (§10 saves nest), in one hop off the runtime. A
+/// parent a symbolic link carries out of `output_dir` is refused before anything is made there.
 async fn make_output_dirs(dir: String, requests: &[plan::EditRequest]) -> Result<(), String> {
     let parents: Vec<std::path::PathBuf> = requests
         .iter()
@@ -143,6 +146,9 @@ async fn make_output_dirs(dir: String, requests: &[plan::EditRequest]) -> Result
         std::fs::create_dir_all(&dir)
             .map_err(|e| format!("could not create output_dir '{dir}': {e}"))?;
         for parent in parents {
+            if !crate::confine::links_within(std::path::Path::new(&dir), &parent) {
+                return Err(format!("'{}' leaves output_dir through a symbolic link", parent.display()));
+            }
             std::fs::create_dir_all(&parent)
                 .map_err(|e| format!("could not create '{}': {e}", parent.display()))?;
         }
@@ -213,3 +219,7 @@ pub async fn execute_plan<R: pipeline::CliRunner + Send + 'static>(
         })
         .collect())
 }
+
+#[cfg(test)]
+#[path = "execute_tests.rs"]
+mod tests;

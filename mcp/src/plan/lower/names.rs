@@ -38,6 +38,22 @@ pub fn dedupe(stem: String, taken: &mut HashSet<String>) -> String {
     format!("{stem}-{n}")
 }
 
+/// Claim the save destination `path`, suffixing its file stem `-2`, `-3`, … until no earlier
+/// save of the plan writes there: an explicit `path` names its file whatever the stem. Compared
+/// without case, as the usual macOS and Windows volumes do. A destination ends in its extension
+/// and a stem holds no dot, so both are claimed in the one set.
+pub fn dedupe_path(path: String, taken: &mut HashSet<String>) -> String {
+    if taken.insert(path.to_lowercase()) {
+        return path;
+    }
+    let (head, extension) = path.rsplit_once('.').unwrap_or((&path, "stencil"));
+    let mut n = 2;
+    while !taken.insert(format!("{head}-{n}.{extension}").to_lowercase()) {
+        n += 1;
+    }
+    format!("{head}-{n}.{extension}")
+}
+
 /// Map a §10 save destination into `output_dir`: a relative `.stencil` name as-is, any
 /// other relative path as a folder. Absolute, `..` or `~` paths escape it — `None`.
 pub fn honored_save_path(path: &str, output_dir: &str, stem: &str) -> Option<String> {

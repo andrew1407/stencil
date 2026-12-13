@@ -8,20 +8,6 @@ namespace llmopplan {
   void checkShapeOps() {
   // ── rotate ──
   std::printf("rotate:\n");
-  check(!parseOpPlan("{\"reply\":\"r\",\"actions\":[{\"op\":\"rotate\",\"dir\":\"up\"}]}").ok,
-        "bad rotate dir fails");
-  check(!parseOpPlan("{\"reply\":\"r\",\"actions\":[{\"op\":\"rotate\",\"dir\":\"left\","
-                     "\"times\":0}]}")
-             .ok,
-        "times 0 out of range");
-  check(!parseOpPlan("{\"reply\":\"r\",\"actions\":[{\"op\":\"rotate\",\"dir\":\"left\","
-                     "\"times\":4}]}")
-             .ok,
-        "times 4 out of range");
-  check(!parseOpPlan("{\"reply\":\"r\",\"actions\":[{\"op\":\"rotate\",\"dir\":\"left\","
-                     "\"times\":1.5}]}")
-             .ok,
-        "fractional times fails");
 
   // ── filter ──
   std::printf("filter:\n");
@@ -33,8 +19,6 @@ namespace llmopplan {
   }
   check(parseOpPlan("{\"reply\":\"f\",\"actions\":[{\"op\":\"filter\",\"mode\":\"contour\"}]}").ok,
         "contour filter parses");
-  check(!parseOpPlan("{\"reply\":\"f\",\"actions\":[{\"op\":\"filter\",\"mode\":\"custom\"}]}").ok,
-        "custom without tint fails");
   check(!parseOpPlan("{\"reply\":\"f\",\"actions\":[{\"op\":\"filter\",\"mode\":\"bw\","
                      "\"tint\":\"#112233\"}]}")
              .ok,

@@ -140,6 +140,8 @@ namespace stencil::gui {
     void titleDragCanceled();
    protected:
     bool eventFilter(QObject* obj, QEvent* event) override;
+    bool filterTitleBar(QObject* obj, QEvent* event);   // eventFilter's tail: the title-bar drag, then the composer's keys
+    bool filterInputKey(QObject* obj, QEvent* event);
     // The dock swallows drops that miss the composer, so none reaches the window's drop zone.
     void dragEnterEvent(QDragEnterEvent* event) override;
     void dropEvent(QDropEvent* event) override;
@@ -152,9 +154,9 @@ namespace stencil::gui {
     void onSendClicked();
     void buildTitleBar();
     void buildComposer();   // its own TU: ChatDockComposer.cpp
-    void startDragPoll();
-    void pollDrag();
-    void cancelDragPoll();
+    QWidget* buildComposerButtons(QWidget* inputArea);
+    void buildMoreMenu(const std::function<void()>& askToClear);
+    void startDragPoll(); void pollDrag(); void cancelDragPoll();
     // Native dock-drop is locked out during a title drag so only the zone overlay can dock.
     void setNativeDockingSuppressed(bool on);
     bool attachFromMimeData(const QMimeData* mime);
@@ -207,8 +209,7 @@ namespace stencil::gui {
     // ~16 ms poll: the native floating-window drag (macOS) swallows move/release events.
     QTimer* dragPoll = nullptr;
     QPoint dragStartCursor;
-    bool dragMoved = false;
-    bool dragActive = false;
+    bool dragMoved = false, dragActive = false;
     std::function<QPoint()> dragPosProbe;
     std::function<bool()> dragDownProbe;
     QPlainTextEdit* input = nullptr;
@@ -217,8 +218,7 @@ namespace stencil::gui {
     QElapsedTimer capToastAt;
     bool stickToBottom = true;
     QWidget* pendingCard = nullptr;
-    QLabel* pendingRole = nullptr;
-    QLabel* pendingBody = nullptr;
+    QLabel *pendingRole = nullptr, *pendingBody = nullptr;
     QWidget* pendingDots = nullptr;
   };
 

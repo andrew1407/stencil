@@ -95,17 +95,17 @@ fn isMediaType(kind: []const u8) bool {
     return true;
 }
 
-/// One candidate: kept while under `maxCount` and passing every check, else counted dropped.
+/// One candidate: kept while under `maxCount` and passing every check, else counted dropped; one
+/// past the count is dropped before a byte of it is copied.
 fn add(gpa: std.mem.Allocator, out: *Pictures, declared: ?[]const u8, data: ?[]const u8) error{OutOfMemory}!void {
+    if (out.images.items.len >= providers.get().reply_images.maxCount) {
+        out.dropped += 1;
+        return;
+    }
     const img = (try check(gpa, declared, data)) orelse {
         out.dropped += 1;
         return;
     };
-    if (out.images.items.len >= providers.get().reply_images.maxCount) {
-        gpa.free(img.data);
-        out.dropped += 1;
-        return;
-    }
     out.images.append(gpa, img) catch |e| {
         gpa.free(img.data);
         return e;
@@ -184,4 +184,16 @@ pub fn decodeAlloc(gpa: std.mem.Allocator, b64: []const u8) error{OutOfMemory}![
     const out = try gpa.alloc(u8, body.len * 6 / 8);
     _ = decodeInto(out, body);
     return out;
+}
+
+test "a candidate past maxCount is dropped before a byte of it is copied" {
+    const a = std.testing.allocator;
+    const png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGD4DwABBAEAwS2OUAAAAABJRU5ErkJggg==";
+    var out: Pictures = .{};
+    defer out.deinit(a);
+    for (0..providers.get().reply_images.maxCount) |_| try add(a, &out, "image/png", png);
+    var none = std.testing.FailingAllocator.init(a, .{ .fail_index = 0 });
+    try add(none.allocator(), &out, "image/png", png);
+    try std.testing.expectEqual(@as(usize, 1), out.dropped);
+    try std.testing.expectEqual(@as(usize, providers.get().reply_images.maxCount), out.images.items.len);
 }

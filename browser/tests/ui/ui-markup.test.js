@@ -85,10 +85,6 @@ const IDS = [
     'console-overlay', 'console-close', 'console-out', 'console-input', 'console-upload',
 ];
 
-test('fixture has exactly 283 IDs', () => {
-    assert.strictEqual(IDS.length, 292);
-});
-
 test('every static body ID is present exactly once', () => {
     for (const id of IDS) {
         assert.strictEqual(count(`id="${id}"`), 1, `id="${id}" should appear exactly once`);

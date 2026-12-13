@@ -27,6 +27,7 @@ pub const Caps = struct {
     maxFrameBytes: usize = t.int("caps", "maxFrameBytes"),
     maxJsonBytes: usize = t.int("caps", "maxJsonBytes"),
     maxJsonDepth: usize = t.int("caps", "maxJsonDepth"),
+    maxJsonValues: usize = t.int("caps", "maxJsonValues"),
     maxHeadBytes: usize = t.int("caps", "maxHeadBytes"),
     maxBodyBytes: usize = t.int("caps", "maxBodyBytes"),
     maxStreams: usize = t.int("caps", "maxStreams"),
@@ -58,6 +59,10 @@ pub const Timing = struct {
     gatherTimeoutMs: i64 = t.int("timing", "gatherTimeoutMs"),
     inviteTtlMs: i64 = t.int("timing", "inviteTtlMs"),
 };
+
+/// `retry.*` (§5): a guest that tries its first handshake again waits `firstMs`, doubling to `maxMs`.
+pub const retry_first_ms: i64 = t.int("retry", "firstMs");
+pub const retry_max_ms: i64 = t.int("retry", "maxMs");
 
 pub const chunk_loopback: usize = t.int("chunk", "loopback");
 pub const chunk_rtc: usize = t.int("chunk", "rtc");

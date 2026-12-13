@@ -4,6 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createStubElement, installDom } from '../../helpers/dom.js';
+import { until, flush } from '../../helpers/timers.js';
 
 const IDS = ['close', 'question', 'local-row', 'local', 'local-label', 'incognito-row', 'incognito', 'incognito-label',
   'cancel', 'just', 'newtab', 'open'];
@@ -90,7 +91,8 @@ test('a failed copy closes the tab opened for it and leaves the list alone', asy
   const modal = mount(app, els);
   modal.openFor({ id: 'p1', what: 'layout', onDone: (...a) => done.push(a) });
   els.newtab.dispatch('click');
-  await new Promise((r) => setTimeout(r, 0));
+  await until(() => win.closed, 'the tab opened for the copy closed');
+  await flush();
   assert.equal(win.closed, true);
   assert.deepEqual(done, []);
 });

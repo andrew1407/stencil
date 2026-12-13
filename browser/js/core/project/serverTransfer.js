@@ -1,7 +1,7 @@
 // Move/copy of a project between local storage and a collaboration server, both
 // directions. `c` is the ProjectTransferController.
 import { PROJECT_ACTION } from '../../worker/messages.js';
-import { buildLayoutPayload, normalizeCropRect } from '../layout.js';
+import { buildLayoutPayload, normalizeCropRect, wireCropRect } from '../layout.js';
 import { normalizePageFit, normalizePageAnchor } from '../parse/pageFit.js';
 import { buildExternalLaunchUrl } from '../launch/deepLink.js';
 import { requireConnection, createRemoteProject, saveRemoteProject } from '../remote/link.js';
@@ -172,7 +172,7 @@ export async function importServerProjectToLocal(c, meta, { removeFromServer = f
       lines: Array.isArray(sl.lines) ? sl.lines : [],
       imageFilter: sl.imageFilter || 'none',
       filterColor: sl.filterColor || '#7c3aed',
-      cropRect: normalizeCropRect(sl.cropRect),
+      cropRect: wireCropRect(normalizeCropRect(sl.cropRect)),
       rotationQuarters: sl.rotationQuarters || 0,
       mirrored: sl.mirrored === true || undefined,
       pageSize: sl.pageSize || 'A3',

@@ -14,6 +14,7 @@ pub struct ReplyImageCaps {
     pub max_bytes: usize,
     pub max_clip_bytes: usize,
     pub max_side: u32,
+    pub max_pixels: u64,
     pub media_types: Vec<String>,
     pub clip_types: Vec<String>,
     pub mp4_brands: Vec<String>,
@@ -29,10 +30,7 @@ fn strings(v: &Value, key: &str) -> Vec<String> {
 }
 
 pub static REPLY_IMAGES: LazyLock<ReplyImageCaps> = LazyLock::new(|| {
-    let asset: Value =
-        serde_json::from_str(include_str!("../../../common/config/llm/providers.json"))
-            .expect("canonical common/config/llm/providers.json is not valid JSON");
-    let caps = &asset["replyImages"];
+    let caps = &crate::llmtransport::PROVIDERS_ASSET["replyImages"];
     let number = |key: &str| {
         caps[key].as_u64().unwrap_or_else(|| panic!("providers.json: replyImages.{key} must be a number"))
     };
@@ -41,11 +39,19 @@ pub static REPLY_IMAGES: LazyLock<ReplyImageCaps> = LazyLock::new(|| {
         max_bytes: number("maxBytes") as usize,
         max_clip_bytes: number("maxClipBytes") as usize,
         max_side: number("maxSide") as u32,
+        max_pixels: number("maxPixels"),
         media_types: strings(caps, "mediaTypes"),
         clip_types: strings(caps, "clipTypes"),
         mp4_brands: strings(caps, "mp4Brands"),
     }
 });
+
+/// A measured size past the caps: a side over `maxSide`, or over `maxPixels` in all (§6.6).
+pub fn too_large(width: u32, height: u32) -> bool {
+    width > REPLY_IMAGES.max_side
+        || height > REPLY_IMAGES.max_side
+        || u64::from(width) * u64::from(height) > REPLY_IMAGES.max_pixels
+}
 
 /// A clip (GIF, MP4, WebM) rather than a still picture (`llm-chat.md` §14.6).
 pub fn is_clip_type(media_type: &str) -> bool {

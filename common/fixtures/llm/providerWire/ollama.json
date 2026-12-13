@@ -271,5 +271,92 @@
       "kind": "badReply",
       "message": "malformed ollama response (no message.content)"
     }
+  },
+  {
+    "name": "reply extraction: done_reason length is a typed truncation error, never a reply",
+    "provider": "ollama",
+    "settings": {
+      "baseUrl": "http://ollama.test:11434",
+      "model": "llava"
+    },
+    "chat": {
+      "system": "You are the Stencil image-editing assistant. Answer with a v1 op-plan.",
+      "messages": [
+        {
+          "role": "user",
+          "text": "crop 10% off the left"
+        }
+      ]
+    },
+    "expectUrl": "http://ollama.test:11434/api/chat",
+    "expectBody": {
+      "model": "llava",
+      "stream": false,
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are the Stencil image-editing assistant. Answer with a v1 op-plan."
+        },
+        {
+          "role": "user",
+          "content": "crop 10% off the left"
+        }
+      ]
+    },
+    "response": {
+      "model": "llava",
+      "message": {
+        "role": "assistant",
+        "content": "{\"version\":1,\"actions\":[{\"op\":"
+      },
+      "done": true,
+      "done_reason": "length"
+    },
+    "expectError": {
+      "kind": "truncated",
+      "message": "Response truncated — the model hit its output limit; try a shorter request"
+    }
+  },
+  {
+    "name": "an unset base URL is providers.json's ollama defaultBaseUrl",
+    "provider": "ollama",
+    "unsetBaseUrl": true,
+    "settings": {
+      "model": "llava"
+    },
+    "chat": {
+      "system": "You are the Stencil image-editing assistant. Answer with a v1 op-plan.",
+      "messages": [
+        {
+          "role": "user",
+          "text": "crop 10% off the left"
+        }
+      ]
+    },
+    "expectUrl": "http://localhost:11434/api/chat",
+    "expectBody": {
+      "model": "llava",
+      "stream": false,
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are the Stencil image-editing assistant. Answer with a v1 op-plan."
+        },
+        {
+          "role": "user",
+          "content": "crop 10% off the left"
+        }
+      ]
+    },
+    "response": {
+      "model": "llava",
+      "message": {
+        "role": "assistant",
+        "content": "{\"version\":1,\"actions\":[]}"
+      },
+      "done": true,
+      "done_reason": "stop"
+    },
+    "expectReply": "{\"version\":1,\"actions\":[]}"
   }
 ]

@@ -13,18 +13,22 @@ const run = @import("../../llm/run.zig");
 const flushSync = @import("../../remoteEvents/push.zig").flushSync;
 const chat = @import("chat.zig");
 const pictures = @import("pictures.zig");
+const share = @import("share.zig");
 
 const asks = "\"{s}\" asks: {s}{s}\n";
 const waits = "  answering it now — what you type waits until the answer is in\n";
 
+/// A refusal too long for its buffer still refuses: its length is what holds a turn's plan back.
+pub const unchanged = "Nothing was changed.";
+
 /// What a guest's turn says for a plan beyond `chat.guestOps`; the browser's words.
 pub fn guestOpsNote(buf: []u8, name: []const u8) []const u8 {
-    return std.fmt.bufPrint(buf, "{s}'s message can only edit the shared picture, so nothing was changed.", .{if (name.len == 0) "A guest" else name}) catch "";
+    return std.fmt.bufPrint(buf, "{s}'s message can only edit the shared picture, so nothing was changed.", .{if (name.len == 0) "A guest" else name}) catch unchanged;
 }
 
 /// And with the editor on a picture the host does not share.
 pub fn unsharedNote(buf: []u8, name: []const u8) []const u8 {
-    return std.fmt.bufPrint(buf, "The editor shows a project that is not shared, so {s}'s message changed nothing.", .{if (name.len == 0) "the guest" else name}) catch "";
+    return std.fmt.bufPrint(buf, "The editor shows a project that is not shared, so {s}'s message changed nothing.", .{if (name.len == 0) "the guest" else name}) catch unchanged;
 }
 
 /// Whether every action `plan` names is one of `chat.guestOps`; variants are files beside the host's
@@ -41,8 +45,7 @@ fn guestOp(a: llm.Action) bool {
 
 /// Whether the editor shows the project this host shares.
 pub fn showsShared(session: *Session) bool {
-    const url = session.remote_url orelse return false;
-    return session.hasImage() and std.mem.eql(u8, url, session.pair.address());
+    return session.hasImage() and share.onHost(session, session.pair.address());
 }
 
 /// Why a guest's turn may change nothing whatever its plan: it views, or the editor shows a
@@ -135,6 +138,9 @@ test "a guest's notes name who asked" {
     try std.testing.expect(std.mem.startsWith(u8, standing(&buf, .view, true, "Ann"), "Ann joined as a viewer"));
     try std.testing.expect(std.mem.startsWith(u8, standing(&buf, .edit, false, "Ann"), "The editor shows a project that is not shared"));
     try std.testing.expectEqualStrings("", standing(&buf, .edit, true, "Ann"));
+    var tiny: [8]u8 = undefined;
+    for ([_][]const u8{ guestOpsNote(&tiny, "Ann"), unsharedNote(&tiny, "Ann"), chat.viewerGuestNote(&tiny, "Ann"), chat.viewerOwnNote(&tiny, "Studio") }) |note|
+        try std.testing.expect(note.len != 0);
     var session = Session{ .gpa = std.testing.allocator };
     defer session.deinit();
     try std.testing.expect(!showsShared(&session));

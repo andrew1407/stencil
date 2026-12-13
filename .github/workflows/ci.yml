@@ -48,7 +48,7 @@ jobs:
       guard: ${{ steps.filter.outputs.guard }}
       images: ${{ steps.filter.outputs.images }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
         with:
           fetch-depth: 0   # the diff needs the push's old tip / the PR's base
       - id: filter
@@ -90,7 +90,7 @@ jobs:
           flag desktop     "^desktop/|^core/|^browser/js/|$cfg"
           flag wasm        "^core/|^browser/|$cfg"
           flag cli         "^cli/|^core/|^pystencil/pystencil/_net\.py$|$cfg"
-          flag pystencil   "^pystencil/|^core/|^cli/src/media/|$cfg"
+          flag pystencil   "^pystencil/|^core/|^cli/src/|^cli/build|$cfg"
           flag mcp         "^mcp/|^cli/|^core/|$cfg"
           flag server      "^server/|$cfg"
           flag bot         "^bot/|^cli/|^core/|$cfg"
@@ -118,9 +118,9 @@ jobs:
     needs: changes
     if: needs.changes.outputs.browser == 'true'
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
       - name: Set up Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7
         with:
           node-version: '26'
       - name: Run JS tests
@@ -139,9 +139,9 @@ jobs:
     needs: changes
     if: needs.changes.outputs.single_file == 'true'
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
       - name: Set up Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7
         with:
           node-version: '26'
       # browser/package-lock.json is tracked, so install exactly what it pins.
@@ -160,9 +160,9 @@ jobs:
     needs: changes
     if: needs.changes.outputs.browser_extension == 'true'
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
       - name: Set up Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7
         with:
           node-version: '26'
       - name: Run JS tests
@@ -179,9 +179,9 @@ jobs:
     needs: changes
     if: needs.changes.outputs.vscode_extension == 'true'
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
       - name: Set up Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7
         with:
           node-version: '26'
       - name: Install the packaging dev dependency
@@ -194,7 +194,7 @@ jobs:
         working-directory: vscode-extension
         run: npm run package
       - name: Upload the .vsix
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7
         with:
           name: stencil-stc-vsix
           path: vscode-extension/stencil-stc.vsix
@@ -211,7 +211,7 @@ jobs:
       CCACHE_DIR: ${{ github.workspace }}/.ccache
       CCACHE_MAXSIZE: 300M
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
       - name: Install toolchain (g++, cmake)
         run: |
           sudo apt-get update
@@ -219,7 +219,7 @@ jobs:
       # Restored by prefix, so a push recompiles only what it changed. Ninja honours the
       # CMake compiler launchers below (the Visual Studio generator would not).
       - name: Restore the compiler cache
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6
         with:
           path: ${{ github.workspace }}/.ccache
           key: ccache-ci-core-${{ github.sha }}
@@ -247,13 +247,13 @@ jobs:
       ASAN_OPTIONS: detect_leaks=1:abort_on_error=1:strict_string_checks=1
       UBSAN_OPTIONS: print_stacktrace=1:halt_on_error=1
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
       - name: Install toolchain (g++, cmake)
         run: |
           sudo apt-get update
           sudo apt-get install -y g++ cmake ninja-build ccache
       - name: Restore the compiler cache
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6
         with:
           path: ${{ github.workspace }}/.ccache
           key: ccache-ci-core-sanitize-${{ github.sha }}
@@ -278,11 +278,11 @@ jobs:
       CCACHE_DIR: ${{ github.workspace }}/.ccache
       CCACHE_MAXSIZE: 800M
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
       # The heaviest job in this workflow: the app plus every ctest target over the core.
       # A bigger cache than the core job's, since it holds all of that.
       - name: Restore the compiler cache
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6
         with:
           path: ${{ github.workspace }}/.ccache
           key: ccache-ci-desktop-${{ github.sha }}
@@ -309,9 +309,9 @@ jobs:
     env:
       EMSDK_VERSION: '7.0.0'
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
       - name: Cache emsdk
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6
         with:
           path: emsdk
           key: emsdk-${{ env.EMSDK_VERSION }}
@@ -334,7 +334,7 @@ jobs:
           mkdir -p browser/js/wasm
           cp core/build-wasm/stencilCore.js core/build-wasm/stencilCore.wasm browser/js/wasm/
       - name: Set up Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7
         with:
           node-version: '26'
       - name: Parity test against the freshly built module
@@ -354,9 +354,9 @@ jobs:
     needs: changes
     if: needs.changes.outputs.cli == 'true'
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
       - name: Set up Zig
-        uses: mlugg/setup-zig@v2
+        uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29  # v2
         with:
           version: 0.17.1
       - name: Build
@@ -406,11 +406,20 @@ jobs:
     needs: changes
     if: needs.changes.outputs.pystencil == 'true'
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
       - name: Install toolchain (g++)
         run: |
           sudo apt-get update
           sudo apt-get install -y g++
+      # The pystencil-vs-CLI parity tests drive cli/zig-out/bin/stencil; PYSTENCIL_REQUIRE_CLI turns
+      # their skip without it into a failure.
+      - name: Set up Zig
+        uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29  # v2
+        with:
+          version: 0.17.1
+      - name: Build the CLI
+        working-directory: cli
+        run: zig build
       # build.py compiles the core and writes pystencil/_data/ from common/config, which the
       # package reads at import (it is not checked in).
       - name: Build (core + shared tables)
@@ -418,6 +427,8 @@ jobs:
         run: python3 build.py
       - name: Run Python tests
         working-directory: pystencil
+        env:
+          PYSTENCIL_REQUIRE_CLI: '1'
         run: python3 -m unittest discover -s tests
 
   # MCP: Rust server shelling out to the CLI; build the CLI first + set STENCIL_CLI for the gated e2e tests.
@@ -428,18 +439,18 @@ jobs:
     needs: changes
     if: needs.changes.outputs.mcp == 'true'
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
       - name: Set up Zig
-        uses: mlugg/setup-zig@v2
+        uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29  # v2
         with:
           version: 0.17.1
       - name: Build the Stencil CLI (for the end-to-end tests)
         working-directory: cli
         run: zig build
       - name: Set up Rust
-        uses: dtolnay/rust-toolchain@master
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31  # master
         with:
-          toolchain: '1.99.1'   # mcp/rust-toolchain.toml
+          toolchain: '1.100.1'   # mcp/rust-toolchain.toml
       - name: Build
         working-directory: mcp
         run: cargo build --locked --verbose
@@ -483,9 +494,9 @@ jobs:
           --health-timeout 5s
           --health-retries 5
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
       - name: Set up Go
-        uses: actions/setup-go@v7
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5  # v7
         with:
           go-version: '1.27'
           # No go.sum is tracked, so there is nothing to key the module cache on.
@@ -528,15 +539,15 @@ jobs:
       CCACHE_DIR: ${{ github.workspace }}/.ccache
       CCACHE_MAXSIZE: 800M
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
       - name: Set up Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7
         with:
           node-version: '26'
       # The CLI e2e project drives the real Zig binary (the contract mcp/ + bot/ share),
       # so build it here; the project self-skips if the binary is absent.
       - name: Set up Zig
-        uses: mlugg/setup-zig@v2
+        uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29  # v2
         with:
           version: 0.17.1
       - name: Build the Stencil CLI
@@ -546,7 +557,7 @@ jobs:
       # Restore only, from the Desktop job's cache: the driver compiles the same GUI objects, and a second
       # saved cache per commit would only crowd that one out.
       - name: Restore the compiler cache
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6
         with:
           path: ${{ github.workspace }}/.ccache
           key: ccache-ci-desktop-${{ github.sha }}
@@ -574,9 +585,12 @@ jobs:
           E2E_REQUIRE_PINS: '1'
           # The cross-app pairing project fails, never skips, without the CLI or the desktop driver.
           E2E_REQUIRE_PAIRING: '1'
+          # The cli specs (the CLI is built above) and the server-LLM specs fail, never skip, without theirs.
+          E2E_REQUIRE_CLI: '1'
+          E2E_REQUIRE_LLM: '1'
       - name: Upload Playwright report on failure
         if: failure()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7
         with:
           name: playwright-report
           path: e2e/playwright-report
@@ -590,22 +604,22 @@ jobs:
     needs: changes
     if: needs.changes.outputs.bot == 'true'
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
       # The op-plan verdicts come from the CLI's --plan-check; the gated parity tests need it built.
       - name: Set up Zig
-        uses: mlugg/setup-zig@v2
+        uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29  # v2
         with:
           version: 0.17.1
       - name: Build the Stencil CLI (for the --plan-check parity tests)
         working-directory: cli
         run: zig build
       - name: Set up .NET
-        uses: actions/setup-dotnet@v6
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73  # v6
         with:
           dotnet-version: '11.0.x'
       # bot/nuget.config restores into a repo-local bot/packages/ folder; cache it per lockfile.
       - name: Cache NuGet packages
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6
         with:
           path: bot/packages
           key: ${{ runner.os }}-nuget-${{ hashFiles('bot/**/packages.lock.json') }}
@@ -635,9 +649,9 @@ jobs:
     timeout-minutes: 15
     needs: changes
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
       - name: Set up Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7
         with:
           node-version: '26'
       - name: Run guard tests
@@ -667,6 +681,6 @@ jobs:
         # {image, dockerfile, context} per image whose inputs changed — see `changes`.
         include: ${{ fromJSON(needs.changes.outputs.images) }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
       - name: Build ${{ matrix.image }}
         run: docker build -f ${{ matrix.dockerfile }} -t ${{ matrix.image }}:ci ${{ matrix.context }}

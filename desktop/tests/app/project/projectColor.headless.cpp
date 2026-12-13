@@ -5,6 +5,7 @@
 #include "fileStore.hpp"
 #include <QCoreApplication>
 #include <QJsonObject>
+#include <QtNumeric>
 #include <cstdio>
 
 using namespace stencil::gui;
@@ -75,6 +76,21 @@ int main(int argc, char** argv) {
     const QJsonObject o = fileStore::projectToJson(linked);
     check(o.value("linkedFile").toString() == "/tmp/a.stencil", "linkedFile emitted when set");
     check(fileStore::projectFromJson(o).linkedFile == "/tmp/a.stencil", "linkedFile round-trips");
+  }
+
+  // expiresAt reads as the core's stored stamp, as the browser's projectPeriods.expiryStamp does:
+  // no number = 0 (kept forever); negative, under 1 ms or non-finite = -1 (expired); later clamped.
+  {
+    const auto read = [](const QJsonValue& v) {
+      QJsonObject o;
+      o["id"] = "p8";
+      o["expiresAt"] = v;
+      return fileStore::projectFromJson(o).meta.expiresAt;
+    };
+    check(read(QJsonValue()) == 0 && read(QStringLiteral("123")) == 0 && read(true) == 0, "no number: kept forever");
+    check(read(-5.0) == -1 && read(0.5) == -1 && read(qInf()) == -1, "negative, tiny, non-finite: expired");
+    check(read(1e300) == stencil::core::ProjectsStore::MAX_STAMP, "a later stamp is clamped");
+    check(read(1700000000000.0) == 1700000000000LL && read(0.0) == 0, "a date and 0 read as they are");
   }
 
   std::printf("%s (%d failure(s))\n", failures ? "FAILED" : "OK", failures);

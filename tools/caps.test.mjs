@@ -1,4 +1,5 @@
-// Unit tests for the caps.mjs beside this file over synthetic inputs, plus the live repo under --check.
+// Unit tests for the caps.mjs beside this file over synthetic inputs, plus the live repo under --check,
+// and the exit status CI trusts from each live-tree check (caps, docPaths, commentPaths).
 // Run: node --test tools/caps.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -6,6 +7,7 @@ import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { spawnSync } from 'node:child_process';
 import { breaches, commentLines, folderUnits, isSource, kindNameBreaches, kindNamed, lineCount, scanTree, unitOf } from './caps.mjs';
 
 test('lineCount counts lines as wc does, a missing final newline included', () => {
@@ -75,3 +77,43 @@ test('the live repo is within every cap', async () => {
   const root = fileURLToPath(new URL('..', import.meta.url));
   assert.deepEqual((await scanTree(root)).map((b) => `${b.where}  ${b.kind} ${b.value} (limit ${b.limit})`), []);
 });
+
+// CI trusts each live-tree check's exit status, not its printout: with --check a breach must exit 1,
+// a clean tree 0, and without --check a report never fails the run. Each case is a scratch git tree.
+const TOOLS = path.dirname(fileURLToPath(import.meta.url));
+
+const tree = (files) => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'checkExit-'));
+  for (const [rel, text] of Object.entries(files)) {
+    mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true });
+    writeFileSync(path.join(dir, rel), text);
+  }
+  for (const args of [['init', '-q'], ['add', '-A']]) spawnSync('git', args, { cwd: dir });
+  return dir;
+};
+
+const status = (tool, dir, args) => spawnSync(process.execPath, [path.join(TOOLS, tool), ...args], { cwd: dir }).status;
+
+const lines = (n) => Array.from({ length: n }, (_, i) => `// line ${i + 1}`).join('\n') + '\n';
+
+const CASES = [
+  ['caps.mjs', { 'browser/js/big.js': lines(300) }, { 'browser/js/small.js': lines(10) }],
+  ['docPaths.mjs', { 'README.md': 'See `browser/js/gone.js` for it.\n' }, { 'README.md': 'Nothing named here.\n' }],
+  ['commentPaths.mjs', { 'browser/js/a.js': '// The twin lives in browser/js/gone.js.\nexport const a = 1;\n' },
+    { 'browser/js/a.js': '// No path named here.\nexport const a = 1;\n' }],
+];
+
+for (const [tool, broken, clean] of CASES) {
+  test(`${tool}: --check exits 1 on a breach and 0 on a clean tree; a bare report exits 0`, () => {
+    const bad = tree(broken);
+    const good = tree(clean);
+    try {
+      assert.equal(status(tool, bad, ['--check']), 1);
+      assert.equal(status(tool, bad, []), 0);
+      assert.equal(status(tool, good, ['--check']), 0);
+    } finally {
+      rmSync(bad, { recursive: true, force: true });
+      rmSync(good, { recursive: true, force: true });
+    }
+  });
+}

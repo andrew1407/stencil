@@ -47,12 +47,15 @@ class MainWindowGuiTest : public QObject {
   }
   static QStringList differ(const QString& pair, const QMap<QString, QImage>& after, const QMap<QString, QImage>& want) {
     QStringList wrong;
+    int compared = 0;
     for (auto it = want.cbegin(); it != want.cend(); ++it) {
       const QImage got = after.value(it.key());
       if (got.isNull()) continue;   // shown in one window only (the open-image button under a skin's scene)
+      ++compared;
       if (got != *it || got.text("box") != it->text("box"))
         wrong << QStringLiteral("%1: %2 (%3, a fresh start %4)").arg(pair, it.key(), got.text("box"), it->text("box"));
     }
+    if (compared == 0) wrong << QStringLiteral("%1: no header button shown in both windows").arg(pair);
     return wrong;
   }
 

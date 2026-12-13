@@ -90,10 +90,7 @@ class MainWindowGuiTest : public QObject {
   // Every skin is on before the window first shows, so its first frame (the idle card's included) is never the
   // default face easing into the skin, as the browser's page once did (user report).
   void everySkinIsWornBeforeTheFirstFrame() {
-    const QList<std::pair<const char*, support::Skin>> skins{{"webcore", support::Skin::WEBCORE}, {"aqua", support::Skin::AQUA},
-        {"retrowave", support::Skin::RETROWAVE}, {"vice", support::Skin::VICE}, {"destiny", support::Skin::DESTINY},
-        {"creed", support::Skin::CREED}, {"playstencil", support::Skin::PLAYSTENCIL}, {"feelstencil", support::Skin::FEELSTENCIL}};
-    for (const auto& [name, skin] : skins) {
+    for (const auto& [skin, name] : support::SKIN_NAMES) {
       forgetProcess();
       fileStore::saveSkin(QString::fromLatin1(name));
       MainWindow next(nullptr, /*restoreLast=*/false);
@@ -118,7 +115,7 @@ class MainWindowGuiTest : public QObject {
     }
     forgetProcess();
     fileStore::saveSkin(QStringLiteral("bogus"));
-    QCOMPARE(fileStore::loadSkin(), QString());
+    QVERIFY(!support::skinNamed(fileStore::loadSkin()));
     MainWindow junk(nullptr, /*restoreLast=*/false);
     QVERIFY(shown(junk));
     QCOMPARE(support::skin(), support::Skin::DEFAULT);

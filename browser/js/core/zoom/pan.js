@@ -78,7 +78,7 @@ export class ZoomPan {
   availContentWidth() { return availContentWidth(); }
   viewportChromeY() { return viewportChromeY(); }
   originAt(scale) { return originAt(this.app.canvas, scale); }
-  syncViewportHeight() { syncViewportHeight(); }
+  syncViewportHeight() { return syncViewportHeight(); }
   syncCoordPanelHeight() { syncCoordPanelHeight(); }
 
   zoomAroundCenter(newScale) { zoomAroundCenter(this, newScale); }
@@ -107,10 +107,11 @@ export class ZoomPan {
   }
 
   // The scale that fits the picture in the frame's content box right now, off the SAME
-  // measurements syncViewportHeight() sizes the viewport to (fixed insets clip the fit).
-  fitScale() {
+  // measurements syncViewportHeight() sizes the viewport to (fixed insets clip the fit). `measured`: the room
+  // syncViewportHeight() just read and returned, so syncRoom reads it once.
+  fitScale(measured = null) {
     const availW = this.availContentWidth();
-    const availH = Math.max(1, settledContentHeight() - this.viewportChromeY());
+    const availH = Math.max(1, settledContentHeight(measured) - this.viewportChromeY());
     // A small picture is magnified to fill the frame, as the desktop's fit does.
     const fit = this.clampScale(Math.min(availW / this.app.image.width, availH / this.app.image.height));
     // Round DOWN to the 1% the zoom input shows: rounding up re-introduces the overflow
@@ -169,15 +170,16 @@ export class ZoomPan {
 
   // A picture still at the fit it was given refits when its room changed (a row above grew late: a skin's toolbar,
   // the size line); a zoom the user chose is left alone.
-  followFit() {
+  followFit(measured = null) {
     const scale = this.app.scale;
     if (!this.app.image || this.fitShown == null || scale !== this.fitShown) return;
-    const fit = this.fitScale();
+    const fit = this.fitScale(measured);
     if (fit !== scale) this.fitToWindow(fit);
   }
 
   // The view re-measured after its room changed: the viewport, the panel, and a picture still at its fit.
-  syncRoom() { this.syncViewportHeight(); this.syncCoordPanelHeight(); this.followFit(); }
+  // The room syncViewportHeight() measured is the one the fit reads: one availContentHeight() per sync.
+  syncRoom() { const room = this.syncViewportHeight(); this.syncCoordPanelHeight(); this.followFit(room); }
 }
 
 // A landing picture takes its size at once: an arrival measured mid-ease flew in at another shape and snapped

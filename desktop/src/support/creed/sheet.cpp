@@ -1,7 +1,6 @@
 #include "sheet.hpp"
 
 #include "inks.hpp"
-#include "../aqua/still.hpp"
 #include "../retrowave/tokens.hpp"
 #include "../skin/SkinTraits.hpp"
 #include "../skin/skinSheet.hpp"
@@ -15,11 +14,6 @@ namespace stencil::support {
   using stencil::gui::Palette;
 
   namespace {
-    const QString& overlayTemplate() {
-      static const QString tpl = stencil::gui::readStylesheet(QStringLiteral("creed"));
-      return tpl;
-    }
-
     QString across(std::initializer_list<std::pair<double, QColor>> stops, bool vertical = false) {
       QString out = vertical ? QStringLiteral("qlineargradient(x1:0, y1:0, x2:0, y2:1") : QStringLiteral("qlineargradient(x1:0, y1:0, x2:1, y2:0");
       for (const auto& [at, c] : stops) out += QStringLiteral(", stop:%1 %2").arg(at).arg(skinRgba(c));
@@ -40,6 +34,11 @@ namespace stencil::support {
       return hot ? across({{0, QColor(40, 52, 46, 242)}, {1, QColor(10, 16, 14, 242)}}, true)
                  : across({{0, QColor(22, 34, 34, 235)}, {1, QColor(4, 10, 11, 235)}}, true);
     }
+    // tiles.css's dead rim, rgba(204, 218, 216, 0.24), flattened over the dead cap on the window sheet: Qt paints a
+    // QSS border's sides and rounded corners apart, so a translucent one shows bright corners and broken sides (user report).
+    QColor deadEdge(const CreedTokens& t) {
+      return rwOver(QColor(204, 218, 216, 61), rwOver(t.disabledBg, rwOver(t.sheet, t.deep)));
+    }
     QString face() { return QStringLiteral(R"("Myriad Pro", "Segoe UI", "Gill Sans", "Helvetica Neue", sans-serif)"); }   // tokens.css --cr-face
   }  // namespace
 
@@ -51,7 +50,7 @@ namespace stencil::support {
         {"%CR_SHEET%", rwOver(t.sheet, t.deep).name()}, {"%CR_MENU%", skinRgba(t.menu)}, {"%CR_SCRIM%", skinRgba(t.scrim)},
         {"%CR_WELL%", skinRgba(t.well)}, {"%CR_RULE%", skinRgba(t.rule)}, {"%CR_RULE_HI%", skinRgba(t.ruleHi)},
         {"%CR_FRAME%", skinRgba(t.frame)}, {"%CR_MUTED%", skinRgba(t.muted)}, {"%CR_DIM%", skinRgba(t.dim)},
-        {"%CR_DEAD_BG%", skinRgba(t.disabledBg)}, {"%CR_GOLD%", t.gold.name()}, {"%CR_GOLD_HI%", t.goldHi.name()},
+        {"%CR_DEAD_BG%", skinRgba(t.disabledBg)}, {"%CR_DEAD_EDGE%", deadEdge(t).name()}, {"%CR_GOLD%", t.gold.name()}, {"%CR_GOLD_HI%", t.goldHi.name()},
         {"%CR_GOLD_DEEP%", t.goldDeep.name()}, {"%CR_GOLD_INK%", t.goldInk.name()}, {"%CR_RIM%", t.rim.name()},
         {"%CR_RIM_HOT%", t.rimHot.name()}, {"%CR_INK%", t.ink.name()}, {"%CR_DANGER%", t.danger.name()},
         {"%CR_CAP%", cap(false)}, {"%CR_CAP_HOT%", cap(true)},
@@ -60,12 +59,11 @@ namespace stencil::support {
         {"%CR_RED%", across({{0, QColor(40, 12, 10, 204)}, {0.85, QColor("#a5392c")}, {1, QColor("#d0574c")}})},
         {"%CR_SUB_ARROW%", subMenuArrowPath(t.ink)}, {"%CR_TICK%", checkTickPath(QColor("#f6eebd"))}, {"%MENU_PAD_R%", QString::number(CTX_ROW_RIGHT_PAD_PX)},
         {"%CR_FACE%", face()}};
-    return stencil::gui::fillStylesheetTokens(overlayTemplate(), values);
+    return skinOverlay("creed", values);
   }
 
   QString buildCreedStylesheet(bool dark, const QString& accentKey) {
-    setSkinAccent(stencil::gui::accentPrimary(accentKey));
-    return withoutHover(stencil::gui::buildStylesheet(dark, accentKey)) + creedOverlay(dark, accentKey);
+    return hoverlessSkinStylesheet(dark, accentKey, &creedOverlay);
   }
 
   QColor creedToken(const char* css, bool dark) {

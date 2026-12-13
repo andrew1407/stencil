@@ -30,8 +30,8 @@ class ChatPersistenceTest(unittest.TestCase):
     self.assertEqual(
       restored.history,
       [
-        {"role": "user", "text": "hello", "images": []},
-        {"role": "assistant", "text": "hi there", "images": []},
+        {"role": "user", "text": "hello", "images": [], "restored": True},
+        {"role": "assistant", "text": "hi there", "images": [], "restored": True},
       ],
     )
 
@@ -56,7 +56,7 @@ class ChatPersistenceTest(unittest.TestCase):
       {"version": 1, "savedAt": 1, "messages": [{"role": "user", "text": "hi"}]}
     )
     chat = Chat.from_doc(text, _StubClient(_plan_json()))
-    self.assertEqual(chat.history, [{"role": "user", "text": "hi", "images": []}])
+    self.assertEqual(chat.history, [{"role": "user", "text": "hi", "images": [], "restored": True}])
 
   def test_from_doc_is_forgiving(self) -> None:
     # version != 1, malformed shapes, and bad JSON all mean "empty chat" —
@@ -86,7 +86,7 @@ class ChatPersistenceTest(unittest.TestCase):
       },
       client,
     )
-    self.assertEqual(chat.history, [{"role": "user", "text": "kept", "images": []}])
+    self.assertEqual(chat.history, [{"role": "user", "text": "kept", "images": [], "restored": True}])
 
   def test_from_doc_truncates_to_max_history(self) -> None:
     doc = {

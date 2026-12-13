@@ -4,10 +4,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { installDom } from '../helpers/dom.js';
+import { installDom, createStubElement } from '../helpers/dom.js';
 
-// notify() paints a toast, so the runner needs a document even headlessly.
-installDom();
+// notify() paints a toast, so the runner needs a document even headlessly; `told` keeps each one.
+const told = [];
+installDom().register('notify-balloon', createStubElement('div', { notify: (msg) => told.push(msg) }));
 
 const { ScriptError, runScript } = await import('../../js/console/scriptRunner.js');
 
@@ -134,28 +135,33 @@ test('a failure part-way reports the line and leaves earlier edits applied', asy
   const s = fakeStencil({
     apply() { throw new Error('canvas is gone'); },
   });
-  await assert.rejects(() => runScript('@crop 10%\n@filter bw', s));
+  told.length = 0;
+  await assert.rejects(() => runScript('@crop 10%\n@filter bw', s), /canvas is gone/);
   assert.deepEqual(names(s), ['crop'], 'the crop before it stands');
+  assert.deepEqual(told, ['Script failed at line 2: canvas is gone'], 'and no success is announced');
 });
 
+// One script that makes the lowerer emit every kind it can ('redo' is folded into the ledger, never
+// emitted): a kind with no entry below, or a runner that skips one, fails here.
 test('every op kind the core emits has a runner branch', async () => {
-  const s = fakeStencil();
-  await runScript(
-    '@source https://example.com/a.png:\n  @crop 10%\n  @filter bw\n  @line (1,1) (2,2)\n'
-    + '  @rect (3,3) (4,4)\n  @save out',
-    s,
-  );
+  const { parseScript } = await import('../../js/core/script.js');
+  const { OP_KINDS } = await import('../../js/core/script/types.js');
+  const text = '@source https://example.com/a.mp4:\n  @frame 3\n  @crop 10%\n  @filter bw\n  @line (1,1) (2,2)\n'
+    + '  @rect (3,3) (4,4)\n  @undo\n  @layout https://example.com/l.json\n  @fit fitPortrait\n  @save out';
+  const REACHES = { open: 'load', frame: 'load', crop: 'crop', filter: 'apply', line: 'setLines', rect: 'setLines',
+    layout: 'applyLayout', save: 'save', undo: 'undo', fit: null };   // fit sets a property, read below
+  const emitted = new Set(parseScript(text).ops.map((op) => op.kind));
+  assert.deepEqual([...emitted].sort(), OP_KINDS.filter((k) => k !== 'redo').sort(), 'the script covers every kind');
+  assert.deepEqual(Object.keys(REACHES).sort(), [...emitted].sort());
+  const s = fakeStencil({ pageFit: 'crop' });
+  const ran = await runScript(text, s, { fetchLayout: async () => ({ lines: [] }) });
+  assert.equal(ran, parseScript(text).ops.length, 'every op is counted as run');
   const seen = new Set(names(s));
-  for (const expected of ['load', 'crop', 'apply', 'setLines', 'save']) {
-    assert.ok(seen.has(expected), `no runner branch reached ${expected}`);
-  }
+  for (const [kind, call] of Object.entries(REACHES)) assert.ok(!call || seen.has(call), `the ${kind} op never reached ${call}`);
+  assert.equal(s.pageFit, 'fitPortrait', 'the fit op set the page fit');
+  assert.deepEqual(s.calls.filter((c) => c[0] === 'load').map((c) => c[2]), [{}, { frame: 3 }], 'the source, then its frame');
 
-  // An @undo that survives to a @save becomes a real rewind; @undo + @redo cancel in the
-  // core and correctly reach the runner as nothing at all.
-  const undone = fakeStencil();
-  await runScript('@filter bw\n@rect (1,1) (2,2)\n@undo\n@save', undone);
-  assert.ok(names(undone).includes('undo'));
-
+  // @undo + @redo cancel in the core and reach the runner as nothing at all.
   const cancelled = fakeStencil();
   await runScript('@filter bw\n@rect (1,1) (2,2)\n@undo\n@redo\n@save', cancelled);
   assert.ok(!names(cancelled).includes('undo'), 'an undone-then-redone edit needs no rewind');

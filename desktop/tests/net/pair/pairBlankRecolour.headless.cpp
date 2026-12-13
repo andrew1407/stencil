@@ -58,5 +58,25 @@ int main(int argc, char** argv) {
     r.put("p1", {{"blankColor", "#123456"}}, true);
     check(r.calls.isEmpty(), "no redraw for the host, an unchanged colour, a rename or a project that is no blank");
   }
+  {
+    Rig r;
+    PairEntry photo;
+    photo.record = QJsonObject{{"id", "p1"}, {"name", "photo"}, {"hasImage", true}, {"version", 0}};
+    photo.files.insert(QStringLiteral("original"), PairFile{QByteArray("\x07", 1), QStringLiteral("png")});
+    r.store.share(photo);
+    check(r.put("p1", {{"blankColor", "#ff0000"}, {"name", "tinted"}}, true).isEmpty(), "a guest's put on a photo is taken");
+    check(r.put("p1", {{"blankColor", "#0000ff"}}, true).isEmpty(), "and so is its second colour");
+    QJsonObject rec;
+    QJsonValue layout;
+    r.store.get("p1", rec, layout);
+    PairFile f;
+    check(rec.value("name").toString() == QLatin1String("tinted") && !rec.contains("blankColor") && !rec.value("blank").toBool(),
+          "a guest's colour never marks a photo a blank");
+    check(r.calls.isEmpty() && r.store.getFile("p1", "original", f).isEmpty() && f.bytes == QByteArray("\x07", 1),
+          "so no second colour has the host redraw the photo");
+    check(r.put("p1", {{"blankColor", "#00ff00"}}, false).isEmpty() && r.store.get("p1", rec, layout)
+              && rec.value("blankColor").toString() == QLatin1String("#00ff00"),
+          "the host's own colour on it still lands");
+  }
   return failures ? 1 : 0;
 }

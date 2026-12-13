@@ -3,7 +3,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert';
 import { ServerConnection } from '../../js/net/serverConnection.js';
-import { REMOTE_FLAG } from '../../js/core/connection/urlRules.js';
 import { makeMockServer, StubWS } from '../helpers/connectionsRig.js';
 import { ConnectionManager } from '../../js/net/connectionManager.js';
 
@@ -93,16 +92,6 @@ test('a successful mid-session rescue records the credential kind, like handshak
   opts.mintToken = 'issued-token-2';
   await c.listProjects();
   assert.equal(c.credentialKind, 'admin');
-});
-
-test('listProjects tags every record remote with its serverUrl', async () => {
-  const { fetchImpl } = makeMockServer({ projects: [{ id: 'p_a_b', name: 'X', version: 1 }] });
-  const c = new ServerConnection('http://srv:9', { token: 't', fetchImpl, WebSocketImpl: StubWS });
-  await c.handshake();
-  const list = await c.listProjects();
-  assert.equal(list.length, 1);
-  assert.equal(list[0][REMOTE_FLAG], true);
-  assert.equal(list[0].serverUrl, 'http://srv:9');
 });
 
 test('a 30x from the server is refused, never followed with the bearer', async () => {

@@ -26,6 +26,16 @@ const IMAGE_OPS = new Set(['crop', 'rotate', 'filter', 'layout', 'page', 'blank'
 export const planEditsTheImage = (plan) =>
   !!plan && ((plan.actions || []).some((a) => IMAGE_OPS.has(a.op)) || (plan.variants || []).length > 0);
 
+// §7: a project opened while a plan runs is the plan's own op; any other switch mid-turn stops the turn.
+let planDepth = 0;
+export const planRunning = () => planDepth > 0;
+// A turn stopped (`signal` aborted) while its reply settled runs nothing: Stop, or the user opening another project.
+export const whilePlanRuns = async (fn, signal) => {
+  if (signal?.aborted) throw Object.assign(new Error('Stopped.'), { name: 'AbortError' });
+  planDepth++;
+  try { return await fn(); } finally { planDepth--; }
+};
+
 export const VIDEO_FRAME_COUNT = 4;
 // Ask-option previews live in the shared chat log for the whole session but render
 // as small thumbs (no download/open affordance) — stored at thumbnail size.

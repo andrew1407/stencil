@@ -77,7 +77,8 @@ public static class DrawArguments
         {
             s = s[..^1];
         }
-        if (!double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out double n))
+        // NumberStyles.Float also reads NaN and Infinity, which no render or session JSON survives.
+        if (!double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out double n) || !double.IsFinite(n))
         {
             return false;
         }

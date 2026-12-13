@@ -5,15 +5,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import PAIR from '../../../../common/config/pair.json' with { type: 'json' };
+import REGISTRY from '../../../../common/config/llm/opRegistry.json' with { type: 'json' };
 import { appendChatRow, chatLog, resetChatLog, runLoggedChatTurn, sharedChatController, forgetChatController } from '../../../js/llm/chat/session.js';
 import { wirePairChat } from '../../../js/llm/chat/pairChat.js';
 import { guestOpsNote, unsharedNote, viewerGuestNote } from '../../../js/llm/chat/pairTurns.js';
 import { fakePairCtl, pairChatApp } from '../../helpers/pairChatRig.js';
+import { mockClock, runOut } from '../../helpers/timers.js';
 import { createChatController, GUEST_TURN_MARK } from '../../../js/llm/chat/controller.js';
 import { GUEST_ASK_NOTE } from '../../../js/llm/chat/respond.js';
 
 const fakeCtl = (state = {}) => fakePairCtl({ role: 'host', status: 'hosting', chatShare: true, ...state });
-const tick = () => new Promise((r) => setTimeout(r, 5));
 const OK = async () => ({ ok: true });
 const hosting = (peers, appPatch = {}) => {
   const { app, asked } = pairChatApp({ app: appPatch });
@@ -24,34 +25,34 @@ const hosting = (peers, appPatch = {}) => {
   return { app, ctl, asked, post, off };
 };
 
-test('a guest is answered with the access it has when its turn comes, not the one it posted with', async () => {
+test('a guest is answered with the access it has when its turn comes, not the one it posted with', async (t) => {
   const h = hosting([{ id: 'g2', name: 'Ann', access: 'view' }]);
+  t.after(h.off);
   await h.post('g2', 'crop it');
   assert.deepEqual(h.asked[0].refuseEdits.judge(), { ops: [], note: viewerGuestNote('Ann') }, 'made a viewer while it waited');
-  h.off();
 });
 
-test('a guest gone before its turn is not answered, and its place is given back', async () => {
+test('a guest gone before its turn is not answered, and its place is given back', async (t) => {
   const h = hosting([]);
+  t.after(h.off);
   await h.post('g9', 'crop it');
   assert.equal(h.asked.length, 0);
   assert.equal(chatLog().length, 0, 'no row for a guest that left');
-  h.off();
 });
 
-test('with the editor on a project the host does not share, a guest\'s message changes nothing', async () => {
+test('with the editor on a project the host does not share, a guest\'s message changes nothing', async (t) => {
   const h = hosting([{ id: 'g2', name: 'Ann', access: 'edit' }], { activeProjectId: 'private' });
+  t.after(h.off);
   await h.post('g2', 'crop it');
   assert.deepEqual(h.asked[0].refuseEdits.judge(), { ops: [], note: unsharedNote('Ann') });
-  h.off();
 });
 
-test('an error row crosses as plain words: the host\'s provider and endpoint stay on the host', () => {
+test('an error row crosses as plain words: the host\'s provider and endpoint stay on the host', (t) => {
   const h = hosting([]);
+  t.after(h.off);
   const row = appendChatRow({ role: 'assistant', text: 'Ollama at http://10.0.0.5:11434: connection refused', error: true });
   const sent = h.ctl.entries.find((e) => e.id === row.id);
   assert.equal(sent.text, 'The host\'s assistant could not answer.');
-  h.off();
 });
 
 // The real controller over a model that answers with `plan`: which ops ran, and what the user-text guard reads.
@@ -76,6 +77,19 @@ test('a guest\'s plan naming an op outside chat.guestOps is refused whole, sayin
   assert.deepEqual(mixed.entry.results, []);
 });
 
+// The allow-list against the registry, not against itself: an op that leaves the picture can never join it.
+test('every op a guest may ask for edits the picture only: no setting, capability, address, path or name', () => {
+  const OUTWARD = ['url', 'path', 'server', 'name', 'address'];
+  assert.ok(PAIR.chat.guestOps.length > 0);
+  for (const name of PAIR.chat.guestOps) {
+    const op = REGISTRY.ops.find((o) => o.name === name && o.profiles.includes('editor'));
+    assert.ok(op, `${name} is an editor op of the registry`);
+    assert.ok(!op.flags.editorSetting && !op.flags.consoleSetting && !op.flags.deferred, `${name} is no setting`);
+    assert.equal(op.requires, undefined, `${name} needs no host capability`);
+    assert.deepEqual(Object.keys(op.keys).filter((k) => OUTWARD.includes(k)), [], `${name} takes nothing that points outward`);
+  }
+});
+
 test('a guest\'s words are never the host\'s own: a URL it typed opens nothing', async () => {
   const plan = { actions: [{ op: 'openUrl', url: 'https://example.org/a.png' }] };
   const blocked = /not a URL you gave/;
@@ -84,17 +98,17 @@ test('a guest\'s words are never the host\'s own: a URL it typed opens nothing',
   assert.ok(!own || !blocked.test(own.message), 'the same words typed by the host do pass the guard');
 });
 
-test('as guest, a row still waiting on its own answer is not set aside to wait forever', () => {
+test('as guest, a row still waiting on its own answer is not set aside to wait forever', (t) => {
   resetChatLog();
   const app = { storage: { activeId: 'p1' }, activeProjectId: 'p1' };
   const ctl = fakeCtl({ role: 'guest', status: 'joined' });
   const off = wirePairChat(app, ctl, { probe: OK });
+  t.after(off);
   appendChatRow({ role: 'user', text: 'mine' });
   appendChatRow({ role: 'assistant', text: '…', pending: true });
   ctl.emit('chat', { on: true });
   ctl.emit('chat', { on: false });
   assert.deepEqual(chatLog().map((r) => [r.text, !!r.pending]), [['mine', false]]);
-  off();
 });
 
 const GUEST = { peer: true, judge: () => ({ ops: PAIR.chat.guestOps, note: guestOpsNote('Ann') }) };
@@ -133,23 +147,30 @@ test('a guest\'s message under the host\'s open card reaches the model as a new 
   assert.deepEqual(seen[1], ['tint it', `${GUEST_TURN_MARK}Sepia`]);
 });
 
-test('a guest\'s message waiting on the host\'s own turn is answered as that turn ends', async () => {
+test('a guest\'s message waiting on the host\'s own turn is answered as that turn ends', async (t) => {
+  mockClock(t);
   resetChatLog();
   const app = { storage: { activeId: 'p1' }, activeProjectId: 'p1' };
   forgetChatController(app);
-  let release, asked = [];
+  let release;
+  const turns = [];   // each turn as the model is asked, and as it answers
   const held = new Promise((r) => { release = r; });
-  sharedChatController(app, { create: () => ({ busy: false, send: async (text) => { asked.push(text); if (text === 'mine') await held; return { reply: 'ok', warnings: [], results: [] }; } }) });
+  sharedChatController(app, { create: () => ({ busy: false, send: async (text) => {
+    turns.push(`asked ${text}`);
+    if (text === 'mine') await held;
+    turns.push(`answered ${text}`);
+    return { reply: 'ok', warnings: [], results: [] };
+  } }) });
   const ctl = fakeCtl({ peers: [{ id: 'g1', name: 'Ann', access: 'edit' }] });
   const off = wirePairChat(app, ctl, { probe: OK });
+  t.after(off);
   ctl.set({});
   const own = runLoggedChatTurn(sharedChatController(app), 'mine', {});
   const answered = new Promise((done) => ctl.emit('chatPost', { guest: { id: 'g1', name: 'Ann', access: 'edit' }, text: 'theirs', done }));
-  await tick();
-  assert.deepEqual(asked, ['mine'], 'the guest waits while the host\'s turn runs');
+  await runOut(t);
+  assert.deepEqual(turns, ['asked mine'], 'the guest waits while the host\'s turn runs, however long');
   release();
   await own;
   await answered;
-  assert.deepEqual(asked, ['mine', 'theirs']);
-  off();
+  assert.deepEqual(turns, ['asked mine', 'answered mine', 'asked theirs', 'answered theirs']);
 });

@@ -2,6 +2,7 @@
 
 #include "dump.hpp"
 #include "scriptProgram.hpp"
+#include "../repoFiles.hpp"
 
 #include <filesystem>
 #include <fstream>
@@ -21,16 +22,6 @@ namespace {
     std::string dump;
     std::string diagnostics;
   };
-
-  std::filesystem::path repoRoot() {
-    std::filesystem::path dir = std::filesystem::current_path();
-    for (int i = 0; i < 16; ++i) {
-      if (std::filesystem::exists(dir / "CLAUDE.md")) return dir;
-      if (!dir.has_parent_path() || dir.parent_path() == dir) break;
-      dir = dir.parent_path();
-    }
-    return {};
-  }
 
   // A section ends at the next marker, so the blank line before it (and the file's own
   // final newline) belong to the file, not to the case.
@@ -87,7 +78,7 @@ namespace {
 }  // namespace
 
 TEST_CASE("script fixtures: every case matches its recorded dump and diagnostics") {
-  const std::filesystem::path root = repoRoot();
+  const std::filesystem::path root = repoFiles::root();
   REQUIRE_MESSAGE(!root.empty(), "could not locate the repo root (CLAUDE.md)");
   const std::filesystem::path path = root / "common/fixtures/script/cases.txt";
   REQUIRE_MESSAGE(std::filesystem::exists(path), "the script fixture corpus is missing");
@@ -108,7 +99,7 @@ TEST_CASE("script fixtures: every case matches its recorded dump and diagnostics
 }
 
 TEST_CASE("script fixtures: a parse never crashes on truncated input") {
-  const std::filesystem::path root = repoRoot();
+  const std::filesystem::path root = repoFiles::root();
   REQUIRE(!root.empty());
   const std::vector<Case> cases = readCases(root / "common/fixtures/script/cases.txt");
   std::string src;

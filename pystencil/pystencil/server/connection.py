@@ -16,7 +16,8 @@ from typing import Any
 from .._ffi.types import NoneType
 from .._net import _server_name_refused, _server_target_refused, _unverified_ssl_context
 from .files import _FileApi
-from .http import ServerError, _http_open, _json_request, _parse_http_error, _set_bearer
+from .http import (
+  ServerError, _http_open, _json_request, _minted_token, _parse_http_error, _set_bearer)
 from .projects import _ProjectApi
 from .urls import normalize_url, split_invite_token
 
@@ -75,7 +76,10 @@ class ServerConnection(_ProjectApi, _FileApi):
     status, payload = _http_open(req, self._error_from, context=self._ssl_ctx)
     if raw: return payload
     if status == 204 or not payload: return None
-    return json.loads(payload.decode("utf-8"))
+    try:
+      return json.loads(payload.decode("utf-8"))
+    except ValueError:
+      raise ServerError("badResponse", "the server's reply is not JSON", status=status) from None
 
   @staticmethod
   def _error_from(e: urllib.error.HTTPError) -> ServerError:
@@ -105,10 +109,10 @@ class ServerConnection(_ProjectApi, _FileApi):
       with self._mint_lock:
         if self.token == sent:  # else a racing request already re-minted
           try:
-            r = self._open(self._build_request("POST", "/auth/token", {}, token=self.credential))
+            self.token = _minted_token(
+              self._open(self._build_request("POST", "/auth/token", {}, token=self.credential)))
           except Exception:
             raise err from None
-          self.token = (r or {}).get("token", "")
       out = self._request(
         method, path, body=body, raw=raw, query=query, _retried=True)
       self.credential_kind = "admin"
@@ -118,8 +122,7 @@ class ServerConnection(_ProjectApi, _FileApi):
     """Mint a token, or probe the one supplied (twin of the browser's handshake())."""
     try:
       if not self.token:
-        r = self._request("POST", "/auth/token", body={})
-        self.token = (r or {}).get("token", "")
+        self.token = _minted_token(self._request("POST", "/auth/token", body={}))
       else:
         try:
           self._probe()
@@ -127,8 +130,7 @@ class ServerConnection(_ProjectApi, _FileApi):
         except ServerError as err:
           # An admin token holds no session but can mint; only an auth failure means that.
           if err.status is not None and err.status not in (401, 403): raise
-          r = self._request("POST", "/auth/token", body={})
-          self.token = (r or {}).get("token", "")
+          self.token = _minted_token(self._request("POST", "/auth/token", body={}))
           self._probe()
           self.credential_kind = "admin"
     except Exception:

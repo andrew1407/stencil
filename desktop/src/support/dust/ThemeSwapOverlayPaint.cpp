@@ -3,6 +3,7 @@
 #include "../genie/neonFrame.hpp"
 #include "../genie/neonPaint.hpp"
 #include "../vsync/FramePulse.hpp"
+#include "../vsync/GroundBeat.hpp"   // GroundBeat::isInForce
 #include "../vsync/OpaquePaint.hpp"
 #include "../vsync/PaintCost.hpp"
 
@@ -28,7 +29,10 @@ namespace stencil::gui {
     // The restyle has run; its relayouts are flushed so the photograph is the window as it now stands.
     QCoreApplication::sendPostedEvents(nullptr, QEvent::PolishRequest);
     QCoreApplication::sendPostedEvents(nullptr, QEvent::LayoutRequest);
-    fresh = parentWidget()->grab();
+    // A moving ground (a skin's sea or wave) shows live through the hole: a photograph of it froze it for the wipe (user
+    // report). Elsewhere the new look is photographed once, so Qt paints nothing under the cover each frame.
+    if (!support::GroundBeat::isInForce()) fresh = parentWidget()->grab();
+    else parentWidget()->update();   // nothing photographs it now: the new look's ground paints, and so joins the beat
     setOpaque(!fresh.isNull());
     raise();
     show();

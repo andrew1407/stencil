@@ -5,10 +5,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseCombo, eventCombo, comboMatchesEvent, dustOrigin, DUST_CURSOR_PX, LEAVE_GRACE_MS } from '../../../js/ui/tip/controlTooltip.js';
 import { TIP_SHOW_DELAY_MS, TIP_DUST_IN_MS } from '../../../js/ui/motion.js';
-import { COMPONENTS_CSS } from '../../helpers/css.js';
 import { installTooltipPage } from '../../helpers/tooltipRig.js';
 
-const componentsCss = COMPONENTS_CSS;
 const page = await installTooltipPage();
 
 // A keydown as the DOM reports it. `code` is the PHYSICAL key, which is the only side
@@ -123,32 +121,8 @@ test('the shake is wired to the tooltip’s own caps, one shot, and Escape still
   assert.equal(page.visible(), false, 'Escape dismisses, even when a cap spells it');
 });
 
-test('the keycap shake is one brief, non-repeating pass', () => {
-  const rule = componentsCss.match(/\.tip-key\.key-shake \{([\s\S]*?)\n\}/);
-  assert.ok(rule, 'the shake is styled');
-  const [, body] = rule;
-  assert.match(body, /animation: keycapShake 0\.32s [^;]*both;/);
-  assert.ok(!/infinite|alternate/.test(body), 'never loops');
-  const frames = componentsCss.match(/@keyframes keycapShake \{([\s\S]*?)\n\}/);
-  assert.ok(frames, 'and has its keyframes');
-  assert.match(frames[1], /0%, 100% \{ transform: none; \}/, 'it starts and ends put');
-});
-
-// ── Reduced motion ──────────────────────────────────────────────────────────
-
-test('reduced motion: the tooltip appears at once and the cap answers without moving', () => {
-  const block = componentsCss.match(
-    /@media \(prefers-reduced-motion: reduce\) \{[\s\S]*?#app-tooltip \{([\s\S]*?)\n    \}/);
-  assert.ok(block, 'the tooltip opts out under the preference');
-  assert.match(block[1], /transition: none;/);
-  assert.match(block[1], /transform: none;/, 'and lands in its end state, not the offset one');
-  assert.match(block[1], /--dissolve: 0;/, 'no half-sanded tooltip either');
-  assert.match(block[1], /mask-image: none;/, 'the grain is off outright, not merely settled');
-  assert.match(componentsCss, /\.tip-key\.key-shake \{ animation: none; \}/);
-  // The cap shakes and nothing else: no repaint, so it reads as the same key throughout.
-  const shake = componentsCss.match(/\.tip-key\.key-shake \{([\s\S]*?)\n\}/)[1];
-  assert.doesNotMatch(shake, /border-color|color:|background/);
-});
+// The shake's CSS (one brief, non-repeating pass that only moves the cap) and the reduced-motion opt-outs
+// (the tooltip lands at once, the cap answers without moving) are rows: tests/ui/cssContracts/tip.test.js.
 
 // A stretched control has its content at one end and its centre in empty space, so past DUST_CURSOR_PX
 // the pointer is the origin, as AppTooltip.hpp's `stretched` test already does (user report).

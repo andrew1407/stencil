@@ -49,3 +49,25 @@ func TestAFailedMoveRestoresTheRow(t *testing.T) {
 		t.Fatalf("discarded = %v, want the staged upload", files.discarded)
 	}
 }
+
+// A first original whose move fails leaves the project as imageless as it was, not flagged with an image
+// no path names.
+func TestAFailedFirstOriginalLeavesTheRowWithoutAnImage(t *testing.T) {
+	svc, st, files := fileSvc(t)
+	st.Seed(protocol.ProjectRecord{ID: "p_1", BlankColor: "#ffffff", Blank: true})
+	files.commitErr = errors.New("rename: no space")
+	if _, err := svc.Store(context.Background(), put(protocol.KindOriginal), strings.NewReader("bytes")); err == nil {
+		t.Fatal("a failed move must fail the upload")
+	}
+	rec, _ := st.Project("p_1")
+	if rec.HasImage || rec.OriginalPath != "" || rec.ImageW != 0 || rec.OriginalHash != "" {
+		t.Fatalf("row after a failed first original = %+v, want no image", rec)
+	}
+	st.Seed(protocol.ProjectRecord{ID: "p_1", HasImage: true, OriginalPath: "projects/p_1/original.jpg"})
+	if _, err := svc.Store(context.Background(), put(protocol.KindOriginal), strings.NewReader("bytes")); err == nil {
+		t.Fatal("a failed move must fail the upload")
+	}
+	if rec, _ := st.Project("p_1"); !rec.HasImage || rec.OriginalPath != "projects/p_1/original.jpg" {
+		t.Fatalf("row after a failed replace = %+v, want its image kept", rec)
+	}
+}

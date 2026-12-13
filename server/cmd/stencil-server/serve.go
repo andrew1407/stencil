@@ -69,7 +69,7 @@ func listenTCP(cfg config.Config, tlsConf *tls.Config) (net.Listener, error) {
 }
 
 // serve runs both listeners until a signal arrives or HTTP fails, then drains within drain, in order: the
-// sweep goroutines, TCP accepts, every live conn, then HTTP.
+// sweeps are told to stop, TCP accepts end, every live conn is hung up, the sweeps are joined, HTTP, the hub.
 func serve(ctx context.Context, srv *http.Server, tcpLn net.Listener, h *hub.Hub, tcpAddr, banner string, tlsOn bool, stop func(), sweepWG *sync.WaitGroup, drain time.Duration) error {
 	go func() {
 		log.Printf("TCP feed listener on %s (tls=%v)", tcpAddr, tlsOn)

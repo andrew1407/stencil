@@ -14,6 +14,9 @@ use super::env::child_env;
 use super::progress;
 use crate::locate;
 
+/// Leads every argv: the CLI refuses a launch link as the input instead of expanding it.
+const FLAG_NO_LAUNCH_LINKS: &str = "--no-launch-links";
+
 /// Raw capture from one CLI invocation; `stdout` is empty unless the run captured it.
 pub struct CliOutput {
     pub success: bool,
@@ -138,6 +141,8 @@ async fn spawn(
     let mut child = tokio::process::Command::new(&bin)
         // `.` is the inherited working directory; a confined run names its sandbox root.
         .current_dir(dir.unwrap_or(Path::new(".")))
+        // A launch link a model or a chat hands over never chooses the server (cli/CONTRACT.md).
+        .arg(FLAG_NO_LAUNCH_LINKS)
         .args(argv.iter().map(|token| token.as_ref()))
         .env_clear()
         .envs(child_env(std::env::vars_os()))

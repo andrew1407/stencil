@@ -50,15 +50,15 @@ imports a spec. `playwright.config.js` sits above all three, reading `config.js`
 | `playwright.config.js` | the test projects, their workers, the `webServer` | projects that share one server's state run serially |
 | `helpers/config.js` | the app's host and port | the one place; a port of its own, so a stray dev server is never reused |
 | `helpers/static-server.js`, `helpers/compose/` | the Node static server; compose up / down with the server's LLM env at the stub | up only under `E2E_STACK=1`, down only under `E2E_STACK_DOWN=1` |
-| `helpers/boot.js` | `gotoApp(page, { motion })`: clear `localStorage`, navigate, await `window.stencil` | every browser spec boots through it |
+| `helpers/boot.js` | `gotoApp(page, { motion })`: clear `localStorage`, navigate, await `window.stencil`; an uncaught page error or a CSP violation fails the test (`watchPageErrors`); `stillBoxes` / `stillScroll` wait on the page holding still (no animation, no box or scroll moving) | every browser spec boots through it; a settle waits on the page, not the clock — a sleep stays only where elapsed time is the condition |
 | `helpers/extension.js` | the persistent-context launch + extension-id resolution | headed; CI wraps in xvfb |
 | `helpers/cli/` | one run of the Zig binary read by its argv/outcome contract; lines piped into `stencil --console` | the stderr grammar mcp and bot parse; the console spawns async so the in-process stub stays reachable |
-| `helpers/desktop/`, `helpers/pairing/` | the desktop pairing driver as a child answering JSON lines; one face over a browser tab, a desktop window and a CLI console as peers of a pairing, the gate on their binaries, an invite code rewritten by the harness, two browser tabs paired by codes (`pairing/tabs.js`), and `test` for a spec that opens browser contexts of its own | a peer opened is a peer closed: `close()` resolves on the child's exit, a peer that fails to open closes those before it, and every context a test opened is closed as it ends |
+| `helpers/desktop/`, `helpers/pairing/` | the desktop pairing driver as a child answering JSON lines; one face over a browser tab, a desktop window and a CLI console as peers of a pairing, the shared assistant chat over each (`pairing/chat.js`), the gate on their binaries, an invite code rewritten by the harness, two browser tabs paired by codes (`pairing/tabs.js`), and `test` for a spec that opens browser contexts of its own | a peer opened is a peer closed: `close()` resolves on the child's exit, a peer that fails to open closes those before it, and every context a test opened is closed as it ends |
 | `helpers/stcCases.js` | reads the shared `.stc` corpus (`common/fixtures/script/cases.txt`) | script inputs come from the corpus, so the cli and the browser run what the core is proved on |
-| `helpers/server/` | REST helpers; WS + raw-TCP clients for the events feed | |
+| `helpers/server/` | REST helpers; WS + raw-TCP clients for the events feed; `traffic.js`, a page's server writes counted from both ends (`settled`); `stack.js`, the fullstack setup — a `test` holding a session token, `describeStack`, a page connected to the server, a picture opened as a server-linked project | every fullstack spec takes its token, its stack skip and its linked project from `stack.js` |
 | `helpers/chat.js`, `drag.js`, `uiPin.js`, `openImage.js` | the chat readers and gestures; the touch driver; the pin recorder; the Open Image driver | |
 | `helpers/png.js` | a real PNG encoded with Node's own `zlib` | the picture a spec hands a file input |
-| `helpers/llm-stub.js` | the scriptable stub LLM for every wire shape | **all model traffic ends here** |
+| `helpers/llm-stub.js` | the scriptable stub LLM for every wire shape, a reply's pictures in each wire's own form | **all model traffic ends here** |
 | `fixtures/` | host pages the extension scanner loads, `project.stencil`, `cli-layout.json`, a stand-in for the desktop pairing driver | `project.stencil` is opened by both the browser and the cli specs; the stand-in plays only what the real driver never does (no start, no answer, no quit) |
 | `pins/common/`, `pins/<platform>/` | the UI-pin baselines, one JSON per pinned state: the platform-stable half (`commonOf`: no box metrics, no UA-inked input colours) and the whole capture | the common half runs everywhere; a platform without its own baselines checks only that half |
 | `tests/specGuard.test.js` | the test-count floor, that every spec is claimed by a project, and that no UI pin holds a literal app version | a `node --test` lint; `npm test` runs it before Playwright |
@@ -203,10 +203,11 @@ only, an about line's version held as `v<version>` so a release bump moves no pi
 are not walked.
 - **Serial-vs-parallel project split.** `playwright.config.js` — projects sharing one server and
   stub port run serially; the rest are `fullyParallel`.
-- **Capability gate (self-skip).** `stackEnabled` (`server/api.js`), `cliAvailable` (`cli/run.js`),
-  `needsApps` (`pairing/setup.js`), the `PINS_DIR` check in `expectPin`, `GET /llm/info` in the LLM
-  specs — a missing prerequisite is a reported skip, never a pass; `E2E_REQUIRE_PINS` and
-  `E2E_REQUIRE_PAIRING` turn the pin and the pairing skip into a failure where both must run.
+- **Capability gate (self-skip).** `stackEnabled` (`server/api.js`), `needsCli` (`cli/run.js`),
+  `needsApps` (`pairing/setup.js`), the `PINS_DIR` check in `expectPin`, `needsLlm` over `GET /llm/info`
+  in the LLM specs — a missing prerequisite is a reported skip, never a pass; `E2E_REQUIRE_PINS`,
+  `E2E_REQUIRE_PAIRING`, `E2E_REQUIRE_CLI` and `E2E_REQUIRE_LLM` turn each skip into a failure
+  where it must run.
 - **A pairing spec.** `openPeers` opens a browser tab, a desktop driver and a console as peers with
   one set of verbs; one hosts, the others join by invite and answer codes, and the spec asserts what
   each app shows of the other's lines, access, removal and chat. A refusal is asserted by what the

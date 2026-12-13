@@ -58,6 +58,17 @@ namespace stencil::gui {
         zones->setSingle();
     }
 
+    // The verdict a drag's enter reached: its moves re-read it instead of re-ranking every candidate. One drag at a
+    // time crosses the app, and each enter (this window's or another's) decides afresh.
+    struct DragVerdict {
+      const QMimeData* mime = nullptr;
+      bool ok = false;
+    };
+    DragVerdict& dragVerdict() {
+      static DragVerdict verdict;
+      return verdict;
+    }
+
     enum class DropTarget { CANCEL, HERE, NEW_WINDOW };
 
     // An image already open → ask this window vs a new one (the browser's askAlt).
@@ -79,7 +90,8 @@ namespace stencil::gui {
   }  // namespace
 
   void MainWindow::dragEnterEvent(QDragEnterEvent* event) {
-    if (!canDrop(event->mimeData())) return;
+    dragVerdict() = {event->mimeData(), canDrop(event->mimeData())};
+    if (!dragVerdict().ok) return;
     event->acceptProposedAction();
     if (overlays.dropZones) {
       showKind(overlays.dropZones, dropKindOf(event->mimeData()), canvas->hasImage());
@@ -89,7 +101,8 @@ namespace stencil::gui {
   }
 
   void MainWindow::dragMoveEvent(QDragMoveEvent* event) {
-    if (!canDrop(event->mimeData())) return;
+    const DragVerdict& seen = dragVerdict();
+    if (!(seen.mime == event->mimeData() ? seen.ok : canDrop(event->mimeData()))) return;
     event->acceptProposedAction();
     if (overlays.dropZones) overlays.dropZones->setActiveLeft(onSaveHalf(this, overlays.dropZones, event->position()));
   }
@@ -116,7 +129,8 @@ namespace stencil::gui {
     }
 
     switch (dropKindOf(src)) {
-      case DropKind::LAYOUT: parts.sourceOpener.applyLayoutFromSource(src.value); return;
+      // A dropped web URL is the PAGE's choice, not one the user typed: the strict tier, as a link's.
+      case DropKind::LAYOUT: parts.sourceOpener.applyLayoutFromSource(src.value, src.kind == DropSrc::URL); return;
       case DropKind::SCRIPT: parts.scriptHost.runScriptFromFile(src.value); return;
       case DropKind::OPEN: break;
     }
@@ -128,8 +142,8 @@ namespace stencil::gui {
     const QString source = src.value;
     const bool isLocal = src.kind == DropSrc::LOCAL_FILE;
     const QStringList fallbacks = src.fallbacks;
-    const auto openHere = [&] { if (isLocal) parts.sourceOpener.openImageHere(source, incognito); else parts.sourceOpener.openSourceHere(source, -1, incognito, fallbacks); };
-    const auto openNew = [&] { if (isLocal) parts.sourceOpener.openImageInNewWindow(source, incognito); else parts.sourceOpener.openSourceInNewWindow(source, -1, incognito, fallbacks); };
+    const auto openHere = [&] { if (isLocal) parts.sourceOpener.openImageHere(source, incognito); else parts.sourceOpener.openSourceHere(source, -1, incognito, fallbacks, /*strict=*/true); };
+    const auto openNew = [&] { if (isLocal) parts.sourceOpener.openImageInNewWindow(source, incognito); else parts.sourceOpener.openSourceInNewWindow(source, -1, incognito, fallbacks, /*strict=*/true); };
 
     const DropTarget where = askDropTarget(this, canvas->hasImage());
     if (where == DropTarget::CANCEL) return;

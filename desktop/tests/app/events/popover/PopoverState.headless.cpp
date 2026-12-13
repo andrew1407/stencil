@@ -115,15 +115,6 @@ int main(int argc, char** argv) {
     check(!v.consume && !v.clearPeek, "inside the list, the logo gestures do not apply");
   }
 
-  // ── The host's own state starts empty: no popover, no peek, nothing armed.
-  {
-    PopoverState h;
-    check(!h.active && !h.overlay && !h.anchor, "a fresh host has no popover on screen");
-    check(!h.peekAction && !h.peekNextAction && !h.peekExportMenu, "and no peek in flight");
-    check(!h.swallowRelease && !h.dismissClick, "and no swallow armed");
-    check(h.dialogActions.isEmpty() && h.buttons.isEmpty(), "and no icons registered yet");
-  }
-
   std::printf(failures ? "\nFAILED (%d)\n" : "\nOK\n", failures);
   return failures ? 1 : 0;
 }

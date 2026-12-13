@@ -3,12 +3,9 @@
 use super::{ImageAttachment, MAX_IMAGE_BYTES};
 
 /// providers.json `attachments.mediaTypes` (§7): each attachable extension's media type.
-static ATTACHABLE: std::sync::LazyLock<serde_json::Value> = std::sync::LazyLock::new(|| {
-    let asset: serde_json::Value =
-        serde_json::from_str(include_str!("../../../common/config/llm/providers.json"))
-            .expect("canonical common/config/llm/providers.json is not valid JSON");
-    asset["attachments"]["mediaTypes"].clone()
-});
+fn attachable() -> &'static serde_json::Value {
+    &crate::llmtransport::PROVIDERS_ASSET["attachments"]["mediaTypes"]
+}
 
 /// Try to read a local image file into a vision attachment (contract §7 media types). A
 /// URL / missing path yields no note; an unsupported, oversized or unreadable file does.
@@ -22,7 +19,7 @@ pub fn attach_local_image(input: &str) -> (Option<ImageAttachment>, Option<Strin
         .extension()
         .map(|e| e.to_string_lossy().to_ascii_lowercase())
         .unwrap_or_default();
-    let media_type = match ATTACHABLE[extension.as_str()].as_str() {
+    let media_type = match attachable()[extension.as_str()].as_str() {
         Some(media_type) => media_type,
         None => {
             let other = extension.as_str();

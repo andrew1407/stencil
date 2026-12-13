@@ -42,10 +42,6 @@ class QVBoxLayout;
 class MainWindowGuiTest;
 
 // Top-level window; browser twin js/ui/layout.js + toolbar.js + the DrawingApp wiring.
-namespace stencil::net::pair {
-  struct PairBacking;
-  struct PairEntry;
-}
 namespace stencil::gui {
 
   class ArrowPanner;
@@ -126,7 +122,7 @@ namespace stencil::gui {
     QByteArray buildStencilBytes();
     fileStore::LayoutMeta currentLayoutMeta() const;
     QColor toolButtonIconColor(QAction* act, const QColor& normal, const QToolButton* btn = nullptr) const;   // btn: act's own button, else looked up
-    void applyTheme(bool keyed = false);   // keyed: the palette pass only when its look moved
+    void applyTheme(bool keyed = false);   // keyed: the palette pass only when its look moved (ThemePainter::paint)
     void positionOverlayArrows();
     // A file dialog closes every open popup; Upload/Download re-open the flyout on the script row.
     void reopenScriptFlyout();
@@ -151,20 +147,14 @@ namespace stencil::gui {
     ThemePainter::Hooks themeSeam();
     EditorView::Hooks viewSeam();
     void persistSettings();
-    // The pairing (app/pair/MainWindowPair.cpp): its controller, a project as a share entry, the windows.
-    void setupPairing();
-    std::optional<stencil::net::pair::PairEntry> pairEntryOf(const QString& id);
-    stencil::net::pair::PairBacking pairBacking();
-    void openPairDialog();
+    PairWindow::Hooks pairSeam();
+    ActionGate::Hooks actionGateSeam();
     QString viewerRefusal(bool say = false);   // pair §6b: why this editor takes no edit ('' = it does); toasted when `say`
     void setActionTip(QAction* a, const QString& desc);
     void updateStatusIdle();
-    void keyPressEvent(QKeyEvent* event) override;
-    void keyReleaseEvent(QKeyEvent* event) override;
-    void dragEnterEvent(QDragEnterEvent* event) override;
-    void dragMoveEvent(QDragMoveEvent* event) override;
-    void dragLeaveEvent(QDragLeaveEvent* event) override;
-    void dropEvent(QDropEvent* event) override;
+    void keyPressEvent(QKeyEvent* event) override; void keyReleaseEvent(QKeyEvent* event) override;
+    void dragEnterEvent(QDragEnterEvent* event) override; void dragMoveEvent(QDragMoveEvent* event) override;
+    void dragLeaveEvent(QDragLeaveEvent* event) override; void dropEvent(QDropEvent* event) override;
     int execMaybePopover(QDialog& dlg, QAction* opener = nullptr);
     void dismissPopover();
     bool chatCompactShowing() const;
@@ -206,7 +196,8 @@ namespace stencil::gui {
     WindowParts parts{*this, {hoverTipSeam(), exportMenusSeam(), styleControlsSeam(), chatAppliersSeam(), settingsDialogsSeam(),
                             scriptHostSeam(), persistenceSeam(), popoverSeam(), consoleSeam(), fullscreenSeam(),
                             chatDockHostSeam(), toolbarBuilderSeam(), actionsBuilderSeam(), menuBuilderSeam(),
-                            canvasMenuSeam(), sourceOpenerSeam(), dockChromeSeam(), themeSeam(), viewSeam()}};
+                            canvasMenuSeam(), sourceOpenerSeam(), dockChromeSeam(), themeSeam(), viewSeam(), pairSeam(),
+                            actionGateSeam()}};
     bool showCovered = false, firstShow = true;
     BlockedCursor blocked;
     PaintedTheme painted;
@@ -225,6 +216,5 @@ namespace stencil::gui {
     std::unique_ptr<ArrowPanner> arrowPan;
     std::unique_ptr<PairController> pairing;
     std::unique_ptr<NarrowLayout> narrow;   // the narrow-window steps (app/narrow/)
-    RemoteLink linkBeforePairing;
   };
 }  // namespace stencil::gui

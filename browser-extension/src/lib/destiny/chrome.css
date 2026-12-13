@@ -4,10 +4,11 @@
    css/destiny/ground.css and tiles.css. */
 :root[data-skin="destiny"] { background: var(--ds-ground); color: var(--ds-ink); }
 :root[data-skin="destiny"] body { background: transparent; color: var(--ds-ink); }
-/* The smoke drifts left to right without end: two sheets, each sliding exactly one tile (420 and 760 px) a loop. */
+/* The smoke drifts left to right without end: two sheets, each sliding exactly one tile (420 and 760 px) a loop.
+   Each overhangs the left by a far tile at least: 60% of a popup's width is less. */
 :root[data-skin="destiny"] body::before,
 :root[data-skin="destiny"] body::after {
-  content: ''; position: fixed; inset: -20% -10% -20% -60%; z-index: -2; pointer-events: none;
+  content: ''; position: fixed; inset: -20% -10% -20% min(-60%, -760px); z-index: -2; pointer-events: none;
   background: var(--ds-smoke) 0 0 / 420px 420px;
   opacity: 0.9;
   animation: ds-smoke-near 38s linear infinite;

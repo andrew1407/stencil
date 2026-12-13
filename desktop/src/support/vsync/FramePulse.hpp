@@ -35,11 +35,6 @@ namespace stencil::support {
     }
 
     int size() const { return int(subs.size()); }
-    // An ambient beat (a skin's ground, its one step on the clock) stands aside while any other motion is on it, so that
-    // motion has the whole frame; it still beats every `maxHoldMs`, never seen to stop.
-    bool ambientMayBeat(qint64 lastBeatMs, qint64 nowMs, int maxHoldMs = 250) const {
-      return size() <= 1 || lastBeatMs < 0 || nowMs - lastBeatMs >= maxHoldMs;
-    }
     // While `holder` lives, a beat in two steps nothing: a window whose paint outruns the frame moves at a
     // steady half rate, not an uneven full one (app/chrome/windowMotion.hpp holds it).
     void holdHalfRate(QObject* holder) { halfHolders.push_back(QPointer<QObject>(holder)); }

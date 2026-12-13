@@ -3,6 +3,7 @@
 // login, a relay-only link opens through it, and a wrong password still pairs directly. Needs -Dpair.
 const std = @import("std");
 const pair = @import("../../src/pair/pair.zig");
+const rig = @import("rig.zig");
 const testing = std.testing;
 
 const user = "relay-user";
@@ -33,14 +34,6 @@ fn startServer(url: *[32]u8) !struct { *JuiceServer, []const u8 } {
     return .{ s, try std.fmt.bufPrint(url, "turn:127.0.0.1:{d}", .{juice_server_get_port(s)}) };
 }
 
-fn waitJoined(io: std.Io, p: *pair.Pairing) !void {
-    const t0 = std.Io.Clock.now(.awake, io).toMilliseconds();
-    while (p.status().state != .joined) {
-        if (std.Io.Clock.now(.awake, io).toMilliseconds() - t0 > 20_000) return error.Timeout;
-        try io.sleep(.fromMilliseconds(20), .awake);
-    }
-}
-
 fn expectNoLogin(text: []const u8) !void {
     try testing.expect(std.mem.indexOf(u8, text, user) == null);
     try testing.expect(std.mem.indexOf(u8, text, password) == null);
@@ -49,24 +42,13 @@ fn expectNoLogin(text: []const u8) !void {
 /// Pairs a host and a guest gathering with `opts`; true when the offer carried a relay candidate.
 fn pairWith(io: std.Io, opts: pair.Options) !bool {
     const a = testing.allocator;
-    const host = try pair.Pairing.create(a, io, "Host", opts);
-    defer host.destroy();
-    const guest = try pair.Pairing.create(a, io, "Guest", opts);
-    defer guest.destroy();
-    try host.startHosting();
-    const offer = try host.invite();
-    defer a.free(offer);
-    try expectNoLogin(offer);
-    var decoded = try pair.codes.decode(a, .offer, offer);
+    const p = try rig.pairOverRtc(io, opts);
+    defer p.stop();
+    try expectNoLogin(p.offer);
+    var decoded = try pair.codes.decode(a, .offer, p.offer);
     defer decoded.deinit(a);
     try expectNoLogin(decoded.sdp);
-    var joined: pair.Joined = .{};
-    try guest.join(offer, &joined);
-    defer a.free(joined.code);
-    try expectNoLogin(joined.code);
-    var accepted: pair.Accepted = .{};
-    try host.accept(joined.code, &accepted);
-    try waitJoined(io, guest);
+    try expectNoLogin(p.code);
     return std.mem.indexOf(u8, decoded.sdp, "typ relay") != null;
 }
 

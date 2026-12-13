@@ -1,6 +1,6 @@
 //! The pictures and clips a `stencil_prompt` reply carried (`llm-chat.md` §14.5–§14.6): each kept one
 //! written as it came into `output_dir` under its §14.3 name, made free against the files there,
-//! measured from its header (past `maxSide` dropped), listed, and previewed on request.
+//! measured from its header (past `maxSide` or `maxPixels` dropped), listed, and previewed on request.
 
 use std::fmt::Write;
 use std::io::Write as _;
@@ -10,7 +10,7 @@ use schemars::JsonSchema;
 use serde::Serialize;
 
 use super::clip_size;
-use crate::llm::{is_clip_type, ImageAttachment, REPLY_IMAGES};
+use crate::llm::{is_clip_type, too_large, ImageAttachment};
 use crate::server::tools::preview::Previews;
 
 /// §14.3 when nothing named the turn.
@@ -81,14 +81,18 @@ fn extension(media_type: &str) -> &'static str {
 }
 
 /// Create `dir/<name>.<ext>`, else `<name> 2.<ext>`, … — never replacing a file, never
-/// following a link where the name lands.
+/// following a link where the name lands. A write that fails part-way leaves no file behind.
 fn write_free(dir: &Path, name: &str, ext: &str, bytes: &[u8]) -> Result<String, String> {
     for n in 1..=MAX_SUFFIX {
         let file = if n == 1 { format!("{name}.{ext}") } else { format!("{name} {n}.{ext}") };
         let path = dir.join(file);
         match std::fs::OpenOptions::new().write(true).create_new(true).open(&path) {
             Ok(mut out) => {
-                out.write_all(bytes).map_err(|e| format!("could not write '{}': {e}", path.display()))?;
+                if let Err(e) = out.write_all(bytes) {
+                    drop(out);
+                    let _ = std::fs::remove_file(&path);
+                    return Err(format!("could not write '{}': {e}", path.display()));
+                }
                 return Ok(path.to_string_lossy().into_owned());
             }
             Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
@@ -109,7 +113,6 @@ impl Pictures {
             self.failures.push(format!("note: could not create '{}': {e}", dir.display()));
             return;
         }
-        let max = REPLY_IMAGES.max_side;
         for image in images {
             let Ok(bytes) = crate::base64::decode(&image.data) else {
                 self.dropped += 1;
@@ -118,7 +121,7 @@ impl Pictures {
             let size = clip_size::frame_size(&image.media_type, &bytes);
             // Only a video may go unmeasured: its frame size can sit past what the walk reads.
             let unmeasured_ok = image.media_type.starts_with("video/");
-            if size.map_or(!unmeasured_ok, |(w, h)| w > max || h > max) {
+            if size.map_or(!unmeasured_ok, |(w, h)| too_large(w, h)) {
                 self.dropped += 1;
                 continue;
             }

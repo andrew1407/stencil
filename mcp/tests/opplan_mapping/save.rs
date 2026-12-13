@@ -108,6 +108,24 @@ fn a_save_path_is_honored_inside_output_dir_as_a_folder_or_a_stencil_file() {
     );
 }
 
+/// The runs go out together, so two saves on one file would race; the stem dedupe alone does
+/// not see an explicit `.stencil` path.
+#[test]
+fn two_saves_naming_one_destination_stay_distinct() {
+    let plan = plan_of(
+        r##"{"reply":"x","actions":[
+            {"op":"save","path":"keep/a.stencil"},{"op":"rotate","dir":"right","times":1},
+            {"op":"save","path":"keep/A.stencil"},{"op":"save","name":"b"},
+            {"op":"save","path":"b.stencil"}]}"##,
+    );
+    let requests = to_edit_requests(&plan, Some("a.png"), "out", &mut Vec::new()).unwrap();
+    let outputs: Vec<&str> =
+        requests.iter().filter(|r| r.project).map(|r| r.params.output.as_str()).collect();
+    let expected = ["keep/a.stencil", "keep/A-2.stencil", "b.stencil", "b-2.stencil"]
+        .map(|name| std::path::Path::new("out").join(name).to_string_lossy().into_owned());
+    assert_eq!(outputs, expected);
+}
+
 #[test]
 fn a_save_path_that_would_escape_output_dir_saves_to_the_usual_place_with_a_note() {
     for escape in ["/tmp/out", "../up", "a/../../up", "~/Downloads"] {

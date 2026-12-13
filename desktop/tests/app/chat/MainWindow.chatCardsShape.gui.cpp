@@ -11,7 +11,7 @@ class MainWindowGuiTest : public QObject {
   // Reduced motion: the card is simply THERE on the short fade — no cloud, and above all
   // no card left sitting at opacity 0 for a flight that never ran.
   void reducedMotionChatCardArrivesAtOnce() {
-    qputenv("STENCIL_NO_ANIM", "1");   // the suite's own default; set explicitly for the reader
+    const auto still = withoutMotion();   // the suite's own default; pinned for the reader
     MainWindow win(nullptr, false);
     win.resize(1000, 760);
     win.show();

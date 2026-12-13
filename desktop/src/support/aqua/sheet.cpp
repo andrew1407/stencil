@@ -2,6 +2,7 @@
 #include "../sheets/chatSheets.hpp"
 
 #include "../sheets/artCache.hpp"
+#include "../skin/skinSheet.hpp"
 #include "gradient.hpp"
 #include "indicators.hpp"
 #include "table.hpp"
@@ -22,11 +23,6 @@ namespace stencil::support {
   using stencil::gui::Palette;
 
   namespace {
-    const QString& overlayTemplate() {
-      static const QString tpl = stencil::gui::readStylesheet(QStringLiteral("aqua"));
-      return tpl;
-    }
-
     // --aq-gel-top → %AQ_GEL_TOP%
     QString tokenName(const QString& css) {
       QString t = css.mid(2).toUpper();
@@ -118,7 +114,7 @@ namespace stencil::support {
     values.insert(QStringLiteral("%AQ_FOCUS_HALO%"), halo(tok("--aq-focus"), 0.6));
     values.insert(QStringLiteral("%AQ_SELECT_HALO%"), halo(tok("--aq-select"), 0.25));
     values.insert(QStringLiteral("%AQ_PINSTRIPE%"), pinstripePath(tok("--aq-stripe"), tok("--aq-face")));
-    return stencil::gui::fillStylesheetTokens(overlayTemplate(), values);
+    return skinOverlay("aqua", values);
   }
 
   QString buildAquaStylesheet(bool dark, const QString& accentKey) {

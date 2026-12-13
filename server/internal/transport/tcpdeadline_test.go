@@ -6,7 +6,9 @@ package transport
 import (
 	"context"
 	"errors"
+	"net"
 	"os"
+	"sync"
 	"testing"
 	"time"
 )
@@ -91,19 +93,45 @@ func TestTCPReadTimesOutAnIdlePeer(t *testing.T) {
 	}
 }
 
-// A live peer is not reaped: traffic inside the idle window keeps the connection
-// up, because each Read re-arms the deadline.
+// readDeadlines records every read deadline a tcpConn sets on its socket.
+type readDeadlines struct {
+	net.Conn
+	mu  sync.Mutex
+	set []time.Time
+}
+
+func (d *readDeadlines) SetReadDeadline(at time.Time) error {
+	d.mu.Lock()
+	d.set = append(d.set, at)
+	d.mu.Unlock()
+	return d.Conn.SetReadDeadline(at)
+}
+
+func (d *readDeadlines) last() (time.Time, int) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	return d.set[len(d.set)-1], len(d.set)
+}
+
+// The idle window is per Read, not per connection: every Read with no deadline of its own arms a fresh
+// one, a whole window ahead of the moment it starts.
 func TestTCPIdleTimeoutIsPerReadNotPerConnection(t *testing.T) {
 	prev := tcpIdleTimeout.get()
-	tcpIdleTimeout.set(300 * time.Millisecond)
+	tcpIdleTimeout.set(time.Hour)
 	t.Cleanup(func() { tcpIdleTimeout.set(prev) })
-
-	client, server := tcpPair(t)
-	for i := 0; i < 3; i++ {
-		time.Sleep(150 * time.Millisecond) // inside the window each time
-		write1(t, client, `{"type":"ping"}`)
-		if got := string(read1(t, server)); got != `{"type":"ping"}` {
-			t.Fatalf("frame %d: got %q", i, got)
+	a, b := net.Pipe()
+	t.Cleanup(func() { a.Close(); b.Close() })
+	rec := &readDeadlines{Conn: a}
+	server := NewTCP(rec)
+	go func() { _, _ = b.Write([]byte("{\"n\":1}\n{\"n\":2}\n")) }()
+	for i := 1; i <= 2; i++ {
+		start := time.Now()
+		if _, err := server.Read(context.Background()); err != nil {
+			t.Fatalf("read %d: %v", i, err)
+		}
+		at, n := rec.last()
+		if n != i || at.Before(start.Add(time.Hour)) || at.After(time.Now().Add(time.Hour)) {
+			t.Fatalf("read %d armed deadline %d at %v, want one idle window past its own start %v", i, n, at, start)
 		}
 	}
 }

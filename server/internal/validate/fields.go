@@ -4,6 +4,8 @@ package validate
 // and list page, so each is bounded on its own rather than by the body cap alone.
 
 import (
+	_ "embed"
+	"encoding/json"
 	"errors"
 	"regexp"
 	"strconv"
@@ -24,13 +26,31 @@ const (
 	MaxKeywordChars = 64
 	// MaxTokenLabelChars bounds the label POST /auth/token stores on the session.
 	MaxTokenLabelChars = 200
-	// MaxLayoutBytes bounds the opaque layout JSON a create or update stores (48 MiB): room for the
-	// shared LIMITS.layoutPointsMax at ~44 bytes a full-precision {x,y} point, so no layout a client may
-	// draw is refused; the storage quotas bound what one session writes in total.
-	MaxLayoutBytes = 48 << 20
 	// MaxExpiryMs is Number.MAX_SAFE_INTEGER: the largest whole ms a client reading JSON as doubles holds exactly.
 	MaxExpiryMs = 1<<53 - 1
 )
+
+// constantsAsset is a generated, gitignored copy of common/config/constants.json (fields_test.go pins it).
+//
+//go:generate go run ../tools/syncassets ../../../common/config/constants.json assets/constants.json
+//go:embed assets/constants.json
+var constantsAsset []byte
+
+// MaxLayoutBytes bounds the opaque layout JSON a create or update stores: LIMITS.layoutBytesMax, the
+// cap every surface reads a layout under; the storage quotas bound what one session writes in total.
+var MaxLayoutBytes = layoutBytesMax()
+
+func layoutBytesMax() int {
+	var asset struct {
+		Limits struct {
+			LayoutBytesMax int `json:"layoutBytesMax"`
+		} `json:"LIMITS"`
+	}
+	if err := json.Unmarshal(constantsAsset, &asset); err != nil || asset.Limits.LayoutBytesMax <= 0 {
+		panic("validate: assets/constants.json has no LIMITS.layoutBytesMax")
+	}
+	return asset.Limits.LayoutBytesMax
+}
 
 // colorPattern is the one colour shape the clients write: "#rrggbb".
 var colorPattern = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)

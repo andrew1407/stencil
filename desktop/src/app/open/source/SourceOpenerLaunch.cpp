@@ -32,8 +32,7 @@ namespace stencil::gui {
       const QJsonDocument doc = QJsonDocument::fromJson(json.toUtf8(), &err);
       if (err.error == QJsonParseError::NoError && doc.isObject() && !image.isNull()) {
         hooks.loadImageWithLayout(image, doc.object(), {}, {});
-        hooks.projectHost->docSource.currentSource = provSource;
-        hooks.projectHost->docSource.currentResource = provResource;
+        hooks.projectHost->docSource.setOrigin(provSource, provResource);   // no blank (browser settle.js)
         hooks.refreshActions();
         hooks.fitToWindow();
         return;
@@ -55,7 +54,9 @@ namespace stencil::gui {
     } else {
       if (image.isNull()) {
         hooks.notify()->error("Failed to open the image");
+        ++hooks.projectHost->docSource.loadFailures;
         hooks.projectHost->docSource.pendingLaunchLayout.clear();
+        hooks.projectHost->docSource.pendingServerTarget.clear();
         return;
       }
       hooks.canvas()->loadFromImage(image);  // remote image / video frame (in-memory)
@@ -63,13 +64,9 @@ namespace stencil::gui {
     }
     // Quick pre-load crop from the links modal overrides the page-aspect auto-crop; consumed once.
     applyQuickCrop();
-    // A new image's provenance replaces the previous one.
-    hooks.projectHost->docSource.currentSource = provSource;
-    hooks.projectHost->docSource.currentResource = provResource;
     hooks.projectHost->activeProjectId.clear();  // a fresh URL/video/OS-open load is a new editor
-    hooks.refreshActions();
-    hooks.fitToWindow();
-    hooks.playImageArrival();
+    // A new image's provenance replaces the previous one; no blank: a recolour would paint over this photo (and its file).
+    settleArrival({}, provSource, provResource);
 
     // --layout (path/URL variant) applies now that an image exists; the inline stencil:// layout was handled up top.
     if (!hooks.projectHost->docSource.pendingLaunchLayout.isEmpty()) {

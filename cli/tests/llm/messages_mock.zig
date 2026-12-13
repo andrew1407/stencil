@@ -3,53 +3,36 @@
 //! its request line, headers and body — so a test sees exactly what left the CLI. Plain http
 //! on 127.0.0.1: the one place the transport lets a key travel without TLS.
 const std = @import("std");
+const loopback = @import("../net/loopback.zig");
 const testing = std.testing;
 
 pub const Mock = struct {
-    threaded: *std.Io.Threaded,
-    listener: std.Io.net.Server,
-    io: std.Io,
-    port: u16,
+    srv: loopback.Serving(Mock) = undefined,
+    port: u16 = 0,
     status: []const u8,
     reply: []const u8,
-    thread: std.Thread = undefined,
-    stopping: std.atomic.Value(bool) = .init(false),
     hits: usize = 0,
     head: std.ArrayList(u8) = .empty, // the request line and headers, as sent
     body: std.ArrayList(u8) = .empty,
 
     pub fn start(status: []const u8, reply: []const u8) !*Mock {
-        const a = testing.allocator;
-        const threaded = try a.create(std.Io.Threaded);
-        threaded.* = std.Io.Threaded.init(a, .{});
-        const io = threaded.io();
-        const self = try a.create(Mock);
-        var port: u16 = 40211;
-        self.* = while (port < 40271) : (port += 1) {
-            var addr = std.Io.net.IpAddress.parse("127.0.0.1", port) catch unreachable;
-            const l = addr.listen(io, .{ .reuse_address = true }) catch continue;
-            break .{ .threaded = threaded, .listener = l, .io = io, .port = port, .status = status, .reply = reply };
-        } else return error.NoFreePort;
-        self.thread = try std.Thread.spawn(.{}, serve, .{self});
+        const self = try testing.allocator.create(Mock);
+        errdefer testing.allocator.destroy(self);
+        self.* = .{ .status = status, .reply = reply };
+        try self.srv.start(self, onConnection, 40211, 40271, false);
+        self.port = self.srv.port;
         return self;
     }
 
     /// Stop serving; what was recorded stays readable until `deinit`.
     pub fn stop(self: *Mock) void {
-        self.stopping.store(true, .release);
-        // One loopback dial wakes the accept on every OS: Windows refuses shutdown on a listener.
-        const wake = std.Io.net.IpAddress.parse("127.0.0.1", self.port) catch unreachable;
-        if (wake.connect(self.io, .{ .mode = .stream })) |s| s.close(self.io) else |_| {}
-        self.thread.join();
-        self.listener.deinit(self.io);
+        self.srv.stop();
     }
 
     pub fn deinit(self: *Mock) void {
         const a = testing.allocator;
         self.head.deinit(a);
         self.body.deinit(a);
-        self.threaded.deinit();
-        a.destroy(self.threaded);
         a.destroy(self);
     }
 
@@ -68,19 +51,14 @@ pub const Mock = struct {
         return null;
     }
 
-    fn serve(self: *Mock) void {
-        while (true) {
-            const stream = self.listener.accept(self.io) catch return;
-            if (self.stopping.load(.acquire)) return stream.close(self.io);
-            self.answer(stream) catch {};
-            stream.close(self.io);
-        }
+    fn onConnection(self: *Mock, io: std.Io, stream: std.Io.net.Stream, _: *const std.atomic.Value(bool)) void {
+        self.answer(io, stream) catch {};
     }
 
-    fn answer(self: *Mock, stream: std.Io.net.Stream) !void {
+    fn answer(self: *Mock, io: std.Io, stream: std.Io.net.Stream) !void {
         const a = testing.allocator;
         var rbuf: [8192]u8 = undefined;
-        var reader = stream.reader(self.io, &rbuf);
+        var reader = stream.reader(io, &rbuf);
         self.head.clearRetainingCapacity();
         self.body.clearRetainingCapacity();
         var length: usize = 0;
@@ -96,7 +74,7 @@ pub const Mock = struct {
         try reader.interface.readSliceAll(self.body.items);
         self.hits += 1;
         var wbuf: [4096]u8 = undefined;
-        var writer = stream.writer(self.io, &wbuf);
+        var writer = stream.writer(io, &wbuf);
         try writer.interface.print("HTTP/1.1 {s}\r\nContent-Type: application/json\r\nContent-Length: {d}\r\nConnection: close\r\n\r\n", .{ self.status, self.reply.len });
         try writer.interface.writeAll(self.reply);
         try writer.interface.flush();

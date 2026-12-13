@@ -2,7 +2,6 @@
    menu's trapezoid (a clipped ::before), the canvas a plain one; section labels heavy pink lower case with a dark drop. The
    status lines are HUD read-outs: the size in money green, the hint in small white capitals. The mark tips under the pointer. */
 :root[data-skin="vice"] body { background: var(--vc-ground); }
-:root[data-skin="vice"] .container { background: transparent; border-color: transparent; box-shadow: none; }
 :root[data-skin="vice"] :is(.controls-wrapper, .canvas-viewport, .coordinates-panel:not(.coord-collapsed)) {
     background: var(--vc-card-fill);
     border: 0 !important;
@@ -28,7 +27,6 @@
     clip-path: polygon(var(--vc-lean-l) 0, calc(100% - var(--vc-lean-r)) var(--vc-cut-t),
         100% calc(100% - min(var(--vc-cut-b), 22%)), 0 100%);
 }
-:root[data-skin="vice"] .controls { background: transparent; }
 :root[data-skin="vice"] :is(.controls .ctrl-section-label, .tl-sec-title),
 :root[data-skin="vice"] :is(.vs-section, .info-group-title, .ctx-sub-label, .coordinates-panel h3) {
     color: var(--vc-pink);
@@ -93,15 +91,12 @@
 }
 /* The picture in a thin black rim, so one the card's own colour still has an edge; outside its box, so no refit. */
 :root[data-skin="vice"] body:not(.canvas-empty) .canvas-container { box-shadow: 0 0 0 2px var(--vc-black); }
-:root[data-skin="vice"] .canvas-viewport:is(.canvas-assembling, .canvas-clearing) .canvas-container { box-shadow: none; }
 
-:root[data-skin="vice"] .app-logo { filter: none; transition: transform 0.18s ease-out, filter 0.18s ease-out; }
 :root[data-skin="vice"] .app-logo-wrap.logo-hover .app-logo {
     animation: none;
     transform: rotate(-6deg) scale(1.1);
     filter: drop-shadow(2px 2px 0 var(--vc-black)) drop-shadow(0 0 8px color-mix(in srgb, var(--vc-pink) 70%, transparent));
 }
-:root[data-skin="vice"] .app-logo-wrap::before { content: none; }
 :root[data-skin="vice"] #project-name-input {
     color: var(--vc-pink);
     font-family: var(--vc-head);
@@ -121,7 +116,7 @@
 :root[data-skin="vice"] *::-webkit-scrollbar { width: 8px; height: 8px; }
 :root[data-skin="vice"] *::-webkit-scrollbar-thumb { background: var(--vc-pink) padding-box; border-radius: 0; border: 2px solid transparent; }
 :root[data-skin="vice"] *::-webkit-scrollbar-thumb:hover { background: var(--vc-ink) padding-box; }
-:root[data-skin="vice"] .coordinates-panel.coord-collapsed { background: none; border: 0 !important; box-shadow: none; overflow: visible; }
+:root[data-skin="vice"] .coordinates-panel.coord-collapsed { background: none; border: 0 !important; box-shadow: none; }
 :root[data-skin="vice"] ::selection { background: var(--vc-green); color: var(--vc-pink); }
 :root[data-skin="vice"] a { color: var(--vc-sky); }
 /* The canvas card is a plain rectangle in a black rim, so a picture's straight edge never meets a slant; incognito
@@ -130,7 +125,6 @@
     background: var(--vc-card-fill);
     border: 3px solid var(--vc-black) !important;
 }
-:root[data-skin="vice"] .incognito-frame .ig-edge { display: none; }
 :root[data-skin="vice"] body.incognito-mode .canvas-section > .canvas-viewport {
     border-color: transparent !important;
     outline: 3px dashed var(--vc-pink);

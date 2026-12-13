@@ -166,9 +166,10 @@ export const keywordChipsField = ({ placeholder }) => ({
       render();
       input.focus();
     });
-    // Enter adds the word; it never saves the window, or a half-typed keyword would be lost.
+    // Enter adds the word; it never saves the window, or a half-typed keyword would be lost. One that
+    // confirms an IME candidate belongs to the composition.
     input.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') { e.preventDefault(); add(); }
+      if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); add(); }
     });
 
     return {

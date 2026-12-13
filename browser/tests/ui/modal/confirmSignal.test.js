@@ -4,26 +4,17 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createStubElement, installDom } from '../../helpers/dom.js';
-
-const IDS = ['confirm-modal-close', 'confirm-modal-cancel', 'confirm-modal-confirm',
-             'confirm-modal-title-text', 'confirm-modal-title-icon', 'confirm-modal-message',
-             'confirm-modal-confirm-text', 'confirm-modal-cancel-text'];
+import { registerConfirmModal } from '../../helpers/confirmModalRig.js';
 
 const setup = (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
-  const body = createStubElement('div');
-  const box = createStubElement('div', { getBoundingClientRect: () => ({ left: 0, top: 0, width: 200, height: 100, bottom: 100 }) });
-  const overlay = createStubElement('div', {
-    querySelector: (sel) => (sel === '.settings-body' ? body : sel === '.app-modal' ? box : null),
-  });
   const doc = installDom({ createElement: (tag) => createStubElement(tag, { select() {} }) }, {
     window: { matchMedia: () => ({ matches: true }), innerWidth: 1000, innerHeight: 800,
               addEventListener() {}, removeEventListener() {} },
     matchMedia: () => ({ matches: true }),   // reduced motion: no flight to drive
   });
   t.after(doc.restore);
-  doc.register('confirm-modal-overlay', overlay);
-  for (const id of IDS) doc.register(id, createStubElement('button', { id }));
+  const { body, overlay } = registerConfirmModal(doc);
   doc.getElementById('confirm-modal-cancel').parentElement = createStubElement('div');
   const modal = new StencilConfirmModal();
   modal.wire();

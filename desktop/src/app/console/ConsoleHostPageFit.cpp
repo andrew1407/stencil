@@ -53,7 +53,7 @@ namespace stencil::gui {
     t.insert(QStringLiteral("fit"), [](ConsoleContext& ctx, const QString& arg, support::ConsoleDone done) {
       QString err;
       const QStringList lines = ctx.host.fit(support::splitConsoleWords(arg), &err);
-      done(err.isEmpty() ? support::ConsoleOutput::plain(lines) : support::ConsoleOutput::error(err));
+      done(support::ConsoleOutput::plainOrError(lines, err));
     });
   }
 

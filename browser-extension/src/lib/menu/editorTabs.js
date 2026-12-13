@@ -1,5 +1,5 @@
 // The questions editor mode asks of a plain tab list.
-import { originPattern } from '../stencil.js';
+import { originPattern, isImageDataUrl } from '../stencil.js';
 import { matchesSearch } from '../highlight/filters.js';
 import { BLOCKED_SCHEMES } from '../image/scan.js';
 
@@ -17,6 +17,11 @@ const hostOf = (url) => {
     return '';
   }
 };
+
+// The editor PAGE writes a state reply's preview: only an inline picture is shown, so the panel
+// never requests an address the page chose. Characters; a 1024px capture is well under it.
+const THUMB_MAX = 2_000_000;
+export const inlineThumbnail = (v) => (isImageDataUrl(v) && v.length <= THUMB_MAX ? v : '');
 
 // A chrome tab joined with its EDITOR_STATE reply; `state` null = never answered.
 // `currentTabId` flags the row the panel stands in (the default import target).
@@ -40,7 +45,7 @@ export const editorRow = (tab, state, { currentTabId } = {}) => {
     imageSize: size && size.w > 0 && size.h > 0 ? { w: size.w, h: size.h } : null,
     // Never persisted by the editor: importing over it loses work with no copy on disk.
     incognito: !!(s && s.incognito),
-    thumbnail: (s && s.thumbnail) || '',
+    thumbnail: inlineThumbnail(s && s.thumbnail),
     projects: Array.isArray(s && s.projects)
       ? s.projects.filter(p => p && p.id != null).map(p => ({ id: p.id, name: p.name || '', active: !!p.active }))
       : [],

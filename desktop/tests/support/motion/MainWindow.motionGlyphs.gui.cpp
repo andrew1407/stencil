@@ -100,8 +100,8 @@ class MainWindowGuiTest : public QObject {
       // The dust layer exists and the canvas is behind it (opacity effect at 0), so the
       // picture is the motes, not a canvas that popped in under them.
       QTRY_VERIFY2_WITH_TIMEOUT(win.findChild<QWidget*>(DUST) != nullptr, name, 3000);
-      if (auto* fx = qobject_cast<QGraphicsOpacityEffect*>(canvas->graphicsEffect()))
-        QVERIFY2(fx->opacity() < 0.01, "the real canvas waits behind the motes");
+      auto* fx = qobject_cast<QGraphicsOpacityEffect*>(canvas->graphicsEffect());
+      QVERIFY2(fx && fx->opacity() < 0.01, "the real canvas waits behind the motes");
       // Both are gone when it lands, leaving no effect on a canvas that repaints per stroke.
       QTRY_VERIFY2_WITH_TIMEOUT(win.findChild<QWidget*>(DUST) == nullptr, name,
                                 stencil::gui::DisintegrateOverlay::DUST_MS + 2000);

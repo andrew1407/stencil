@@ -1,9 +1,19 @@
 #pragma once
+#include <array>
 #include <string>
+#include <string_view>
 #include <vector>
 
 // Shared data models. Mirrors the plain line objects of browser/js/core/drawingApp.js.
 namespace stencil::core {
+
+  // constants.json PAGE_FIT words, in its order: page/ indexes PageFit / PageAnchor by them and
+  // script/ checks @fit against them (core/tests/page/pageFit.test.cpp, tests/script/scriptFit.test.cpp).
+  constexpr std::array<std::string_view, 5> PAGE_FIT_MODES = {
+      "crop", "fitPortrait", "fitLandscape", "placePortrait", "placeLandscape"};
+  constexpr std::array<std::string_view, 9> PAGE_FIT_ANCHORS = {
+      "center", "bottomLeft", "bottomRight", "topLeft", "topRight",
+      "bottomCenter", "topCenter", "leftCenter", "rightCenter"};
 
   // Image-pixel space.
   struct Point {

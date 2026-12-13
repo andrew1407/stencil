@@ -12,6 +12,7 @@ import { repinDrawFaces } from '../panel/drawToggleUI.js';
 export const destinySkin = createSkinSession({
   name: SKIN_NAME,
   look: DESTINY.look,
+  tiles: true,
   offToast: OFF_TOAST,
   favicon: destinyFavicon,
   scene: { imageName: IMAGE_NAME, projectName: PROJECT_NAME, image: DESTINY.image, wordLines,

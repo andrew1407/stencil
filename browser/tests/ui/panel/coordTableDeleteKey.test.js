@@ -8,6 +8,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createStubElement } from '../../helpers/dom.js';
+import { rowsBody } from '../../helpers/coordTableRig.js';
 
 // ── Minimal DOM: enough for CoordTable.update() to build its rows ───────────────
 // Each created <tr> is a shared stub whose querySelector hands back inert cell stubs.
@@ -32,12 +33,7 @@ const POINTS = [{ x: 10, y: 10 }, { x: 20, y: 20 }, { x: 30, y: 30 }];
 // A stub editor exposing what update(), the handler and the real removePoint read; line 2 is the
 // coord line, a copy of POINTS. `history` counts the undo steps, `signals` the change topics.
 const makeApp = ({ readOnly = false } = {}) => {
-  const body = createStubElement('tbody', {
-    rows: [],
-    appendChild(r) { body.rows.push(r); },
-    querySelectorAll: () => body.rows,
-    querySelector: (sel) => body.rows.find((r) => sel === `tr[data-pt-idx="${r.dataset.ptIdx}"]`) ?? null,
-  });
+  const body = rowsBody();
   const signals = [];
   const changes = new Emitter();
   for (const t of ['lines', 'selection']) changes.on(t, () => signals.push(t));

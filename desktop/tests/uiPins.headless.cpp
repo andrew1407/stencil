@@ -85,6 +85,17 @@ int main(int argc, char** argv) {
   fileStore::saveSettings(settings);
 
   pinStylesheets();
+  {
+    QImage base(1280, 860, QImage::Format_RGB32), specks, icon;
+    base.fill(Qt::white);
+    specks = icon = base;
+    for (int i = 0; i < 2000; ++i) specks.setPixel((i * 37) % 1280, (i * 53) % 860, qRgb(0, 0, 0));
+    for (int y = 100; y < 116; ++y)
+      for (int x = 200; x < 216; ++x) icon.setPixel(x, y, qRgb(0, 0, 0));
+    QString why;
+    check(imagesMatch(base, specks, &why) && !imagesMatch(base, icon, &why),
+          "2000 scattered pixels pass the shot compare; one changed 16x16 icon fails it");
+  }
 
   const bool haveBaselines = updating() || QDir(shotsDir()).exists();
   if (!haveBaselines) {

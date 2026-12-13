@@ -77,3 +77,34 @@ func TestTheAdminRevokesOneOrEverySession(t *testing.T) {
 		t.Fatal("revoke-all left a session standing")
 	}
 }
+
+// The admin's revocations spend the per-IP budget issuance does, so a guessed admin token is metered there
+// too, and each one that lands is announced: the session's id, or the empty id for all of them.
+func TestAdminRevocationIsMeteredPerIPAndAnnounced(t *testing.T) {
+	api := apiWith(t, Deps{AuthRatePerMin: 4})
+	events, unsub := api.deps.Bus.Subscribe(eventbus.ChannelEvents)
+	t.Cleanup(unsub)
+	id := sessionOf(t, api, issueToken(t, api, ""))
+	if rec := do(t, api, http.MethodDelete, "/auth/sessions/"+id, testAdmin, nil); rec.Code != http.StatusNoContent {
+		t.Fatalf("revoke one: code %d", rec.Code)
+	}
+	if got := revokedID(t, events); got != id {
+		t.Fatalf("announced %q, want %q", got, id)
+	}
+	if rec := do(t, api, http.MethodDelete, "/auth/sessions", testAdmin, nil); rec.Code != http.StatusNoContent {
+		t.Fatalf("revoke all: code %d", rec.Code)
+	}
+	if got := revokedID(t, events); got != "" {
+		t.Fatalf("revoke-all announced %q, want the empty id", got)
+	}
+	if rec := do(t, api, http.MethodDelete, "/auth/sessions", "a-guess", nil); rec.Code != http.StatusUnauthorized {
+		t.Fatalf("a guessed admin token: code %d, want 401", rec.Code)
+	}
+	want429(t, do(t, api, http.MethodDelete, "/auth/sessions", testAdmin, nil), "revoke-all past the budget")
+	want429(t, do(t, api, http.MethodDelete, "/auth/sessions/"+id, testAdmin, nil), "revoke-one past the budget")
+	select {
+	case env := <-events:
+		t.Fatalf("a refused revocation was announced: %s", env.Data)
+	default:
+	}
+}

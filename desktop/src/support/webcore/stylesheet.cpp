@@ -8,6 +8,7 @@
 #include "themeTokens.hpp"
 #include "theme.hpp"
 #include "../sheets/artCache.hpp"
+#include "../skin/skinSheet.hpp"
 
 #include <QHash>
 #include <QImage>
@@ -20,11 +21,6 @@ namespace stencil::support {
   using stencil::gui::Palette;
 
   namespace {
-    const QString& overlayTemplate() {
-      static const QString tpl = stencil::gui::readStylesheet(QStringLiteral("webcore"));
-      return tpl;
-    }
-
     // --wc-title-ink → %WC_TITLE_INK%
     QString tokenName(const QString& css) {
       QString t = css.mid(2).toUpper();
@@ -142,7 +138,7 @@ namespace stencil::support {
     values.insert(QStringLiteral("%WC_DANGER_SOFT%"), dark ? QStringLiteral("#24ff6060") : QStringLiteral("#24800000"));   // --danger at 14%
     values.insert(QStringLiteral("%WC_RING%"), bevelImagePath("f", {{focus, 2, true}, {focus, 2, false}}));
     values.insert(QStringLiteral("%WC_TAB_RING%"), tabRingPath(hi, dk, focus));
-    return stencil::gui::fillStylesheetTokens(overlayTemplate(), values);
+    return skinOverlay("webcore", values);
   }
 
   QString buildWebcoreStylesheet(bool dark, const QString& accentKey) {

@@ -112,8 +112,8 @@ export interface ChatController {
   /** Retry: re-queue the drained analyze-attachments into an EMPTY queue. */
   requeueLastTurnAttachments(): void;
   /** One turn: replay → client.chat → parseOpPlan → executeOpPlan (+ the §7 continuation). */
-  /** `refuseEdits`: why this turn may change nothing; its plan then does not run and the reason joins the reply. A paired guest's turn passes `{ peer, note, ops }`: only `ops` may run, and its text is never the user's own. */
-  send(text: string, opts?: { signal?: AbortSignal; refuseEdits?: string | TurnRefusal | PeerTurn; attachments?: PeerAttachment[] }): Promise<TurnResult>;
+  /** `refuseEdits`: why this turn may change nothing; its plan then does not run and the reason joins the reply. A paired guest's turn passes `{ peer, note, ops }`: only `ops` may run, and its text is never the user's own. `card`: the text is the labels of picked `ask` options, so the §10 echo guard never reads the turn as typed. */
+  send(text: string, opts?: { signal?: AbortSignal; refuseEdits?: string | TurnRefusal | PeerTurn; attachments?: PeerAttachment[]; card?: boolean }): Promise<TurnResult>;
 }
 
 export declare const createChatController: (opts: ChatControllerOptions) => ChatController;

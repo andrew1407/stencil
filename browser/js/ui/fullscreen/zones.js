@@ -4,19 +4,40 @@
 import { wirePanelResizer } from '../bindings/panelResizer.js';
 import { afterIconDrag } from '../drag/iconDrag.js';
 import { CHAT_SURFACE_IN_MS } from '../motion/control/chatFx.js';
-import { makeFsPanel, panelDust, unionBox } from './panels.js';
-import { AUTOHIDE_CLASS, chatEdge, syncFsTriggers } from './triggers.js';
+import { LEAVING_CLASS, makeFsPanel, panelDust, unionBox } from './panels.js';
+import { AUTOHIDE_CLASS, VISIBLE_CLASS, chatEdge, syncFsTriggers } from './triggers.js';
 import { fsEdgeReveal } from '../../core/settings/fsReveal.js';
 
 // A drag out of a panel keeps it up until the drop; it then goes unless the pointer came back.
 const leftUnlessDragging = (panel, hide) => (e) =>
   afterIconDrag(() => { if (!panel.matches?.(':hover')) hide(e); });
 
-// The chat as a revealed panel while it is unpinned: it comes and goes past the edge it is docked to.
+// Away (or leaving) while open and unpinned, the chat is inert: no focus, no tab stop and no screen reader reach
+// into it while it is hidden. Its reveal lifts it, before the class, so a focus right after lands (revealAwayChat).
+// Desktop twin: ChatFullscreen::setAway, where the away dock is hidden.
+const freeChat = (chat) => chat.classList.contains(AUTOHIDE_CLASS) && chat.classList.contains('chat-open');
+const syncInert = (chat) => {
+  const c = chat.classList;
+  chat.inert = freeChat(chat) && (!c.contains(VISIBLE_CLASS) || c.contains(LEAVING_CLASS));
+};
+
+// The chat as a revealed panel while it is unpinned: it comes and goes past the edge it is docked to. While its
+// composer has the focus the pointer leaving never takes it; the hide waits, re-asked each grace, and goes once the
+// focus has left (a send that moved it, Escape, a click elsewhere). Desktop twin: ChatFullscreen::composing.
+const composing = (chat) => {
+  const input = chat.querySelector?.('#chat-input');
+  return !!input && document.activeElement === input;
+};
 const chatPanel = (chat, dust) => makeFsPanel({
-  panel: chat, dock: () => chatEdge(chat)?.side ?? 'left', inMs: CHAT_SURFACE_IN_MS, dust,
+  panel: chat, dock: () => chatEdge(chat)?.side ?? 'left', inMs: CHAT_SURFACE_IN_MS, dust, holds: () => composing(chat),
+  before: (revealing) => { chat.inert = !revealing && freeChat(chat); },
   after: syncFsTriggers,
 });
+
+// The composer hotkey's way in while the chat is away (bindings/keys/hotkeyActions.js toggleChat): set by the live
+// wiring, it brings the chat in from its edge and focuses the composer, true when it took the press.
+let awayReveal = null;
+export const revealAwayChat = () => !!awayReveal?.();
 
 // Unpinned under the pointer or opened, the chat is on screen already; unpinned elsewhere or closed, away at once;
 // moved, it left from its old edge (chat/dock.js) and waits for its new band; floated, it is arriving.
@@ -35,9 +56,26 @@ const followChat = (chat, panel) => {
     }
     else if (free && now.side !== was.side) panel.forget();
     was = now;
+    syncInert(chat);
   });
   seen.observe(chat, { attributes: true, attributeFilter: ['class'] });
   return () => seen.disconnect();
+};
+
+// The away chat's hotkey reveal, and its inert state from the wiring on; the returned undo lets both go.
+// In from its edge as its band brings it, it stays until the pointer has been on it and left. Mid-exit the press
+// is taken and nothing comes back (makeFsPanel's show refuses a leaving panel); already up, it is not this press's.
+const wireAwayChat = (chat, chatOne) => {
+  if (!chat || !chatOne) return () => {};
+  const reveal = () => {
+    if (!freeChat(chat) || chatOne.isShown()) return false;
+    chatOne.show();
+    if (chatOne.isShown()) chat.querySelector('#chat-input')?.focus();
+    return true;
+  };
+  syncInert(chat);
+  awayReveal = reveal;
+  return () => { if (awayReveal === reveal) awayReveal = null; chat.inert = false; };
 };
 
 export const wireFsZones = ({ el, panels, chat, dust = panelDust }) => {
@@ -50,9 +88,10 @@ export const wireFsZones = ({ el, panels, chat, dust = panelDust }) => {
     node.addEventListener(type, fn);
     offs.push(() => node.removeEventListener(type, fn));
   };
-  const dispose = () => { for (const off of offs.splice(0)) off(); chatOne?.forget(); };
   const chatSide = () => chatEdge(chat)?.side ?? null;
   const unpinned = () => !!chatOne && chat.classList.contains(AUTOHIDE_CLASS);
+  offs.push(wireAwayChat(chat, chatOne));
+  const dispose = () => { for (const off of offs.splice(0)) off(); chatOne?.forget(); };
   // The panels an edge reveals, and an unpinned chat docked there with them.
   const group = (side) => [
     ...(side === 'top' ? [controls] : side === 'right' ? [points] : []),

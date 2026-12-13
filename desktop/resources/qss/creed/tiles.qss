@@ -1,32 +1,19 @@
       /* tiles.css: every button and selector a dark keycap in a gold rim; under the pointer the rim brightens, chosen
          the cap is the gold bar flaring at its head; dead, an unlit cap. */
-      QToolButton, QToolButton:pressed, QToolButton[zoomFit="true"], QToolButton#controlsPill, QToolButton#drawFaceBtn,
-      QToolButton[nameAffordance="true"], QToolButton[chatAccent="true"], QToolButton[toolFill="accent"],
-      QToolButton[drawToggle="idle"], QToolButton[toolGhostBox="true"], QPushButton, QPushButton:pressed,
-      QPushButton[modalDangerGhost="true"], QPushButton[accentCta="true"], QPushButton[successCta="true"], QPushButton#chatSuggestChip, QPushButton#oiChooseBtn, QPushButton#cropAlbumBtn,
-      QWidget#selectedLineCard QPushButton#selectedLineDeselect,
-      QComboBox:!editable, QCheckBox#formulaPill {
+      %TILES% {
         color: #ffffff; background: %CR_CAP%; border: 2px solid %CR_RIM%; border-radius: 5px; font-family: %CR_FACE%;
       }
-      QToolButton:hover, QToolButton[toolGhostBox="true"]:hover, QToolButton[nameAffordance="true"]:hover,
-      QToolButton[chatAccent="true"]:hover, QToolButton[drawToggle="idle"]:hover, QPushButton:hover,
-      QPushButton[accentCta="true"]:hover, QPushButton[successCta="true"]:hover, QWidget#selectedLineCard QPushButton#selectedLineDeselect:hover,
-      QComboBox:!editable:hover, QCheckBox#formulaPill:hover, QToolButton#controlsPill:hover, QToolButton#controlsPill:pressed {
+      %TILES_HOT% {
         color: %CR_GOLD%; background: %CR_CAP_HOT%; border: 2px solid %CR_RIM_HOT%;
       }
-      QToolButton:checked, QToolButton[drawToggle="on"], QToolButton[toolGhostBox="true"]:checked, QCheckBox#formulaPill:checked,
-      QPushButton[primaryCta="true"] {
+      %TILES_CHOSEN% {
         color: %CR_GOLD_INK%; background: %CR_BAR%; border: 2px solid %CR_RIM_HOT%;
       }
       QPushButton#dangerButton, QPushButton[dangerCta="true"], QToolButton[toolFill="danger"] {
         color: %CR_INK%; background: %CR_RED%; border: 2px solid #e07a6c; border-radius: 5px;
       }
-      QToolButton:disabled, QToolButton:checked:disabled, QToolButton[toolFill="accent"]:disabled, QToolButton[toolFill="danger"]:disabled,
-      QToolButton[drawToggle="idle"]:disabled, QToolButton[drawToggle="on"]:disabled, QToolButton[toolGhostBox="true"]:disabled,
-      QToolButton[nameAffordance="true"]:disabled, QToolButton[chatAccent="true"]:disabled, QPushButton:disabled,
-      QPushButton[accentCta="true"]:disabled, QPushButton[successCta="true"]:disabled, QPushButton#dangerButton:disabled,
-      QPushButton[dangerCta="true"]:disabled, QComboBox:!editable:disabled {
-        color: %CR_DIM%; background: %CR_DEAD_BG%; border: 2px solid rgba(204, 218, 216, 0.24);
+      %TILES_DEAD% {
+        color: %CR_DIM%; background: %CR_DEAD_BG%; border: 2px solid %CR_DEAD_EDGE%;
       }
       QComboBox:!editable { padding: 4px 22px 4px 10px; }
       QComboBox::drop-down { border: 0; background: transparent; width: 18px; }
@@ -72,7 +59,7 @@
         color: %CR_GOLD_INK%; background: %CR_BAR%; border: 2px solid %CR_RIM_HOT%;
       }
       QToolBar#mainToolbar QToolButton#drawFaceBtn:disabled, QToolBar#mainToolbar QToolButton#openImageBtn:disabled {
-        color: %CR_DIM%; background: %CR_DEAD_BG%; border: 2px solid rgba(204, 218, 216, 0.24);
+        color: %CR_DIM%; background: %CR_DEAD_BG%; border: 2px solid %CR_DEAD_EDGE%;
       }
       /* ground.css .del-pt-btn: a round HUD lens in a cream ring (opaque: a translucent ring darkens at its joins); a
          radius past half its box, Qt squares the fill. */

@@ -5,6 +5,7 @@ and its dropped count.
 
 from __future__ import annotations
 
+import base64
 import unittest
 
 from tests.helpers.fixturebase import _LLM_FIXTURES, _load
@@ -15,7 +16,26 @@ _PROVIDERS = {
   "ollama": "ollama", "openai": "openai-compat", "server": "stencil-server",
   "anthropic": "anthropic",
 }
-_CASES = _load(_LLM_FIXTURES / "replyImages" / "cases.json")
+
+
+def _with_payloads(case: dict) -> dict:
+  """``payloads``: each placeholder string in ``response`` and ``expectImages`` becomes the
+  base64 of ``bytes`` bytes, the head's decoded bytes first and zeros after."""
+  texts = {
+    k: base64.b64encode(base64.b64decode(p["head"]).ljust(p["bytes"], b"\0")).decode("ascii")
+    for k, p in case.get("payloads", {}).items()
+  }
+
+  def put(v):
+    if isinstance(v, str): return texts.get(v, v)
+    if isinstance(v, list): return [put(i) for i in v]
+    if isinstance(v, dict): return {k: put(i) for k, i in v.items()}
+    return v
+
+  return {**case, "response": put(case["response"]), "expectImages": put(case.get("expectImages", []))}
+
+
+_CASES = [_with_payloads(c) for c in _load(_LLM_FIXTURES / "replyImages" / "cases.json")]
 
 
 class TestReplyImagesFixtures(unittest.TestCase):

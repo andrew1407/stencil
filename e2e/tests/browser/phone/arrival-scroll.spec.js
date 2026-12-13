@@ -2,7 +2,7 @@
 // view once, and stays there. The toolbar's groups re-wrap a moment later, and the page that followed one of
 // them moved the canvas a row and closed a menu just opened on it.
 import { test, expect } from '@playwright/test';
-import { gotoApp } from '../../../helpers/boot.js';
+import { gotoApp, stillBoxes } from '../../../helpers/boot.js';
 
 test.use({ viewport: { width: 390, height: 780 } });   // phone width: the panel stacks under the canvas
 
@@ -15,7 +15,9 @@ test('a picture landing on a narrow page scrolls it once, to the canvas', async 
   });
   await page.evaluate(() => window.stencil.blank('#ffffff', { size: { width: 200, height: 150 } }));
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
-  await page.waitForTimeout(1500);   // the toolbar's groups land ~0.6 s after the picture
+  // The toolbar's groups land (their width transitions run ~0.6 s after the picture) and hold still: a
+  // second scroll would have come with that re-wrap.
+  await stillBoxes(page, '.controls-wrapper');
   const scrolls = await page.evaluate(() => /** @type {any} */ (window).pageScrolls);
   expect(new Set(scrolls).size, `the page's scroll positions: ${scrolls.join(', ')}`).toBe(1);
 });

@@ -73,6 +73,28 @@ namespace stencil::gui {
     hooks.ctxMenu->secCoordFormulasAct = makeSectionLabel("Coordinate Formulas");
     hooks.ctxMenu->secShowInTooltipAct = makeSectionLabel("Show in Tooltip");
 
+    buildStyleSpins();
+
+    // contextMenu.js:51-55, 494-501
+    hooks.ctxMenu->lineStyleGroup = new QActionGroup(&w);
+    hooks.ctxMenu->lineStyleGroup->setExclusive(true);
+    auto mkStyle = [this](const QString& text, const QString& value) {
+      auto* a = new QAction(text, &w);
+      a->setCheckable(true);
+      a->setData(value);
+      hooks.ctxMenu->lineStyleGroup->addAction(a);
+      QObject::connect(a, &QAction::triggered, &w,
+                       [this, value] { hooks.styleControls->applyLineStyle(value); });
+      return a;
+    };
+    hooks.ctxMenu->styleSolid = mkStyle("Solid", "solid");
+    hooks.ctxMenu->styleDashed = mkStyle("Dashed", "dashed");
+    hooks.ctxMenu->styleDotted = mkStyle("Dotted", "dotted");
+
+    buildFilterRows();
+  }
+
+  void CanvasContextMenu::buildStyleSpins() {
     auto styleRow = [this](const QString& label, QSpinBox*& spin, int lo, int hi,
                                          QWidgetAction*& act) {
       auto* lay = makeContextMenuRow(act);
@@ -106,23 +128,9 @@ namespace stencil::gui {
                        }
                        hooks.styleControls->onLineStyleControlChanged();
                      });
+  }
 
-    // contextMenu.js:51-55, 494-501
-    hooks.ctxMenu->lineStyleGroup = new QActionGroup(&w);
-    hooks.ctxMenu->lineStyleGroup->setExclusive(true);
-    auto mkStyle = [this](const QString& text, const QString& value) {
-      auto* a = new QAction(text, &w);
-      a->setCheckable(true);
-      a->setData(value);
-      hooks.ctxMenu->lineStyleGroup->addAction(a);
-      QObject::connect(a, &QAction::triggered, &w,
-                       [this, value] { hooks.styleControls->applyLineStyle(value); });
-      return a;
-    };
-    hooks.ctxMenu->styleSolid = mkStyle("Solid", "solid");
-    hooks.ctxMenu->styleDashed = mkStyle("Dashed", "dashed");
-    hooks.ctxMenu->styleDotted = mkStyle("Dotted", "dotted");
-
+  void CanvasContextMenu::buildFilterRows() {
     // contextMenu.js:59-74, 504-526; the tint picker shows only when "custom" is active.
     hooks.ctxMenu->filterButtons = new QButtonGroup(&w);
     hooks.ctxMenu->filterButtons->setExclusive(true);

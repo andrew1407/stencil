@@ -11,6 +11,7 @@ import { repinDrawFaces } from '../panel/drawToggleUI.js';
 export const creedSkin = createSkinSession({
   name: SKIN_NAME,
   look: CREED.look,
+  tiles: true,
   offToast: OFF_TOAST,
   favicon: creedFavicon,
   scene: { imageName: IMAGE_NAME, projectName: PROJECT_NAME, image: CREED.image, wordLines,
@@ -29,6 +30,8 @@ export const creedSkin = createSkinSession({
     swapCreedLogo(doc.body, false);
     repinDrawFaces(app);
   },
+  pause: (doc) => setCreedSky(doc, false),
+  resume: (doc) => setCreedSky(doc, true),
 });
 
 export const creedActive = creedSkin.active;

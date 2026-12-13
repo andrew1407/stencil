@@ -3,14 +3,11 @@
 // never the real Anthropic API. The server's LLM env is injected by the compose override
 // helpers/compose/llm.yml on every harness-managed `up`; with E2E_SKIP_COMPOSE=1 the override
 // is not applied and this spec self-skips off GET /llm/info.
-import { test, expect } from '@playwright/test';
-import { gotoApp } from '../../helpers/boot.js';
-import { issueToken, bearer, SERVER_URL, stackEnabled } from '../../helpers/server/api.js';
+import { test, expect, describeStack, connectPage } from '../../helpers/server/stack.js';
+import { bearer, needsLlm, SERVER_URL } from '../../helpers/server/api.js';
 import { startLlmStub, LLM_STUB_PORT } from '../../helpers/llm-stub.js';
 
-test.describe('LLM proxy (stencil-server provider)', () => {
-  test.skip(!stackEnabled, 'requires the backing stack (E2E_STACK=1)');
-
+describeStack('LLM proxy (stencil-server provider)', () => {
   /** @type {Awaited<ReturnType<typeof startLlmStub>>} */
   let stub;
 
@@ -32,30 +29,26 @@ test.describe('LLM proxy (stencil-server provider)', () => {
   });
   test.afterAll(async () => { await stub?.close(); });
 
-  test('chat via the server reaches the Anthropic upstream shape', async ({ page, request }) => {
+  test('chat via the server reaches the Anthropic upstream shape', async ({ page, request, token }) => {
     test.slow();
-    const token = await issueToken(request);
 
     // GET /llm/info (bearer-authed): enabled + the configured model. Asserted over
     // REST directly — cheaper and less brittle than driving the settings modal UI.
     const infoRes = await request.get(`${SERVER_URL}/llm/info`, { headers: bearer(token) });
     expect(infoRes.ok()).toBeTruthy();
     const info = await infoRes.json();
-    test.skip(!info.enabled, 'server is running without the LLM env (helpers/compose/llm.yml not applied — e.g. E2E_SKIP_COMPOSE=1)');
+    needsLlm(test, info.enabled);
     expect(info.model).toBe('claude-e2e');
 
     // A disabled proxy is a separate contract point (§6.3) — not reachable here, since
     // this stack has the key; the server unit suite covers the 503 llmDisabled path.
 
-    await gotoApp(page);
+    await connectPage(page, token);
 
     // Point the chat provider at the SAME connection URL so the panel reuses its bearer token
     // (contract §5 stencil-server).
     const serverHost = new URL(SERVER_URL).host; // stencil.connect normalizes to an origin, so the host survives
-    const connUrl = await page.evaluate(async ({ url, token, host }) => {
-      await window.stencil.connect({ url, token });
-      return window.stencil.connections.find((u) => u.includes(host));
-    }, { url: SERVER_URL, token, host: serverHost });
+    const connUrl = await page.evaluate((host) => window.stencil.connections.find((u) => u.includes(host)), serverHost);
     expect(connUrl).toBeTruthy();
     await page.evaluate((serverUrl) => {
       localStorage.setItem('drawingApp_llmSettings', JSON.stringify({

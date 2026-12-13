@@ -5,8 +5,7 @@ using namespace stencil::core;
 
 // Mirrors the pure-logic parts of browser/tests/core/project/store/projectsStore.test.js.
 
-static ProjectMeta mk(const std::string& id, const std::string& name,
-                      long long updatedAt) {
+static ProjectMeta mk(const std::string& id, const std::string& name, long long updatedAt) {
   ProjectMeta m;
   m.id = id;
   m.name = name;
@@ -117,6 +116,7 @@ TEST_CASE("isExpiringSoon boundary: inclusive at exactly WARN_MS remaining") {
   CHECK(s.isExpiringSoon(edge, now));
   ProjectMeta justOut = mkE("out", "O", now, now + ProjectsStore::WARN_MS + 1);
   CHECK_FALSE(s.isExpiringSoon(justOut, now));
+  CHECK_FALSE((s.isExpired(edge, edge.expiresAt) || s.isExpiringSoon(edge, edge.expiresAt)));  // the instant itself: kept
 }
 
 TEST_CASE("sweepExpired removes only expired and returns their ids") {
@@ -168,6 +168,11 @@ TEST_CASE("validateName: ok + reason for empty / too-long / duplicate") {
   CHECK_FALSE(s.validateName("   ").ok);
   CHECK(s.validateName("").reason.find("empty") != std::string::npos);
   CHECK_FALSE(s.validateName(std::string(81, 'x')).ok);
+  // The cap is 80 characters, not bytes: a two-byte letter and a four-byte one each count once.
+  const auto times = [](int n, const std::string& ch) { std::string out; while (n-- > 0) out += ch; return out; };
+  CHECK(s.validateName(times(80, "\xD0\x96")).ok);
+  CHECK_FALSE(s.validateName(times(81, "\xD0\x96")).ok);
+  CHECK((s.validateName(times(80, "\xF0\x9F\x98\x80")).ok && !s.validateName(times(81, "\xF0\x9F\x98\x80")).ok));
   CHECK_FALSE(s.validateName("roof").ok);                 // case-insensitive duplicate
   CHECK(s.validateName("roof").reason.find("taken") != std::string::npos);
   CHECK(s.validateName("Roof", "a").ok);                  // its own name is fine
@@ -217,7 +222,9 @@ TEST_CASE("copySuffixName: a long base is cut so the whole name fits MAX_NAME_LE
   CHECK(first.size() == ProjectsStore::MAX_NAME_LENGTH);
   const std::string second = named({first.c_str()}).copySuffixName(std::string(100, 'x'));
   CHECK(second == std::string(72, 'x') + "-copy(1)");
-  // A two-byte character straddling the cut is dropped whole, never split.
+  // The cut counts characters: the 75th stays whole, two bytes or four, and nothing after it.
   const std::string wide = std::string(74, 'x') + "\xC3\xA9" + "tail";
-  CHECK(named({}).copySuffixName(wide) == std::string(74, 'x') + "-copy");
+  CHECK(named({}).copySuffixName(wide) == std::string(74, 'x') + "\xC3\xA9" + "-copy");
+  const std::string astral = std::string(74, 'x') + "\xF0\x9F\x98\x80" + "tail";
+  CHECK(named({}).copySuffixName(astral) == std::string(74, 'x') + "\xF0\x9F\x98\x80" + "-copy");
 }

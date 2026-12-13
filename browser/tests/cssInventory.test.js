@@ -1,6 +1,6 @@
 // Pins every CSS declaration the app loads, so the stylesheets can be split, merged or reordered with proof
-// that not one declaration changed. FILE-BLIND: it follows index.html's <link rel=stylesheet> hrefs and its
-// inline <style>, then merges every rule into one map keyed by "<at-rule prelude>|<selector>", a repeat
+// that not one declaration changed. FILE-BLIND: it follows index.html's <link rel=stylesheet> hrefs, its
+// inline <style> and the skins' sheets linked after them, then merges every rule into one map keyed by "<at-rule prelude>|<selector>", a repeat
 // merging last-wins as the cascade would at equal specificity; source order is pinned separately, so a real
 // cascade reorder still fails. Re-pin: UPDATE_CSS_PIN=1 node --test tests/cssInventory.test.js
 import { test } from 'node:test';
@@ -8,16 +8,16 @@ import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
-import { inventory, sheetsOf } from '../../tools/repo/cssInventory.mjs';
+import { inventory } from '../../tools/repo/cssInventory.mjs';
+import { appSheets } from './helpers/css.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const ROOT = resolve(HERE, '..');
 const PIN = resolve(HERE, 'pins/css.json');
 const ENTRIES = ['index.html'];
 
 const current = {};
 for (const entry of ENTRIES) {
-  const sheets = sheetsOf(resolve(ROOT, entry), ROOT);
+  const sheets = appSheets();
   current[entry] = { sheets: sheets.map((s) => s.name), ...inventory(sheets) };
 }
 const pinnable = Object.fromEntries(Object.entries(current).map(([e, i]) => [e, { rules: i.rules, order: i.order }]));

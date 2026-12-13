@@ -14,6 +14,7 @@
 #include <QLabel>
 #include <QToolBar>
 #include <QToolButton>
+#include "../../support/sheets/solidBorders.hpp"
 
 // MainWindow's toolbar assembly: the project-name field and its affordances.
 
@@ -41,6 +42,25 @@ namespace stencil::gui {
       row->addWidget(hint, 0, Qt::AlignLeft | Qt::AlignVCenter);
       slot->setMaximumWidth(0);
       return slot;
+    }
+
+    // Fixed 26px chips (the hover reveal would grow the header row otherwise); QSS half:
+    // QToolButton[nameAffordance] in theme.cpp.
+    void sizeToRow(QToolButton* b) {
+      // Built after the sweep that installs the shimmer across the toolbar rows, so it is added by
+      // hand here.
+      installHoverShimmer(b);
+      b->setFixedSize(NAME_CHIP_BOX, NAME_CHIP_BOX);
+      b->setIconSize(QSize(NAME_CHIP_GLYPH, NAME_CHIP_GLYPH));
+      b->setProperty("nameAffordance", true);
+    }
+
+    // Width must stay free to animate: revealControls slides maximumWidth from 0, and a fixed size
+    // pins the minimum too.
+    void letItSlide(QToolButton* b) {
+      b->setMinimumWidth(0);
+      b->setFixedHeight(NAME_CHIP_BOX);
+      b->setMaximumWidth(NAME_CHIP_BOX);
     }
   }  // namespace
 
@@ -73,17 +93,7 @@ namespace stencil::gui {
     hooks.tools->statusHint->setProperty("neonRadius", 9.0);   // its Neon rim round, as its pill is
     hooks.tools->statusHint->setFocusPolicy(Qt::NoFocus);
     hooks.tools->statusHint->setAttribute(Qt::WA_TransparentForMouseEvents, false);   // hover still shows the tip
-    hooks.tools->statusHint->setStyleSheet(support::statusHintSheet());
-    // Fixed 26px chips (the hover reveal would grow the header row otherwise); QSS half:
-    // QToolButton[nameAffordance] in theme.cpp.
-    const auto sizeToRow = [](QToolButton* b) {
-      // Built after the sweep that installs the shimmer across the toolbar rows, so it is added by
-      // hand here.
-      installHoverShimmer(b);
-      b->setFixedSize(NAME_CHIP_BOX, NAME_CHIP_BOX);
-      b->setIconSize(QSize(NAME_CHIP_GLYPH, NAME_CHIP_GLYPH));
-      b->setProperty("nameAffordance", true);
-    };
+    hooks.tools->statusHint->setStyleSheet(stencil::support::solidSheet(support::statusHintSheet()));
     hooks.nameBar->edit = new QToolButton(hooks.nameBar->group);
     hooks.nameBar->edit->setToolButtonStyle(Qt::ToolButtonIconOnly);
     sizeToRow(hooks.nameBar->edit);
@@ -112,19 +122,20 @@ namespace stencil::gui {
     hooks.nameBar->colorBtn->setContextMenuPolicy(Qt::CustomContextMenu);
     QObject::connect(hooks.nameBar->colorBtn, &QToolButton::customContextMenuRequested, &w,
                      [this](const QPoint&) { hooks.projectHost->flows.setActiveProjectColor(QString()); });
+    buildNameEditChips(nameLay);
+    tbName->addWidget(hooks.nameBar->group);
+    { auto* sp = new QWidget(&w); sp->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred); tbName->addWidget(sp); }
+    // The per-project colour control lives in the Project menu (acts.projectColor).
+    wireNameField();
+  }
+
+  void ToolbarBuilder::buildNameEditChips(QHBoxLayout* nameLay) {
     hooks.nameBar->accept = new QToolButton(hooks.nameBar->group);
     hooks.nameBar->accept->setToolButtonStyle(Qt::ToolButtonIconOnly);
     // Hover text and the keycap suffix are shared with the browser's toolbar.js (#project-name-
     // accept / #project-name-cancel).
     hooks.nameBar->accept->setToolTip("Save name (Enter)");
     sizeToRow(hooks.nameBar->accept);   // ✓/✗ replace ✎/🎨 in edit mode — same box, no jump
-    // Width must stay free to animate: revealControls slides maximumWidth from 0, and a fixed size
-    // pins the minimum too.
-    const auto letItSlide = [](QToolButton* b) {
-      b->setMinimumWidth(0);
-      b->setFixedHeight(NAME_CHIP_BOX);
-      b->setMaximumWidth(NAME_CHIP_BOX);
-    };
     letItSlide(hooks.nameBar->accept);
     hooks.nameBar->accept->setVisible(false);
     nameLay->addWidget(hooks.nameBar->accept);
@@ -135,9 +146,9 @@ namespace stencil::gui {
     letItSlide(hooks.nameBar->cancel);
     hooks.nameBar->cancel->setVisible(false);
     nameLay->addWidget(hooks.nameBar->cancel);
-    tbName->addWidget(hooks.nameBar->group);
-    { auto* sp = new QWidget(&w); sp->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred); tbName->addWidget(sp); }
-    // The per-project colour control lives in the Project menu (acts.projectColor).
+  }
+
+  void ToolbarBuilder::wireNameField() {
     // textEdited fires only on user edits, so updateProjectTitle() never re-triggers validation.
     QObject::connect(hooks.nameBar->field, &QLineEdit::textEdited, &w,
                      [this](const QString&) { hooks.projectTitle()->refreshProjectNameButtons(); });

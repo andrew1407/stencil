@@ -7,7 +7,7 @@ import { normalizePageFit, normalizePageAnchor } from '../parse/pageFit.js';
 
 // A unit or a filter colour is a short word; a longer one, from a peer or an old store, is refused.
 const MAX_WORD = 32;
-const shortWord = (v) => typeof v === 'string' && v.length > 0 && v.length <= MAX_WORD;
+export const shortWord = (v) => typeof v === 'string' && v.length > 0 && v.length <= MAX_WORD;
 
 export const applyStoredPage = (app, layout) => {
   if (layout.customPageWidth) app.customPageWidth = layout.customPageWidth;

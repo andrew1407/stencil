@@ -17,9 +17,15 @@
 #include "toolbarLayout.hpp"
 #include "../../support/skin/skinDefaults.hpp"
 #include <QHBoxLayout>
+#include <QScrollArea>
+#include <QScrollBar>
 #include <vector>
 
 namespace stencil::gui {
+
+  namespace {
+    constexpr int ROW_SIDE_PAD = 4;   // modalRow's side margin (browser .vs-row's 4px side padding)
+  }  // namespace
 
   // The column grows with the window in proportion, 180 at the 560 it opens at (browser
   // --vs-ctrl-pct), so a widened window widens the controls rather than the gap before them.
@@ -61,9 +67,18 @@ namespace stencil::gui {
     syncResetAll();
   }
 
-  // Footer (browser .settings-footer): the live-apply hint beside Reset All.
-  void SettingsDialog::buildFooter(ModalChrome& chrome) {
+  // Footer (browser .settings-footer): the live-apply hint beside Reset All. Its right edge steps in by the body's
+  // reserved scrollbar gutter and a row's 4px side pad, so Reset All lines up with Edit… above it (browser
+  // stencil-visuals-modal .settings-footer).
+  void SettingsDialog::buildFooter(ModalChrome& chrome, QScrollArea* body) {
     QHBoxLayout* footer = addModalFooter(chrome, tr("Changes apply live and are saved automatically."));
+    if (auto* stack = qobject_cast<QBoxLayout*>(footer->parent()); stack && body) {
+      QScrollBar* bar = body->verticalScrollBar();
+      bar->ensurePolished();   // the QSS width, before it is measured
+      QMargins m = stack->contentsMargins();
+      m.setRight(m.right() + bar->sizeHint().width() + ROW_SIDE_PAD);
+      stack->setContentsMargins(m);
+    }
     resetAll = new QPushButton(tr("Reset All"), this);
     makeModalCta(resetAll, "rotate-ccw");   // browser #vs-reset: the accent-filled CTA
     resetAll->setToolTip("Restore the default visuals (theme accent, line, highlight defaults)");
@@ -98,6 +113,7 @@ namespace stencil::gui {
     rows.push_back({[=] { return near(pointSize->value(), def.pointSize); }, [=] { pointSize->setValue(def.pointSize); }});
     rows.push_back({[=] { return holdDelay->value() == def.holdDrawDelay; }, [=] { holdDelay->setValue(def.holdDrawDelay); }});
     rows.push_back(combo(style, def.style));
+    rows.push_back(combo(theme, look.theme));   // Appearance: System, or the face a skin wears
     rows.push_back(combo(accent, look.accent));
     // The motion pair reads what is stored, as a skin may be holding another in force.
     rows.push_back({[=] { return result().drawingAnimations == look.drawing; }, [=] { pick(drawAnim, look.drawing); }});

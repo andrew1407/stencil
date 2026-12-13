@@ -7,6 +7,8 @@ import type { SkinScene } from './scene.js';
 export declare const SKIN_ATTR: string;
 /** Stamped beside it by a skin whose interface stands still (css/skin/still.css). */
 export declare const STILL_ATTR: string;
+/** Stamped beside it by a skin dressed in the shared tile layer (css/skin/tiles.css). */
+export declare const TILES_ATTR: string;
 /** The accent hex a skin paints in and the face it is drawn for. */
 export interface SkinLook { hex: string | null; dark: boolean }
 /** What a skin supplies to its session: its painters, its look, its favicon and its scene. */
@@ -18,6 +20,8 @@ export interface SkinSpec {
   offToast: string;
   /** True for a skin whose interface stands still: no lift, nudge or shake (css/skin/still.css). */
   still?: boolean;
+  /** True for a skin dressed in the shared tile layer, its values its own tokens (css/skin/tiles.css). */
+  tiles?: boolean;
   /** The favicon art in `hex` while the skin is on. */
   favicon: (hex: string) => string;
   scene: SkinScene;

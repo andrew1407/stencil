@@ -81,8 +81,7 @@ class _LlmCommands:
       if conn is not None:
         try:
           names = [
-            p.get("name", "?") if isinstance(p, dict) else str(p)
-            for p in conn.list_projects()
+            p["name"] if isinstance(p.get("name"), str) else "?" for p in conn.list_projects()
           ]
         except Exception:  # noqa: BLE001 - unreachable ≠ empty: line omitted
           names = None

@@ -9,7 +9,6 @@ import { cacheProbe, cachedProbe, forgetProbe, probeStatusClass, PROBE_TTL_MS } 
 import { loadLlmSettings } from '../../../js/llm/settings.js';
 import { syncComposerControls, CHAT_ATTACHMENTS_EVENT } from '../../../js/ui/chat/view.js';
 import { publish } from '../../../js/eventBus/appBus.js';
-import { LAYOUT_CSS, COMPONENTS_CSS } from '../../helpers/css.js';
 import { mountContextMenu } from '../../helpers/ctxMenuMountRig.js';
 
 const OLLAMA = { provider: 'ollama', baseUrl: 'http://localhost:11434' };
@@ -59,10 +58,7 @@ test('plain mode is applied per open and hands over to the chat panel', async (t
   bare.open();
   bare.$('ctx-assist-menu').dispatch('click');
   assert.strictEqual(bare.$('chat-btn').clicks, 1, 'no facade → the chat button');
-  // CSS drops the caret and hard-blocks the flyout in plain mode.
-  const css = COMPONENTS_CSS;
-  assert.ok(css.includes('.ctx-assist-plain .ctx-arrow { display: none; }'));
-  assert.ok(css.includes('.ctx-assist-plain > .ctx-sub { display: none !important; }'));
+  // CSS drops the caret and hard-blocks the flyout in plain mode: tests/ui/cssContracts/menus.test.js.
 });
 
 // ── The composer carries the panel's whole action row ──
@@ -84,16 +80,8 @@ test('composer action row: send + a … menu holding attach · clear · settings
   assert.ok(html.includes('accept="image/*,video/*"') && html.includes('multiple'), 'the panel\'s picker filter');
   // Only send + the … trigger stay inline, both the same size (no bespoke ones).
   assert.strictEqual(html.split('ctx-assist-abtn').length - 1, 2, 'two identically-sized inline buttons');
-  const css = COMPONENTS_CSS;
-  assert.ok(css.includes('.chat-abtn, .ctx-assist-abtn { width: 34px; height: 34px;'), 'the panel\'s 34px treatment, shared');
-  // The flyout adds no disabled treatment of its own: send inherits the app-wide
-  // `button:disabled` styling exactly as the panel's send does, so the two cannot drift.
-  assert.strictEqual(css.split('.ctx-assist-abtn:disabled').length - 1, 0, 'no bespoke disabled rule');
-  assert.ok(LAYOUT_CSS.includes('button:disabled,'),
-    'the shared disabled palette is what both surfaces use');
-  assert.ok(css.includes('.chat-config-btn, .ctx-assist-config { position: relative; }'), 'gear hosts the dot badge');
-  const row = css.slice(css.indexOf('.ctx-assist-actions {'), css.indexOf('}', css.indexOf('.ctx-assist-actions {')));
-  assert.ok(row.includes('flex-wrap: nowrap'), 'the action row never wraps');
+  // The shared 34px size, no bespoke disabled rule, the gear's badge host and the unwrapping row are CSS rows:
+  // tests/ui/cssContracts/chat-composer.test.js.
   // The panel keeps its own ids — these must not collide.
   for (const id of ['chat-attach-btn', 'chat-attach-input', 'chat-settings-btn', 'chat-status-dot', 'chat-attachments']) {
     assert.ok(!html.includes(`id="${id}"`), `no duplicate #${id}`);

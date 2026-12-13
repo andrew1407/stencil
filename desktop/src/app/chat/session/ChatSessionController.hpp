@@ -192,6 +192,7 @@ namespace stencil::gui {
     llm::LlmProbeResult llmProbeCache;
     QString chatTextOnlyKey;
     QString chatLastPrompt;
+    bool chatLastTyped = false;   // chatLastPrompt was typed by the user for that turn (§10's echo guard)
     QByteArray chatImageDigest;
     llm::ChatImage chatImageEncoded;
     llm::ChatImage chatEdgeMapEncoded;
@@ -204,6 +205,9 @@ namespace stencil::gui {
     QStringList chatHeldWarnings;
     QStringList chatHeldNotes;
     bool routedElsewhere(const QString& text);
+    void keepForRetry(const QString& text);
+    bool attachWorkingImage(llm::ChatMessage& user, const QString& llmKey);   // true when the §7 edge map rides
+    void sendChatTurn(bool hadImages, bool edgeMapRides, const QString& llmKey);   // the wire, and the text-only retry
     bool showSharedStatus();
     bool ownProbeTaken(bool ok);
     QString turnBy;       // the next "You" row's sender, consumed by it

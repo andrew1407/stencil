@@ -79,6 +79,14 @@ public static class StencilProjectFile
         return root;
     }
 
+    // A name as a file's stem: letters, digits, - and _ kept, anything else an underscore.
+    public static string FileStem(string? name, string fallback)
+    {
+        string cleaned = string.Concat((name ?? "").Select(static c => char.IsLetterOrDigit(c) || c is '-' or '_' ? c : '_'))
+            .Trim('_');
+        return cleaned.Length == 0 ? fallback : cleaned;
+    }
+
     public static string Build(StencilProject project) =>
         JsonSerializer.Serialize(buildRoot(project), StencilJson.Indented);
 

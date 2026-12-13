@@ -3,8 +3,7 @@
         background: %VC_LEGEND%; color: %VC_INK%; border: 2px solid %VC_FIELD_EDGE%; border-radius: 3px;
         font-family: Verdana, "DejaVu Sans", Geneva, sans-serif; selection-background-color: %VC_GREEN%; selection-color: %VC_PINK%;
       }
-      QLineEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus, QComboBox:editable:focus, QPlainTextEdit:focus,
-      QTextEdit:focus { border: 2px solid %VC_PINK%; }
+      %FIELDS_FOCUS% { border: 2px solid %VC_PINK%; }
       QLineEdit:disabled, QSpinBox:disabled, QDoubleSpinBox:disabled { color: %VC_DEAD_INK%; background: %VC_DEAD%; }
       QSpinBox QLineEdit, QDoubleSpinBox QLineEdit, QComboBox QLineEdit { border: 0; background: transparent; }
       QCheckBox, QRadioButton { color: %VC_INK%; font-family: Verdana, "DejaVu Sans", Geneva, sans-serif; font-weight: bold; }
@@ -46,7 +45,6 @@
       QFrame#scriptEditorGlow, QFrame#scriptMenuGlow { border-radius: 5px; }
       QFrame#scriptEditorGlow[hovered="true"], QFrame#scriptMenuGlow[hovered="true"],
       QFrame#scriptEditorGlow[focused="true"], QFrame#scriptMenuGlow[focused="true"] { border-color: transparent; }
-      QPlainTextEdit#scriptText, QPlainTextEdit#scriptMenuText, QPlainTextEdit#scriptText:focus, QPlainTextEdit#scriptMenuText:focus,
-      QPlainTextEdit#scriptText:hover, QPlainTextEdit#scriptMenuText:hover {
+      %SCRIPT_FIELDS% {
         background: transparent; border: 1px solid transparent; font-family: Menlo, Consolas, "DejaVu Sans Mono", monospace;
       }

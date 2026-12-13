@@ -1,7 +1,8 @@
 // MainWindow GUI e2e — closing a server-linked window against an in-process REST stand-in: a
 // layout push still inside its debounce goes out first, a push in flight holds the close until
 // its PUT lands, a replace whose connection drops mid-upload still lands its push, a replace under a
-// PUT waits for it, and an assistant blank over the project asks before it replaces the picture.
+// PUT waits for it and never reaches a project opened meanwhile, and an assistant blank over the
+// project asks before it replaces the picture.
 // Shared ground is in coEditGui.hpp, over MainWindow.gui.hpp.
 #include "../../MainWindow.gui.hpp"
 #include "../../support/connectNow.hpp"
@@ -111,6 +112,30 @@ class MainWindowGuiTest : public QObject {
     QTRY_VERIFY2(landed == 1 && !win->remote.pushing, "then it runs, and lands");
     QCOMPARE(mock.puts, 1);
     QCOMPARE(serverLines(mock), 1);
+    win->close();
+    QTRY_VERIFY(win.isNull());
+  }
+
+  // A queued replace belongs to the project it was asked over: with another opened meanwhile, it uploads
+  // nothing there.
+  void aQueuedReplaceNeverReachesTheNextProject() {
+    stencil::test::MockRest mock;
+    QVERIFY(mock.listen());
+    QPointer<MainWindow> win = openLinked(mock);
+    QVERIFY(win);
+    QTRY_VERIFY(win->canvas->hasImage());
+    QTRY_VERIFY(!win->remote.reloading);
+    const QByteArray otherOriginal = seedProject(mock, QStringLiteral("p2"), QStringLiteral("Other"), Qt::red).original;
+    mock.holdPuts = true;
+    win->canvas->commitLines({lineAt(20)});
+    QTRY_COMPARE(mock.heldOriginals.size(), 1);
+    int landed = 0;
+    win->parts.sourceOpener.replaceServerOriginal([&landed] { ++landed; });
+    win->remote.session->getLink().bind(mock.url(), QStringLiteral("p2"), QStringLiteral("Other"), QString(), 1);
+    mock.releasePuts();
+    QTRY_VERIFY(landed == 1 && !win->remote.pushing);
+    QTest::qWait(200);
+    QCOMPARE(mock.projects[QStringLiteral("p2")].original, otherOriginal);
     win->close();
     QTRY_VERIFY(win.isNull());
   }

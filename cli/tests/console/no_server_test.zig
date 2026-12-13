@@ -6,40 +6,35 @@ const logo = @import("../../src/app/logo.zig");
 const Capture = @import("console_harness.zig").Capture;
 const testing = std.testing;
 
-test "console: /project-color without an active server project is a graceful no-op" {
-    const a = testing.allocator;
-    var threaded = std.Io.Threaded.init(a, .{});
-    defer threaded.deinit();
-    const io = threaded.io();
-
-    var session = console.Session{ .gpa = a };
-    defer session.deinit();
-
-    // No connection / no fetched project: both the show and set forms report an error and
-    // return false (the session keeps running), never touching the network or crashing.
-    try testing.expect(!try console.handle(&session, io, "/project-color"));
-    try testing.expect(!try console.handle(&session, io, "/project-color #ff5623"));
+/// What the console says to `line` in a session with no server.
+fn said(cap: *Capture, session: *console.Session, io: std.Io, line: []const u8) ![]const u8 {
+    cap.buf.clearRetainingCapacity();
+    try testing.expect(!try console.handle(session, io, line));
     try testing.expect(!session.hasRemote());
+    return cap.text();
 }
 
-test "console: /keywords commands without a server connection are graceful no-ops" {
+test "console: /project-color and the keyword verbs with no server say so and touch no network" {
     const a = testing.allocator;
     var threaded = std.Io.Threaded.init(a, .{});
     defer threaded.deinit();
     const io = threaded.io();
-
     var session = console.Session{ .gpa = a };
     defer session.deinit();
+    var cap = Capture.init(a);
+    defer cap.deinit();
+    cap.install();
+    defer logo.clearSink();
 
-    // With no connected server, every keyword command reports "no server connections" and
-    // returns false (the session keeps running), never touching the network or crashing.
-    try testing.expect(!try console.handle(&session, io, "/keywords MyProject"));
-    try testing.expect(!try console.handle(&session, io, "/keywords-search cat dog"));
-    try testing.expect(!try console.handle(&session, io, "/keywords-add MyProject cat"));
-    try testing.expect(!try console.handle(&session, io, "/keywords-del [\"a\",\"b\"] cat dog"));
-    // Bare add/del (missing args) also stay clean.
-    try testing.expect(!try console.handle(&session, io, "/keywords-add"));
-    try testing.expect(!session.hasRemote());
+    const no_project = "error: no active server project — '/fetch <name>' first\n";
+    try testing.expectEqualStrings(no_project, try said(&cap, &session, io, "/project-color"));
+    try testing.expectEqualStrings(no_project, try said(&cap, &session, io, "/project-color #ff5623"));
+    // A listing answers plainly, an edit is refused (the rule the next test names), bare or not.
+    const no_server = "no server connections — use '/connect <url>'\n";
+    for ([_][]const u8{ "/keywords MyProject", "/keywords-search cat dog" }) |line|
+        try testing.expectEqualStrings(no_server, try said(&cap, &session, io, line));
+    for ([_][]const u8{ "/keywords-add MyProject cat", "/keywords-del [\"a\",\"b\"] cat dog", "/keywords-add" }) |line|
+        try testing.expectEqualStrings("error: " ++ no_server, try said(&cap, &session, io, line));
 }
 
 test "console: 'there are none' is an answer for a listing, a refusal for an action" {

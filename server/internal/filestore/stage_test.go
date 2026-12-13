@@ -6,6 +6,7 @@ package filestore
 import (
 	"bytes"
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"testing"
@@ -59,6 +60,32 @@ func TestADiscardedStageLeavesTheOldBytesAndFreesItsQuota(t *testing.T) {
 		}
 		if _, err := s.Put(validID, protocol.KindResult, "png", make([]byte, 60)); err != nil {
 			t.Fatalf("%s: the discarded stage still holds quota: %v", ext, err)
+		}
+	}
+}
+
+// A staged upload already holds its bytes of both quotas: what would not fit beside it is refused before
+// the commit as after it.
+func TestAStagedUploadCountsAgainstTheQuotasBeforeItsCommit(t *testing.T) {
+	for name, q := range map[string]Quotas{"aggregate": {Total: 100}, "per owner": {PerOwner: 100}} {
+		s := newOwnerStore(t, q)
+		mine := Charge{Peers: peersOf(ownedA, ownedB)}
+		st, err := s.StageStreamAs(ownedA, protocol.KindOriginal, "png", bytes.NewReader(make([]byte, 60)), mine)
+		if err != nil {
+			t.Fatalf("%s: stage: %v", name, err)
+		}
+		refused := func(when string) {
+			if err := putAs(s, ownedB, protocol.KindOriginal, 60, mine.Peers); !errors.Is(err, ErrQuotaExceeded) {
+				t.Fatalf("%s: 60 B beside 60 B %s under a 100 B quota: %v, want ErrQuotaExceeded", name, when, err)
+			}
+		}
+		refused("staged")
+		if err := st.Commit(); err != nil {
+			t.Fatalf("%s: commit: %v", name, err)
+		}
+		refused("committed")
+		if err := putAs(s, ownedB, protocol.KindOriginal, 40, mine.Peers); err != nil {
+			t.Fatalf("%s: 40 B beside the committed 60 B: %v", name, err)
 		}
 	}
 }

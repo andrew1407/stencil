@@ -1,19 +1,21 @@
-// check.mjs: the live THIRD_PARTY_NOTICES.md names every package the server, mcp and bot
-// lockfiles pull in, and a row taken out of it is reported against the lockfile that needs it.
+// check.mjs: the live THIRD_PARTY_NOTICES.md names every package the server, mcp and bot lockfiles,
+// the cli's build.zig.zon and the desktop's CMake pull in, and a row taken out of it is reported
+// against the file that needs it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { cargoCrates, goModules, listed, NOTICES, nugetPackages, run, section } from './check.mjs';
+import { cargoCrates, cmakeDependencies, goModules, listed, listedComponent, NOTICES, nugetPackages, run, section, zigDependencies } from './check.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
 const withNotices = (edit, check) => {
   const dir = mkdtempSync(path.join(tmpdir(), 'notices-'));
   try {
-    for (const rel of [NOTICES, 'server/go.mod', 'mcp/Cargo.lock', 'bot/src']) {
+    for (const rel of [NOTICES, 'server/go.mod', 'mcp/Cargo.lock', 'bot/src', 'cli/build.zig.zon', 'desktop/CMakeLists.txt',
+      'desktop/cmake/StencilPairRadios.cmake']) {
       cpSync(path.join(ROOT, rel), path.join(dir, rel), { recursive: true });
     }
     const file = path.join(dir, NOTICES);
@@ -64,4 +66,28 @@ test('a missing section is named, and a package listed only under another artifa
   });
   const live = readFileSync(path.join(ROOT, NOTICES), 'utf8');
   assert.ok(!listed('tokio', section(live, 'server')));
+});
+
+test('the cli and desktop parsers read each fetched library by its name', () => {
+  const zon = '.{\n  .dependencies = .{\n    // a note\n    .stb = .{\n      .url = "git+https://x/stb.git#1",\n    },\n    .plog = .{\n      .url = "https://x/plog.tar.gz",\n      .lazy = true,\n    },\n  },\n  .paths = .{ "src" },\n}\n';
+  assert.deepEqual(zigDependencies(zon), ['stb', 'plog']);
+  const cmake = 'find_package(Qt6 6.12 REQUIRED)\nFetchContent_Declare(mbedtls\n  URL x)\nset(DEPS\n  "libjuice|https://x/j.tar.gz|00")\nFetchContent_Declare(rtc_${name} URL ${url})\n';
+  assert.deepEqual(cmakeDependencies(cmake), ['mbedtls', 'libjuice', 'Qt6']);
+});
+
+test('a fetched library is listed by its written name or its link, in a component cell only', () => {
+  const text = '## cli\n\nplog is also mentioned in prose.\n\n| Component | Version | Licence |\n|---|---|---|\n| [stb_image, stb_image_write](https://github.com/nothings/stb) | commit | MIT |\n| [Qt 6](https://www.qt.io/) — Widgets, Svg | 6.12 | LGPL |\n| usrsctp, Mbed TLS | 3 | as for libjuice |\n';
+  for (const name of ['stb', 'Qt6', 'usrsctp', 'mbedtls']) assert.ok(listedComponent(name, text), name);
+  assert.ok(!listedComponent('plog', text), 'prose lists nothing');
+  assert.ok(!listedComponent('libjuice', text), 'a licence cell lists nothing');
+  assert.ok(!listed('MIT', text), 'a lockfile name is read from the component cell too');
+});
+
+test('a row taken out is reported for the cli and the desktop', () => {
+  withNotices((t) => t.replace(/^\| \[plog\].*\n/m, ''), (problems) => {
+    assert.deepEqual(problems, ['cli/build.zig.zon: plog is not listed under "## cli"']);
+  });
+  withNotices((t) => t.replace(/^\| \[Qt 6\].*\n/m, ''), (problems) => {
+    assert.deepEqual(problems, ['desktop/CMakeLists.txt: Qt6 is not listed under "## desktop"']);
+  });
 });

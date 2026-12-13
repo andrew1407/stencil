@@ -82,7 +82,7 @@ pub fn ofSdp(out: *[config.verify_digits]u8, local: []const u8, remote: []const 
     return verificationCode(out, a, b);
 }
 
-test "the verification code is six digits, either order" {
+test "the verification code is eight digits, either order" {
     var x: [config.verify_digits]u8 = undefined;
     var y: [config.verify_digits]u8 = undefined;
     try std.testing.expectEqualStrings(verificationCode(&x, "sha-256 00", "sha-256 01"), verificationCode(&y, "sha-256 01", "sha-256 00"));

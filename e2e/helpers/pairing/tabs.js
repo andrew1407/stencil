@@ -1,7 +1,14 @@
-// Browser tabs in a pairing (contracts/pair §8): a host lets a guest in by invite and answer codes, a
-// code's SDP read back through the app's own decoder, and what the pair specs read and set on a tab —
-// its canvas's centre pixel and a custom select's pick.
+// Browser tabs in a pairing (contracts/pair §8): two tabs booted side by side, a host letting a guest
+// in by invite and answer codes, a code's SDP read back through the app's own decoder, and what the
+// pair specs read and set on a tab — its canvas's centre pixel and a custom select's pick.
 import { expect } from '@playwright/test';
+import { gotoApp } from '../boot.js';
+
+// A host and a guest tab, each booted in a browser context of its own (`context` its options).
+export const twoTabs = async (browser, { context = {}, motion = '' } = {}) => ({
+  host: await gotoApp(await (await browser.newContext(context)).newPage(), { motion }),
+  guest: await gotoApp(await (await browser.newContext(context)).newPage(), { motion }),
+});
 
 // Resolves once the guest has joined; `access` is the invite's (§6b).
 export const pairTabs = async (host, guest, { access = 'edit', timeout = 20_000 } = {}) => {
@@ -30,3 +37,27 @@ export const pick = (page, selector, value) => page.evaluate(([sel, v]) => {
   el.value = v;
   el.dispatchEvent(new Event('change', { bubbles: true }));
 }, [selector, value]);
+
+// Every place a tab keeps things — localStorage and each IndexedDB store — that mentions a pair
+// address (`<linkId>.pair.invalid`, contracts/pair §7), as `where: excerpt`; [] when none does.
+export const storedPairAddresses = (page) => page.evaluate(async () => {
+  const hits = [];
+  const look = (where, value) => {
+    const text = typeof value === 'string' ? value : JSON.stringify(value) ?? '';
+    const at = text.indexOf('.pair.invalid');
+    if (at >= 0) hits.push(`${where}: ${text.slice(Math.max(0, at - 40), at + 13)}`);
+  };
+  for (let i = 0; i < localStorage.length; i++) look(`localStorage ${localStorage.key(i)}`, localStorage.getItem(localStorage.key(i)));
+  for (const { name } of await indexedDB.databases()) {
+    const db = await new Promise((ok, fail) => { const r = indexedDB.open(name); r.onsuccess = () => ok(r.result); r.onerror = () => fail(r.error); });
+    for (const store of db.objectStoreNames) {
+      const all = await new Promise((ok, fail) => {
+        const r = db.transaction(store).objectStore(store).getAll();
+        r.onsuccess = () => ok(r.result); r.onerror = () => fail(r.error);
+      });
+      look(`indexedDB ${name}/${store}`, all);
+    }
+    db.close();
+  }
+  return hits;
+});

@@ -1,5 +1,7 @@
 // Per-op acceptance / rejection tables for the §2 core ops (js/llm/plan/):
 // crop, rotate, filter, layout, formula, page, blank and frame.
+// A rejection the shared corpus holds as the same input (common/fixtures/llm/opPlan) is walked by
+// opPlanFixtures.test.js, not repeated here.
 import { test } from 'node:test';
 import assert from 'node:assert';
 import { parseOpPlan, executeOpPlan } from '../../../js/llm/plan/opPlan.js';
@@ -13,12 +15,8 @@ test('crop: token grammar and spec keys', () => {
   ok({ op: 'crop', spec: { x1: '3cm' } });
   ok({ op: 'crop', spec: { y2: '-4.5in' } });
   ok({ op: 'crop', spec: { x1: '120px' } });
-  bad({ op: 'crop', spec: {} });                        // at least one key
   bad({ op: 'crop', spec: { w: '10%' } });              // unknown spec key
-  bad({ op: 'crop', spec: { x1: 10 } });                // token must be a string
-  bad({ op: 'crop', spec: { x1: '10 %' } });            // malformed token
   bad({ op: 'crop', spec: { x1: '10km' } });            // unknown unit
-  bad({ op: 'crop' });                                  // spec required
   bad({ op: 'crop', spec: { x1: '1' }, extra: true });  // unknown action field
 });
 
@@ -55,17 +53,12 @@ test('crop: action-level "aspect" beside "spec" folds into it (§3.2 tolerance)'
 test('rotate: dir + times 1..3 (default 1)', () => {
   assert.deepStrictEqual(ok({ op: 'rotate', dir: 'right', times: 3 }), { op: 'rotate', dir: 'right', times: 3 });
   assert.strictEqual(ok({ op: 'rotate', dir: 'left' }).times, 1);
-  bad({ op: 'rotate', dir: 'up' });
-  bad({ op: 'rotate', dir: 'left', times: 0 });
-  bad({ op: 'rotate', dir: 'left', times: 4 });
-  bad({ op: 'rotate', dir: 'left', times: 1.5 });
 });
 
 test('filter: modes; tint required iff custom', () => {
   for (const mode of ['none', 'bw', 'sepia', 'invert', 'contour']) assert.deepStrictEqual(ok({ op: 'filter', mode }), { op: 'filter', mode });
   assert.deepStrictEqual(ok({ op: 'filter', mode: 'custom', tint: '#A1b2C3' }), { op: 'filter', mode: 'custom', tint: '#A1b2C3' });
   bad({ op: 'filter', mode: 'blur' });
-  bad({ op: 'filter', mode: 'custom' });                 // tint required
   bad({ op: 'filter', mode: 'custom', tint: '#12345' }); // not 6 hex digits
   bad({ op: 'filter', mode: 'bw', tint: '#112233' });    // tint forbidden otherwise
 });
@@ -88,7 +81,6 @@ test('formula: axis-matched single variable, restricted charset, ≤ 5000 chars'
   ok({ op: 'formula', axis: 'y', expr: '(y - 3) ** 2 / 4' });
   bad({ op: 'formula', axis: 'z', expr: 'z' });
   bad({ op: 'formula', axis: 'x', expr: 'y*2' });        // wrong variable for the axis
-  bad({ op: 'formula', axis: 'x', expr: 'x^2' });        // ^ not in the charset
   bad({ op: 'formula', axis: 'x', expr: 'x+'.repeat(2501) });   // > 5000 chars
 });
 
@@ -99,7 +91,6 @@ test('formula: an empty expr clears that axis; `enabled` rides alone (§2)', () 
   bad({ op: 'formula', enabled: 'off' });                       // must be a boolean
   bad({ op: 'formula', enabled: false, axis: 'x' });            // enabled rides ALONE
   bad({ op: 'formula', enabled: false, axis: 'x', expr: 'x' });
-  bad({ op: 'formula' });                                       // one form or the other
   bad({ op: 'formula', axis: 'x' });                            // expr must be a string
 });
 
@@ -123,9 +114,6 @@ test('page / blank: lowercase ISO formats; blank colors', () => {
   assert.deepStrictEqual(ok({ op: 'page', format: 'a4' }), { op: 'page', format: 'a4' });
   ok({ op: 'page', format: 'b10' });
   ok({ op: 'page', format: 'c0' });
-  bad({ op: 'page', format: 'A4' });                     // lowercase only
-  bad({ op: 'page', format: 'a11' });
-  bad({ op: 'page', format: 'd4' });
   assert.deepStrictEqual(ok({ op: 'blank', color: '#ffffff', format: 'a4' }), { op: 'blank', color: '#ffffff', format: 'a4' });
   ok({ op: 'blank', color: 'rebeccapurple' });
   bad({ op: 'blank', color: '#fff' });
@@ -136,10 +124,4 @@ test('page / blank: lowercase ISO formats; blank colors', () => {
 test('frame: exactly one of index/indices; ints ≥ 0; ≤ 32 indices', () => {
   assert.deepStrictEqual(ok({ op: 'frame', index: 0 }), { op: 'frame', index: 0 });
   assert.deepStrictEqual(ok({ op: 'frame', indices: [0, 30, 60] }), { op: 'frame', indices: [0, 30, 60] });
-  bad({ op: 'frame' });
-  bad({ op: 'frame', index: 1, indices: [2] });
-  bad({ op: 'frame', index: -1 });
-  bad({ op: 'frame', index: 1.5 });
-  bad({ op: 'frame', indices: [] });
-  bad({ op: 'frame', indices: Array.from({ length: 33 }, (_, i) => i) });
 });

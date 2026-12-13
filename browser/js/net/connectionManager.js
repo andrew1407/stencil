@@ -188,6 +188,7 @@ export class ConnectionManager {
   // `token` overrides the stored credential (empty string = mint a fresh session).
   async reconnectOne(url, token) {
     const norm = normalizeUrl(url);
+    if (isPairAddress(norm)) throw pairRefusal(norm);   // closing it would end the pairing, and no dial brings it back
     const conn = this.#conns.get(norm) || this.#expired.get(norm);
     const reuse = token === undefined;
     const cred = reuse ? (conn ? conn.credential : '') : token;

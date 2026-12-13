@@ -1,13 +1,17 @@
 //! A peer's JSON before any parse (contracts/pair/pair-contract.md §4): the nesting cap
 //! `caps.maxJsonDepth` (each `[` or `{` one level, a top-level object depth 1, strings skipped), so no
-//! parser or writer recurses through a peer's nesting, and a lone surrogate's escape read as U+FFFD.
-//! Browser twin: `jsonTooDeep` in browser/js/net/pair/frames.js.
+//! parser or writer recurses through a peer's nesting, the value cap `caps.maxJsonValues` (each `[`, `{`
+//! and `,` outside a string one), so no parse costs far more than its bytes, and a lone surrogate's
+//! escape read as U+FFFD. Browser twin: `jsonOverCaps` in browser/js/net/pair/frames.js.
 const std = @import("std");
+const config = @import("../config.zig");
 
-/// Whether `bytes` nest at most `max` levels deep and never close one not open, counted as the browser counts them.
-pub fn within(bytes: []const u8, max: usize) bool {
-    const cap: isize = @intCast(@min(max, 1 << 30));
+/// Whether `bytes` nest at most `caps.maxJsonDepth` levels deep, never close one not open, and hold at most
+/// `caps.maxJsonValues` `[`, `{` and `,` outside strings, counted as the browser counts them.
+pub fn within(bytes: []const u8, caps: config.Caps) bool {
+    const cap: isize = @intCast(@min(caps.maxJsonDepth, 1 << 30));
     var depth: isize = 0;
+    var values: usize = 0;
     var in_string = false;
     var i: usize = 0;
     while (i < bytes.len) : (i += 1) {
@@ -20,7 +24,12 @@ pub fn within(bytes: []const u8, max: usize) bool {
             '"' => in_string = true,
             '[', '{' => {
                 depth += 1;
-                if (depth > cap) return false;
+                values += 1;
+                if (depth > cap or values > caps.maxJsonValues) return false;
+            },
+            ',' => {
+                values += 1;
+                if (values > caps.maxJsonValues) return false;
             },
             ']', '}' => {
                 depth -= 1;
@@ -97,17 +106,31 @@ fn nested(a: std.mem.Allocator, n: usize) ![]u8 {
     return out;
 }
 
+fn deep(n: usize) config.Caps {
+    return .{ .maxJsonDepth = n };
+}
+
+fn many(n: usize) config.Caps {
+    return .{ .maxJsonValues = n };
+}
+
 test "the nesting cap counts each bracket and skips strings" {
     const a = std.testing.allocator;
     const at = try nested(a, 64);
     defer a.free(at);
-    try std.testing.expect(within(at, 64));
+    try std.testing.expect(within(at, deep(64)));
     const past = try nested(a, 65);
     defer a.free(past);
-    try std.testing.expect(!within(past, 64));
-    try std.testing.expect(within("{\"a\":\"[[[[\\\"[[\"}", 1));
-    try std.testing.expect(!within("{\"a\":{\"b\":[]}}", 2));
-    try std.testing.expect(!within("]]]{{{}}}", 1) and !within("{}]{", 64));
+    try std.testing.expect(!within(past, deep(64)));
+    try std.testing.expect(within("{\"a\":\"[[[[\\\"[[\"}", deep(1)));
+    try std.testing.expect(!within("{\"a\":{\"b\":[]}}", deep(2)));
+    try std.testing.expect(!within("]]]{{{}}}", deep(1)) and !within("{}]{", deep(64)));
+}
+
+test "the value cap counts each `[`, `{` and `,` outside a string, as the browser does" {
+    try std.testing.expect(within("{\"a\":[1,2]}", many(3)));
+    try std.testing.expect(!within("{\"a\":[1,2,3]}", many(3)));
+    try std.testing.expect(within("{\"a\":\"[,,,{\"}", many(1)));
 }
 
 test "a guest parses every reply but a 2xx to a GET of a file or a chat picture" {

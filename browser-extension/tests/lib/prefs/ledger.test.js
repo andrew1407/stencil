@@ -103,3 +103,35 @@ test('reconcileLedger: tolerates bad input and never reorders survivors', () => 
   const out = reconcileLedger(entries, projects, 'http://localhost:8080', NOW);
   assert.deepEqual(out.map(x => x.source), ['https://a.example/1.png', 'https://a.example/2.png']);
 });
+
+// The stored half: what a page can make recordOpened write (a page-API open names its own source and name).
+const storedLedger = async (seed, fn) => {
+  const { installChromeStub } = await import('../../helpers/chromeStub.js');
+  const { recordOpened, loadLedger, LEDGER_KEY } = await import('../../../src/lib/prefs/ledger.js');
+  const stub = installChromeStub({ local: { [LEDGER_KEY]: seed } });
+  try { return await fn(recordOpened, loadLedger); } finally { stub.restore(); }
+};
+
+test('recordOpened: an over-long source or page is not recorded, and a name is cut to a label', async () => {
+  await storedLedger([], async (recordOpened, loadLedger) => {
+    const page = 'https://evil.example/p';
+    assert.equal(await recordOpened({ source: `https://evil.example/${'a'.repeat(9000)}`, resource: page, name: 'x' }), null);
+    assert.equal(await recordOpened({ source: 'https://evil.example/i.png', resource: `${page}?${'a'.repeat(9000)}`, name: 'x' }), null);
+    assert.deepEqual(await loadLedger(), []);
+    const rec = await recordOpened({ source: 'https://evil.example/i.png', resource: page, name: 'n'.repeat(5000) });
+    assert.equal(rec.name.length, 256);
+    assert.equal((await loadLedger()).length, 1);
+  });
+});
+
+test('recordOpened: a full ledger drops the opening site\'s own oldest, never another site\'s', async () => {
+  const other = Array.from({ length: 300 }, (_, i) => e({ source: `https://a.example/${i}.png`, resource: 'https://a.example/p' }));
+  const own = Array.from({ length: 200 }, (_, i) => e({ source: `https://evil.example/${i}.png`, resource: 'https://evil.example/p' }));
+  await storedLedger([...own, ...other], async (recordOpened, loadLedger) => {
+    for (let i = 0; i < 40; i++) await recordOpened({ source: `https://evil.example/new${i}.png`, resource: 'https://evil.example/q', name: 'x' });
+    const after = await loadLedger();
+    assert.equal(after.length, 500);
+    assert.equal(after.filter((x) => x.resource === 'https://a.example/p').length, 300);
+    assert.equal(after[0].source, 'https://evil.example/new39.png');
+  });
+});

@@ -7,9 +7,10 @@ export declare const chatAttachmentStrip: (attachments: readonly (Attachment & {
 /** `gone`: an empty place, `label` saying so, nothing to download or open. */
 export declare const chatResultCard: (r: VariantResult & { gone?: boolean }) => HTMLElement;
 
-/** The model's §11 `ask`; submitting sends the answer as the user's next turn. */
+/** The model's §11 `ask`; submitting sends the answer as the user's next turn — `card` when it is the picked
+ *  options' labels (the model's words), false when the user typed it at the card. */
 export declare const chatAskCard: (
-  ask: PlanAsk, opts?: { onSubmit?: (answer: string) => void; previews?: readonly AskPreview[] },
+  ask: PlanAsk, opts?: { onSubmit?: (answer: string, from: { card: boolean }) => void; previews?: readonly AskPreview[] },
 ) => HTMLElement;
 
 export declare const chatReconnectButton: (serverUrl: string, onReconnect?: (url: string) => void) => HTMLElement;

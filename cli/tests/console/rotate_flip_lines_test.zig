@@ -4,9 +4,8 @@
 const std = @import("std");
 const console = @import("../../src/console.zig");
 const core = @import("../../src/core.zig");
+const Scratch = @import("console_harness.zig").Scratch;
 const testing = std.testing;
-
-const layout_in = "stencil_console_rotate_flip_lines.json";
 
 const checks = @import("line_checks.zig");
 const layout_json = checks.layout_json;
@@ -18,14 +17,14 @@ test "console: /rotate turns the drawn lines inside the view, and /undo turns th
     var threaded = std.Io.Threaded.init(a, .{});
     defer threaded.deinit();
     const io = threaded.io();
-    const dir = std.Io.Dir.cwd();
-    try dir.writeFile(io, .{ .sub_path = layout_in, .data = layout_json });
-    defer dir.deleteFile(io, layout_in) catch {};
+    var scratch = try Scratch.init(io);
+    defer scratch.deinit();
+    const apply = try scratch.line("/apply {s}", .{try scratch.write("lines.json", layout_json)});
 
     var session = console.Session{ .gpa = a };
     defer session.deinit();
     _ = try console.handle(&session, io, "/blank 16 12 red");
-    _ = try console.handle(&session, io, "/apply " ++ layout_in);
+    _ = try console.handle(&session, io, apply);
     const before = try a.dupe(u8, session.state().lines());
     defer a.free(before);
 
@@ -51,15 +50,15 @@ test "console: under a crop the lines turn in the cropped view and the crop foll
     var threaded = std.Io.Threaded.init(a, .{});
     defer threaded.deinit();
     const io = threaded.io();
-    const dir = std.Io.Dir.cwd();
-    try dir.writeFile(io, .{ .sub_path = layout_in, .data = layout_json });
-    defer dir.deleteFile(io, layout_in) catch {};
+    var scratch = try Scratch.init(io);
+    defer scratch.deinit();
+    const apply = try scratch.line("/apply {s}", .{try scratch.write("lines.json", layout_json)});
 
     var session = console.Session{ .gpa = a };
     defer session.deinit();
     _ = try console.handle(&session, io, "/blank 16 12 red");
     _ = try console.handle(&session, io, "/crop x1=0% x2=50% y1=0% y2=100%");
-    _ = try console.handle(&session, io, "/apply " ++ layout_in);
+    _ = try console.handle(&session, io, apply);
     const crop = session.state().crop.?;
 
     _ = try console.handle(&session, io, "/rotate 1");
@@ -80,14 +79,14 @@ test "console: /flip mirrors the drawn lines inside the view, and /undo mirrors 
     var threaded = std.Io.Threaded.init(a, .{});
     defer threaded.deinit();
     const io = threaded.io();
-    const dir = std.Io.Dir.cwd();
-    try dir.writeFile(io, .{ .sub_path = layout_in, .data = layout_json });
-    defer dir.deleteFile(io, layout_in) catch {};
+    var scratch = try Scratch.init(io);
+    defer scratch.deinit();
+    const apply = try scratch.line("/apply {s}", .{try scratch.write("lines.json", layout_json)});
 
     var session = console.Session{ .gpa = a };
     defer session.deinit();
     _ = try console.handle(&session, io, "/blank 16 12 red");
-    _ = try console.handle(&session, io, "/apply " ++ layout_in);
+    _ = try console.handle(&session, io, apply);
     const before = try a.dupe(u8, session.state().lines());
     defer a.free(before);
 

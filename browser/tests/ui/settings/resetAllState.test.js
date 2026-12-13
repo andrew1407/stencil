@@ -21,3 +21,12 @@ test('one rebound or cleared shortcut turns Reset All on', () => {
   assert.equal(hotkeysAtDefaults(keysWith({ [id]: 'Ctrl+Q' })), false);
   assert.equal(hotkeysAtDefaults(keysWith({ [id]: null })), false, 'an unset binding is not its default');
 });
+
+test('a default captured again counts as the default, whichever order the stored modifiers are listed in', () => {
+  const [a, b] = HOTKEY_DEFS.map((d) => d.id);
+  const def = (id) => (id === a ? 'Meta+Shift+Z' : id === b ? 'Ctrl+Shift+Alt+C' : `Alt+${id}`);
+  const keys = (cur) => ({ getDefault: def, get: (id) => (id in cur ? cur[id] : def(id)) });
+  // comboFromEvent lists Ctrl, Alt, Shift, Meta; the platformized defaults do not.
+  assert.equal(hotkeysAtDefaults(keys({ [a]: 'Shift+Meta+Z', [b]: 'ctrl+alt+shift+c' })), true);
+  assert.equal(hotkeysAtDefaults(keys({ [a]: 'Shift+Meta+Z', [b]: 'Ctrl+Alt+C' })), false, 'a dropped modifier is a change');
+});

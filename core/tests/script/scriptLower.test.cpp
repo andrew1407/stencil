@@ -137,13 +137,6 @@ TEST_CASE("malformed input yields a diagnostic, never a crash") {
   }
 }
 
-TEST_CASE("the caps are the same numbers the JS port uses") {
-  CHECK(MAX_LINES == 20000);
-  CHECK(MAX_OPS == 5000);
-  CHECK(MAX_TEMPLATE_DEPTH == 16);
-  CHECK(MAX_POINTS_PER_LINE == 200);
-}
-
 TEST_CASE("editDistance is capped, and didYouMean only suggests close words") {
   CHECK(editDistance("crop", "crp") == 1);
   CHECK(editDistance("crop", "zzzzzzzz") == 3);

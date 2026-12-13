@@ -9,13 +9,20 @@ from __future__ import annotations
 
 import functools
 import os
+import shutil
+import sys
 import unittest
 
+from tests import _PKG_ROOT
+
 SKIP_NATIVE_ENV = "STENCIL_SKIP_NATIVE"
+CLI_BINARY = _PKG_ROOT.parent / "cli" / "zig-out" / "bin" / ("stencil.exe" if sys.platform == "win32" else "stencil")
 
 
 def require_core():
-  """The loaded core binding, or ``SkipTest`` — no compiler, or the env opt-out.
+  """The loaded core binding, or ``SkipTest`` — the env opt-out, or a machine with no C++
+  compiler. Any other failure to build or load is raised: a core that stopped compiling must
+  fail the native band, never turn it into skips.
 
   Builds the library on demand (``build.py`` via ``get_core``).
   """
@@ -25,8 +32,10 @@ def require_core():
     from pystencil.core import get_core
 
     return get_core()
-  except Exception as exc:  # any failure to load/compile means "no native lib"
-    raise unittest.SkipTest("native core unavailable: %s" % exc)
+  except Exception as exc:
+    cxx = os.environ.get("CXX", "c++")  # build_compile.compiler()
+    if os.environ.get("STENCIL_CORE_LIB") or shutil.which(cxx): raise
+    raise unittest.SkipTest("native core unavailable, no C++ compiler '%s': %s" % (cxx, exc))
 
 
 class NativeCase(unittest.TestCase):
@@ -59,3 +68,12 @@ def require_stb():
     codecs.stblib.library("stb")
   except codecs.CodecError as exc:
     raise unittest.SkipTest("stb unavailable: %s" % exc)
+
+
+def require_cli():
+  """The built Zig CLI's path, or ``SkipTest``: the parity cases run it, and nothing here builds it.
+  With ``PYSTENCIL_REQUIRE_CLI=1`` (CI) a missing CLI fails instead of skipping."""
+  if not CLI_BINARY.is_file():
+    if os.environ.get("PYSTENCIL_REQUIRE_CLI") == "1": raise AssertionError("the CLI is not built at %s" % CLI_BINARY)
+    raise unittest.SkipTest("the CLI is not built at %s" % CLI_BINARY)
+  return CLI_BINARY

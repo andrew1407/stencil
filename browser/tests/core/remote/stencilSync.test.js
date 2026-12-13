@@ -5,24 +5,17 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { classifyFileChange } from '../../../js/core/remote/stencilSync.js';
 
-test('classifyFileChange: nothing changed → none', () => {
-  assert.equal(classifyFileChange('A', 'A', 'A'), 'none');
-});
+// [baseline, editor, file, verdict, why]
+const CHANGES = [
+  ['A', 'A', 'A', 'none', 'nothing changed'],
+  ['A', 'B', 'A', 'local', 'only the editor changed: autosave pushes it'],
+  ['A', 'A', 'C', 'external', 'only the file changed: applied in place'],
+  ['A', 'B', 'C', 'conflict', 'both changed since the baseline: prompt'],
+  // Both moved to "B" independently: content alone cannot tell they agree (the caller re-serializes),
+  // so both-changed = conflict is the safe call.
+  ['A', 'B', 'B', 'conflict', 'the same edit on both sides'],
+];
 
-test('classifyFileChange: only the editor changed → local (autosave pushes it)', () => {
-  assert.equal(classifyFileChange('A', 'B', 'A'), 'local');
-});
-
-test('classifyFileChange: only the file changed → external (apply in place)', () => {
-  assert.equal(classifyFileChange('A', 'A', 'C'), 'external');
-});
-
-test('classifyFileChange: BOTH changed since baseline → conflict (prompt)', () => {
-  assert.equal(classifyFileChange('A', 'B', 'C'), 'conflict');
-});
-
-test('classifyFileChange: same edit on both sides is still a conflict (independent changes)', () => {
-  // editor and file both moved to "B" independently; baseline was "A" → we can't tell they agree
-  // by content alone here (the caller re-serializes), so both-changed = conflict is the safe call.
-  assert.equal(classifyFileChange('A', 'B', 'B'), 'conflict');
+test('classifyFileChange: none, local, external or conflict from what moved since the baseline', () => {
+  for (const [base, editor, file, want, why] of CHANGES) assert.equal(classifyFileChange(base, editor, file), want, why);
 });

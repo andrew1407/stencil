@@ -359,7 +359,7 @@ on the others' screens by themselves.
 project, or the ones you tick. Another tab of this browser is invited with one click on
 **Invite**; anyone else gets the code **Copy invite code** makes, pastes it under **Join**, and
 sends back the answer code their Stencil gives them, which you paste into **Let in**. Both
-windows show the same six-digit code, and from then on each person's changes appear on the
+windows show the same eight-digit code, and from then on each person's changes appear on the
 other's screen, as on a server. **Disconnect** ends it, and each side keeps the project as its own.
 
 ![the Pairing window hosting one guest, with the code both sides show](img/pair-modal.png)

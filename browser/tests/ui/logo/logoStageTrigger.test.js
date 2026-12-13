@@ -161,8 +161,9 @@ test('every activation is gated: nothing runs while a stage is already up', () =
 });
 
 test('every skin effect has its session, and every session is a skin effect: one list of names', async () => {
-  const { SKIN_SESSIONS } = await import('../../../js/ui/logo/stageTrigger.js');
+  const { SKIN_NAMES, loadSkin } = await import('../../../js/ui/skin/load.js');
   const { SKINS } = await import('../../../js/ui/logo/stageRules.js');
-  assert.deepEqual(Object.keys(SKIN_SESSIONS).sort(), [...SKINS].sort());
+  assert.deepEqual([...SKIN_NAMES].sort(), [...SKINS].sort());
+  for (const name of SKIN_NAMES) assert.equal((await loadSkin(name)).name, name);
 });
 

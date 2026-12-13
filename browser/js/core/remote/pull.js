@@ -3,6 +3,7 @@
 // peerLayout.js; the version-guarded writes are push.js.
 import { keptSource } from '../project/store/projectSources.js';
 import { normalizeKeywords } from '../project/meta/projectNaming.js';
+import { normalizeHex } from '../settings/accents.js';
 import { loadImageFromFile } from '../image/loadFlow.js';
 import { PROJECT_ACTION } from '../../worker/messages.js';
 
@@ -33,7 +34,7 @@ export class RemotePull {
   // A peer's RENAME is adopted through the store directly, so it is not echoed back.
   adoptPeerName(peerName) {
     const app = this.app;
-    if (!peerName || app.activeProjectId == null) return;
+    if (typeof peerName !== 'string' || !peerName || app.activeProjectId == null) return;
     if (peerName === app.storage.store.getMeta(app.activeProjectId)?.name) return;
     app.storage.store.rename(app.activeProjectId, peerName);
     app.imageBaseName = peerName;
@@ -52,7 +53,8 @@ export class RemotePull {
     const description = String(project.description ?? '').trim();
     const keywords = normalizeKeywords(project.keywords);
     let changed = false;
-    if ((project.color || '') !== (meta.color || '')) { store.setColor(id, project.color || ''); changed = true; }
+    const color = normalizeHex(project.color) || '';   // anything but a hex colour is none, as on load (settle.js)
+    if (color !== (meta.color || '')) { store.setColor(id, color); changed = true; }
     if (description !== (meta.description || '')) { store.setDescription(id, description); changed = true; }
     if (keywords.join('\n') !== (meta.keywords || []).join('\n')) { store.setKeywords(id, keywords); changed = true; }
     if (!changed) return;

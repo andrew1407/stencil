@@ -22,6 +22,7 @@ namespace stencil::llm {
     QString text;
     QVector<ChatImage> images;
     bool peer = false;   // a paired guest's message (contracts/pair §6c): never the user's own words
+    bool typed = false;  // the user wrote it in this session: the one text §10's echo guard reads; in memory only
   };
 
   // Truncated/Refusal are NEVER parsed as plans (§6.3). Off = provider "none" (browser kind "config"); Expired = a

@@ -28,8 +28,19 @@ export const guardHeapOps = (ops, onFault) => Object.fromEntries(Object.entries(
     try { return fn(...args); } catch (err) { if (isCoreFault(err)) onFault(err); throw err; }
   }]));
 
+// A string holding a NUL has no C-string form: the core would read it cut there, where its JS twin
+// reads it whole. Such a call is refused on either path, never answered by one of them.
+export class CoreNulError extends RangeError {
+  constructor() { super('a string handed to the core holds a NUL'); this.name = 'CoreNulError'; }
+}
+const refuseNul = (args) => {
+  for (const a of args) if (typeof a === 'string' && a.includes('\0')) throw new CoreNulError();
+};
+
 // The wasm op `getFn()` names, else `jsRef`; a call the core faults on is answered by `jsRef` too.
+// A string argument holding a NUL refuses the call (CoreNulError) whichever path would answer it.
 export const withJsFallback = (getFn, jsRef) => (...args) => {
+  refuseNul(args);
   const fn = getFn();
   if (!fn) return jsRef(...args);
   try { return fn(...args); } catch (err) { if (!isCoreFault(err)) throw err; return jsRef(...args); }
@@ -50,8 +61,12 @@ const withHeapBytes = (core, bytes, fn) => {
     ptrs.forEach((p) => core._free(p));
   }
 };
-export const withHeapStrings = (core, strs, fn) =>
-  withHeapBytes(core, strs.map((s) => utf8.encode(String(s ?? ''))), fn);
+// A string holding a NUL is refused (CoreNulError) before anything is allocated.
+export const withHeapStrings = (core, strs, fn) => {
+  const texts = strs.map((s) => String(s ?? ''));
+  refuseNul(texts);
+  return withHeapBytes(core, texts.map((s) => utf8.encode(s)), fn);
+};
 
 export const createMarshal = (core) => {
   const F64 = 8, I64 = 8, I32 = 4;

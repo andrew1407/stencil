@@ -1,7 +1,5 @@
-using Stencil.TelegramBot.Infrastructure.Configuration;
 using Stencil.TelegramBot.Infrastructure.Sessions;
 using Stencil.TelegramBot.Tests.Doubles;
-using Stencil.TelegramBot.Bot.Telegram.Api;
 using Stencil.TelegramBot.Bot.Telegram.Commands;
 using Stencil.TelegramBot.Bot.Telegram.Messaging;
 using Stencil.TelegramBot.Tests.Telegram;
@@ -14,31 +12,28 @@ public abstract class PromptHandlerTestBase : IDisposable
     protected const long UserId = 55;
     protected const long ChatId = 66;
 
-    protected readonly string _dataDir;
     protected readonly MockStencilCli _cli = new();
     protected readonly MockBotClient _bot = new();
     protected readonly MockLlmClient _llm = new();
     protected readonly InMemorySessionStore _store = new();
     protected readonly CommandHandlers _handlers;
     protected readonly CallbackAction _callbacks;
+    private readonly HandlerRig _rig;
 
     protected PromptHandlerTestBase()
     {
-        _dataDir = TempDirs.New("bot-promptcmd");
-        BotOptions options = new() { DataDir = _dataDir };
-        _handlers = TestHandlers.Create(options, _store, _cli, _bot, _llm);
-        _callbacks = new CallbackAction(_handlers, _bot, _store);
+        _rig = new HandlerRig("bot-promptcmd", UserId, ChatId, store: _store, cli: _cli, bot: _bot, llm: _llm);
+        _handlers = _rig.Handlers;
+        _callbacks = _rig.Callbacks;
     }
 
     public void Dispose()
     {
-        TempDirs.Delete(_dataDir);
+        _rig.Dispose();
         GC.SuppressFinalize(this);
     }
 
-    protected Task Dispatch(string text) =>
-        _handlers.DispatchAsync(UserId, ChatId, CommandParser.Parse(text), CancellationToken.None);
+    protected Task Dispatch(string text) => _rig.Dispatch(text);
 
-    protected Task Tap(string data) =>
-        _callbacks.HandleAsync(TestHandlers.Tap(UserId, ChatId, data), CancellationToken.None);
+    protected Task Tap(string data) => _rig.Tap(data);
 }

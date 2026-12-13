@@ -6,6 +6,7 @@ while the pixel bytes go in an octet-stream body.
 
 from __future__ import annotations
 
+import contextlib
 import json
 import urllib.parse
 from typing import Any
@@ -25,7 +26,21 @@ class _FileApi:
     path = f"/projects/{urllib.parse.quote(str(pid))}/files/{urllib.parse.quote(str(kind))}"
     query = {"ext": ext, "w": str(w), "h": str(h)}
     reply = self._request("POST", path, body=data, raw=True, query=query)
-    return json.loads(reply.decode("utf-8")) if reply else dict()
+    # The upload is stored by now, so a 2xx body that is no JSON object reads as no details.
+    try:
+      stored = json.loads(reply.decode("utf-8")) if reply else None
+    except ValueError:
+      stored = None
+    return stored if isinstance(stored, dict) else dict()
+
+  def put_first_original(self, pid: str, data: bytes, ext: str, w: int, h: int) -> None:
+    """Upload a just-created project's original; a failed upload deletes the project, so none
+    stays listed with no picture."""
+    try:
+      self.put_file(pid, "original", data, ext, w, h)
+    except Exception:
+      with contextlib.suppress(Exception): self.delete_project(pid)
+      raise
 
   def delete_file(self, pid: str, kind: str) -> None:
     """DELETE /projects/{id}/files/{kind}, idempotent; only `video`, `variantN` and `chat` —
@@ -66,12 +81,11 @@ class _FileApi:
       hasImage=has_image,
       layout=layout,
     )
-    rec = rec or {}
     version = rec.get("version", 0)
     if has_image:
       data, w, h = self.__image_bytes(image)
       if data:
-        self.put_file(rec["id"], "original", data, "png", w, h)
+        self.put_first_original(rec["id"], data, "png", w, h)
         rec["version"] = self._current_version(rec["id"], version)
     return rec
 
@@ -97,7 +111,7 @@ class _FileApi:
           status=err.status,
         ) from None
       raise
-    rec = rec or {}
+    rec = rec if isinstance(rec, dict) else dict()
     new_version = rec.get("version", version)
     if image is not None:
       data, w, h = self.__image_bytes(image)

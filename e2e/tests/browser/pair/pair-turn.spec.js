@@ -3,12 +3,11 @@
 // direct path still pairs. The relay is this machine's own (helpers/ice.js); the login is session-only.
 import { test, expect } from '../../../helpers/pairing/contexts.js';
 import { gotoApp } from '../../../helpers/boot.js';
-import { pairTabs, sdpOf } from '../../../helpers/pairing/tabs.js';
+import { pairTabs, sdpOf, twoTabs } from '../../../helpers/pairing/tabs.js';
 import { startTurn } from '../../../helpers/ice.js';
 
 const pairWith = async (browser, turn, password) => {
-  const host = await gotoApp(await (await browser.newContext()).newPage());
-  const guest = await gotoApp(await (await browser.newContext()).newPage());
+  const { host, guest } = await twoTabs(browser);
   await host.evaluate(async ([url, pw]) => {
     window.stencil.pair.setTurn(url, 'relay-user-x9q', pw);
     await window.stencil.blank('#ffffff', { size: { width: 200, height: 100 } });

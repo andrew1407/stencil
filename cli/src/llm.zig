@@ -38,6 +38,7 @@ pub const trimUrl = config.trimUrl;
 pub const Cmd = config.Cmd;
 pub const parseCmd = config.parseCmd;
 pub const providerDefaults = providers.get;
+pub const pastReplyImageSize = providers.pastReplyImageSize;
 pub const keyTtlMs = providers.keyTtlMs;
 pub const max_chat_messages = wire.max_chat_messages;
 pub const ChatRole = wire.ChatRole;

@@ -300,7 +300,8 @@ came from something, and none otherwise.
 - **Never relayed.** A paired chat (`contracts/pair/pair-contract.md` §6c) carries the reply's text
   only.
 - **Never re-fetched.** The bubble draws the bytes §6.6 kept; a picture that does not decode, or
-  decodes past `replyImages.maxSide`, is dropped at that point and counted in the warning.
+  decodes past `replyImages.maxSide` or `replyImages.maxPixels`, is dropped at that point and counted
+  in the warning.
 - **Every skin.** The picture, its buttons and the menu entries use the surface's existing chat
   bubble, button and menu styles, so every skin draws them without a skin of its own.
 

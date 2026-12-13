@@ -8,12 +8,15 @@ import io
 import json
 import os
 import struct
+import unittest
 
 from pystencil import cli
 from pystencil.cli.commands.picture import parse_picture_args
 from pystencil.llm import LlmConfig
+from pystencil.llm import pictures as pictures_mod
 
-from tests.helpers.clicase import _MockLlmClient, _NativeReplCase
+from pystencil.server import ServerError
+from tests.helpers.clicase import _CwdCase, _MockLlmClient, _NativeReplCase, _StubConn
 
 _PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
 _GIF = "R0lGODlhAQABAIAAAAAAAP///yH5BAAAAAAALAAAAAABAAEAAAICRAEAOw=="
@@ -32,13 +35,31 @@ class _PicturedClient(_MockLlmClient):
     return super().chat(messages, system)
 
 
-class PictureArgsTest(_NativeReplCase):
+class PictureArgsTest(unittest.TestCase):
   def test_grammar(self) -> None:
     self.assertEqual(parse_picture_args(""), ("list", 1, None))
     self.assertEqual(parse_picture_args("open 2"), ("open", 2, None))
     self.assertEqual(parse_picture_args("SAVE 3 host"), ("save", 3, "host"))
     for bad in ("open server", "save 0", "frob", "save local server"):
       self.assertIsNone(parse_picture_args(bad))
+
+
+class _SavingConn(_StubConn):
+  """A live connection whose upload fails when `fail`; it records what was created and deleted."""
+
+  def __init__(self, fail: bool) -> None:
+    super().__init__("http://srv.test")
+    self.fail, self.created, self.deleted = fail, [], []
+
+  def create_project(self, **kw):
+    self.created.append(kw["name"])
+    return {"id": "new%d" % len(self.created)}
+
+  def put_first_original(self, pid, data, ext, w, h):
+    if self.fail: raise ServerError("payload_too_large", "too big")
+
+  def delete_project(self, pid):
+    self.deleted.append(pid)
 
 
 class ReplPicturesTest(_NativeReplCase):
@@ -92,3 +113,45 @@ class ReplPicturesTest(_NativeReplCase):
     client._images = []
     repl.run(io.StringIO("/prompt two\n/picture\n"))
     self.assertEqual(repl._pictures, [])
+
+
+class CreateFreeTest(_CwdCase):
+  def test_a_server_save_whose_upload_fails_deletes_the_project_it_made(self) -> None:
+    for fail in (True, False):
+      conn = _SavingConn(fail)
+      out = io.StringIO()
+      repl = cli._Repl(out)
+      repl._llm = LlmConfig()
+      repl._llm_client = lambda: _PicturedClient([("image/png", _PNG)])
+      repl._manager._conns[conn.base] = conn
+      repl.run(io.StringIO("/prompt make one\n/picture save 1 server\n"))
+      self.assertEqual(conn.created, ["Generated image"])
+      self.assertEqual(conn.deleted, ["new1"] if fail else [])
+      self.assertEqual("saved project" in out.getvalue(), not fail)
+
+  def test_a_long_base_name_is_cut_at_a_whole_character_like_the_clis(self) -> None:
+    self.assertEqual(pictures_mod.base_name("a" + "é" * 64 + ".png"), "a" + "é" * 63)
+    self.assertEqual(len(pictures_mod.base_name("é" * 65).encode("utf-8")), 128)
+    self.assertEqual(pictures_mod.base_name("https://host.test/dir/cat.v2.png?x=1#y"), "cat.v2")
+    stem = pictures_mod.picture_name(pictures_mod.base_name("é" * 400 + ".png"))
+    self.assertTrue(pictures_mod.create_free("", stem, "png", b"abc").endswith(" (generated).png"))
+
+  def test_a_write_that_fails_leaves_no_half_file_and_the_name_free(self) -> None:
+    class _Full(io.BytesIO):
+      def write(self, data):
+        raise OSError(28, "No space left on device")
+
+    real = os.fdopen
+
+    def fdopen(fd, mode):
+      os.close(fd)
+      return _Full()
+
+    pictures_mod.os.fdopen = fdopen
+    try:
+      with self.assertRaises(OSError): pictures_mod.create_free("", "cat", "png", b"abc")
+    finally:
+      pictures_mod.os.fdopen = real
+    self.assertEqual(os.listdir("."), [])
+    self.assertEqual(pictures_mod.create_free("", "cat", "png", b"abc"), "cat.png")
+

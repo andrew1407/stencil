@@ -89,8 +89,12 @@ export const loadImageFromFile = (app, file, opts = {}) => {
   latestLoad.set(app, token);
   const fileLink = app.stencilSync?.handle ?? null;
   const reader = new FileReader();
+  // Bytes that cannot be read or decoded say so at once: no load event will ever come for them.
+  const failed = (why) => { if (latestLoad.get(app) === token) notify(`Could not open the image: ${why}`, 'fail'); };
+  reader.onerror = () => failed('the file could not be read');
   reader.onload = event => {
     const img = new Image();
+    img.onerror = () => failed('this browser cannot decode it');
     img.onload = () => {
       if (latestLoad.get(app) !== token) return;
       if (imageTooLarge(img.naturalWidth || img.width, img.naturalHeight || img.height)) {

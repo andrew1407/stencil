@@ -1,3 +1,4 @@
+using System.Net;
 using System.Text;
 using System.Text.Json;
 using Stencil.TelegramBot.Infrastructure.Llm;
@@ -26,6 +27,37 @@ internal static class LlmWireRig
             ServerToken = serverToken,
         };
 
-    internal static JsonDocument BodyOf(CannedHttpMessageHandler handler) =>
-        JsonDocument.Parse(Encoding.UTF8.GetString(handler.LastBody));
+    // A corpus case's errorResponse: a JSON body, or a string body served as text/html.
+    internal static HttpResponseMessage ErrorResponse(JsonElement spec)
+    {
+        var status = (HttpStatusCode)spec.GetProperty("status").GetInt32();
+        JsonElement body = spec.GetProperty("body");
+        return body.ValueKind == JsonValueKind.String
+            ? new HttpResponseMessage(status)
+            {
+                Content = new StringContent(body.GetString()!, Encoding.UTF8, "text/html"),
+            }
+            : CannedHttpMessageHandler.Json(body.GetRawText(), status);
+    }
+
+    internal static List<LlmMessage> ParseMessages(JsonElement messages)
+    {
+        List<LlmMessage> parsed = new();
+        foreach (JsonElement m in messages.EnumerateArray())
+        {
+            List<LlmImage> images = new();
+            if (m.TryGetProperty("images", out JsonElement list))
+            {
+                foreach (JsonElement image in list.EnumerateArray())
+                {
+                    images.Add(new LlmImage(
+                        image.GetProperty("mediaType").GetString()!,
+                        image.GetProperty("data").GetString()!));
+                }
+            }
+            parsed.Add(new LlmMessage(
+                m.GetProperty("role").GetString()!, m.GetProperty("text").GetString()!, images));
+        }
+        return parsed;
+    }
 }

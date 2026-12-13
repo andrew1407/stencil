@@ -18,12 +18,14 @@ export const PAGE_SHOWS = Object.freeze(SHOW_NAMES.filter((n) => effectOf(n) !==
 const app = pageApp();
 
 // A skin put on or taken off floods the page out of the header mark, its theme and accent riding that one flood
-// (browser js/ui/skin/session.js dressed); the state it is left in.
+// (browser js/ui/skin/session.js dressed), a skin not fetched yet fetched first; the state it is left in.
 const flipSkin = (effect, doc = globalThis.document) => {
   const swap = globalThis.StencilKit?.swap;
   if (!swap) return toggleSkin(effect);
   const on = skinOn() !== effect;
-  swap(() => toggleSkin(effect), doc?.querySelector?.('.logo-wrap') ?? null);
+  const flip = () => swap(() => toggleSkin(effect), doc?.querySelector?.('.logo-wrap') ?? null);
+  const sheets = globalThis.StencilSkinSheets;
+  if (on && sheets && !sheets.ready(effect)) sheets.wear(effect).then(flip); else flip();
   return on;
 };
 

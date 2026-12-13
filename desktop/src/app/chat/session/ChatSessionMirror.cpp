@@ -1,6 +1,7 @@
 #include "ChatSessionController.hpp"
 #include "mainWindowChatParts.hpp"
 #include "ChatMenuPanel.hpp"
+#include "chatDockShared.hpp"
 #include "Notifications.hpp"
 
 #include <utility>
@@ -46,7 +47,8 @@ namespace stencil::gui {
             i < chatTurnAttachmentNames.size() ? chatTurnAttachmentNames.at(i)
                                                 : QString());
     }
-    onChatSend(text);
+    // Typed only when the turn it sends again was (§10): never an older card's, never picked `ask` labels.
+    chatdock::sendMarked(chatDock, !(text == chatLastPrompt && chatLastTyped), [&] { onChatSend(text); });
   }
 
   // The same helper as the dock, so both bodies are literally the same string.

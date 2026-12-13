@@ -28,6 +28,7 @@ namespace paircorpus {
     const auto take = [&o](const char* k, qint64 now) { return o.contains(k) ? qint64(o.value(k).toDouble()) : now; };
     c.maxFrameBytes = take("maxFrameBytes", c.maxFrameBytes);
     c.maxJsonDepth = int(take("maxJsonDepth", c.maxJsonDepth));
+    c.maxJsonValues = take("maxJsonValues", c.maxJsonValues);
     c.maxRecordSide = int(take("maxRecordSide", c.maxRecordSide));
     c.maxChatPendingPerGuest = int(take("maxChatPendingPerGuest", c.maxChatPendingPerGuest));
     c.maxChatImageSide = int(take("maxChatImageSide", c.maxChatImageSide));

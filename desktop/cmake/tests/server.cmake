@@ -109,13 +109,14 @@ stencil_headless_test(stencil_projectdragmenuneon_headless
   SOURCES tests/dialogs/projects/list/ProjectDragMenuNeon.headless.cpp
   LIBS stencil_gui_objs)
 
-# Co-edit smoke over two connections as two editors; self-skips with no server reachable
-# (STENCIL_TEST_SERVER, default http://localhost:8090).
+# Co-edit smoke over two connections as two editors; with no server reachable (STENCIL_TEST_SERVER,
+# default http://localhost:8090) it exits 77, which ctest reports as skipped, never as passed.
 stencil_headless_test(stencil_coedit_headless
   SOURCES tests/net/coEdit.headless.cpp tests/net/coEditOpen.headless.cpp tests/net/coEditMerge.headless.cpp
     ${STENCIL_SERVERCLIENT_SOURCES}
     resources/app.qrc   # the SSRF table a literal STENCIL_TEST_SERVER is judged by
   LIBS stencil_core Qt6::Gui Qt6::Network)
+set_tests_properties(stencil_coedit_headless PROPERTIES SKIP_RETURN_CODE 77)
 
 # The project list's nextCursor walk and its loop guards, against the in-process MockRest.
 stencil_headless_test(stencil_serverlist_headless

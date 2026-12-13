@@ -34,6 +34,9 @@ python3 usecases/capture-runner/main.py              # all of the above but the 
 ```
 
 Add `--only <prefix>[,<prefix>…]` to the Node scripts to redo some shots while iterating.
+`node usecases/capture-runner/desktop.mjs --skins` takes no doc shot: it photographs the desktop's
+skins for a side-by-side with the browser's own, into `.out/desktop-frames/skins/`
+(`STENCIL_DOCS_SKINS_ALL=1` adds every other window under retrowave).
 
 ## What the shots are made of
 

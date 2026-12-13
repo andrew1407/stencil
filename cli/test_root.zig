@@ -29,6 +29,7 @@ test {
     _ = @import("tests/pair/turn_relay_test.zig");
     _ = @import("tests/pair/address_guard_test.zig");
     _ = @import("tests/pair/endpoint_test.zig");
+    _ = @import("tests/pair/inbox_test.zig");
     _ = @import("tests/pair/endpoint_lanes_test.zig");
     _ = @import("tests/pair/host_test.zig");
     _ = @import("tests/pair/host_intake_test.zig");
@@ -37,6 +38,7 @@ test {
     _ = @import("tests/pair/secrets_test.zig");
     _ = @import("tests/config/pair_drift_test.zig");
     _ = @import("tests/console/pair_commands_test.zig");
+    _ = @import("tests/console/pair_share_test.zig");
     _ = @import("tests/console/pair_guest_test.zig");
     _ = @import("tests/console/pair_viewer_test.zig");
     _ = @import("tests/console/pair_arrival_test.zig");
@@ -54,6 +56,7 @@ test {
     _ = @import("tests/llm/opplan_oracle_test.zig");
     _ = @import("tests/script/script_fixtures_test.zig");
     _ = @import("tests/llm/sanitizer_fixtures_test.zig");
+    _ = @import("tests/llm/user_echo_fixtures_test.zig");
     _ = @import("tests/llm/chatdoc_fixtures_test.zig");
     _ = @import("tests/llm/provider_wire_fixtures_test.zig");
     _ = @import("tests/llm/reply_images_fixtures_test.zig");
@@ -101,7 +104,9 @@ test {
     _ = @import("tests/console/tui_pins_projects_test.zig");
     _ = @import("tests/llm/anthropic_wire_fixtures_test.zig");
     _ = @import("tests/test_floor_test.zig");
+    _ = @import("tests/pin_writer_test.zig");
     _ = @import("tests/test_registration_test.zig");
+    _ = @import("tests/spawn_lint_test.zig");
     // The console's terminal (termios, pipes, signals) is POSIX-only, and so is every suite that
     // drives a Session or --prompt through it: Windows ships no console (main.zig).
     if (builtin.os.tag != .windows) {
@@ -113,8 +118,11 @@ test {
         _ = @import("tests/console/fx_effects_test.zig");
         _ = @import("tests/console/fx_triggers_test.zig");
         _ = @import("tests/console/frame_writes_test.zig");
+        _ = @import("tests/console/screen_teardown_test.zig");
+        _ = @import("tests/console/panic_pty_test.zig");
         _ = @import("tests/console/scrollback_test.zig");
         _ = @import("tests/console/echo_test.zig");
+        _ = @import("tests/console/piped_input_test.zig");
         _ = @import("tests/console/worker_print_test.zig");
         _ = @import("tests/console/script_runs_test.zig");
         _ = @import("tests/console/apps_commands_test.zig");
@@ -128,6 +136,7 @@ test {
         _ = @import("tests/llm/llm_prompt_core_test.zig");
         _ = @import("tests/llm/llm_prompt_images_test.zig");
         _ = @import("tests/llm/llm_prompt_pictures_test.zig");
+        _ = @import("tests/llm/picture_save_server_test.zig");
         _ = @import("tests/llm/llm_prompt_clips_test.zig");
         _ = @import("tests/llm/llm_prompt_servers_test.zig");
         _ = @import("tests/llm/llm_prompt_ops_test.zig");

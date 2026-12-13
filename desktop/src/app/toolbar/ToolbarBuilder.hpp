@@ -82,8 +82,13 @@ namespace stencil::gui {
     // Call order preserves the addToolBar/addToolBarBreak row sequencing.
     void buildMainToolbar();
     void buildHeaderRow();
+    void buildControlsPill();   // the header's "⌃ Controls" pill, after the logo
     void buildLogoStage();
     void buildToolSectionsRow();
+    void buildImageFilterControls();   // its Edit section's filter combo and tint chip; the Start/Stop and Fit buttons
+    void buildDrawAndZoomButtons();
+    // A raised button running `act`, at the toolbar's icon size (the Fit, Clear lines and Open Image buttons).
+    void dressActionButton(QToolButton* btn, QAction* act, Qt::ToolButtonStyle style = Qt::ToolButtonIconOnly);
     void buildFormulaFields();
     void buildPageFitCombos();
     QToolBar* toolRow() const;
@@ -93,14 +98,23 @@ namespace stencil::gui {
     // The "?" comes or goes by its slot's width, the name beside it sliding (browser toolbar.js slideHint).
     void slideStatusHint(bool show);
     void wireShareButtonMenu();
+    // The name group's ✓/✗ (hidden until edit mode) and the field's edit wiring (ToolbarBuilderName.cpp).
+    void buildNameEditChips(QHBoxLayout* nameLay);
+    void wireNameField();
     void buildNameCopyChip(QHBoxLayout* nameLay, const std::function<void(QToolButton*)>& sizeToRow);
     void buildPageFormulaToolbar();
     void buildStyleToolbar();
+    void wireStyleColorChips();   // its colour chips (pick, double-click reset, drag), then its sizes, style and filter
+    void wireStyleControls();
     void buildDrawViewToolbar();
     void buildImageInfoBar();
     // What dragging an icon does (app/drag): only the chat, dialog, canvas and zoom icons drag.
     void buildIconDrags();
 
+    // A section's action button and the popover wiring (Alt-peek / dblclick / right-click) it shares with leading
+    // widgets like Open Image (ToolbarBuilderSections.cpp).
+    QToolButton* makeSectionButton(QAction* a, const QString& title, QWidget* rowWidget);
+    void wireSectionPopover(QToolButton* btn, QAction* a);
     bool sectionButtonVisible(QAction* act, QToolButton* btn) const;
     // The buttons that show only with a picture (NEEDS_IMAGE_PROPERTY), tagged once at build.
     const QList<QPointer<QToolButton>>& needsImageButtons() const { return imageButtons; }

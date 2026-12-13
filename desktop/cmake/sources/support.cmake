@@ -2,19 +2,22 @@
 # the controls' motion, the webcore skin, the icons, and the app's resources.
 
 # The theme (support/theme.hpp) is three TUs: the accent resolution, the palette and the
-# stylesheet build; with them the cache the sheets' drawn pictures are written to.
+# stylesheet build; with them the cache the sheets' drawn pictures are written to, and the pass that
+# makes the applied sheet's translucent borders whole (support/sheets/solidBorders.hpp).
 set(STENCIL_THEME_SOURCES
   src/support/theme/theme.cpp
   src/support/theme/themePalette.cpp
   src/support/theme/themeStylesheet.cpp
-  src/support/sheets/artCache.cpp)
+  src/support/sheets/artCache.cpp
+  src/support/sheets/solidBorders.cpp)
 
 # Notices (support/notify/Notifications.hpp): the router, the toast sink and the OS sink.
 set(STENCIL_NOTIFY_SOURCES
   src/support/notify/Notifications.cpp
   src/support/notify/ToastStack.cpp
   src/support/notify/ToastStackReflow.cpp
-  src/support/notify/SystemNotifier.cpp)
+  src/support/notify/SystemNotifier.cpp
+  src/support/sheets/solidBorders.cpp)   # the toast's own sheet goes through solidSheet
 # macOS banners go through UserNotifications, which is OS-provided, not a new dependency.
 set(STENCIL_NOTIFY_LIBS)
 if(APPLE)
@@ -28,6 +31,7 @@ endif()
 # The shared modal shell (support/modalChrome.hpp) is five TUs: the parts, the install
 # and confirm path, the prompt/choose dialogs, the footer and the about row.
 set(STENCIL_MODALCHROME_SOURCES
+  src/support/modal/cta/ctaGlyph.cpp
   src/support/modal/modalChrome.cpp
   src/support/modal/modalChromeInstall.cpp
   src/support/modal/modalChromePrompt.cpp
@@ -137,6 +141,7 @@ set(STENCIL_CSSSHADOW_SOURCES
   src/support/cssShadow/box.cpp
   src/support/cssShadow/rounded.cpp
   src/support/cssShadow/textRun.cpp
+  src/support/cssShadow/runCache.cpp
   src/support/cssShadow/label.cpp)
 
 # The :focus-visible outline the playstencil and feelstencil skins draw (support/focusRing/): which focus shows it, and
@@ -258,7 +263,8 @@ set(STENCIL_CONTROLSWAP_SOURCES
 # both, so they travel under one name.
 set(STENCIL_FACESWAP_SOURCES
   src/support/theme/faceSwap.cpp
-  src/support/theme/faceSwapDriver.cpp)
+  src/support/theme/faceSwapDriver.cpp
+  src/support/sheets/solidBorders.cpp)   # a face's sheet goes through solidSheet
 
 # The disintegration cloud (support/DisintegrateOverlay.hpp) is split across five TUs
 # defining one class: the maths, the factories, the per-instance state, the paint and the

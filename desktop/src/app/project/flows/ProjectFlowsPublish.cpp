@@ -72,7 +72,7 @@ namespace stencil::gui {
             host.activeProjectId.clear();
             w.remote.session->getLink().bind(serverUrl, id, name, QString(), v);
             w.refreshActions();
-            w.notify->success(QString("Created \"%1\" on %2").arg(name, serverUrl));
+            w.notify->success(QString("Created \"%1\" on %2").arg(name, pairTarget::hostBadgeLabel(w.pairing.get(), serverUrl)));
             if (onLinked) onLinked();
           };
           if (!hasImage) {
@@ -84,21 +84,15 @@ namespace stencil::gui {
           support::runOnPool<QByteArray>(w.window, [img] { return pngBytes(img); },
               [this, self, serverUrl, id, width, height, version, link](QByteArray bytes) {
             stencil::net::ServerClient* c = w.remote.conns() ? w.remote.conns()->find(serverUrl) : nullptr;
-            if (!c) {
-              w.notify->error("Created, but image upload failed — not connected");
-              link(version);
-              return;
-            }
+            // A project with no original is never linked: a later save sends the layout and the
+            // result only, so the canvas stays as it was and the next save creates it afresh.
+            if (!c) return w.notify->error("Created, but image upload failed — not connected");
             c->uploadFileAsync(id, "original", bytes, "png", width, height,
                                [this, self, c, id, version, link](bool uok) {
                                  if (!self) return;
-                                 if (!uok) {
-                                   w.notify->error(QString("Created, but image upload failed — %1")
-                                                      .arg(c->lastError()));
-                                   // Still link below so the user can retry via Save.
-                                   link(version);
-                                   return;
-                                 }
+                                 if (!uok)
+                                   return w.notify->error(QString("Created, but image upload failed — %1")
+                                                              .arg(c->lastError()));
                                  // The file write bumps the version; re-read it for the next guard
                                  // (mirrors remoteSync.currentVersion()).
                                  c->getProjectAsync(id, [self, version, link](

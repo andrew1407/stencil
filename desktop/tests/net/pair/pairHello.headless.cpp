@@ -9,6 +9,7 @@
 #include "PairHostStore.hpp"
 #include "PairLink.hpp"
 #include "PairTunnel.hpp"
+#include "../../support/pump.hpp"
 
 #include <QCoreApplication>
 #include <QElapsedTimer>
@@ -19,15 +20,7 @@ using namespace stencil::net::pair;
 namespace paircorpus {
 
   namespace {
-    bool pumpUntil(const std::function<bool()>& ready, int ms = 2000) {
-      QElapsedTimer t;
-      t.start();
-      while (!ready() && t.elapsed() < ms) {
-        QCoreApplication::processEvents(QEventLoop::AllEvents, 5);
-        QThread::msleep(1);
-      }
-      return ready();
-    }
+    const stencil::test::Pump pumpUntil{2000, stencil::test::PACE_5MS_SLEEP_1};
 
     // One raw peer's hello on its own link: "welcome", or the code its link closed with.
     QString greet(PairHost& host, const QString& secret, const QJsonObject& hello) {
@@ -42,7 +35,7 @@ namespace paircorpus {
         welcomed = welcomed || (decodeFrame(bytes, config().caps, f, error) && f.type == FrameType::WELCOME);
       });
       guestEnd->send(encodeFrame({FrameType::HELLO, 0, true, jsonBytes(hello)}));
-      pumpUntil([&] { return welcomed || guestEnd->isClosed(); });
+      pumpUntil([&welcomed, guestEnd = guestEnd] { return welcomed || guestEnd->isClosed(); });
       const QString out = welcomed ? QStringLiteral("welcome") : guestEnd->closeCode();
       QObject::disconnect(guestEnd, nullptr, nullptr, nullptr);
       return out;
@@ -54,7 +47,7 @@ namespace paircorpus {
         const QString name = e.value("name").toString();
         QObject owner;
         const auto [hostEnd, guestEnd] = loopbackPair(&owner);
-        QObject::connect(hostEnd, &PairLink::message, hostEnd, [hostEnd, e](const QByteArray& bytes) {
+        QObject::connect(hostEnd, &PairLink::message, hostEnd, [hostEnd = hostEnd, e](const QByteArray& bytes) {
           Frame f;
           QString error;
           if (!decodeFrame(bytes, config().caps, f, error) || f.type != FrameType::HELLO) return;

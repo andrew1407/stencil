@@ -4,6 +4,17 @@
 
 namespace serverauth {
 
+  namespace {
+    // A loopback port this process just held and let go: nothing listens there now.
+    QString deadOrigin() {
+      QTcpServer probe;
+      probe.listen(QHostAddress::LocalHost, 0);
+      const quint16 port = probe.serverPort();
+      probe.close();
+      return QStringLiteral("http://127.0.0.1:%1").arg(port);
+    }
+  }  // namespace
+
   void checkClassification(MockServer& mock) {
   // ── a REFUSED credential is Expired, not Error ──
   std::printf("classification:\n");
@@ -37,17 +48,11 @@ namespace serverauth {
     ConnectionManager mgr;
     QString err;
     // A port nothing listens on: the connection fails at the transport.
-    const QString dead = QStringLiteral("http://127.0.0.1:%1").arg(mock.server.serverPort() + 7);
-    stencil::test::connectNow(mgr, dead, QString(), err);
-    ServerClient* cl = mgr.find(dead);
-    if (cl) {
-      check(cl->getStatus() != ServerClient::Status::EXPIRED,
-            "an unreachable host is not an expired session");
-      check(!cl->needsReauth(), "…and offers no re-auth");
-    } else {
-      check(true, "an unreachable host is not an expired session");
-      check(true, "…and offers no re-auth");
-    }
+    const QString dead = deadOrigin();
+    check(!stencil::test::connectNow(mgr, dead, QString(), err), "a dead port does not connect");
+    const ServerClient* cl = mgr.find(dead);
+    check(!cl || cl->getStatus() != ServerClient::Status::EXPIRED, "an unreachable host is not an expired session");
+    check(!cl || !cl->needsReauth(), "…and offers no re-auth");
     // …and the toast reads like the browser's: a request that never reached the server has no status, so it
     // carries the TRANSPORT's message rather than a desktop-invented "HTTP 0".
     check(!err.contains(QLatin1String("HTTP 0")), "a dead host never reports \"HTTP 0\"");
@@ -58,7 +63,7 @@ namespace serverauth {
   // ── a SAVED login to a server that is down: unreachable, never "session expired" ──
   // A launch reconnects every saved server with its token: a stopped one must not read as a refused sign-in.
   {
-    const QString dead = QStringLiteral("http://127.0.0.1:%1").arg(mock.server.serverPort() + 9);
+    const QString dead = deadOrigin();
     for (const auto kind : {ServerClient::CredentialKind::NONE, ServerClient::CredentialKind::ADMIN}) {
       ConnectionManager mgr;
       QString err;

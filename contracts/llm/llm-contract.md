@@ -25,7 +25,7 @@ Implementations (directories, not file lists — the files move):
 | `mcp/` | `src/plan/` — `check.rs` runs the CLI's `--plan-check`, `result.rs` types it and shows core's messages as written, `actions.rs` + `lower/` map it to edit runs, `ask.rs`, `fold.rs`, `types.rs`; `src/registry/` (`entries.rs`: prompt bullets, forbidden names, limits, the FNV-1a fingerprint); `src/llm/` (+ `providers/`), `src/llmtransport/`, `src/server/tools/prompt/` | `tests/opplan_*/` (forms/mapping), `opplan_fixtures_test.rs` (offline over `normalized.json` + CLI-gated), `llmtransport_deadline_test.rs`, and in `tests/suite/`: `llm*_test.rs`, `llmtransport*_test.rs`, `registry_test.rs`, `prompt_assembly_test.rs` |
 | `core/` | `opplan/` — the one C++ validator (registry resolution, key-spec checks, hand-matched grammars, native and surface rules, the plan walk) over `json/`, reached through `abi/opplanShared.inc`; the JS twin is `browser/js/llm/plan/parser.js` | `tests/opplan/` (the golden `generated/normalized.json`, corpus verdicts, grammar probes, truncation), `tests/json/`, `tests/abi/abiSharedOpplan.test.cpp` |
 | `cli/` | `src/llm.zig` façade over `src/llm/` (`opSchema.zig` — core's schema and walk over the ABI, `plan.zig` + `plan/` — core's result mapped to typed actions, `registry.zig`, `config.zig`, `transport.zig`, `wire.zig`); the console `/prompt` handler is `src/console/llmPrompt.zig` over `src/console/llm/` | `zig build test` llm suites: `console/chat_llm_test.zig`, `llm_prompt_{core,ops,settings,images,runplan,console,files}_test.zig`, `opplan_fixtures_test.zig`, `provider_wire_fixtures_test.zig`, `sanitizer_fixtures_test.zig`, `chatdoc_fixtures_test.zig` |
-| `browser-extension/` | `src/llm/` (each module with a `.d.ts` sibling) — `plan/schema.js` and `llm/client.js` are whole-file ports of the browser modules, pinned identical (header and import paths aside) by `tests/portParity.test.js`; `row/plan.js` is the extension's OWN §8 profile module over its `src/config/opRegistry.json` copy | `npm test` llm suites: `llmOpPlan`, `llmClient`, `llmChatController`, `llmSettings`, `dataParity.test.js`, `fixtureWalkers.test.js`, `portParity.test.js` |
+| `browser-extension/` | `src/llm/` (each module with a `.d.ts` sibling) — `plan/schema.js` and `llm/client.js` are whole-file ports of the browser modules, pinned identical (header and import paths aside) by `tests/portParity.test.js`; `row/plan.js` is the extension's OWN §8 profile module over its `src/config/opRegistry.json` copy | `npm test` llm suites: `llmOpPlan`, `llmClient`, `llmChatController`, `llmSettings`, `dataParity.test.js`, `fixtureWalkers.test.js`, `wireFixtures.test.js`, `portParity.test.js` |
 | `server/` | `internal/llm/` + `internal/httpapi/llm.go`, `llmlimit.go`, `llmprompt.go` — proxies any of the three §6 mappings | `internal/llm/*_test.go`, `internal/httpapi/llm_test.go`, `limits_test.go`, `llmprompt_test.go` |
 
 Design rules (from `CLAUDE.md` and `.claude/rules/`):
@@ -52,7 +52,7 @@ tests. Where this prose and an asset disagree, **the asset wins**.
 | `common/config/llm/systemPrompt.json` (+ [`README.md`](../../common/config/llm/README.md)) | the §4 prose core (`head`/`tail`/`extensionHead`/`extensionTail`) | `browser/tests/llm/chat/systemPromptAsset.test.js` (byte-identity, §13 regeneration, server-pin canaries); `browser-extension/tests/dataParity.test.js` (the extension's checked-in copy); `server/internal/httpapi/llmprompt.go` byte-pins the head prefixes |
 | `common/config/llm/providers.json` | §5 provider defaults/display names, wire paths, timeouts (incl. the recorded per-surface outliers), the server's Anthropic upstream constants | `desktop/tests/support/theme/configCanon.headless.cpp`, `bot` `ProvidersAssetTests`, `pystencil/tests/test_canonical_drift.py`; cli (`src/llm/config.zig` `@embedFile`) and mcp (`src/llm/config.rs` `include_str!`) consume it at compile time |
 | `common/config/layoutFields.json` | the §3 layout field set and export-payload key order | the layout fixtures below + `browser/js/core/layout.js` (the reference reader/writer) |
-| fixtures: `common/fixtures/llm/{opPlan,providerWire,sanitizer,chatDoc}/` and `common/fixtures/{layout,deepLink,stencilProject}/` — each with a `_schema.md` | the conformance corpus: hand-written op-plan vectors (profiles + known divergences) plus the registry-generated bundle (`opPlan/generated/cases.json`, `npm run gen-fixtures`), wire/error vectors, §6.3 sanitizer cases, §12.1 chat-doc tolerance, layout payload/sparse vectors | per-surface walkers: browser `opPlanFixtures`/`llmWireFixtures`, desktop `opPlanFixtures.headless.cpp`/`llmWireFixtures.headless.cpp`, cli `tests/*/*_fixtures_test.zig`, mcp `tests/*_fixtures_test.rs`, pystencil `tests/fixtures/test_fixture_*.py`, bot `OpPlanFixtureWalkerTests`, extension `fixtureWalkers.test.js` — each with its own overrides file (§13) |
+| fixtures: `common/fixtures/llm/{opPlan,providerWire,sanitizer,chatDoc}/` and `common/fixtures/{layout,deepLink,stencilProject}/` — each with a `_schema.md` | the conformance corpus: hand-written op-plan vectors (profiles + known divergences) plus the registry-generated bundle (`opPlan/generated/cases.json`, `npm run gen-fixtures`), wire/error vectors, §6.3 sanitizer cases, §12.1 chat-doc tolerance, layout payload/sparse vectors | per-surface walkers: browser `opPlanFixtures`/`llmWireFixtures`, desktop `opPlanFixtures.headless.cpp`/`llmWireFixtures.headless.cpp`, cli `tests/*/*_fixtures_test.zig`, mcp `tests/*_fixtures_test.rs`, pystencil `tests/fixtures/test_fixture_*.py`, bot `OpPlanFixtureWalkerTests`, extension `fixtureWalkers.test.js`/`wireFixtures.test.js` — each with its own overrides file (§13) |
 
 ---
 
@@ -182,10 +182,8 @@ and bot `Domain/Layout` walk the same fixtures. Semantics worth restating:
 - A `layout` action's line takes the registry's line fields, `pointColor` among them: the colour
   of its point markers, where `""` or an absent key follows the stroke `color` — the meaning
   `lineStyle.pointColor` has. Every executor carries it onto the line it draws.
-- **Wire keys are read-both / write-canonical**: readers accept the legacy spellings
-  (`cropRect` as `{x,y,width,height}`), writers always emit the canonical form
-  (`cropRect` `{x,y,w,h}`; the filter rides as `imageFilter`), and the canonical
-  spelling wins when both appear.
+- **Wire keys are canonical**: `cropRect` is written `{x,y,w,h}` (readers still take the legacy
+  `{x,y,width,height}` of older projects, canonical winning), and writers emit the filter as `imageFilter`.
 - "Extract the lines/content from this image" is a **vision task**: the model reads the
   attached image and returns a `layout` action — no client-side image analysis is involved.
 
@@ -290,7 +288,13 @@ document or in any client source:
   user turn; the second round's plan is executed normally. A plan that mixes loading with other
   edits is continued under one condition: it drew NO `layout` — crop/filter/page edits need no
   pixels, outlining does, and a plan that already placed layout lines committed to its
-  coordinates. Every chat surface implements this.
+  coordinates. Every chat surface implements this. A plan stopped by a failed action — a load
+  that could not be fetched above all — is never continued: nothing new was loaded, so the turn
+  ends with the failure instead of re-sending it.
+- **A project switch mid-turn.** When the user opens another project while a turn is in flight,
+  the turn stops exactly as the Stop control stops it, so a plan never lands on a project it
+  was not asked about. A project the plan's own ops open (`openProject`, `copyProject` here)
+  is part of the turn and switches normally.
 
 ## 8. Extension profile (extension-only ops)
 

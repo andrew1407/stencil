@@ -13,6 +13,55 @@
 
 namespace stencil::gui {
 
+  namespace {
+    // The Album / Portrait toggle, hidden until the crop shows it.
+    QPushButton* albumButton(QWidget* parent) {
+      auto* btn = new QPushButton(parent);
+      btn->setObjectName(QStringLiteral("cropAlbumBtn"));   // qss/app/buttons.qss: left, not centred
+      btn->setCheckable(true);
+      makeModalCta(btn, "swap");
+      btn->setToolTip("Swap album / portrait — flips the crop orientation");
+      btn->setAutoDefault(false);
+      // Fixed to its longer face: an auto-width button jumped on every press, since "Album" and
+      // "Portrait" measure differently (browser twin: openImage.css #open-image-crop-orientation).
+      btn->setText(OpenImageDialog::tr("Portrait"));
+      const int portraitW = btn->sizeHint().width();
+      btn->setText(OpenImageDialog::tr("Album"));
+      btn->setFixedWidth(std::max(portraitW, btn->sizeHint().width()));
+      // Explicit, matching cropDims's own: cropAlbumDust's guard skips the FIRST call, so the widget
+      // must already be hidden going in, not rely on that call to make it so.
+      btn->setVisible(false);
+      return btn;
+    }
+
+    void ratioField(QDoubleSpinBox* s, double value) {
+      s->setRange(0.1, 500.0);
+      s->setSingleStep(0.1);
+      s->setDecimals(1);
+      s->setValue(value);
+    }
+
+    // The Custom W × H ratio pair, hidden until "custom" is picked.
+    QWidget* customRatioGroup(QWidget* parent, QDoubleSpinBox*& w, QDoubleSpinBox*& h) {
+      auto* group = new QWidget(parent);
+      auto* cg = new QHBoxLayout(group);
+      cg->setContentsMargins(0, 0, 0, 0);
+      cg->setSpacing(6);
+      w = new QDoubleSpinBox(group);
+      ratioField(w, 21.0);   // SettingsDialog's own Custom default (page/customW)
+      h = new QDoubleSpinBox(group);
+      ratioField(h, 29.7);
+      // W/H beside their own field (browser twin: openImageMarkup.js .oi-crop-size-field) - a plain
+      // RATIO pair, so no unit label rides along either (user report).
+      cg->addWidget(new QLabel(QStringLiteral("W"), group));
+      cg->addWidget(w, 1);
+      cg->addWidget(new QLabel(QStringLiteral("H"), group));
+      cg->addWidget(h, 1);
+      group->setVisible(false);
+      return group;
+    }
+  }  // namespace
+
   void OpenImageDialog::buildCropRows(QVBoxLayout* layout) {
     // Quick pre-load crop (mirrors LinksDialog quick-crop) as the browser's Crop .vs-row
     // (#open-image-crop-row). OFF by default; shown once a preview resolves.
@@ -21,21 +70,7 @@ namespace stencil::gui {
       auto* qc = checkCaptionRow(this, cropPage,
                                  tr("Trim to the page aspect before opening."));
       cropPage->setChecked(false);  // UNCHECKED by default → open the whole image
-      cropAlbum = new QPushButton(this);
-      cropAlbum->setObjectName(QStringLiteral("cropAlbumBtn"));   // qss/app/buttons.qss: left, not centred
-      cropAlbum->setCheckable(true);
-      makeModalCta(cropAlbum, "swap");
-      cropAlbum->setToolTip("Swap album / portrait — flips the crop orientation");
-      cropAlbum->setAutoDefault(false);
-      // Fixed to its longer face: an auto-width button jumped on every press, since "Album" and
-      // "Portrait" measure differently (browser twin: openImage.css #open-image-crop-orientation).
-      cropAlbum->setText(tr("Portrait"));
-      const int portraitW = cropAlbum->sizeHint().width();
-      cropAlbum->setText(tr("Album"));
-      cropAlbum->setFixedWidth(std::max(portraitW, cropAlbum->sizeHint().width()));
-      // Explicit, matching cropDims's own: cropAlbumDust's guard skips the FIRST call, so the widget
-      // must already be hidden going in, not rely on that call to make it so.
-      cropAlbum->setVisible(false);
+      cropAlbum = albumButton(this);
       qc->addSpacing(8);
       qc->addWidget(cropAlbum);
       quickcropRow = vsRow(this, tr("Crop"), qc);
@@ -59,29 +94,7 @@ namespace stencil::gui {
       cropPageSize->setToolTip("The crop's own aspect ratio");
       sc->addWidget(cropPageSize);   // its own content width (browser twin: .oi-crop-size, never stretched)
       // The W/H pair takes the row's slack, out to the Album/Portrait button's own edge above.
-      cropSizeCustomGroup = new QWidget(this);
-      {
-        auto* cg = new QHBoxLayout(cropSizeCustomGroup);
-        cg->setContentsMargins(0, 0, 0, 0);
-        cg->setSpacing(6);
-        cropSizeW = new QDoubleSpinBox(cropSizeCustomGroup);
-        cropSizeW->setRange(0.1, 500.0);
-        cropSizeW->setSingleStep(0.1);
-        cropSizeW->setDecimals(1);
-        cropSizeW->setValue(21.0);   // SettingsDialog's own Custom default (page/customW)
-        cropSizeH = new QDoubleSpinBox(cropSizeCustomGroup);
-        cropSizeH->setRange(0.1, 500.0);
-        cropSizeH->setSingleStep(0.1);
-        cropSizeH->setDecimals(1);
-        cropSizeH->setValue(29.7);
-        // W/H beside their own field (browser twin: openImageMarkup.js .oi-crop-size-field) - a plain
-        // RATIO pair, so no unit label rides along either (user report).
-        cg->addWidget(new QLabel(QStringLiteral("W"), cropSizeCustomGroup));
-        cg->addWidget(cropSizeW, 1);
-        cg->addWidget(new QLabel(QStringLiteral("H"), cropSizeCustomGroup));
-        cg->addWidget(cropSizeH, 1);
-      }
-      cropSizeCustomGroup->setVisible(false);
+      cropSizeCustomGroup = customRatioGroup(this, cropSizeW, cropSizeH);
       sc->addWidget(cropSizeCustomGroup, 1);
       sc->addStretch(0);   // with the pair hidden the room stays blank, never poured into the combo
       cropSizeRow = vsRow(this, tr("Aspect ratio"), sc);

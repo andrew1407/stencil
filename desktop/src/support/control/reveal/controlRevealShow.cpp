@@ -54,6 +54,65 @@ namespace stencil::gui {
     // A group Neon leads out of its opener rides the light's own eases (browser ledByNeon).
     bool ledByNeon(QWidget* from) { return from && support::isNeonMotion(); }
 
+    // The group's picture leaves while its slot shrinks shut; hidden, its width handed back, at the end.
+    void slideClosed(QWidget* w, QWidget* host, QWidget* from) {
+      const QPixmap pm = ctl::groupShot(w);
+      const QRect at(w->mapTo(host, QPoint(0, 0)), w->size());
+      const int naturalW = w->width();
+      const int savedMax = ctl::parkMaxWidth(w);
+      const QPointer<QGraphicsOpacityEffect> modeVeil = flyOut(w, host, pm, at, from);
+      auto* shrink = new QPropertyAnimation(w, MAX_WIDTH_PROPERTY, w);
+      shrink->setDuration(support::motionMs(CONTROL_REVEAL_OUT_MS));
+      shrink->setStartValue(naturalW);
+      shrink->setEndValue(0);
+      // Not InCubic: a strong ease-in barely moves for 200ms then snaps shut.
+      shrink->setEasingCurve(ledByNeon(from) ? neonFoldEase() : QEasingCurve(QEasingCurve::InOutCubic));
+      QPointer<QWidget> guard(w);
+      QObject::connect(shrink, &QPropertyAnimation::finished, w, [guard, savedMax, modeVeil] {
+        if (!guard) return;
+        if (modeVeil && guard->graphicsEffect() == modeVeil) guard->setGraphicsEffect(nullptr);
+        guard->setVisible(false);
+        ctl::handBackMaxWidth(guard, savedMax);
+      });
+      ctl::trackSlide(w, shrink, /*isOpening=*/false);
+      ctl::followRow(shrink, w);
+      shrink->start(QAbstractAnimation::DeleteWhenStopped);
+    }
+
+    // The opening flight, a turn after Show: measured at its landing width, then grown into it under its picture.
+    void growOpen(QPointer<QWidget> guard, int savedMax, QWidget* from) {
+      QWidget* host = guard->window();
+      if (!guard->isVisible() || !host) {
+        guard->setGraphicsEffect(nullptr);
+        ctl::handBackMaxWidth(guard, savedMax);
+        return;
+      }
+      // Detached for the grab: a QGraphicsEffect's cached source can outlive a same-turn
+      // setOpacity() and grab a stale (black) frame.
+      guard->setGraphicsEffect(nullptr);
+      QPoint landing;
+      const QSize natural = ctl::measureOpening(guard, savedMax, &landing);
+      const QPixmap pm = ctl::groupShot(guard);
+      const QVector<QRect> fields = neonFieldsOf(guard);
+      const int naturalW = natural.width();
+      const QRect at(landing, natural);
+      guard->setMaximumWidth(0);
+      QGraphicsOpacityEffect* freshVeil = veilBehindDust(guard);
+      QPointer<QGraphicsOpacityEffect> freshVeilGuard(freshVeil);
+      flyIn(guard, host, pm, at, freshVeilGuard, from, fields);
+      auto* grow = new QPropertyAnimation(guard, MAX_WIDTH_PROPERTY, guard);
+      grow->setDuration(support::motionMs(CONTROL_REVEAL_IN_MS));
+      grow->setStartValue(0);
+      grow->setEndValue(naturalW);
+      grow->setEasingCurve(ledByNeon(from) ? neonGrowEase() : QEasingCurve(QEasingCurve::OutCubic));
+      ctl::trackSlide(guard, grow, /*isOpening=*/true);
+      ctl::followRow(grow, guard);
+      QObject::connect(grow, &QPropertyAnimation::finished, guard, [guard, savedMax] {
+        if (guard) ctl::handBackMaxWidth(guard, savedMax);
+      });
+      grow->start(QAbstractAnimation::DeleteWhenStopped);
+    }
+
   }  // namespace
 
   // The row held at the height it ends at once every opening group stands at its parked width, a closing one gone (user
@@ -117,30 +176,7 @@ namespace stencil::gui {
       setVisibleInRow(w, show);
       return;
     }
-    if (!show) {
-      const QPixmap pm = ctl::groupShot(w);
-      const QRect at(w->mapTo(host, QPoint(0, 0)), w->size());
-      const int naturalW = w->width();
-      const int savedMax = ctl::parkMaxWidth(w);
-      const QPointer<QGraphicsOpacityEffect> modeVeil = flyOut(w, host, pm, at, from);
-      auto* shrink = new QPropertyAnimation(w, MAX_WIDTH_PROPERTY, w);
-      shrink->setDuration(support::motionMs(CONTROL_REVEAL_OUT_MS));
-      shrink->setStartValue(naturalW);
-      shrink->setEndValue(0);
-      // Not InCubic: a strong ease-in barely moves for 200ms then snaps shut.
-      shrink->setEasingCurve(ledByNeon(from) ? neonFoldEase() : QEasingCurve(QEasingCurve::InOutCubic));
-      QPointer<QWidget> guard(w);
-      QObject::connect(shrink, &QPropertyAnimation::finished, w, [guard, savedMax, modeVeil] {
-        if (!guard) return;
-        if (modeVeil && guard->graphicsEffect() == modeVeil) guard->setGraphicsEffect(nullptr);
-        guard->setVisible(false);
-        ctl::handBackMaxWidth(guard, savedMax);
-      });
-      ctl::trackSlide(w, shrink, /*isOpening=*/false);
-      ctl::followRow(shrink, w);
-      shrink->start(QAbstractAnimation::DeleteWhenStopped);
-      return;
-    }
+    if (!show) return slideClosed(w, host, from);
     // Veil and width both start at zero BEFORE Show, so nothing paints at full size first.
     const int savedMax = ctl::parkMaxWidth(w);
     w->setMaximumWidth(0);
@@ -151,36 +187,7 @@ namespace stencil::gui {
     QPointer<QGraphicsOpacityEffect> veilGuard(veil);
     QTimer::singleShot(0, w, [guard, veilGuard, savedMax, from = QPointer<QWidget>(from)] {
       if (!guard || !veilGuard || guard->graphicsEffect() != veilGuard) return;
-      QWidget* host = guard->window();
-      if (!guard->isVisible() || !host) {
-        guard->setGraphicsEffect(nullptr);
-        ctl::handBackMaxWidth(guard, savedMax);
-        return;
-      }
-      // Detached for the grab: a QGraphicsEffect's cached source can outlive a same-turn
-      // setOpacity() and grab a stale (black) frame.
-      guard->setGraphicsEffect(nullptr);
-      QPoint landing;
-      const QSize natural = ctl::measureOpening(guard, savedMax, &landing);
-      const QPixmap pm = ctl::groupShot(guard);
-      const QVector<QRect> fields = neonFieldsOf(guard);
-      const int naturalW = natural.width();
-      const QRect at(landing, natural);
-      guard->setMaximumWidth(0);
-      QGraphicsOpacityEffect* freshVeil = veilBehindDust(guard);
-      QPointer<QGraphicsOpacityEffect> freshVeilGuard(freshVeil);
-      flyIn(guard, host, pm, at, freshVeilGuard, from, fields);
-      auto* grow = new QPropertyAnimation(guard, MAX_WIDTH_PROPERTY, guard);
-      grow->setDuration(support::motionMs(CONTROL_REVEAL_IN_MS));
-      grow->setStartValue(0);
-      grow->setEndValue(naturalW);
-      grow->setEasingCurve(ledByNeon(from) ? neonGrowEase() : QEasingCurve(QEasingCurve::OutCubic));
-      ctl::trackSlide(guard, grow, /*isOpening=*/true);
-      ctl::followRow(grow, guard);
-      QObject::connect(grow, &QPropertyAnimation::finished, guard, [guard, savedMax] {
-        if (guard) ctl::handBackMaxWidth(guard, savedMax);
-      });
-      grow->start(QAbstractAnimation::DeleteWhenStopped);
+      growOpen(guard, savedMax, from);
     });
   }
 

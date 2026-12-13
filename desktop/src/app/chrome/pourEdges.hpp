@@ -37,5 +37,19 @@ namespace stencil::gui {
     p.moveCenter(EDGE_MIDS[edgeIndex(edge)](at));
     return p;
   }
+  // A 24×2 strip just past the edge at `v` along it, so the picture flows straight out through it, never up a corner.
+  using EdgeStrip = QRect (*)(const QRect&, int);
+  inline constexpr EdgeStrip EDGE_STRIPS[] = {[](const QRect& r, int v) { return QRect(v - 12, r.top() - 2, 24, 2); },
+                                              [](const QRect& r, int v) { return QRect(v - 12, r.bottom() + 1, 24, 2); },
+                                              [](const QRect& r, int v) { return QRect(r.left() - 2, v - 12, 2, 24); },
+                                              [](const QRect& r, int v) { return QRect(r.right() + 1, v - 12, 2, 24); }};
+  // That strip where `c` (GLOBAL) crosses `edge` of `at`: fullscreen's reveals pour from the pointer, the top strip at
+  // its x and a side list at its y, kept 12 px in from the corners (browser fullscreen/panels.js edgeHome).
+  inline QRect edgeStripAt(const QRect& at, Qt::DockWidgetArea edge, const QPoint& c) {
+    const int k = edgeIndex(edge);
+    const bool isAcross = k < 2;
+    const int lo = isAcross ? at.left() + 12 : at.top() + 12, hi = isAcross ? at.right() - 12 : at.bottom() - 12;
+    return EDGE_STRIPS[k](at, std::clamp(isAcross ? c.x() : c.y(), lo, std::max(lo, hi)));
+  }
 
 }  // namespace stencil::gui

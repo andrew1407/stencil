@@ -15,6 +15,7 @@ let stopLamps = null;
 export const retrowaveSkin = createSkinSession({
   name: SKIN_NAME,
   look: RETROWAVE.look,
+  tiles: true,
   offToast: OFF_TOAST,
   favicon: retrowaveFavicon,
   scene: { imageName: IMAGE_NAME, projectName: PROJECT_NAME, image: RETROWAVE.image, wordLines,

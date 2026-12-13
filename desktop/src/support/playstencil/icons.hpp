@@ -30,6 +30,8 @@ namespace stencil::support {
   inline constexpr int PS_TOOL_ROOM_PX = 8;
   inline constexpr qreal PS_TOOL_DISC_PX = 17;   // the 36px key's radius inside its 1px rim
   QPixmap playStencilToolRoom(const QPixmap& drawn);
+  // How many whole pictures are kept, each for as long as an icon that holds its boxed one lives: a test counts them.
+  int playStencilToolRoomCount();
   // The empty canvas's card glyph, haloed `hot`.
   QImage playStencilIdleGlyph(bool hot, int size, qreal dpr);
 

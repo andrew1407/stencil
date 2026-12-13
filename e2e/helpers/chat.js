@@ -3,6 +3,7 @@
 // Assistant section (tests/browser-extension/chat.smoke.spec.js). Both drive helpers/llm-stub.js,
 // so the wire-shape readers below are common; the gestures are the browser app's.
 import { expect } from '@playwright/test';
+import { stillScroll } from './boot.js';
 
 // Contract §4: every request must lead with the canonical system prompt.
 export const SYSTEM_PROMPT_HEAD = 'You are the AI assistant inside Stencil';
@@ -25,6 +26,18 @@ export const imageUrls = (request) => (request.body.messages || [])
   .flatMap((m) => (Array.isArray(m.content) ? m.content : []))
   .filter((p) => p.type === 'image_url')
   .map((p) => p.image_url.url);
+
+// A recorded stub request on the direct Anthropic wire, keyed by `key`: the key goes in its own
+// header and nowhere in the body, with no bearer beside it.
+export const expectAnthropicDirect = (request, key) => {
+  expect(request.path).toBe('/v1/messages');
+  expect(request.headers['x-api-key']).toBe(key);
+  expect(request.headers['anthropic-version']).toBe('2023-06-01');
+  expect(request.headers['anthropic-dangerous-direct-browser-access']).toBe('true');
+  expect(request.headers.authorization).toBeUndefined();
+  expect(request.body.model).toBe('claude-e2e');
+  expect(JSON.stringify(request.body)).not.toContain(key);
+};
 
 // The panel re-reads settings on every send, so seeding after boot needs no reload; the
 // assistant stays off (and its surfaces absent) until a provider is picked (llm-contract §5).
@@ -63,12 +76,11 @@ export const sendChat = async (page, text) => {
 // A canvas viewport scroll dismisses the context menu by design, so settle first and reopen if
 // a stray scroll lands between the right-click and the assertion.
 export const openCanvasMenu = async (page) => {
-  await page.waitForTimeout(400);
   const menu = page.locator('#ctx-menu');
   for (let i = 0; i < 4; i++) {
+    await stillScroll(page, '#canvas-viewport');
     await page.locator('#canvas').click({ button: 'right', position: { x: 40, y: 40 } });
     if (await menu.evaluate((el) => el.classList.contains('ctx-open'))) break;
-    await page.waitForTimeout(250);
   }
   await expect(menu).toHaveClass(/ctx-open/);
 };
@@ -88,14 +100,13 @@ export const pointClearOfPanel = (page) => page.evaluate(() => {
 // Same as openCanvasMenu, but with the panel possibly open and overlapping: right-click at
 // viewport coordinates, so the topmost element there receives it.
 export const openMenuClearOfPanel = async (page) => {
-  await page.waitForTimeout(400);
   const menu = page.locator('#ctx-menu');
   for (let i = 0; i < 4; i++) {
+    await stillScroll(page, '#canvas-viewport');
     const pt = await pointClearOfPanel(page);
     if (!pt) return false;
     await page.mouse.click(pt.x, pt.y, { button: 'right' });
     if (await menu.evaluate((el) => el.classList.contains('ctx-open'))) return true;
-    await page.waitForTimeout(250);
   }
   return false;
 };

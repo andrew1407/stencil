@@ -3,37 +3,6 @@
 use stencil_mcp::outcome::{extract_errors, parse_scraped};
 
 #[test]
-fn parses_two_measured_images_and_summary() {
-    let stderr = "wrote out/logo.png (200x80 px · source example.com)\n\
-                  wrote out/hero.jpg (1280x720 px · source example.com)\n\
-                  scraped 2 file(s) from example.com into out";
-    let s = parse_scraped(stderr);
-    assert_eq!(s.host.as_deref(), Some("example.com"));
-    assert_eq!(s.dir.as_deref(), Some("out"));
-    assert_eq!(s.files.len(), 2);
-    assert_eq!(s.files[0].path, "out/logo.png");
-    assert_eq!((s.files[0].width, s.files[0].height), (Some(200), Some(80)));
-    assert_eq!(s.files[1].path, "out/hero.jpg");
-    assert_eq!((s.files[1].width, s.files[1].height), (Some(1280), Some(720)));
-}
-
-#[test]
-fn video_line_has_null_dims() {
-    let s = parse_scraped("wrote assets/clip.mp4 (source cdn.test)\n");
-    assert_eq!(s.files.len(), 1);
-    assert_eq!(s.files[0].path, "assets/clip.mp4");
-    assert_eq!((s.files[0].width, s.files[0].height), (None, None));
-}
-
-#[test]
-fn path_containing_a_paren_uses_the_last_open_paren() {
-    let s = parse_scraped("wrote out/img (1) (300x300 px · source example.org)\n");
-    assert_eq!(s.files.len(), 1);
-    assert_eq!(s.files[0].path, "out/img (1)");
-    assert_eq!((s.files[0].width, s.files[0].height), (Some(300), Some(300)));
-}
-
-#[test]
 fn wrote_line_without_parenthetical_is_all_path() {
     // "…or the rest of the line if no ' ('."
     let s = parse_scraped("wrote out/plain.png\n");

@@ -21,6 +21,11 @@ pub fn appendChatTurn(self: *Session, role: llm.ChatRole, text: []const u8) !voi
     return append(self, .{ .role = role, .text = text });
 }
 
+/// The user's turn; one answering an `ask` card by number is the picked options' labels, marked so.
+pub fn appendOwnTurn(self: *Session, text: []const u8) !void {
+    return append(self, .{ .role = .user, .text = text, .card = self.turn_from_card });
+}
+
 /// A paired guest's message (pair-contract §6c): replayed as a user turn, never the user's own words.
 pub fn appendGuestTurn(self: *Session, text: []const u8, by: []const u8) !void {
     return append(self, .{ .role = .user, .text = text, .peer = true, .by = by });
@@ -50,7 +55,11 @@ pub fn adoptChatTurns(self: *Session, turns: []llm.Turn) void {
         for (turns) |t| self.gpa.free(t.text);
         return;
     };
-    for (turns) |t| self.chat_history.appendAssumeCapacity(t);
+    for (turns) |t| {
+        var kept = t;
+        kept.restored = true; // a saved document's words are not this session's user's (§10 echo guard)
+        self.chat_history.appendAssumeCapacity(kept);
+    }
 }
 
 /// Drop the pending `ask` card's options (contract §11) — called when a new card

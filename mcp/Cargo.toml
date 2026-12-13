@@ -51,6 +51,10 @@ harness = false
 name = "imagesize_fixtures_test"
 harness = false
 
+[[test]]
+name = "argv_fixtures_test"
+harness = false
+
 # The release binary: a stdio server that does no numeric work, so size over speed. Panics keep
 # unwinding: a handler that panics fails its call, never the server.
 [profile.release]

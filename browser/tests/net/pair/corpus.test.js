@@ -4,7 +4,7 @@
 import { isStunAddress, isTurnAddress } from '../../../js/net/pair/rtc/stun.js';
 import { test } from 'node:test';
 import assert from 'node:assert';
-import { encodeFrame, decodeFrame, Reassembler, CAPS, jsonTooDeep } from '../../../js/net/pair/frames.js';
+import { encodeFrame, decodeFrame, Reassembler, CAPS, jsonOverCaps } from '../../../js/net/pair/frames.js';
 import { chunkMessage, streamParts } from '../../../js/net/pair/endpoint.js';
 import { respond, viewerMay } from '../../../js/net/pair/host/responder.js';
 import { pairAddress, isPairAddress } from '../../../js/core/connection/urlRules.js';
@@ -43,8 +43,10 @@ const shape = (m) => {
 test('frames.json receive: every sequence yields its messages or closes with its code', () => {
   for (const c of FRAMES.receive) {
     const awaiting = new Set(c.awaiting || []);
+    const pictures = new Set(c.pictures || []);
     const wanted = c.access === 'view' ? viewerMay : () => true;
-    const r = new Reassembler({ role: c.role, caps: c.caps, awaiting: (s) => awaiting.has(s), admitted: () => c.admitted !== false, wanted });
+    const bodyCap = (s) => (pictures.has(s) ? { ...CAPS, ...c.caps }.maxChatImageBytes : Infinity);
+    const r = new Reassembler({ role: c.role, caps: c.caps, awaiting: (s) => awaiting.has(s), admitted: () => c.admitted !== false, wanted, bodyCap });
     for (const s of c.cancelled || []) r.forget(s);
     const got = [];
     const run = () => { for (const h of c.frames) { const m = r.push(fromHex(h)); if (m) got.push(shape(m)); } };
@@ -128,7 +130,16 @@ test('a stream body framed from its pieces is the joined body framed: the same f
 
 test('the depth scan refuses a close with no level open, as it refuses one too many', () => {
   const bytes = (t) => new TextEncoder().encode(t);
-  assert.equal(jsonTooDeep(bytes(']]]{{{}}}'), 1), true);
-  assert.equal(jsonTooDeep(bytes('{}]{'), 64), true);
-  assert.equal(jsonTooDeep(bytes('{"a":"]]"}'), 1), false);
+  const depth = (maxJsonDepth) => ({ ...CAPS, maxJsonDepth });
+  assert.equal(jsonOverCaps(bytes(']]]{{{}}}'), depth(1)), true);
+  assert.equal(jsonOverCaps(bytes('{}]{'), depth(64)), true);
+  assert.equal(jsonOverCaps(bytes('{"a":"]]"}'), depth(1)), false);
+});
+
+test('the same scan counts each `[`, `{` and `,` outside a string against caps.maxJsonValues', () => {
+  const bytes = (t) => new TextEncoder().encode(t);
+  const values = (maxJsonValues) => ({ ...CAPS, maxJsonValues });
+  assert.equal(jsonOverCaps(bytes('{"a":[1,2]}'), values(3)), false, 'two opens and one comma');
+  assert.equal(jsonOverCaps(bytes('{"a":[1,2,3]}'), values(3)), true);
+  assert.equal(jsonOverCaps(bytes('{"a":"[,,,{"}'), values(1)), false, 'a string\'s characters count none');
 });

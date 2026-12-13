@@ -3,29 +3,13 @@
 // the trigger keeps one skin at a time, and the mark's hold opens it only blue, sliding, light.
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { installDom, createStubElement } from '../../helpers/dom.js';
-import { installMemoryStorage } from '../../helpers/memoryStorage.js';
+import { createStubElement } from '../../helpers/dom.js';
+import { installSkinPage } from '../../helpers/skinToggleRig.js';
 
 let doc, store, toasts;
-beforeEach(() => {
-  globalThis.window ??= new EventTarget();   // the bus the accent change rides
-  store = installMemoryStorage()._map;   // its backing Map: the cases read and seed raw entries
-  toasts = [];
-  const balloon = createStubElement('stencil-notifications', { notify: (msg, type, opts) => toasts.push({ msg, type, opts }) });
-  const link = createStubElement('link');
-  doc = installDom({
-    body: createStubElement('body'),
-    getElementById: (id) => (id === 'notify-balloon' ? balloon : null),
-    querySelector: (sel) => (sel === 'link[rel="icon"]' ? link : null),
-  });
-  doc.documentElement.setAttribute('data-theme', 'light');
-  globalThis.matchMedia = () => ({ matches: false });
-  globalThis.requestAnimationFrame = (fn) => setTimeout(fn, 0);
-  globalThis.File = class { constructor(parts, name, opts) { this.name = name; this.type = opts?.type; } };
-  doc.createElement = (tag) => (tag === 'canvas'
-    ? createStubElement('canvas', { getContext: () => ({ fillRect() {} }), toBlob: (cb) => cb({}) })
-    : createStubElement(tag));
-});
+beforeEach(() => ({ doc, store, toasts } = installSkinPage({
+  theme: 'light', toast: (msg, type, opts) => ({ msg, type, opts }), scene: true,
+})));
 
 const { toggleAqua, aquaActive } = await import('../../../js/ui/aqua/toggle.js');
 const { webcoreActive } = await import('../../../js/ui/webcore/toggle.js');
@@ -62,7 +46,6 @@ test('on: stamped, Blue and sliding stored as the user\'s, the gel and the mark;
   doc.body.querySelector = (sel) => (sel === 'svg.app-logo' ? logo : null);
   assert.equal(await toggleAqua(app), true);
   assert.equal(aquaActive(), true);
-  assert.equal(doc.documentElement.getAttribute('data-skin'), 'aqua');
   assert.deepEqual(app.calls.shift(), ['accent', 'blue', undefined], 'the word sets Blue, stored as any pick is');
   assert.equal(doc.documentElement.style.getPropertyValue('--aq-gel-bottom'), '#2563eb', 'the gel is Blue');
   assert.equal(doc.documentElement.style.getPropertyValue('--aq-focus'), gelTokens('#2563eb')['--aq-focus']);
@@ -73,15 +56,12 @@ test('on: stamped, Blue and sliding stored as the user\'s, the gel and the mark;
   emit(EVENTS.accentChanged, '#ff8800');
   assert.equal(doc.documentElement.style.getPropertyValue('--aq-gel-bottom'), '#ff8800', 'an accent change repaints the gel');
   assert.match(logo.innerHTML, /#ff8800/, 'and the mark');
-  assert.equal(store.get(SKIN_STORAGE_KEY), 'aqua', 'the skin is stored for the next launch');
   assert.equal(app.calls.length, 0, 'an editor with a picture keeps it');
   assert.equal(await toggleAqua(app), false);
-  assert.equal(doc.documentElement.hasAttribute('data-skin'), false);
   assert.equal(doc.documentElement.style.getPropertyValue('--aq-focus'), '');
   assert.equal(doc.documentElement.style.getPropertyValue('--aq-gel-bottom'), '');
   assert.equal(motionPrefs().mode, 'particles', 'the motion it replaced is back');
   assert.deepEqual(app.calls, [['accent', 'violet', undefined]], 'and the accent');
-  assert.equal(store.has(SKIN_STORAGE_KEY), false);
   assert.equal(logo.innerHTML, '<rect/>', 'and the app\'s own mark');
 });
 

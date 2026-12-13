@@ -50,7 +50,7 @@
       /* Browser frame.css .coord-status: the hint's own box, the two sharing one slot under the canvas. */
       QLabel#coordStatus {
         background: %BG_DROP_HINT%; border: 1px dashed %BORDER_HINT%; border-radius: 4px;
-        color: %TEXT_TOOLTIP%; padding: 6px 10px; font-family: monospace;
+        color: %TEXT_TOOLTIP%; padding: 6px 10px; font-family: Menlo, Consolas, "DejaVu Sans Mono", monospace;
       }
 
       /* Browser .drop-hint: dashed and accent-tinted, so it reads as a drop target. */

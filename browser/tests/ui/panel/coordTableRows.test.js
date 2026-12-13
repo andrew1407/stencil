@@ -3,6 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createStubElement } from '../../helpers/dom.js';
+import { rowsBody } from '../../helpers/coordTableRig.js';
 
 let created = 0;
 const makeRow = () => {
@@ -19,12 +20,7 @@ globalThis.document = { createElement: () => { created++; return makeRow(); } };
 const { CoordTable } = await import('../../../js/ui/panel/coordTable.js');
 
 const rig = () => {
-  const body = createStubElement('tbody', {
-    rows: [],
-    appendChild(r) { body.rows.push(r); },
-    querySelectorAll: () => body.rows,
-    querySelector: (sel) => body.rows.find((r) => String(r.dataset.ptIdx) === /"(\d+)"/.exec(sel)[1]) ?? null,
-  });
+  const body = rowsBody();
   Object.defineProperty(body, 'innerHTML', { set() { body.rows = []; }, get: () => '' });
   const app = {
     coordLineIdx: 0, focusedPtIdx: -1, hoveredPtIdx: -1, unit: 'cm', coordinatesBody: body,

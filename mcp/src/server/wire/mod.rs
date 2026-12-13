@@ -3,6 +3,7 @@
 //! every method but `initialize` and `ping`.
 
 mod cancel;
+mod lines;
 mod model;
 mod peer;
 mod schema;

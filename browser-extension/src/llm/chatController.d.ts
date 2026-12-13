@@ -67,7 +67,8 @@ export interface ChatController {
   readonly history: ChatMessage[];
   /** Start a fresh conversation — history only; settings and scan state stay. */
   clearConversation(): void;
-  send(text: string, opts?: { attachments?: Attachment[]; signal?: AbortSignal }): Promise<TurnResult>;
+  /** `card`: the text is the labels of picked `ask` options, so the §10 echo guard never reads the turn as typed. */
+  send(text: string, opts?: { attachments?: Attachment[]; signal?: AbortSignal; card?: boolean }): Promise<TurnResult>;
 }
 
 export declare const HISTORY_LIMIT: number;

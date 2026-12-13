@@ -1,7 +1,7 @@
 // Dragging on the Top menu look board, by pointer so a finger drags as a mouse does. While a drag runs, a
 // placeholder stands where the drop would land and the others slide aside for it: an item between any two
 // items of any section, in a gap or the free space after them, or onto the ＋ tile for a new section.
-import { moveToolbarItem, moveToolbarSection, newToolbarSection, sameToolbarLayout } from '../../core/settings/toolbarLayout.js';
+import { moveToolbarItem, moveToolbarSection, newToolbarSection, sameToolbarLayout, isLockedItem } from '../../core/settings/toolbarLayout.js';
 import { insertionIndex, slide, makePlaceholder, placeIndex } from './boardSlot.js';
 
 const START_PX = 5;   // travel before a press becomes a drag, so a click still toggles
@@ -45,6 +45,9 @@ const dropped = (press, layout) => {
   const from = sec.items.findIndex((it) => it.id === press.id);
   return moveToolbarItem(layout, press.id, secId, at + (from >= 0 && from < at ? 1 : 0));
 };
+
+// The locked icon's section always shows, as normalizeToolbarLayout has it on Save: a drop into a left-out one brings it back.
+const showingLocked = (layout) => layout && { sections: layout.sections.map((s) => (s.hidden && s.items.some((it) => isLockedItem(it.id)) ? { ...s, hidden: false } : s)) };
 
 // Over ＋ the item lands in a new section: the tile lights and grows, and no gap stands in the row it last passed.
 const setOnPlus = (root, press, isOn) => {
@@ -119,7 +122,7 @@ export const wireBoardDrag = (root, { get, commit }) => {
   const onUp = () => {
     if (!press) return;
     const wasDragged = !!press.ghost;
-    const next = wasDragged ? dropped(press, get()) : null;
+    const next = wasDragged ? showingLocked(dropped(press, get())) : null;
     end();
     if (!wasDragged) return;
     shouldSwallowClick = true;

@@ -63,6 +63,13 @@ namespace stencil::support {
     return QRect(at - QPoint(CURSOR_ORIGIN_PX / 2, CURSOR_ORIGIN_PX / 2), QSize(CURSOR_ORIGIN_PX, CURSOR_ORIGIN_PX));
   }
 
+  // Whether a dialog's slide ghost flies as its own window rather than a child the host clips: under a
+  // floating surface, or reaching past the host (GLOBAL boxes). Offscreen's virtual screen is unrelated to
+  // any real one, so there only the floating case escapes.
+  inline bool modalGhostIsWindow(const QRect& hostBox, const QRect& flight, bool floatsOver, bool offscreen) {
+    return floatsOver || (!hostBox.contains(flight) && !offscreen);
+  }
+
   // While in scope, the next dialog to show opens with its frame's top-left on `at` (GLOBAL), kept on
   // its host's screen, and grows out of the cursor there (its close still flies to its opener); a
   // later dialog is untouched.

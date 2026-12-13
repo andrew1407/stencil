@@ -148,9 +148,9 @@ namespace stencil::llm {
           return startSave(a, target, notes, err, done);
         case OpKind::OPEN_URL:
           if (inVariant) return refuse(QStringLiteral("openUrl: not allowed inside a variant"));
-          // The model may only ECHO the user: the exact URL must appear in the user's own messages this
+          // The model may only ECHO the user: the exact URL must stand in the user's own messages this
           // conversation (the `connect` stance - a plan can never introduce a host).
-          if (!target.userTypedText().contains(a.url))
+          if (!urlEchoedIn(target.userTypedText(), a.url))
             return refuse(QStringLiteral(
                               "openUrl blocked: \"%1\" is not a URL you gave in this conversation")
                               .arg(a.url));

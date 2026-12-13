@@ -80,7 +80,7 @@ forward, and `/save` writes the result.
 ## Work together without a server
 
 `/pair join <code>` pastes the invite code another Stencil made — the browser app, the desktop
-app or another console — and prints the answer code to send back, with the six-digit code both
+app or another console — and prints the answer code to send back, with the eight-digit code both
 sides show. Once let in, the console follows the host's open picture, and edits go both ways: a
 `/script` line lands on the host, and the host's own drawing is pulled in. `/pair invite` and
 `/pair accept <answer>` host the open picture instead.

@@ -6,16 +6,20 @@
 #include <QString>
 #include <Qt>
 #include <functional>
+#include <vector>
 
 class QObject;
 class QTimer;
 class QWidget;
+
+namespace stencil::core { struct Point; }
 
 namespace stencil::gui {
 
   class CanvasTooltip;
   class CanvasWidget;
   struct Settings;
+  struct TipTable;
 
   // Browser tooltip.js over the canvas: what the pointer is on (a point, a line, the page) and
   // when its tooltip shows, the wait before it and the key that says it is still the same.
@@ -50,6 +54,13 @@ namespace stencil::gui {
 
    private:
     void showPending();   // the reveal the wait was holding
+    TipTable lineTable(const std::vector<core::Point>& pts, bool showAll);
+    // tooltip.js show: Coordinate | X | Y for one image point on a page of `dims`.
+    TipTable pointTable(double px, double py, const core::PageSize& dims);
+    // The nearest drawn point within reach, else the line under the pointer (browser findNearestPoint, findLineAt).
+    void showPointOrLine(double imageX, double imageY, const QPoint& globalPos, Qt::KeyboardModifiers mods,
+                         bool immediate, const core::PageSize& dims);
+    bool shownAt(double x, double y);   // a compare view labels only what its edited half shows
     // Whether the readout is pinned at image (x, y): off the picture itself it lets go (browser tooltipHover.js).
     bool latchHolds(double imageX, double imageY);
 

@@ -1,7 +1,8 @@
 // MainWindow GUI e2e — The aqua skin across windows: the session Blue is worn by every open
 // window and by one opened meanwhile, a write from any of them keeps the user's own accent in the
 // file, each gives it back on the way out unless the user picked one; and the per-widget sheets a
-// sibling built before the toggle lose their hover rules the moment it turns on, and get them back.
+// sibling built before the toggle lose their hover rules the moment it turns on, and get them back; the
+// application sheet goes on once per toggle, not once per window.
 #include "../../MainWindowSkin.gui.hpp"
 #include "skinPrefs.hpp"
 #include "../../../src/support/skin/skinAppliers.hpp"
@@ -88,6 +89,33 @@ class MainWindowGuiTest : public QObject {
     for (QWidget* w : sheets) QVERIFY2(!hovers(w), qPrintable(w->objectName() + " is still at once"));
     a.parts.theme.toggleAqua();
     for (QWidget* w : sheets) QVERIFY2(hovers(w), qPrintable(w->objectName() + " hovers again after"));
+  }
+
+  // The skin's sheet goes on the application once per toggle, however many windows dress: each
+  // qApp->setStyleSheet re-polishes every widget of every window (~75 ms), so one per window was W+1 of them.
+  void theAppSheetIsSetOncePerToggle() {
+    MainWindow a(nullptr, /*restoreLast=*/false);
+    MainWindow b(nullptr, /*restoreLast=*/false);
+    MainWindow c(nullptr, /*restoreLast=*/false);
+    QVERIFY(shown(a) && shown(b) && shown(c));
+    seed(a, QStringLiteral("violet"));
+    struct Count : QObject {
+      int n = 0;
+      bool eventFilter(QObject*, QEvent* e) override {
+        n += e->type() == QEvent::StyleChange;
+        return false;
+      }
+    } polishes;
+    QWidget lone;   // no sheet of its own and no parent's: only the application's reaches it
+    lone.show();
+    QWidget* probe = &lone;
+    probe->installEventFilter(&polishes);
+    a.parts.theme.toggleAqua();
+    QVERIFY(support::isAqua());
+    const int on = polishes.n;
+    probe->removeEventFilter(&polishes);
+    QVERIFY2(on >= 1 && on <= 2, qPrintable(QString("a widget re-polished %1 times for one toggle").arg(on)));
+    a.parts.theme.toggleAqua();
   }
 };
 

@@ -5,6 +5,7 @@
 #include "planExecutor.hpp"
 
 #include <QColor>
+#include <cstring>
 
 namespace stencil::llm {
 
@@ -27,32 +28,38 @@ namespace stencil::llm {
   }
 
   namespace {
-    // `needle` appears in `text` as a complete path token: at the end, or followed by
-    // whitespace or sentence punctuation — never by another path segment.
-    bool namedAsPathIn(const QString& text, const QString& needle) {
-      for (int at = text.indexOf(needle); at >= 0; at = text.indexOf(needle, at + 1)) {
-        const int after = at + needle.size();
-        if (after >= text.size()) return true;
-        const QChar c = text.at(after);
-        if (c.isSpace()) return true;
-        if (QStringLiteral(",;:\"')]}!?").contains(c)) return true;
-        // A dot ends the token only when it ends the sentence, so "~/Downloads.png" (a file
-        // the user named) never grants the "~/Downloads" folder.
-        if (c == QLatin1Char('.') &&
-            (after + 1 >= text.size() || text.at(after + 1).isSpace()))
-          return true;
+    bool separates(QChar c) {
+      const ushort u = c.unicode();
+      return u == ' ' || (u >= '\t' && u <= '\r') || u == '<' || u == '>' || u == '"' || u == '\'' || u == '`';
+    }
+    bool among(const char* set, QChar c) { return c.unicode() > 0 && c.unicode() < 0x80 && std::strchr(set, char(c.unicode())); }
+
+    // `needle` stands in `text` as a whole word (common/fixtures/llm/userEcho): opening brackets may lead it, closing
+    // ones and sentence punctuation follow it, a separator or an end bounds both; a `folder` may carry its slash.
+    bool wholeWordIn(const QString& text, const QString& needle, bool folder) {
+      if (needle.isEmpty()) return false;
+      for (qsizetype at = text.indexOf(needle); at >= 0; at = text.indexOf(needle, at + 1)) {
+        qsizetype open = at;
+        while (open > 0 && among("([{", text.at(open - 1))) --open;
+        if (open != 0 && !separates(text.at(open - 1))) continue;
+        qsizetype close = at + needle.size();
+        if (folder && close < text.size() && text.at(close) == QLatin1Char('/')) ++close;
+        while (close < text.size() && among(")]}.,;:!?", text.at(close))) ++close;
+        if (close == text.size() || separates(text.at(close))) return true;
       }
       return false;
     }
   }  // namespace
 
+  bool urlEchoedIn(const QString& typed, const QString& url) { return wholeWordIn(typed, url, false); }
+
   bool pathEchoedIn(const QString& typed, const QString& path) {
-    if (typed.contains(path)) return true;
+    if (wholeWordIn(typed, path, false)) return true;
     if (path.contains(QLatin1String(".."))) return false;
-    int end = path.size();
-    for (int slash = path.lastIndexOf(QLatin1Char('/'), end - 1); slash > 0;
+    qsizetype end = path.size();
+    for (qsizetype slash = path.lastIndexOf(QLatin1Char('/'), end - 1); slash > 0;
          slash = path.lastIndexOf(QLatin1Char('/'), end - 1)) {
-      if (namedAsPathIn(typed, path.left(slash))) return true;
+      if (wholeWordIn(typed, path.left(slash), true)) return true;
       end = slash;
     }
     return false;  // a bare "/" grants nothing

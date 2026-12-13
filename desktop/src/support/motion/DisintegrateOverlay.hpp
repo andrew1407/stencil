@@ -161,6 +161,8 @@ namespace stencil::gui {
     int tintAt(int cx, int cy) const { return tints[size_t(cy) * cols + cx]; }
 
     QColor liftedGrain(int cx, int cy, double n) const;
+    void sampleGrains();   // once per flight: the cells, each grain's colour, glint and tint
+    void blitSnapshot(QPainter& p, const QRectF& box, bool surface);   // the snapshot less what has left
 
     bool rowMote(const QRectF& box, int cx, int cy, double cw, double ch, Mote* out) const;
 

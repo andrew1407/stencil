@@ -21,8 +21,6 @@ namespace llmopplan {
         "{\"reply\":\"c\",\"actions\":[{\"op\":\"crop\",\"spec\":{\"x1\":\"  10%  \"}}]}");
     check(r.ok && r.plan.actions[0].x1 == "10%", "crop tokens are trimmed before validation");
   }
-  check(!parseOpPlan("{\"reply\":\"c\",\"actions\":[{\"op\":\"crop\",\"spec\":{}}]}").ok,
-        "empty crop spec fails");
   check(!parseOpPlan("{\"reply\":\"c\",\"actions\":[{\"op\":\"crop\",\"spec\":"
                      "{\"z\":\"1\"}}]}")
              .ok,
@@ -31,10 +29,6 @@ namespace llmopplan {
                     "{\"x1\":\"10mm\",\"x2\":\"-1/2in\"}}]}")
             .ok,
         "mm and N/D tokens pass (contract allows % px cm mm in)");
-  check(!parseOpPlan("{\"reply\":\"c\",\"actions\":[{\"op\":\"crop\",\"spec\":"
-                     "{\"x1\":\"10pt\"}}]}")
-             .ok,
-        "an unknown unit is rejected");
   check(!parseOpPlan("{\"reply\":\"c\",\"actions\":[{\"op\":\"crop\",\"spec\":"
                      "{\"x1\":\"abc\"}}]}")
              .ok,

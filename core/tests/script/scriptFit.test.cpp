@@ -2,10 +2,8 @@
 
 #include "jsonReader.hpp"
 #include "scriptProgram.hpp"
+#include "../repoFiles.hpp"
 
-#include <filesystem>
-#include <fstream>
-#include <sstream>
 #include <string>
 
 // @fit's word lists against constants.json PAGE_FIT. Mirrors browser/tests/core/script/scriptLower.test.js.
@@ -13,16 +11,6 @@ using namespace stencil::core;
 using namespace stencil::core::script;
 
 namespace {
-  std::string constantsJson() {
-    std::filesystem::path dir = std::filesystem::current_path();
-    for (int i = 0; i < 16 && !std::filesystem::exists(dir / "CLAUDE.md") && dir.has_parent_path(); ++i)
-      dir = dir.parent_path();
-    std::ifstream in(dir / "common" / "config" / "constants.json", std::ios::binary);
-    std::stringstream buf;
-    buf << in.rdbuf();
-    return buf.str();
-  }
-
   std::string lowered(const std::string& mode, const std::string& anchor) {
     const std::string src = "@fit " + mode + " " + anchor + "\n";
     const ScriptProgram p = ScriptProgram::parse(src.data(), static_cast<int>(src.size()));
@@ -32,7 +20,7 @@ namespace {
 }  // namespace
 
 TEST_CASE("@fit takes every PAGE_FIT mode and anchor, and nothing else") {
-  const json::ReadResult r = json::readJson(constantsJson());
+  const json::ReadResult r = json::readJson(repoFiles::constantsJson());
   REQUIRE(r.status == json::ReadStatus::OK);
   const json::Value* fit = r.value.get("PAGE_FIT");
   REQUIRE(fit);

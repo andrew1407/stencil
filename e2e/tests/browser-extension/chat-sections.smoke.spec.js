@@ -1,10 +1,9 @@
 // Extension AI assistant e2e, the popup's section chrome: provider "none" removes the embedded
 // Assistant section and its ✦ button, and a drag springs open only the section it hovers. Runs
 // against a stub LLM server (helpers/llm-stub.js) with settings in chrome.storage.local.
-import { setTimeout as sleep } from 'node:timers/promises';
 import { test, expect } from '@playwright/test';
 import { APP_URL, SITE_URL } from '../../helpers/config.js';
-import { launchExtension } from '../../helpers/extension.js';
+import { launchExtension, seedExtension } from '../../helpers/extension.js';
 import { startLlmStub } from '../../helpers/llm-stub.js';
 import { llmSettings as stubLlmSettings } from '../../helpers/chat.js';
 
@@ -22,16 +21,11 @@ test.describe('extension AI assistant (embedded section)', () => {
   test.beforeAll(async () => {
     stub = await startLlmStub();
     ({ context, background, extId } = await launchExtension());
-    const sw = await background();
     // The §5 `llmSettings` shape, read when the assistant section boots and on storage.onChanged.
-    await sw.evaluate(({ editorUrl, llm }) => new Promise((resolve) =>
-      chrome.storage.sync.set({ editorUrl }, () =>
-        chrome.storage.local.set({ llmSettings: llm }, resolve))),
-    {
-      editorUrl: APP_URL,
-      llm: { ...stubLlmSettings(stub.url + '/v1'), serverToken: '' },
+    await seedExtension(await background(), {
+      sync: { editorUrl: APP_URL },
+      local: { llmSettings: { ...stubLlmSettings(stub.url + '/v1'), serverToken: '' } },
     });
-    await sleep(500);
   });
 
   test.afterAll(async () => {
@@ -49,42 +43,47 @@ test.describe('extension AI assistant (embedded section)', () => {
       await chrome.storage.local.set({ llmSettings: { ...llmSettings, provider: p } });
     }, provider);
 
-    const popup = await context.newPage();
-    await popup.goto(`chrome-extension://${extId}/src/popup/popup.html`);
-    await popup.waitForSelector('.filters', { timeout: 15_000 });
-    const section = popup.locator('#sec-assistant');
-    const sparkle = popup.locator('#open-chat');
-    await expect(section).toBeVisible();
-    await expect(sparkle).toBeVisible();
+    // The provider is shared by every test in this file's one context: restored whatever happens.
+    try {
+      const popup = await context.newPage();
+      await popup.goto(`chrome-extension://${extId}/src/popup/popup.html`);
+      await popup.waitForSelector('.filters', { timeout: 15_000 });
+      const section = popup.locator('#sec-assistant');
+      const sparkle = popup.locator('#open-chat');
+      await expect(section).toBeVisible();
+      await expect(sparkle).toBeVisible();
 
-    // Switched off while the surface is OPEN → both disappear.
-    await setProvider('none');
-    await expect(section).toBeHidden({ timeout: 10_000 });
-    await expect(sparkle).toBeHidden();
+      // Switched off while the surface is OPEN → both disappear.
+      await setProvider('none');
+      await expect(section).toBeHidden({ timeout: 10_000 });
+      await expect(sparkle).toBeHidden();
 
-    // A surface opened while it is off never shows them either.
-    const fresh = await context.newPage();
-    await fresh.goto(`chrome-extension://${extId}/src/popup/popup.html`);
-    await fresh.waitForSelector('.filters', { timeout: 15_000 });
-    await expect(fresh.locator('#sec-assistant')).toBeHidden({ timeout: 10_000 });
-    await expect(fresh.locator('#open-chat')).toBeHidden();
-    // With the section absent a drag simply doesn't consider it — and the list still
-    // springs (the section spring reads it as "not a collapsed target", not an error).
-    await fresh.evaluate(() => {
-      const dt = new DataTransfer();
-      dt.setData('text/uri-list', 'https://example.com/cat.png');
-      document.getElementById('list').dispatchEvent(
-        new DragEvent('dragover', { dataTransfer: dt, bubbles: true, cancelable: true }));
-    });
-    await expect(fresh.locator('header .logo')).toHaveClass(/drag-armed/);
-    await expect(fresh.locator('#sec-assistant')).toBeHidden();
-    await fresh.close();
+      // A surface opened while it is off never shows them either.
+      const fresh = await context.newPage();
+      await fresh.goto(`chrome-extension://${extId}/src/popup/popup.html`);
+      await fresh.waitForSelector('.filters', { timeout: 15_000 });
+      await expect(fresh.locator('#sec-assistant')).toBeHidden({ timeout: 10_000 });
+      await expect(fresh.locator('#open-chat')).toBeHidden();
+      // With the section absent a drag simply doesn't consider it — and the list still
+      // springs (the section spring reads it as "not a collapsed target", not an error).
+      await fresh.evaluate(() => {
+        const dt = new DataTransfer();
+        dt.setData('text/uri-list', 'https://example.com/cat.png');
+        document.getElementById('list').dispatchEvent(
+          new DragEvent('dragover', { dataTransfer: dt, bubbles: true, cancelable: true }));
+      });
+      await expect(fresh.locator('header .logo')).toHaveClass(/drag-armed/);
+      await expect(fresh.locator('#sec-assistant')).toBeHidden();
+      await fresh.close();
 
-    // Picking a provider again brings both back, still without a reload.
-    await setProvider('openai-compat');
-    await expect(section).toBeVisible({ timeout: 10_000 });
-    await expect(sparkle).toBeVisible();
-    await popup.close();
+      // Picking a provider again brings both back, still without a reload.
+      await setProvider('openai-compat');
+      await expect(section).toBeVisible({ timeout: 10_000 });
+      await expect(sparkle).toBeVisible();
+      await popup.close();
+    } finally {
+      await setProvider('openai-compat');
+    }
   });
 
   // Spring-loaded sections: the one the pointer dwells on during a drag unfolds, and only that

@@ -6,6 +6,7 @@
 #include <functional>
 #include <optional>
 
+class QAbstractButton;
 class QBoxLayout;
 class QDialog;
 class QFormLayout;
@@ -98,6 +99,9 @@ namespace stencil::gui {
   // A CTA's glyph colour: white on its filled face, the tile's neon under a neon skin (`token`: --danger, --success).
   QColor modalCtaInk(const char* token = nullptr);
   void makeModalCta(QPushButton* btn, const QString& iconName = QString());
+  // A CTA's label glyph (labelIcon) in its own label's ink, re-inked as the skin, theme or accent moves; a neon skin's
+  // stays its tile's light (`token`). Calling it again swaps the glyph; an empty name drops it.
+  void setCtaIcon(QAbstractButton* btn, const QString& iconName, int size = 15, const char* token = nullptr);
 
   // The same shared danger face, for a row that needs its objectName for something else.
   void makeModalDanger(QPushButton* btn, const QString& iconName = QString());

@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Stencil.TelegramBot.Application.DependencyInjection;
 using Stencil.TelegramBot.Application.Editing;
 using Stencil.TelegramBot.Bot.Telegram;
@@ -37,6 +38,28 @@ public static class BotComposition
         services.AddHostedService<SyncWatcher>();
         services.AddHostedService<WorkspaceJanitor>();
         return services;
+    }
+
+    // False when `run` failed, which is logged here: an exception out of Program would be a runtime
+    // abort. A stop asked while it ran is a plain shutdown.
+    public static async Task<bool> RanAsync(Func<Task> run, Func<Task> stop, ILogger logger, CancellationToken shutdown)
+    {
+        try
+        {
+            await run().ConfigureAwait(false);
+            return true;
+        }
+        catch (OperationCanceledException) when (shutdown.IsCancellationRequested)
+        {
+            await stop().ConfigureAwait(false);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            logger.LogCritical(ex, "The bot could not start");
+            await stop().ConfigureAwait(false);
+            return false;
+        }
     }
 
     // True once a hosted loop has ended in an unhandled exception, which is what stopped the host.

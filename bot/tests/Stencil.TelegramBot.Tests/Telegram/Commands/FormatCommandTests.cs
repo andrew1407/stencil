@@ -1,8 +1,4 @@
 using Stencil.TelegramBot.Domain.Sessions;
-using Stencil.TelegramBot.Infrastructure.Configuration;
-using Stencil.TelegramBot.Infrastructure.Sessions;
-using Stencil.TelegramBot.Tests.Doubles;
-using Stencil.TelegramBot.Bot.Telegram.Commands;
 
 namespace Stencil.TelegramBot.Tests.Telegram.Commands;
 
@@ -12,26 +8,14 @@ public sealed class FormatCommandTests : IDisposable
     private const long _userId = 57;
     private const long _chatId = 68;
 
-    private readonly string _dataDir;
-    private readonly InMemorySessionStore _store = new();
-    private readonly CommandHandlers _handlers;
+    private readonly HandlerRig _rig = new("bot-format", _userId, _chatId);
 
-    public FormatCommandTests()
-    {
-        _dataDir = TempDirs.New("bot-format");
-        BotOptions options = new() { DataDir = _dataDir };
-        _handlers = TestHandlers.Create(options, _store, new MockStencilCli(), new MockBotClient());
-    }
-
-    public void Dispose()
-    {
-        TempDirs.Delete(_dataDir);
-    }
+    public void Dispose() => _rig.Dispose();
 
     private async Task<UserSession> formatAsync(string command)
     {
-        await _handlers.DispatchAsync(_userId, _chatId, CommandParser.Parse(command), CancellationToken.None);
-        return await _store.GetAsync(_userId);
+        await _rig.Dispatch(command);
+        return await _rig.Store.GetAsync(_userId);
     }
 
     [Theory]

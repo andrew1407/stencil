@@ -148,7 +148,9 @@ public sealed class CallbackAction
                 await _bot.SendMessage(chatId, Replies.RetryStale(), cancellationToken: ct);
                 return;
             }
-            await _handlers.DispatchAsync(userId, chatId, CommandParser.Prompt(pending), ct);
+            await (session.LastRetryableFromCard
+                ? _handlers.AskAnswerAsync(userId, chatId, pending, ct)
+                : _handlers.DispatchAsync(userId, chatId, CommandParser.Prompt(pending), ct));
             return;
         }
         // §11: a tap composes the answer, it never applies anything (labels:
@@ -175,6 +177,11 @@ public sealed class CallbackAction
         if (data == "chatclear:cancel")
         {
             await _bot.EditMessageText(chatId, query.Message.MessageId, Replies.ClearChatCanceled(), cancellationToken: ct);
+            return;
+        }
+        if (CallbackTokens.FetchTap(data) is (string serverKey, string id))
+        {
+            await _handlers.FetchTapAsync(userId, chatId, serverKey, id, ct);
             return;
         }
         await _handlers.DispatchAsync(userId, chatId, CallbackTokens.Map(data), ct);

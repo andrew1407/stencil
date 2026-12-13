@@ -100,10 +100,6 @@ class MainWindowGuiTest : public QObject {
              "the tail must hang flush with the bubble's bottom edge");
     QVERIFY2(asstTail->geometry().left() < asstCard->geometry().left(),
              "the assistant bubble's tail must poke out past its LEFT edge");
-    if (qEnvironmentVariableIsSet("STENCIL_GUI_SHOTS")) {
-      QTest::qWait(50);
-      win.chatDock->grab().save(QString::fromLocal8Bit(qgetenv("STENCIL_GUI_SHOTS")) + "/dock-tails.png");
-    }
 
     // Flip it — through the REAL menu action, not the setter directly, so the
     // persistence signal is exercised too.

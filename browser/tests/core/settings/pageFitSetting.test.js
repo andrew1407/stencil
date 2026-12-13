@@ -35,6 +35,8 @@ test('pageFit: any case of a table key, mirrored, and the slot follows it', () =
   s.set('pageFit', 'crop');
   assert.notEqual(els.crop.style.display, 'none', 'Crop alone brings the button back');
   assert.throws(() => s.set('pageFit', 'stretch'), /Unknown page fit: stretch/);
+  for (const inherited of ['constructor', '__proto__', 'toString'])
+    assert.throws(() => s.set('pageFit', inherited), /Unknown page fit/, `${inherited} is no mode`);
   assert.equal(app.pageFit, 'crop');
 });
 

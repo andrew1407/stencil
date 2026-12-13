@@ -21,6 +21,9 @@ pub const PairState = struct {
     /// As guest, a client holds the host's address; and whether a failure to get one was said.
     joined_seen: bool = false,
     connect_failed: bool = false,
+    /// As guest, the clock's ms before which a failed connection is not tried again, and the wait that set it (§5 `retry.*`).
+    retry_at: i64 = 0,
+    retry_ms: i64 = 0,
     /// As guest, the access last said (§6b), so a change by the host is said once.
     access_seen: pair.config.Access = .edit,
     /// A join this console started, and the host its invite named: a failed one says whom.
@@ -30,7 +33,7 @@ pub const PairState = struct {
     /// This console's own '/pair leave' ended it.
     left_here: bool = false,
     /// As guest, the code shown with the answer, repeated once joined (§8).
-    verification: [6]u8 = undefined,
+    verification: [pair.config.verify_digits]u8 = undefined,
     verification_len: usize = 0,
     /// What the host last led its guests to: `led_len` bytes of an id, 0 for none, null for unsent.
     led_buf: [128]u8 = undefined,
@@ -40,6 +43,8 @@ pub const PairState = struct {
     address_len: usize = 0,
     /// As host, which picture the shared project holds (`share.markOf`), so a new one replaces it.
     shared_mark: u64 = 0,
+    /// As host, the picture whose share last failed, 0 for none.
+    failed_mark: u64 = 0,
     /// As host, share the assistant chat (§6c), off until the user turns it on; the transcript's last id
     /// and the answer still coming (0: none). As guest, whether the host's chat stands in for this one's.
     chat_share: bool = false,
@@ -151,11 +156,14 @@ pub const PairState = struct {
         self.asked = false;
         self.joined_seen = false;
         self.connect_failed = false;
+        self.retry_at = 0;
+        self.retry_ms = 0;
         self.joining = false;
         self.host_len = 0;
         self.left_here = false;
         self.verification_len = 0;
         self.led_len = null;
+        self.failed_mark = 0;
         self.chat_share = false;
         self.chat_shown = false;
         self.chat_ready = null;

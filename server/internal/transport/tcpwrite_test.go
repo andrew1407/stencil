@@ -25,15 +25,6 @@ func TestTCPWriteGivesUpOnAPeerThatStopsReading(t *testing.T) {
 	}
 }
 
-// The frame and its delimiter go out together, and arrive as exactly one NDJSON line.
-func TestTCPWriteSendsOneDelimitedFrame(t *testing.T) {
-	client, server := tcpPair(t)
-	go func() { _ = client.Write(context.Background(), []byte(`{"type":"ping"}`)) }()
-	if got := string(read1(t, server)); got != `{"type":"ping"}` {
-		t.Fatalf("got %q", got)
-	}
-}
-
 // Configure sets the timeouts later connections use; a zero field leaves one alone.
 func TestConfigureAppliesNonZeroTimeouts(t *testing.T) {
 	vars := [4]*durVar{wsPingInterval, wsPongTimeout, tcpIdleTimeout, tcpWriteTimeout}

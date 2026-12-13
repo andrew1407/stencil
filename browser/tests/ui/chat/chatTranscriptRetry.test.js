@@ -3,7 +3,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert';
 import { resetChatLog, chatLog, runLoggedChatTurn, chatTurnInFlight } from '../../../js/llm/chat/session.js';
-import { COMPONENTS_CSS } from '../../helpers/css.js';
 import { descendants, makeEl, stubDom, rowsOf, PROMPT } from '../../helpers/chatTranscriptRig.js';
 import { wireBothSurfaces, typeAndSend, rowEl, rightClick, openRowMenu, clickRowItem } from '../../helpers/chatSurfacesRig.js';
 
@@ -99,6 +98,5 @@ test('a settled reply carries no progress line and no cancel — the turn is ove
   assert.deepStrictEqual(Object.keys(view).filter((k) => /aux/i.test(k)), []);
   renderChatLog(transcript, log, { onAuxCancel: () => assert.fail('no aux cancel exists') });
   assert.strictEqual(descendants(row).filter((d) => /aux/.test(d.className)).length, 0);
-  const css = COMPONENTS_CSS;
-  assert.ok(!/\.chat-aux/.test(css), 'and neither does the stylesheet');
+  // …and neither does the stylesheet: tests/ui/cssContracts/chat-transcript.test.js.
 });

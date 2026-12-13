@@ -4,6 +4,7 @@
 #include "PairConfig.hpp"
 #include "PairDialog.hpp"
 
+#include <QApplication>
 #include <QClipboard>
 #include <QGuiApplication>
 #include <QLineEdit>
@@ -35,6 +36,12 @@ namespace stencil::gui {
     say(QString());
     field->setText(text);
     field->setCursorPosition(0);
+  }
+
+  void PairDialog::copyText(const QString& text, const QString& what) {
+    if (text.isEmpty()) return;
+    QApplication::clipboard()->setText(text);
+    emit copied(what);
   }
 
   QLineEdit* PairDialog::codeDisplay(QWidget* parent, const QString& objectName) {

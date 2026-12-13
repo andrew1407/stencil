@@ -6,19 +6,7 @@ import assert from 'node:assert/strict';
 import { createProjectsBackend } from '../../../../js/core/project/store/projectsBackend.js';
 import { ProjectsStore } from '../../../../js/core/project/store/projectsStore.js';
 import { IMAGE_PREFIX } from '../../../../js/core/project/store/projectImages.js';
-import { createMemoryStorage } from '../../../helpers/memoryStorage.js';
-
-const makeKv = (init = {}) => {
-  const m = new Map(Object.entries(init));
-  const kv = {
-    _map: m, sets: [],
-    async get(k) { return m.has(k) ? m.get(k) : undefined; },
-    async set(k, v) { kv.sets.push(k); m.set(k, v); },
-    async remove(k) { m.delete(k); },
-    async entries() { return Array.from(m.entries()); },
-  };
-  return kv;
-};
+import { createMemoryStorage, makeKv } from '../../../helpers/memoryStorage.js';
 
 const PNG = (n) => `data:image/png;base64,${btoa(`png-bytes-${n}`.repeat(50))}`;
 const bytesOf = async (blob) => Buffer.from(await blob.arrayBuffer()).toString();

@@ -4,6 +4,7 @@
 #include "DataExportController.hpp"
 #include "LogoHoverFx.hpp"
 #include "Notifications.hpp"
+#include "PairController.hpp"
 
 namespace stencil::gui {
 
@@ -19,6 +20,7 @@ namespace stencil::gui {
     h.notify = [this] { return notify.data(); };
     h.chat = [this] { return chatSession.get(); };
     h.dataExport = [this] { return dataExport.get(); };
+    h.pairing = [this] { return pairing.get(); };
     h.planTarget = [this] { return std::make_shared<ChatPlanTarget>(*this); };
     h.buttonForAction = [this](QAction* act) { return buttonForAction(act); };
     h.paintingDark = [this] { return parts.theme.paintingDark(); };
@@ -39,6 +41,7 @@ namespace stencil::gui {
     h.openImageDialog = [this](bool startBlank) { parts.sourceOpener.openImageDialog(startBlank); };
     h.confirmBlankOverServer = [this] { return parts.sourceOpener.confirmBlankOverServer(); };
     h.createBlankImage = [this](const QColor& c, int width, int height) { parts.sourceOpener.createBlankImage(c, width, height); };
+    h.holdPlanGate = [this] { return parts.scriptHost.holdPlanGate(); };
     h.ensureConnections = [this] { return ensureConnections(); };
     h.warnInsecureConnections = [this] { warnInsecureConnections(); };
     h.coverChrome = [this](bool on) {

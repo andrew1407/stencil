@@ -1,15 +1,9 @@
 package testutil
 
 // The shared server corpus, common/fixtures/server/ (its _schema.md): the REST exchanges and the events
-// feed every client re-declares, read by the httpapi and hub walkers that hold the server to them.
+// feed every client re-declares, as the httpapi and hub walkers decode them (canon.Fixture reads the files).
 
-import (
-	"encoding/json"
-	"os"
-	"path/filepath"
-	"runtime"
-	"testing"
-)
+import "encoding/json"
 
 // CorpusRequest is one request a client builds. Auth is "token" (the default), "admin", "wrong" or "none".
 type CorpusRequest struct {
@@ -75,6 +69,7 @@ type FeedFrame struct {
 	Name  string          `json:"name"`
 	From  string          `json:"from"`
 	Hello json.RawMessage `json:"hello"`
+	State string          `json:"state"` // the server state a hello refusal depends on; "" = none
 	Frame json.RawMessage `json:"frame"`
 }
 
@@ -85,21 +80,4 @@ type Feed struct {
 	Hellos  []FeedFrame `json:"hellos"`
 	Notices []FeedFrame `json:"notices"`
 	Events  []FeedFrame `json:"events"`
-}
-
-// ReadFixture decodes common/fixtures/<rel>, skipping the test in a standalone server checkout.
-func ReadFixture(t testing.TB, rel string, into any) {
-	t.Helper()
-	_, here, _, _ := runtime.Caller(0)
-	path := filepath.Join(filepath.Dir(here), "..", "..", "..", "common", "fixtures", rel)
-	raw, err := os.ReadFile(path)
-	if os.IsNotExist(err) {
-		t.Skipf("%s not present (standalone server checkout)", path)
-	}
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := json.Unmarshal(raw, into); err != nil {
-		t.Fatalf("%s: %v", rel, err)
-	}
 }

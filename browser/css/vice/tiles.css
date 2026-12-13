@@ -62,7 +62,6 @@
     background: var(--vc-dead) !important;
     color: var(--vc-dead-ink) !important;
     box-shadow: 0 2px 0 var(--vc-black) !important;
-    text-shadow: none;
     opacity: 1 !important;
 }
 :root[data-skin="vice"] :is(button, .btn-icon):disabled .ic { color: var(--vc-dead-ink); }
@@ -93,7 +92,6 @@ textarea:not(.script-input)):focus, :root[data-skin="vice"] :is(.script-editor-w
     outline: none;
     border-color: var(--vc-pink);
 }
-:root[data-skin="vice"] #project-name-input:is(:read-only, :disabled) { background: transparent; border-color: transparent; }
 :root[data-skin="vice"] :is(input[type="radio"], input[type="range"]) { accent-color: var(--vc-pink); }
 /* A checkbox is the desktop's (qss/vice/fields.qss): a pink-rimmed well with a black edge, filled vice pink with a dark
    tick when on, rimmed in the accent. A hover rings the rim only, so the tick never sinks into a pink fill (user report). */
@@ -142,7 +140,7 @@ textarea:not(.script-input)):focus, :root[data-skin="vice"] :is(.script-editor-w
 :root[data-skin="vice"] .oi-tabs { border-bottom-color: var(--vc-black); }
 :root[data-skin="vice"] .oi-tab {
     --vc-bw: 0px;
-    background: transparent; border: 0; color: var(--vc-pink); box-shadow: none;
+    border: 0; color: var(--vc-pink);
     font-family: var(--vc-head); text-transform: lowercase; text-shadow: var(--vc-drop);
 }
 :root[data-skin="vice"] .oi-tab .ic { color: currentColor; }

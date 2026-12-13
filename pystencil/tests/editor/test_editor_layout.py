@@ -2,14 +2,13 @@
 
 from __future__ import annotations
 
+import json
 import os
 import tempfile
 import unittest
-from dataclasses import replace
 
 from tests.helpers.editorcase import EditorCase
 
-from pystencil.core import get_core
 from pystencil.editor import Editor
 
 
@@ -105,11 +104,6 @@ class EditorLayoutTests(EditorCase):
     ed.set_formula("x", "x / y")
     self.assertEqual(ed.apply_formula("x", 10.0, other=4.0), 2.5)
     self.assertEqual(ed.apply_formula("x", 10.0), 10.0)
-    # PAGE_* follows the unit a caller names; pystencil itself shows cm.
-    self.assertAlmostEqual(
-      get_core().apply_formula("PAGE_WIDTH", "x", 0.0, True, ctx=replace(ctx, unit="in")),
-      29.7 / 2.54,
-    )
 
   def test_image_names_need_an_image_open(self) -> None:
     ed = Editor()
@@ -187,16 +181,33 @@ class EditorLayoutTests(EditorCase):
     self.assertEqual(ed.custom_page_width, 10.0)
     self.assertEqual(ed.custom_page_height, 15.0)
 
-  def test_apply_layout_croprect_reads_both_key_forms(self) -> None:
-    # Canonical {w,h} and legacy {width,height} both adopt; canonical wins.
-    for rect in (
-      {"x": 1, "y": 2, "w": 3, "h": 4},
-      {"x": 1, "y": 2, "width": 3, "height": 4},
-      {"x": 1, "y": 2, "w": 3, "h": 4, "width": 9, "height": 9},
+  def test_apply_layout_croprect_reads_w_h_and_the_legacy_width_height(self) -> None:
+    # {x,y,w,h} adopts; the legacy {width,height} older projects carry still reads, canonical winning.
+    for rect, want in (
+      ({"x": 1, "y": 2, "w": 3, "h": 4}, (1, 2, 3, 4)),
+      ({"x": 1, "y": 2, "w": 3, "h": 4, "width": 9, "height": 9}, (1, 2, 3, 4)),
+      ({"x": 1, "y": 2, "width": 3, "height": 4}, (1, 2, 3, 4)),
+      ({"x": 1, "y": 2, "w": 3}, None),
     ):
       ed = Editor().blank(8, 8)
       ed.apply_layout({"imageWidth": 8, "imageHeight": 8, "lines": [], "cropRect": rect})
-      self.assertEqual(ed._current().crop, (1, 2, 3, 4))
+      self.assertEqual(ed._current().crop, want)
+
+  def test_apply_layout_drops_a_croprect_with_a_member_that_is_no_finite_number(self) -> None:
+    # json.loads reads 1e999 as inf and NaN as nan; either once left apply_layout by OverflowError.
+    for member in ("1e999", "-1e999", "NaN", "null", '"1"', "[2]", "true", "1" + "0" * 400):
+      for key in ("x", "y", "w", "h"):
+        rect = json.loads('{"x":0,"y":0,"w":2,"h":2,"%s":%s}' % (key, member))
+        with self.subTest(key=key, member=member):
+          ed = Editor().blank(8, 6)
+          ed.apply_layout({"imageWidth": 8, "imageHeight": 6, "lines": [], "cropRect": rect})
+          self.assertEqual((ed._current().crop, ed.image_size), (None, (8, 6)))
+    ed = Editor().blank(8, 6)
+    for rect in ({"x": 0, "y": 0, "h": 2}, {"x": 0, "y": 0, "w": None, "width": None, "h": 2}, [0, 0, 2, 2]):
+      self.assertIsNone(ed.apply_layout({"lines": [], "cropRect": rect})._current().crop)
+    self.assertEqual(
+      ed.apply_layout({"lines": [], "cropRect": {"x": 1.9, "y": 0, "w": 3, "h": 2}})._current().crop,
+      (1, 0, 3, 2))
 
 
 if __name__ == "__main__":

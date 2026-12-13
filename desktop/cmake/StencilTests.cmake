@@ -1,6 +1,9 @@
 # The desktop's ctest targets: one stencil_headless_test() call each, then the shared
 # per-test state dir. Included from CMakeLists.txt inside the Qt6_FOUND block.
 
+# s per test: several times the slowest suite, so a modal nobody answers fails in minutes, not 25.
+set(STENCIL_TEST_TIMEOUT 300)
+
 # Every headless/GUI test target below is the same five calls, so they are one call
 # here: build `name` from SOURCES, link LIBS, register it with CTest, and run it
 # offscreen. Group dirs are always on the include path (headers are included bare, and
@@ -20,7 +23,7 @@ function(stencil_headless_test name)
   target_link_libraries(${name} PRIVATE ${T_LIBS})
   add_test(NAME ${name} COMMAND ${name})
   set(_env "QT_QPA_PLATFORM=offscreen" ${T_ENV})
-  set_tests_properties(${name} PROPERTIES ENVIRONMENT "${_env}")
+  set_tests_properties(${name} PROPERTIES ENVIRONMENT "${_env}" TIMEOUT ${STENCIL_TEST_TIMEOUT})
 endfunction()
 
 # The suites by area, in registration order (the ctest numbering follows it).

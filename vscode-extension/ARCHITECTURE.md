@@ -225,7 +225,8 @@ result is checked against the document `version` it was computed for.
    other value falls back to `chrome`.
 2. **Document text never reaches a shell unquoted.** `src/lib/spawn/terminal.js` is the only place
    a command line is composed, for the shell the user actually runs; every spawn elsewhere takes
-   an argv array and `shell: false`.
+   an argv array and `shell: false`. A terminal reads what it is sent as keys, so a path holding a
+   control character or a line break is refused there, not quoted.
 3. **The parser is copied, never edited here.** A change belongs in `core/script/` and
    `browser/js/core/`; this tree re-copies. `tests/parserParity.test.js` fails on any drift,
    in either direction. The facade vocabulary's member list and signatures are

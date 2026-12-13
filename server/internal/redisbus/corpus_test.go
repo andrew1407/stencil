@@ -7,11 +7,13 @@ import (
 	"bufio"
 	"bytes"
 	"encoding/json"
+	"errors"
 	"reflect"
+	"runtime"
 	"strings"
 	"testing"
 
-	"stencil/server/internal/testutil"
+	"stencil/server/internal/testutil/canon"
 )
 
 // asCorpus renders a reply in the corpus's `expect` shape.
@@ -45,7 +47,7 @@ func TestCorpusCommandsEncode(t *testing.T) {
 		Args []string `json:"args"`
 		Wire string   `json:"wire"`
 	}
-	testutil.ReadFixture(t, "redis/commands.json", &commands)
+	canon.Fixture(t, "redis/commands.json", &commands)
 	for _, c := range commands {
 		t.Run(c.Name, func(t *testing.T) {
 			var buf bytes.Buffer
@@ -59,20 +61,55 @@ func TestCorpusCommandsEncode(t *testing.T) {
 	}
 }
 
+// corpusWire is a replies.json `wire`: a string, or parts — strings and {repeat, times} runs — joined.
+type corpusWire string
+
+func (w *corpusWire) UnmarshalJSON(raw []byte) error {
+	var whole string
+	if json.Unmarshal(raw, &whole) == nil {
+		*w = corpusWire(whole)
+		return nil
+	}
+	var parts []json.RawMessage
+	if err := json.Unmarshal(raw, &parts); err != nil {
+		return err
+	}
+	var b strings.Builder
+	for _, part := range parts {
+		var run struct {
+			Repeat string `json:"repeat"`
+			Times  int    `json:"times"`
+		}
+		if json.Unmarshal(part, &whole) == nil {
+			b.WriteString(whole)
+		} else if err := json.Unmarshal(part, &run); err == nil {
+			b.WriteString(strings.Repeat(run.Repeat, run.Times))
+		} else {
+			return err
+		}
+	}
+	*w = corpusWire(b.String())
+	return nil
+}
+
 func TestCorpusRepliesDecode(t *testing.T) {
 	var replies []struct {
 		Name    string          `json:"name"`
-		Wire    string          `json:"wire"`
+		Wire    corpusWire      `json:"wire"`
 		Expect  json.RawMessage `json:"expect"`
 		Invalid bool            `json:"invalid"`
+		PastCap bool            `json:"pastCap"`
 	}
-	testutil.ReadFixture(t, "redis/replies.json", &replies)
+	canon.Fixture(t, "redis/replies.json", &replies)
 	for _, c := range replies {
 		t.Run(c.Name, func(t *testing.T) {
-			got, err := readReply(bufio.NewReader(strings.NewReader(c.Wire)))
-			if c.Invalid {
+			got, err := readReply(bufio.NewReaderSize(strings.NewReader(string(c.Wire)), maxLineBytes))
+			if c.Invalid || c.PastCap {
 				if err == nil {
-					t.Fatalf("decoded %+v from an invalid reply", got)
+					t.Fatalf("decoded %+v from a refused reply", got)
+				}
+				if errors.Is(err, errPastCap) != c.PastCap {
+					t.Fatalf("refused with %v; past a cap: want %v", err, c.PastCap)
 				}
 				return
 			}
@@ -101,7 +138,7 @@ func TestCorpusURLs(t *testing.T) {
 			TLS                  bool
 		} `json:"expect"`
 	}
-	testutil.ReadFixture(t, "redis/urls.json", &cases)
+	canon.Fixture(t, "redis/urls.json", &cases)
 	for _, c := range cases {
 		t.Run(c.Name, func(t *testing.T) {
 			ep, err := parseURL(c.URL)
@@ -126,16 +163,30 @@ func TestCorpusURLs(t *testing.T) {
 	}
 }
 
-func TestRepliesPastTheCapsAreRefused(t *testing.T) {
-	deep := strings.Repeat("*1\r\n", maxDepth+1) + ":1\r\n"
+// A bulk at its cap fits the reply's byte budget, framed by an array.
+func TestABulkAtItsCapFitsTheReplyBudget(t *testing.T) {
+	wire := "*1\r\n$" + itoa(maxBulkBytes) + "\r\n" + strings.Repeat("x", maxBulkBytes) + "\r\n"
+	got, err := readReply(bufio.NewReaderSize(strings.NewReader(wire), maxLineBytes))
+	if err != nil || len(got.elems) != 1 || len(got.elems[0].str) != maxBulkBytes {
+		t.Fatalf("a bulk at its cap: %v", err)
+	}
+}
+
+// A reply's header reserves nothing: its declared length is held only as the bytes arrive.
+func TestADeclaredLengthReservesNoMemory(t *testing.T) {
 	for name, wire := range map[string]string{
-		"bulk":  "$" + itoa(maxBulkBytes+1) + "\r\n",
-		"array": "*" + itoa(maxArrayLength+1) + "\r\n",
-		"depth": deep,
-		"line":  "+" + strings.Repeat("x", 70<<10) + "\r\n",
+		"bulk":   "$" + itoa(maxBulkBytes) + "\r\nxx",
+		"arrays": strings.Repeat("*"+itoa(maxArrayLength)+"\r\n", maxDepth),
 	} {
-		if _, err := readReply(bufio.NewReaderSize(strings.NewReader(wire), 64<<10)); err == nil {
-			t.Errorf("%s: a reply past the cap was read", name)
+		var before, after runtime.MemStats
+		runtime.ReadMemStats(&before)
+		_, err := readReply(bufio.NewReaderSize(strings.NewReader(wire), maxLineBytes))
+		runtime.ReadMemStats(&after)
+		if err == nil {
+			t.Errorf("%s: a truncated reply was read", name)
+		}
+		if grew := after.TotalAlloc - before.TotalAlloc; grew > 1<<20 {
+			t.Errorf("%s: %d bytes allocated for a reply of %d bytes on the wire", name, grew, len(wire))
 		}
 	}
 }

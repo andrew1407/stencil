@@ -58,6 +58,22 @@ namespace stencil::gui {
     return lay;
   }
 
+  qsizetype tipRowsRoom(const TipTable& t, const TipLook& look, int height) {
+    const TipLayout bare = layoutTipTable(TipTable{t.head, {}, t.hintPoints}, look);   // the header and all round it
+    return std::max(1, (height - bare.box.height()) / (bare.rowH + 1));
+  }
+
+  QStringList tipMoreRow(qsizetype left) { return {QStringLiteral("…"), QStringLiteral("%1 more").arg(left)}; }
+
+  TipTable fitTipRows(TipTable t, const TipLook& look, int height) {
+    const qsizetype keep = tipRowsRoom(t, look, height);
+    if (t.rows.size() <= keep) return t;
+    const qsizetype left = t.rows.size() - (keep - 1);
+    t.rows.resize(keep - 1);
+    t.rows.append(tipMoreRow(left));
+    return t;
+  }
+
   void paintTipTable(QPainter& p, const TipLayout& lay, const TipTable& t, const TipLook& look) {
     p.save();
     p.setRenderHint(QPainter::Antialiasing);

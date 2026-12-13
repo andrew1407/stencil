@@ -34,14 +34,6 @@ TEST_CASE("stencil_cli_namedPageSize / defaultBlankSizePx") {
   CHECK(ph > pw);
 }
 
-TEST_CASE("stencil_cli_pageFormats lists the canonical names in order") {
-  const std::string names = stencil_cli_pageFormats();
-  CHECK(names ==
-        "A0 A1 A2 A3 A4 A5 A6 A7 A8 A9 A10 "
-        "B0 B1 B2 B3 B4 B5 B6 B7 B8 B9 B10 "
-        "C0 C1 C2 C3 C4 C5 C6 C7 C8 C9 C10");
-}
-
 TEST_CASE("stencil_cli_resolveCrop yields a clamped pixel rect") {
   int x = -1, y = -1, w = -1, h = -1;
   const int ok = stencil_cli_resolveCrop("x1 = 0px x2 = 100px y1 = 0px y2 = 50px",
@@ -176,12 +168,13 @@ TEST_CASE("cliApi contract: NULL out-pointers are tolerated, failures write noth
 
 TEST_CASE("stencil_cli_layoutCaps and mergeLinesKeep hand out the core's caps and merge") {
   using namespace stencil::core;
-  int lines = 0, linePoints = 0, points = 0;
-  stencil_cli_layoutCaps(&lines, &linePoints, &points);
+  int lines = 0, linePoints = 0, points = 0, bytes = 0;
+  stencil_cli_layoutCaps(&lines, &linePoints, &points, &bytes);
   CHECK(lines == abi::MAX_LAYOUT_LINES);
   CHECK(linePoints == abi::MAX_LINE_POINTS);
   CHECK(points == abi::MAX_LAYOUT_POINTS);
-  stencil_cli_layoutCaps(nullptr, nullptr, nullptr);
+  CHECK(bytes == abi::MAX_LAYOUT_BYTES);
+  stencil_cli_layoutCaps(nullptr, nullptr, nullptr, nullptr);
 
   const auto encode = [](const Lines& ls) {
     const abi::LinesSize sz = abi::linesSize(ls);

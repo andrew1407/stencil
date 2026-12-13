@@ -1,17 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert';
 import { ProjectsStore, REGISTRY_KEY, PROJECT_PREFIX } from '../../../../js/core/project/store/projectsStore.js';
-import { createMemoryStorage } from '../../../helpers/memoryStorage.js';
+import { createMemoryStorage, metaRow as meta } from '../../../helpers/memoryStorage.js';
 
 // Map-backed localStorage shim (shared helper): exposes keys() for the store's
 // enumeration, and `throwOnSet` for the QuotaExceededError path.
 const makeShim = (opts = {}) => createMemoryStorage({}, opts);
-
-const meta = (id, over = {}) => ({
-  id, name: over.name ?? id, thumbnail: null,
-  createdAt: over.createdAt ?? 1000, updatedAt: over.updatedAt ?? 1000,
-  hasImage: false, imageW: null, imageH: null, ...over,
-});
 
 test('createId returns unique ids', () => {
   const s = new ProjectsStore(makeShim());
@@ -62,10 +56,14 @@ test('validateName: reports ok + reason for empty / too-long / duplicate', () =>
   assert.equal(s.validateName('Roof', 'a').ok, true);        // its own name doesn't collide
 });
 
-test('upsert/get/list round-trip, list sorted updatedAt desc', () => {
+test('upsert/get/list round-trip, list sorted updatedAt desc', (t) => {
+  // upsert stamps updatedAt with the clock, so the clock is what orders the list.
+  t.mock.timers.enable({ apis: ['Date'], now: 1000 });
   const s = new ProjectsStore(makeShim());
   s.upsert(meta('a', { updatedAt: 100 }), { image: 'imgA', layout: { lines: [1] } });
+  t.mock.timers.tick(10);
   s.upsert(meta('b', { updatedAt: 300 }), { image: null, layout: { lines: [2] } });
+  t.mock.timers.tick(10);
   s.upsert(meta('c', { updatedAt: 200 }), { image: null, layout: {} });
 
   const got = s.get('a');
@@ -74,10 +72,7 @@ test('upsert/get/list round-trip, list sorted updatedAt desc', () => {
   assert.deepStrictEqual(got.payload.layout.lines, [1]);
 
   const ids = s.list().map(m => m.id);
-  // upsert bumps updatedAt to Date.now(), so all three share ~now; verify the
-  // round-trip count and that getMeta works rather than the injected order.
-  assert.strictEqual(ids.length, 3);
-  assert.ok(ids.includes('a') && ids.includes('b') && ids.includes('c'));
+  assert.deepStrictEqual(ids, ['c', 'b', 'a'], 'the newest write first');
 });
 
 test('list sorted updatedAt desc (explicit via touch)', () => {

@@ -26,8 +26,8 @@ namespace stencil::llm {
     QVector<ReplyPicture> pictures;
     int dropped = 0;
   };
-  // §6.6's kept images → the bubble's; one that does not decode, or decodes past `maxSide` px, is dropped.
-  SettledPictures settleReplyPictures(const QVector<ChatImage>& images, int maxSide);
+  // §6.6's kept images → the bubble's; one that does not decode, or decodes past `maxSide` px or `maxPixels`, is dropped.
+  SettledPictures settleReplyPictures(const QVector<ChatImage>& images, int maxSide, qint64 maxPixels);
   // §14: one line however many were dropped, its count spelled per case; "" for none.
   QString droppedPicturesNote(int n);
   // The file extension a media type is saved under: png, jpg, webp, gif, mp4 or webm.

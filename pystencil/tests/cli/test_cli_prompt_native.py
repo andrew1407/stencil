@@ -140,11 +140,3 @@ class ReplPromptNativeTest(_NativeReplCase):
     line = repl._editor.layout().lines[-1]
     self.assertEqual([(p.x, p.y) for p in line.points], [(1, 2), (3, 4)])
     self.assertEqual(line.color, "#123456")
-
-  def test_a_layout_turn_prints_no_post_plan_note(self) -> None:
-    client = _MockLlmClient(replies=[self._LAYOUT_PLAN])
-    repl, out = self._repl(client)
-    repl.run(io.StringIO("/blank 32 48\n/prompt outline the box\n"))
-    text = out.getvalue().lower()
-    for phrase in ("correction", "self-check", "checking the outlines", "sharpen"):
-      self.assertNotIn(phrase, text)

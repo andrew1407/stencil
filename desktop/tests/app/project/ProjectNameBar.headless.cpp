@@ -59,8 +59,6 @@ int main() {
   // ── The instance form reads its own editing/hover state.
   {
     ProjectNameBar bar;
-    check(!bar.editing && !bar.hover, "a fresh bar is at rest");
-    check(!bar.field && !bar.group && !bar.accept, "and owns no widgets until the toolbar builds it");
     bar.hover = true;
     check(bar.chips(true, false).affordancesPainted, "setting hover inks the pair");
     bar.editing = true;

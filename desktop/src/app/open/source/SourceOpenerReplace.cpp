@@ -78,9 +78,20 @@ namespace stencil::gui {
       return;
     }
     QPointer<MainWindow> self(&w);
-    // One push at a time: the one in flight owns `pushing` and the version it echoes.
-    if (hooks.remote->pushing && hooks.remoteSync())
-      return hooks.remoteSync()->whenPushIdle([this, self, done, blankColor] { if (self) replaceServerOriginal(done, blankColor); });
+    // One push at a time: the one in flight owns `pushing` and the version it echoes. The wait is for this
+    // project: a link moved on meanwhile (another project opened) gets nothing of this canvas.
+    if (hooks.remote->pushing && hooks.remoteSync()) {
+      const RemoteLink asked = hooks.remote->session->getLink();
+      return hooks.remoteSync()->whenPushIdle([this, self, done, blankColor, asked] {
+        if (!self) return;
+        const RemoteLink& now = hooks.remote->session->getLink();
+        if (now.address != asked.address || now.id != asked.id) {
+          if (done) done();
+          return;
+        }
+        replaceServerOriginal(done, blankColor);
+      });
+    }
     const int width = hooks.canvas()->imageWidth();
     const int height = hooks.canvas()->imageHeight();
     const QString addr = hooks.remote->session->getLink().address;

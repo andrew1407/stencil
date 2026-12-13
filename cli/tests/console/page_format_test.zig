@@ -3,7 +3,8 @@
 const std = @import("std");
 const console = @import("../../src/console.zig");
 const image = @import("../../src/media/image.zig");
-const cur = @import("console_harness.zig").cur;
+const harness = @import("console_harness.zig");
+const cur = harness.cur;
 const testing = std.testing;
 
 test "console: /format picks the page format that drives the layout and /blank" {
@@ -11,10 +12,8 @@ test "console: /format picks the page format that drives the layout and /blank" 
     var threaded = std.Io.Threaded.init(a, .{});
     defer threaded.deinit();
     const io = threaded.io();
-    const dir = std.Io.Dir.cwd();
-
-    const out = "stencil_console_format.json";
-    defer dir.deleteFile(io, out) catch {};
+    var scratch = try harness.Scratch.init(io);
+    defer scratch.deinit();
 
     var session = console.Session{ .gpa = a };
     defer session.deinit();
@@ -39,8 +38,8 @@ test "console: /format picks the page format that drives the layout and /blank" 
     try testing.expectEqualStrings("B5", session.page_size);
 
     // The picked format rides the exported layout as `pageSize`.
-    _ = try console.handle(&session, io, "/layout " ++ out);
-    const bytes = try dir.readFileAlloc(io, out, a, .limited(1 << 20));
+    _ = try console.handle(&session, io, try scratch.line("/layout {s}", .{try scratch.at("page.json")}));
+    const bytes = try scratch.read(a, "page.json");
     defer a.free(bytes);
     var parsed = try std.json.parseFromSlice(std.json.Value, a, bytes, .{});
     defer parsed.deinit();
@@ -64,10 +63,8 @@ test "console: /format picks the page format that drives the layout and /blank" 
 
     // /save routes through that same label (writeOutputLabeled) — the custom page never
     // trips the write, and the file lands with the blank's pixel dims.
-    const png_out = "stencil_console_format_custom.png";
-    defer dir.deleteFile(io, png_out) catch {};
-    _ = try console.handle(&session, io, "/save " ++ png_out);
-    const saved = try dir.readFileAlloc(io, png_out, a, .limited(1 << 20));
+    _ = try console.handle(&session, io, try scratch.line("/save {s}", .{try scratch.at("custom.png")}));
+    const saved = try scratch.read(a, "custom.png");
     defer a.free(saved);
     var simg = try image.decode(a, saved);
     defer simg.deinit(a);
@@ -127,10 +124,8 @@ test "console: /blank with explicit dims keeps the /format pick (bot parity)" {
     var threaded = std.Io.Threaded.init(a, .{});
     defer threaded.deinit();
     const io = threaded.io();
-    const dir = std.Io.Dir.cwd();
-
-    const out = "stencil_console_blank_dims.json";
-    defer dir.deleteFile(io, out) catch {};
+    var scratch = try harness.Scratch.init(io);
+    defer scratch.deinit();
 
     var session = console.Session{ .gpa = a };
     defer session.deinit();
@@ -148,8 +143,8 @@ test "console: /blank with explicit dims keeps the /format pick (bot parity)" {
     defer a.free(label);
     try testing.expectEqualStrings("B5 25×17.6cm", label);
 
-    _ = try console.handle(&session, io, "/layout " ++ out);
-    const bytes = try dir.readFileAlloc(io, out, a, .limited(1 << 20));
+    _ = try console.handle(&session, io, try scratch.line("/layout {s}", .{try scratch.at("page.json")}));
+    const bytes = try scratch.read(a, "page.json");
     defer a.free(bytes);
     var parsed = try std.json.parseFromSlice(std.json.Value, a, bytes, .{});
     defer parsed.deinit();

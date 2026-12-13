@@ -27,8 +27,10 @@ _SECRETISH = re.compile(
 
 
 def _clean_detail(text: str, secret: str = "") -> str:
-  """Provider prose made printable: controls out, URLs and token-shaped runs redacted,
-  truncated; "" when any 8-character run of ``secret`` survives (``sanitizeUpstreamText``)."""
+  """Provider prose made printable: ``secret`` itself (8 characters or more, token-shaped or not)
+  struck out, controls out, URLs and token-shaped runs redacted, truncated; "" when any
+  8-character run of ``secret`` survives (``sanitizeUpstreamText``)."""
+  if len(secret) >= _SECRET_FRAGMENT: text = text.replace(secret, "[redacted]")
   t = _CONTROLISH.sub(" ", text[: 4 * MAX_PROVIDER_DETAIL])
   t = _SECRETISH.sub("[redacted]", _URLISH.sub("[redacted]", t))
   t = " ".join(t.split())
@@ -67,8 +69,9 @@ class LlmExecutionError(LlmError):
 
 
 def stop_error(stop: str, text: Any) -> (LlmError | NoneType):
-  """The §6.3 stop reasons that are never a reply: ``max_tokens`` truncates, and
-  ``refusal`` refuses in the model's own words when it gave any."""
+  """The §6 stop reasons that are never a reply, in the server's vocabulary (ollama's and
+  openai's ``length`` arrive as ``max_tokens``, openai's ``content_filter`` as ``refusal``):
+  ``max_tokens`` truncates, and ``refusal`` refuses in the model's own words when it gave any."""
   if stop == "max_tokens":
     return LlmError(
       "response truncated (max_tokens) — not parsed as a plan", stop_reason="max_tokens")

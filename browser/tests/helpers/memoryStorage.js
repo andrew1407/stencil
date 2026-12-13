@@ -75,13 +75,23 @@ export const installMemoryStorage = (init = {}, opts = {}) => {
 };
 
 // An async Map standing in for the IndexedDB key-value store; `opts.failSet` makes every write throw.
+// `sets` lists the keys written and `gets` counts the reads.
 export const makeKv = (init = {}, opts = {}) => {
   const m = new Map(Object.entries(init));
-  return {
-    _map: m,
-    async get(k) { return m.has(k) ? m.get(k) : undefined; },
-    async set(k, v) { if (opts.failSet) throw new Error('idb set'); m.set(k, v); },
+  const kv = {
+    _map: m, sets: [], gets: 0,
+    async get(k) { kv.gets++; return m.has(k) ? m.get(k) : undefined; },
+    async set(k, v) { if (opts.failSet) throw new Error('idb set'); kv.sets.push(k); m.set(k, v); },
     async remove(k) { m.delete(k); },
     async entries() { return Array.from(m.entries()); },
   };
+  return kv;
 };
+
+// A projects-registry row as ProjectsStore keeps it: `id` named after itself, created and updated at
+// 1000, no picture; `over` sets any field.
+export const metaRow = (id, over = {}) => ({
+  id, name: over.name ?? id, thumbnail: null,
+  createdAt: over.createdAt ?? 1000, updatedAt: over.updatedAt ?? 1000,
+  hasImage: false, imageW: null, imageH: null, ...over,
+});

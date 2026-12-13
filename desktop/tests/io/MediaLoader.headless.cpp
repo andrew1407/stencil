@@ -60,8 +60,11 @@ namespace {
 
 int main(int argc, char** argv) {
   // AVFoundation answers on the main CFRunLoop, which a Darwin QCoreApplication turns only on request.
+  // Only the main thread: a QNetworkAccessManager thread on that dispatcher loses its first wake-up now
+  // and then, and its download never dials (the app's own worker threads never run on it either).
   qputenv("QT_EVENT_DISPATCHER_CORE_FOUNDATION", "1");
   QCoreApplication app(argc, argv);
+  qunsetenv("QT_EVENT_DISPATCHER_CORE_FOUNDATION");
 
   QTemporaryDir dir;
   const QString png = QDir(dir.path()).filePath(QStringLiteral("real.png"));

@@ -55,6 +55,7 @@ namespace stencil::support {
       const PsWaveSpec& spec = playStencilConfig().wave;
       static const QVector<PsSparkleSeed> seeds = psSparkleSeeds(spec.sparkles);
       const QRect band = playStencilWaveBand(sky.size, ms / 1000.0) & QRect(QPoint(), sky.size);
+      sky.frame.setDevicePixelRatio(1);   // composed in device pixels; unshared here, so neither change copies it
       QPainter p(&sky.frame);
       p.setCompositionMode(QPainter::CompositionMode_Source);
       const QRect back = logicalToDevice(sky.band | band, sky.dpr) & sky.frame.rect();
@@ -74,6 +75,7 @@ namespace stencil::support {
         p.drawImage(px.topLeft(), layer);
       }
       p.end();
+      sky.frame.setDevicePixelRatio(sky.dpr);
       sky.ms = ms;
       sky.band = band;
     }
@@ -91,6 +93,7 @@ namespace stencil::support {
           paintWash(p, QRect(QPoint(), size), t);
         }
         sky.frame = sky.wash.copy();
+        sky.frame.setDevicePixelRatio(dpr);
         slot = std::move(sky);
       }
       if (slot->ms != ms) beat(*slot, ms, t);
@@ -121,9 +124,7 @@ namespace stencil::support {
   void paintPlayStencilSky(QPainter& p, const QRect& area, const QRect& clip, const PsTokens& t, qint64 ms, qreal dpr) {
     p.save();
     p.setClipRect(clip, Qt::IntersectClip);
-    QImage sky = skyOf(area.size(), ms, t, dpr);   // shared, its ratio set for the blit alone
-    sky.setDevicePixelRatio(dpr);
-    p.drawImage(area.topLeft(), sky);
+    p.drawImage(area.topLeft(), skyOf(area.size(), ms, t, dpr));   // the kept frame itself, at its screen's ratio
     p.restore();
   }
 

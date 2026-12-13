@@ -1,5 +1,5 @@
 // Unit tests for ImageModel (js/core/image/model.js) — the crop/rotation geometry extracted
-// out of DrawingApp. The pure bits (roundRect, rotatedOriginalDims, defaultCropRect) need only
+// out of DrawingApp. The pure bits (roundRect, rotatedOriginalDims) need only
 // a stub app; the canvas-touching bits (rebuildCroppedImage via rotateImage/applyCrop) run
 // against a minimal document.createElement('canvas') stub so we can assert the crop/rotation
 // bookkeeping (rotationQuarters wrap, orientation-flip line clearing) without real rendering.
@@ -23,6 +23,7 @@ globalThis.document = {
 };
 
 const { ImageModel } = await import('../../../js/core/image/model.js');
+const { normalizeCropRect } = await import('../../../js/core/layout.js');
 
 const makeApp = (over = {}) => {
   const rec = { save: 0, redraw: 0, remoteSync: 0, pushes: [], resets: 0 };
@@ -57,17 +58,11 @@ test('roundRect: rounds + clamps inside the rotated original', () => {
   assert.deepEqual(m.roundRect({ x: 190.4, y: 2.6, width: 20.5, height: 10.2 }), { x: 179, y: 3, width: 21, height: 10 });
 });
 
-test('roundRect: adopts canonical {w,h} and legacy {width,height} rects identically', () => {
+test('roundRect: a wire {w,h} rect, or a legacy {width,height} one, adopts through normalizeCropRect onto the internal crop', () => {
   const m = new ImageModel(makeApp());
-  // The adoption path (loadImageFromFile / applyProjectFileInPlace) feeds incoming layout cropRects straight
-  // through roundRect, so both wire spellings must land on the same internal crop.
-  const canonical = m.roundRect({ x: 10, y: 20, w: 50, h: 40 });
-  const legacy = m.roundRect({ x: 10, y: 20, width: 50, height: 40 });
-  assert.deepEqual(canonical, { x: 10, y: 20, width: 50, height: 40 });
-  assert.deepEqual(legacy, canonical);
-  // Both spellings present → canonical wins.
-  assert.deepEqual(m.roundRect({ x: 0, y: 0, w: 30, h: 30, width: 99, height: 99 }),
-    { x: 0, y: 0, width: 30, height: 30 });
+  // The adoption paths (settle.js, fileIO.js, peerLayout.js) turn the wire rect into the internal one first.
+  assert.deepEqual(m.roundRect(normalizeCropRect({ x: 10, y: 20, w: 50, h: 40 })), { x: 10, y: 20, width: 50, height: 40 });
+  assert.deepEqual(m.roundRect(normalizeCropRect({ x: 10, y: 20, width: 50, height: 40 })), { x: 10, y: 20, width: 50, height: 40 });
 });
 
 test('rotatedOriginalDims: swaps width/height on odd quarter-turns only', () => {
@@ -78,12 +73,6 @@ test('rotatedOriginalDims: swaps width/height on odd quarter-turns only', () => 
   assert.deepEqual(m.rotatedOriginalDims(), { width: 100, height: 200 });
   app.rotationQuarters = 2;
   assert.deepEqual(m.rotatedOriginalDims(), { width: 200, height: 100 });
-});
-
-test('defaultCropRect: returns an integer rect within the image bounds', () => {
-  const r = new ImageModel(makeApp()).defaultCropRect();
-  assert.ok(Number.isInteger(r.x) && Number.isInteger(r.width));
-  assert.ok(r.x >= 0 && r.y >= 0 && r.width <= 200 && r.height <= 100);
 });
 
 test('rotateImage: no image → fail notify, no mutation', () => {

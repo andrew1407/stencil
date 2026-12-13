@@ -1,5 +1,5 @@
 import { notify, shortName } from '../../../utils.js';
-import { rowLeave } from './rowMotion.js';
+import { rowLeave, leaveThenDelete } from './rowMotion.js';
 import { rowLeaveDust, ITEM_DUST_MS } from '../../motion/surface/tiles.js';
 import { clearedToast } from '../../../core/project/transferController.js';
 import { setTranslucentDragImage } from '../../canvas/dragGhost.js';
@@ -8,6 +8,8 @@ import { createDropZones } from '../window/projectDropZones.js';
 import { reconcileManualOrder } from '../window/projectSort.js';
 import { createDragMenu } from './dragMenu.js';
 import { createDragClose } from './dragClose.js';
+import { HOST_OWNS, hostOwned } from '../../../net/pair/links.js';
+import { removeProjectMessage } from '../closeProject.js';
 
 // Dragging a project row: reorder (persisted as the session's manual order), the drag-out zones
 // and the header's ⋯ menu and ✕. Mouse uses HTML5 DnD, touch the pointer engine — one set of paths.
@@ -93,11 +95,8 @@ export function createDragReorder(deps) {
       if (action === 'here') { if (await confirmOpen(meta.name)) { app.projectTransfer.switchToProject(id); close(); } else render(); }
       else if (action === 'newtab') { if (await confirmOpen(meta.name, true)) app.projectTransfer.openProjectInNewTab(id); render(); }
       else if (action === 'remove') {
-        const serverLinked = meta.remoteId && meta.address;
-        const note = serverLinked
-          ? `Remove the local copy of "${shortName(meta.name || 'Untitled')}"? It stays on the server ${meta.address}.`
-          : `Remove project "${shortName(meta.name || 'Untitled')}"? This cannot be undone.`;
-        if (!(await app.confirm(note, { title: 'Remove project', danger: true, confirmLabel: 'Yes', confirmIcon: 'trash', cancelLabel: 'No' }))) { render(); return; }
+        if (hostOwned(app, id, id === app.activeProjectId)) { notify(HOST_OWNS, 'fail'); render(); return; }
+        if (!(await app.confirm(removeProjectMessage(meta), { title: 'Remove project', danger: true, confirmLabel: 'Yes', confirmIcon: 'trash', cancelLabel: 'No' }))) { render(); return; }
         const settle = beginRemoval();
         const revive = retireKey(localKey(id));
         await rowLeave(rowById(id), rowLeaveDust(1, 0, ITEM_DUST_MS));
@@ -110,20 +109,17 @@ export function createDragReorder(deps) {
     }
     // Server (remote) row.
     if (action === 'here') { if (!(await confirmOpen(meta.name))) { render(); return; } try { await openRemote(meta); close(); } catch (err) { notify(`Could not open server project — ${err.message}`, 'fail'); render(); } }
-    else if (action === 'newtab') { if (await confirmOpen(meta.name, true)) app.projectTransfer.openRemoteProjectInNewTab(meta); render(); }
+    else if (action === 'newtab') {
+      if (await confirmOpen(meta.name, true) && !app.projectTransfer.openRemoteProjectInNewTab(meta)) notify('A paired host\'s project opens in this tab only', 'fail');
+      render();
+    }
     else if (action === 'remove') {
       if (!(await app.confirm(`Delete server project "${shortName(meta.name || 'Untitled')}"? This cannot be undone.`, { title: 'Delete server project', danger: true, confirmLabel: 'Yes', confirmIcon: 'trash', cancelLabel: 'No' }))) { render(); return; }
       const conn = app.connections && app.connections.get(meta.serverUrl);
       if (!conn) { notify('Not connected to that server', 'fail'); return; }
-      try {
-        const settle = beginRemoval();
-        const revive = retireKey(remoteKey(meta));
-        await rowLeave(rowById(meta.id), rowLeaveDust(1, 0, ITEM_DUST_MS));
-        await conn.deleteProject(meta.id); invalidateRemotes(); await settle();
-        revive();
-        notify(clearedToast(1), 'ok');
-      }
-      catch (err) { notify(`Could not delete — ${err.message}`, 'fail'); }
+      const failed = await leaveThenDelete({ row: rowById(meta.id), beginRemoval, retire: () => retireKey(remoteKey(meta)),
+        remove: async () => { await conn.deleteProject(meta.id); invalidateRemotes(); } });
+      notify(failed ? `Could not delete — ${failed.message}` : clearedToast(1), failed ? 'fail' : 'ok');
     }
   };
 

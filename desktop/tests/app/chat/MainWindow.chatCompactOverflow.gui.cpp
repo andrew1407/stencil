@@ -20,9 +20,7 @@ class MainWindowGuiTest : public QObject {
     settleLayout(&win, 150);
     // ctest runs with STENCIL_NO_ANIM=1 and every flight is a no-op under it; this test
     // is about the flight itself, so turn it back on for the duration.
-    const QByteArray noAnim = qgetenv("STENCIL_NO_ANIM");
-    qunsetenv("STENCIL_NO_ANIM");
-    const auto restoreAnim = qScopeGuard([&] { if (!noAnim.isEmpty()) qputenv("STENCIL_NO_ANIM", noAnim); });
+    const auto motion = withMotion();
 
     auto* moreBtn = win.chatDock->moreButton();
     QVERIFY(moreBtn && moreBtn->isVisible());
@@ -92,9 +90,7 @@ class MainWindowGuiTest : public QObject {
   // A FLOATING chat opens out of the toolbar icon and shrinks back into it, like every
   // dialog. It used to blink in and out — the floating branch skipped animation entirely.
   void floatingChatFliesFromItsIcon() {
-    const QByteArray noAnim = qgetenv("STENCIL_NO_ANIM");
-    qunsetenv("STENCIL_NO_ANIM");
-    const auto restoreAnim = qScopeGuard([&] { if (!noAnim.isEmpty()) qputenv("STENCIL_NO_ANIM", noAnim); });
+    const auto motion = withMotion();
     MainWindow win(nullptr, false);
     win.resize(1200, 800);
     win.show();

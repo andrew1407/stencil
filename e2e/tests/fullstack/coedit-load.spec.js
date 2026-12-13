@@ -4,29 +4,22 @@
 // goes quiet, and adopts the peer's layout in place: the original is not downloaded again and
 // A's undo history survives the peer's edit. A peer that replaces the original with a same-size
 // image is told apart by the server's originalHash alone, and A reloads the picture.
-import { test, expect } from '@playwright/test';
-import { APP_URL, gotoApp, serverProjectIds, waitForNewServerProjectId } from '../../helpers/boot.js';
-import { issueToken, bearer, SERVER_URL, stackEnabled } from '../../helpers/server/api.js';
+import { test, expect, describeStack, connectPage, openLinked } from '../../helpers/server/stack.js';
+import { APP_URL } from '../../helpers/boot.js';
+import { bearer, SERVER_URL } from '../../helpers/server/api.js';
 import { solidPng } from '../../helpers/png.js';
+import { watchServer, resultUpload } from '../../helpers/server/traffic.js';
 
 const EDITS = 50;
 
-test.describe('co-edit load', () => {
-  test.skip(!stackEnabled, 'requires the backing stack (E2E_STACK=1)');
-
-  test('fifty edits: bounded result uploads, no history reset, no original re-download', async ({ page, request }) => {
+describeStack('co-edit load', () => {
+  test('fifty edits: bounded result uploads, no history reset, no original re-download', async ({ page, request, token }) => {
     test.slow();
-    const token = await issueToken(request);
-    await gotoApp(page);
-    await page.evaluate(async ({ url, token }) => { await window.stencil.connect({ url, token }); }, { url: SERVER_URL, token });
-    const baseline = new Set(await serverProjectIds(page));
+    await page.clock.install();
+    const traffic = await watchServer(page);
+    await connectPage(page, token);
     const dataUrl = `data:image/png;base64,${solidPng(320, 240).toString('base64')}`;
-    await page.evaluate(async ({ url, dataUrl }) => {
-      await window.stencil.load(dataUrl, { address: url, name: 'coedit.png' });
-    }, { url: SERVER_URL, dataUrl });
-    const projectId = await waitForNewServerProjectId(page, baseline);
-    expect(projectId, 'A\'s linked project should exist on the server').toBeTruthy();
-    await page.waitForTimeout(3000);   // the creation's own writes settle
+    const projectId = await openLinked(page, traffic, { dataUrl, name: 'coedit.png' });
 
     const writes = { layout: 0, result: 0, original: 0 };
     page.on('request', (req) => {
@@ -51,8 +44,9 @@ test.describe('co-edit load', () => {
       return (await r.json()).layout?.lines?.length ?? 0;
     };
     await expect.poll(serverLines, { timeout: 15_000, message: 'A\'s fifty lines reach the server' }).toBe(EDITS);
-    await expect.poll(() => writes.result, { timeout: 15_000, message: 'the result follows once idle' }).toBeGreaterThan(0);
-    await page.waitForTimeout(2500);
+    await traffic.settled(resultUpload(projectId), 'the result follows once idle');
+    await page.clock.runFor(2500);   // every push or upload timer still armed fires: any extra write starts here
+    await traffic.settled();
     expect(writes.layout, 'the layout rides the debounce, not every edit').toBeLessThan(EDITS);
     expect(writes.result, 'the full-resolution result is not re-encoded per push').toBeLessThanOrEqual(2);
 
@@ -77,26 +71,21 @@ test.describe('co-edit load', () => {
     expect(afterUndo, 'the undo history was kept across the peer event').toEqual([EDITS, EDITS - 1]);
   });
 
-  test('two browsers trade fifty edits: bounded uploads, no history reset', async ({ browser, request }) => {
+  test('two browsers trade fifty edits: bounded uploads, no history reset', async ({ browser, token }) => {
     test.slow();
-    const token = await issueToken(request);
     const [ctxA, ctxB] = [await browser.newContext(), await browser.newContext()];
-    const pageA = await gotoApp(await ctxA.newPage());
-    const joinB = await gotoApp(await ctxB.newPage());
-    for (const p of [pageA, joinB])
-      await p.evaluate(async ({ url, token }) => { await window.stencil.connect({ url, token }); }, { url: SERVER_URL, token });
-    const baseline = new Set(await serverProjectIds(pageA));
+    for (const ctx of [ctxA, ctxB]) await ctx.clock.install();
+    const rawA = await ctxA.newPage();
+    const trafficA = await watchServer(rawA);
+    const pageA = await connectPage(rawA, token);
+    const joinB = await connectPage(await ctxB.newPage(), token);
     const dataUrl = `data:image/png;base64,${solidPng(320, 240).toString('base64')}`;
-    await pageA.evaluate(async ({ url, dataUrl }) => {
-      await window.stencil.load(dataUrl, { address: url, name: 'twobrowsers.png' });
-    }, { url: SERVER_URL, dataUrl });
-    const projectId = await waitForNewServerProjectId(pageA, baseline);
-    expect(projectId, 'A\'s linked project should exist on the server').toBeTruthy();
-    await pageA.waitForTimeout(3000);   // the creation's own writes settle
+    const projectId = await openLinked(pageA, trafficA, { dataUrl, name: 'twobrowsers.png' });
 
     // B opens the shared project from a link, on a fresh page that keeps B's saved connection.
     await joinB.close();
     const pageB = await ctxB.newPage();
+    const trafficB = await watchServer(pageB);
     const link = encodeURIComponent(JSON.stringify({ server: { url: SERVER_URL, id: projectId } }));
     await pageB.goto(`${APP_URL}#stencil=${link}`);
     await pageB.waitForFunction(() => window.stencil?.imageSize?.width === 320, null, { timeout: 15_000 });
@@ -124,9 +113,12 @@ test.describe('co-edit load', () => {
     await expect.poll(() => lineCount(pageB), { timeout: 20_000, message: 'B adopts A\'s edits' }).toBe(half);
     await draw(pageB, half, half);
     await expect.poll(() => lineCount(pageA), { timeout: 20_000, message: 'A adopts B\'s edits' }).toBe(EDITS);
-    await expect.poll(() => counts.A.result + counts.B.result, { timeout: 15_000, message: 'a result follows once idle' })
-      .toBeGreaterThan(0);
-    await pageA.waitForTimeout(2500);
+    await expect.poll(() => trafficA.landed(resultUpload(projectId)) || trafficB.landed(resultUpload(projectId)),
+      { timeout: 15_000, message: 'a result follows once idle' }).toBe(true);
+    // Every push or upload timer still armed on either side fires: any extra write starts here.
+    for (const ctx of [ctxA, ctxB]) await ctx.clock.runFor(2500);
+    await trafficA.settled();
+    await trafficB.settled();
 
     expect(counts.A.original, 'a peer layout edit never re-downloads A\'s original').toBe(0);
     expect(counts.B.original, 'B downloads the original only when it opens the project').toBeLessThanOrEqual(1);
@@ -144,21 +136,14 @@ test.describe('co-edit load', () => {
     await ctxB.close();
   });
 
-  test('a same-size replaced original reloads the picture', async ({ page, request }) => {
+  test('a same-size replaced original reloads the picture', async ({ page, request, token }) => {
     test.slow();
-    const token = await issueToken(request);
+    const traffic = await watchServer(page);
+    await connectPage(page, token);
+    const blue = `data:image/png;base64,${solidPng(320, 240, [0x20, 0x40, 0xe0]).toString('base64')}`;
+    const projectId = await openLinked(page, traffic, { dataUrl: blue, name: 'replaced.png' });
     const project = async () =>
       (await (await request.get(`${SERVER_URL}/projects/${projectId}`, { headers: bearer(token) })).json()).project;
-    await gotoApp(page);
-    await page.evaluate(async ({ url, token }) => { await window.stencil.connect({ url, token }); }, { url: SERVER_URL, token });
-    const baseline = new Set(await serverProjectIds(page));
-    const blue = `data:image/png;base64,${solidPng(320, 240, [0x20, 0x40, 0xe0]).toString('base64')}`;
-    await page.evaluate(async ({ url, dataUrl }) => {
-      await window.stencil.load(dataUrl, { address: url, name: 'replaced.png' });
-    }, { url: SERVER_URL, dataUrl: blue });
-    const projectId = await waitForNewServerProjectId(page, baseline);
-    expect(projectId, 'A\'s linked project should exist on the server').toBeTruthy();
-    await page.waitForTimeout(3000);   // the creation's own writes settle
 
     const centre = () => page.evaluate(() => {
       const c = document.getElementById('canvas');

@@ -8,6 +8,11 @@ stencil_headless_test(stencil_paircorpus_headless
   DEFS ${STENCIL_FIXTURE_WALKER_DEFS}
   LIBS stencil_core Qt6::Core Qt6::Network)
 
+# The capped inflater fuzzed: inputs fenced by an unreadable page, every result held to the cap.
+stencil_headless_test(stencil_pairinflatefuzz_headless
+  SOURCES tests/net/pair/pairInflateFuzz.headless.cpp src/net/pair/rtc/CappedInflate.cpp
+  LIBS Qt6::Core)
+
 # The host's guards over a hand-driven link: beforeHello, tooManyStreams on a stalled link, a welcome
 # that cannot leave, a guest gone while asked, the token cap, and the welcome name cleaned.
 stencil_headless_test(stencil_pairhostguards_headless
@@ -129,6 +134,12 @@ stencil_headless_test(stencil_pairshares_headless
 if(STENCIL_PAIR_WEBRTC)
   stencil_headless_test(stencil_pairrtc_headless
     SOURCES tests/net/pair/pairRtc.headless.cpp ${STENCIL_PAIR_SOURCES} ${STENCIL_PAIR_RTC_SOURCES}
+      ${STENCIL_SERVERCLIENT_SOURCES} resources/app.qrc
+    LIBS stencil_core Qt6::Core Qt6::Network ${STENCIL_PAIR_RTC_LIBS})
+
+  # The one channel a link is: any other a bare WebRTC peer opens is closed by this end, offering or answering.
+  stencil_headless_test(stencil_pairrtcchannels_headless
+    SOURCES tests/net/pair/pairRtcChannels.headless.cpp ${STENCIL_PAIR_SOURCES} ${STENCIL_PAIR_RTC_SOURCES}
       ${STENCIL_SERVERCLIENT_SOURCES} resources/app.qrc
     LIBS stencil_core Qt6::Core Qt6::Network ${STENCIL_PAIR_RTC_LIBS})
 

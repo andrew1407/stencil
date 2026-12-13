@@ -1,13 +1,7 @@
-using Stencil.TelegramBot.Application.Editing;
 using Stencil.TelegramBot.Bot.Telegram;
 using Stencil.TelegramBot.Infrastructure.Configuration;
-using Stencil.TelegramBot.Infrastructure.Sessions;
-using Stencil.TelegramBot.Infrastructure.Workspace;
 using Stencil.TelegramBot.Tests.Doubles;
 using Stencil.TelegramBot.Bot.Telegram.Api;
-using Stencil.TelegramBot.Bot.Telegram.Access;
-using Stencil.TelegramBot.Bot.Telegram.Commands;
-using Stencil.TelegramBot.Bot.Telegram.Messaging;
 
 namespace Stencil.TelegramBot.Tests.Telegram;
 
@@ -18,18 +12,13 @@ public sealed class DocumentDownloadTests : IDisposable
     private const long _chatId = 66;
     private const int _megabyte = 1024 * 1024;
 
-    private readonly string _dataDir;
-    private readonly MockStencilCli _cli = new();
     private readonly SizedBotClient _bot = new();
-    private readonly InMemorySessionStore _store = new();
+    private readonly HandlerRig _rig;
 
     public DocumentDownloadTests() =>
-        _dataDir = TempDirs.New("bot-download");
+        _rig = new HandlerRig("bot-download", _userId, _chatId, new BotOptions { AllowedUsers = new HashSet<long> { _userId } }, bot: _bot);
 
-    public void Dispose()
-    {
-        TempDirs.Delete(_dataDir);
-    }
+    public void Dispose() => _rig.Dispose();
 
     [Fact]
     public void Should_Keep_The_Document_Cap_Far_Tighter_Than_The_Photo_Cap()
@@ -53,25 +42,25 @@ public sealed class DocumentDownloadTests : IDisposable
     public async Task Should_Refuse_An_Oversized_Layout_Json()
     {
         _bot.FileBytes = 5 * _megabyte;
-        UpdateRouter router = makeRouter();
+        UpdateRouter router = _rig.Router;
 
         await router.HandleMessageAsync(documentFrom("layout.json", "/apply"), CancellationToken.None);
 
-        Assert.Contains("too large", lastText());
-        Assert.Contains("4 MB", lastText()); // the document cap, not the 50 MB photo one
-        Assert.Equal(0, (await _store.GetAsync(_userId, CancellationToken.None)).Edits.LineCount);
+        Assert.Contains("too large", _rig.LastText);
+        Assert.Contains("4 MB", _rig.LastText); // the document cap, not the 50 MB photo one
+        Assert.Equal(0, (await _rig.Store.GetAsync(_userId, CancellationToken.None)).Edits.LineCount);
     }
 
     [Fact]
     public async Task Should_Refuse_An_Oversized_Project_File()
     {
         _bot.FileBytes = 5 * _megabyte;
-        UpdateRouter router = makeRouter();
+        UpdateRouter router = _rig.Router;
 
         await router.HandleMessageAsync(documentFrom("board.stencil", null), CancellationToken.None);
 
-        Assert.Contains("too large", lastText());
-        Assert.False((await _store.GetAsync(_userId, CancellationToken.None)).HasImage);
+        Assert.Contains("too large", _rig.LastText);
+        Assert.False((await _rig.Store.GetAsync(_userId, CancellationToken.None)).HasImage);
     }
 
     // The cap streams to disk, so the refused download leaves no partial file behind either.
@@ -79,7 +68,7 @@ public sealed class DocumentDownloadTests : IDisposable
     public async Task Should_Leave_No_Temp_File_For_An_Oversized_Document()
     {
         _bot.FileBytes = 5 * _megabyte;
-        UpdateRouter router = makeRouter();
+        UpdateRouter router = _rig.Router;
         HashSet<string> before = [.. Directory.GetFiles(Path.GetTempPath(), "stencil-bot-*.json")];
 
         await router.HandleMessageAsync(documentFrom("layout.json", "/apply"), CancellationToken.None);
@@ -91,13 +80,13 @@ public sealed class DocumentDownloadTests : IDisposable
     public async Task Should_Apply_A_Small_Layout_Json()
     {
         _bot.Payload = """{"imageWidth":640,"imageHeight":480,"lines":[{"points":[{"x":1,"y":2},{"x":3,"y":4}]}]}"""u8.ToArray();
-        UpdateRouter router = makeRouter();
+        UpdateRouter router = _rig.Router;
         await adopt();
 
         await router.HandleMessageAsync(documentFrom("layout.json", "/apply"), CancellationToken.None);
 
         Assert.DoesNotContain(_bot.Requests.OfType<SendMessageRequest>(), m => m.Text.Contains("too large"));
-        Assert.True((await _store.GetAsync(_userId, CancellationToken.None)).Edits.LineCount > 0);
+        Assert.True((await _rig.Store.GetAsync(_userId, CancellationToken.None)).Edits.LineCount > 0);
     }
 
     // Photos are untouched by the tighter cap: one well past it still becomes the working image.
@@ -105,22 +94,12 @@ public sealed class DocumentDownloadTests : IDisposable
     public async Task Should_Load_A_Photo_Past_The_Document_Cap()
     {
         _bot.FileBytes = 5 * _megabyte;
-        UpdateRouter router = makeRouter();
+        UpdateRouter router = _rig.Router;
 
         await router.HandleMessageAsync(photoMessage(), CancellationToken.None);
 
         Assert.DoesNotContain(_bot.Requests.OfType<SendMessageRequest>(), m => m.Text.Contains("too large"));
-        Assert.True((await _store.GetAsync(_userId, CancellationToken.None)).HasImage);
-    }
-
-    private UpdateRouter makeRouter()
-    {
-        BotOptions options = new() { DataDir = _dataDir, AllowedUsers = new HashSet<long> { _userId } };
-        EditingService editing = new(_cli, new UserWorkspace(options), _store);
-        CommandHandlers handlers = TestHandlers.Create(options, _store, _cli, _bot, editing: editing);
-        return new UpdateRouter(
-            handlers, new CallbackAction(handlers, _bot, _store), editing, _store, _bot,
-            new UserGate(), options, new MockLogger<UpdateRouter>());
+        Assert.True((await _rig.Store.GetAsync(_userId, CancellationToken.None)).HasImage);
     }
 
     /// <summary>Give the session a working image, so a layout upload has something to draw on.</summary>
@@ -128,7 +107,7 @@ public sealed class DocumentDownloadTests : IDisposable
     {
         long size = _bot.FileBytes;
         _bot.FileBytes = 8;
-        await makeRouter().HandleMessageAsync(photoMessage(), CancellationToken.None);
+        await _rig.Router.HandleMessageAsync(photoMessage(), CancellationToken.None);
         _bot.FileBytes = size;
         _bot.ClearRequests();
     }
@@ -151,8 +130,6 @@ public sealed class DocumentDownloadTests : IDisposable
             From = new User { Id = _userId },
             Photo = [new PhotoSize { FileId = "p1" }],
         };
-
-    private string lastText() => _bot.Requests.OfType<SendMessageRequest>().Last().Text;
 
     /// <summary>A bot client whose downloads actually produce bytes, so the caps are exercised.</summary>
     private sealed class SizedBotClient : MockBotClient

@@ -33,19 +33,33 @@ pub fn appendBytes(out: []u8, oi: *usize, s: []const u8) void {
 
 const zwj = "\u{200d}";
 
-/// Cells a glyph takes: two for the East Asian wide and fullwidth blocks and the emoji planes, one
-/// for everything else; a ZWJ and the glyph it joins on take none, so a joined emoji is as wide as
-/// its first part.
+/// Cells a glyph takes: two for the East Asian wide and fullwidth blocks and the emoji planes, none
+/// for a combining mark or a zero-width format character, one for everything else; a ZWJ and the
+/// glyph it joins on take none, so a joined emoji is as wide as its first part.
 pub fn cellWidth(line: []const u8, i: usize) u16 {
     if (std.mem.startsWith(u8, line[i..], zwj)) return 0;
     if (i >= zwj.len and std.mem.eql(u8, line[i - zwj.len .. i], zwj)) return 0;
-    if (line[i] < 0xe1) return 1; // below U+1000 nothing is wide
+    if (line[i] < 0xcc) return 1; // below U+0300 nothing is wide or zero-width
     const n = utf8Len(line[i]);
     if (i + n > line.len) return 1;
     const cp = std.unicode.utf8Decode(line[i .. i + n]) catch return 1;
+    for (zero) |r| if (cp >= r[0] and cp <= r[1]) return 0;
     for (wide) |r| if (cp >= r[0] and cp <= r[1]) return 2;
     return 1;
 }
+
+// Zero width, by block: the combining diacriticals and the marks of Cyrillic, Hebrew, Arabic,
+// Devanagari, Thai and Lao, the zero-width and direction formats, variation selectors, half marks.
+const zero = [_][2]u21{
+    .{ 0x0300, 0x036f }, .{ 0x0483, 0x0489 },   .{ 0x0591, 0x05bd }, .{ 0x05bf, 0x05bf }, .{ 0x05c1, 0x05c2 },
+    .{ 0x05c4, 0x05c5 }, .{ 0x05c7, 0x05c7 },   .{ 0x0610, 0x061a }, .{ 0x064b, 0x065f }, .{ 0x0670, 0x0670 },
+    .{ 0x06d6, 0x06dc }, .{ 0x06df, 0x06e4 },   .{ 0x06e7, 0x06e8 }, .{ 0x06ea, 0x06ed }, .{ 0x0900, 0x0902 },
+    .{ 0x093a, 0x093a }, .{ 0x093c, 0x093c },   .{ 0x0941, 0x0948 }, .{ 0x094d, 0x094d }, .{ 0x0951, 0x0957 },
+    .{ 0x0962, 0x0963 }, .{ 0x0e31, 0x0e31 },   .{ 0x0e34, 0x0e3a }, .{ 0x0e47, 0x0e4e }, .{ 0x0eb1, 0x0eb1 },
+    .{ 0x0eb4, 0x0ebc }, .{ 0x0ec8, 0x0ece },   .{ 0x1ab0, 0x1aff }, .{ 0x1dc0, 0x1dff }, .{ 0x200b, 0x200f },
+    .{ 0x202a, 0x202e }, .{ 0x2060, 0x2064 },   .{ 0x20d0, 0x20ff }, .{ 0xfe00, 0xfe0f }, .{ 0xfe20, 0xfe2f },
+    .{ 0xfeff, 0xfeff }, .{ 0xe0100, 0xe01ef },
+};
 
 // East Asian Width W and F, by block: Hangul Jamo, CJK radicals to CJK symbols, kana to CJK
 // compatibility, the ideographs, Yi, Hangul syllables, CJK compatibility, fullwidth forms, emoji.

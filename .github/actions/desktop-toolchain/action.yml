@@ -11,7 +11,7 @@ runs:
     # The Qt the packages ship (desktop-packages.yml), not the distro's 6.4: the GUI areas pin
     # pixels and behaviour that differ across Qt releases.
     - name: Install Qt
-      uses: jurplel/install-qt-action@v4
+      uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06  # v4
       with:
         version: '6.12.*'
         # aqtinstall 3.3.0 cannot read Qt 6.12's per-compiler Windows repository; this commit can.

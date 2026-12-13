@@ -52,6 +52,7 @@ namespace stencil::gui {
     void mouseMoveEvent(QMouseEvent* e) override;      // a drag the board holds the mouse for
     void mouseReleaseEvent(QMouseEvent* e) override;
     void keyPressEvent(QKeyEvent* e) override;         // Escape puts a drag back
+    bool event(QEvent* e) override;                    // a drag whose release can no longer come goes back
     void changeEvent(QEvent* e) override;   // a theme flip re-tints the glyphs
 
    private:

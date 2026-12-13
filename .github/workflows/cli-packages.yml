@@ -31,7 +31,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write  # attach assets to the release on a tag push
+  contents: read  # the release job alone asks for more
 
 # Opt bundled JS actions into node24 ahead of the runner's forced switch.
 env:
@@ -54,10 +54,10 @@ jobs:
           - { target: aarch64-macos,       name: Darwin-arm64,   ext: tar.xz, smoke: false }
           - { target: x86_64-windows-gnu,  name: Windows-AMD64,  ext: zip,    smoke: false }
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
 
       - name: Set up Zig
-        uses: mlugg/setup-zig@v2
+        uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29  # v2
         with:
           version: 0.17.1
 
@@ -87,19 +87,35 @@ jobs:
           ls -l dist
 
       - name: Upload workflow artifact
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7
         with:
           name: stencil-cli-${{ matrix.name }}
           path: cli/dist/stencil-cli-*.${{ matrix.ext }}
           if-no-files-found: error
 
-      - name: Attach to release  # tag push only; creates the release if missing
-        if: startsWith(github.ref, 'refs/tags/')
+  # The one job that writes to the repository: a tag push only, with no third-party action in it,
+  # and only after every package built and passed its smoke test.
+  release:
+    name: Attach to release
+    needs: package
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download the packages
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8
+        with:
+          pattern: stencil-cli-*
+          path: dist
+          merge-multiple: true
+      - name: Attach to release  # creates the release if missing
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           gh release create "${GITHUB_REF_NAME}" --title "${GITHUB_REF_NAME}" --generate-notes || true
-          gh release upload "${GITHUB_REF_NAME}" cli/dist/stencil-cli-*.${{ matrix.ext }} --clobber
+          gh release upload "${GITHUB_REF_NAME}" dist/* --clobber
 
   # The suite on the OSes the packages target but ci.yml does not test on (it runs Linux). Its own
   # job, so a failure only one OS shows is reported without holding a package back.
@@ -111,9 +127,9 @@ jobs:
       matrix:
         os: [macos-latest, windows-latest]
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
       - name: Set up Zig
-        uses: mlugg/setup-zig@v2
+        uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29  # v2
         with:
           version: 0.17.1
       - name: Test

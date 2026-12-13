@@ -9,8 +9,6 @@ import (
 	"testing"
 	"time"
 
-	"stencil/server/internal/eventbus"
-	"stencil/server/internal/filestore"
 	"stencil/server/internal/protocol"
 	"stencil/server/internal/store"
 	"stencil/server/internal/testutil"
@@ -45,13 +43,8 @@ func (s *stalledStore) ProjectExists(ctx context.Context, _ string) (bool, error
 
 func stalledAPI(t *testing.T, timeout time.Duration) (*API, string) {
 	t.Helper()
-	fs, err := filestore.New(t.TempDir())
-	if err != nil {
-		t.Fatal(err)
-	}
 	mem := testutil.NewMemStore()
-	api := New(Deps{Projects: &stalledStore{MemStore: mem}, Sessions: mem, Files: fs,
-		Bus: eventbus.NewInProc(), AdminToken: testAdmin, OpTimeout: timeout})
+	api := apiWith(t, Deps{Projects: &stalledStore{MemStore: mem}, Sessions: mem, OpTimeout: timeout})
 	return api, issueToken(t, api, "")
 }
 

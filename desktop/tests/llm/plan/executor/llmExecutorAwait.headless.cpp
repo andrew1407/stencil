@@ -156,6 +156,7 @@ namespace llmexec {
                         out.sink());
       }
       check(!out.res->has_value(), "a run whose target is gone is never answered");
+      check(out.res.use_count() == 1, "…and the run let go of its answer: nothing holds the plan alive");
     }
   }
 

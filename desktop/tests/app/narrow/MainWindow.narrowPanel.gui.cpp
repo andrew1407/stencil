@@ -7,15 +7,15 @@
 #include <QHeaderView>
 #include <QTableWidget>
 
-namespace {
-  void resizeTo(stencil::gui::MainWindow& win, int width, int height) {
-    win.resize(width, height);
-    settleLayout(&win, 60);
-  }
-}  // namespace
-
 class MainWindowGuiTest : public QObject {
   Q_OBJECT
+
+  // A resize at rest: past the drag's settle, so the step is the exact one. A member, for the friend's reach.
+  static void resizeTo(stencil::gui::MainWindow& win, int width, int height) {
+    win.resize(width, height);
+    QTRY_VERIFY(!win.narrow->resizing());
+    settleLayout(&win, 60);
+  }
 
  private slots:
   void initTestCase() { prepareGuiTestCase(); }

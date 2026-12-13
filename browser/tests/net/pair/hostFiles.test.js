@@ -70,3 +70,21 @@ test('an unshared guest project gives its place in caps.maxGuestProjects back', 
   store.unshare('p1');
   assert.equal(store.create({ name: 'D' }, { guest: true }).error, 'full', 'unsharing a project no guest made frees none');
 });
+
+// A guest polls with if-none-match: an unchanged project answers from its record, its layout never copied.
+test('a 304 and a name lookup read the record alone; only a 200 copies the layout', async (t) => {
+  const store = seededStore();
+  const id = store.ids[0];
+  let copies = 0;
+  const clone = globalThis.structuredClone;
+  globalThis.structuredClone = (v) => { copies += 1; return clone(v); };
+  t.after(() => { globalThis.structuredClone = clone; });
+  const ask = asker(store);
+  const etag = `"v${store.version(id)}"`;
+  assert.equal((await ask({ method: 'GET', path: `/projects/${id}`, headers: { 'if-none-match': etag } })).status, 304);
+  assert.equal(store.project(id).id, id);
+  assert.equal(store.project('nope'), null);
+  assert.equal(copies, 0);
+  assert.equal((await ask({ method: 'GET', path: `/projects/${id}` })).status, 200);
+  assert.ok(copies <= 1);
+});

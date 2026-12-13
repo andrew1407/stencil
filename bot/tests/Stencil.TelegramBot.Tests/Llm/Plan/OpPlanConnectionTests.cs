@@ -58,10 +58,6 @@ public sealed class OpPlanConnectionTests
         Assert.IsType<ResetAction>(ok.Plan!.Actions[0]);
         Assert.IsType<ClearAction>(ok.Plan.Actions[1]);
         Assert.IsType<ClearChatAction>(ok.Plan.Actions[2]);
-
-        Assert.NotNull(RecordedPlans.Parse("""{"reply":"x","actions":[{"op":"reset","hard":true}]}""").Error);
-        Assert.NotNull(RecordedPlans.Parse("""{"reply":"x","actions":[{"op":"clear","lines":true}]}""").Error);
-        Assert.NotNull(RecordedPlans.Parse("""{"reply":"x","actions":[{"op":"clearChat","confirm":true}]}""").Error);
     }
 
     // ── §10 lineStyle ──

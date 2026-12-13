@@ -1,7 +1,9 @@
 using Stencil.TelegramBot.Application.Servers;
 using Stencil.TelegramBot.Domain.Editing;
 using Stencil.TelegramBot.Domain.Projects;
+using Stencil.TelegramBot.Bot.Telegram.Api;
 using Stencil.TelegramBot.Bot.Telegram.Messaging;
+using Stencil.TelegramBot.Tests.Doubles;
 
 namespace Stencil.TelegramBot.Tests.Telegram.Messaging;
 
@@ -157,5 +159,38 @@ public sealed class RepliesTests
         Assert.Contains($"and {total - Replies.MAX_PROJECTS_LISTED} more", text); // overflow called out
         Assert.Contains("Project 0", text);
         Assert.DoesNotContain($"Project {total - 1} ", text);  // the last (over the cap) is not
+    }
+
+    // ── a text past Telegram's cap ──
+
+    /// <summary>sendMessage refuses a text over 4096 UTF-16 units, so a long one goes out in parts: cut at a line break, nothing lost, the keyboard on the last.</summary>
+    [Fact]
+    public async Task Should_Send_A_Text_Past_The_Message_Cap_In_Parts_With_The_Keyboard_Last()
+    {
+        MockBotClient bot = new();
+        string text = string.Join("\n", Enumerable.Range(0, 300).Select(i => $"line {i} " + new string('x', 30)));
+        InlineKeyboardMarkup keyboard = new([[InlineKeyboardButton.WithCallbackData("ok", "ok")]]);
+
+        await bot.SendMessage(1, text, keyboard);
+
+        List<SendMessageRequest> parts = [.. bot.Requests.OfType<SendMessageRequest>()];
+        Assert.True(parts.Count > 1);
+        Assert.All(parts, p => Assert.InRange(p.Text.Length, 1, BotApi.MAX_MESSAGE_CHARS));
+        Assert.Equal(text, string.Concat(parts.Select(p => p.Text)));
+        Assert.All(parts.SkipLast(1), p => { Assert.Null(p.ReplyMarkup); Assert.EndsWith("\n", p.Text); });
+        Assert.Same(keyboard, parts[^1].ReplyMarkup);
+    }
+
+    [Fact]
+    public async Task Should_Never_Cut_A_Long_Unbroken_Text_Inside_A_Surrogate_Pair()
+    {
+        MockBotClient bot = new();
+        string text = new string('a', BotApi.MAX_MESSAGE_CHARS - 1) + "😀" + new string('b', 10);
+
+        await bot.SendMessage(1, text);
+
+        List<SendMessageRequest> parts = [.. bot.Requests.OfType<SendMessageRequest>()];
+        Assert.Equal([BotApi.MAX_MESSAGE_CHARS - 1, 12], parts.Select(p => p.Text.Length));
+        Assert.StartsWith("😀", parts[1].Text);
     }
 }

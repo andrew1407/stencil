@@ -43,8 +43,12 @@ export declare const isCoreFault: (err: unknown) => boolean;
 /** Each op wrapped so a core fault calls `onFault` before it propagates. */
 export declare const guardHeapOps: <T extends Record<string, (...args: never[]) => unknown>>(ops: T,
   onFault: (err: Error) => void) => T;
-/** The op `getFn()` returns, else `jsRef`; a core fault from the op is answered by `jsRef`. */
+/** A string handed to the core holds a NUL: the call is refused on the wasm and the JS path alike. */
+export declare class CoreNulError extends RangeError {
+  constructor();
+}
+/** The op `getFn()` returns, else `jsRef`; a core fault from the op is answered by `jsRef`; a NUL in a string argument throws CoreNulError. */
 export declare const withJsFallback: <F extends (...args: never[]) => unknown>(getFn: () => F | null | undefined, jsRef: F) => F;
-/** NUL-terminated heap copies of `strs` for one call, freed after `fn(...ptrs)`. */
+/** NUL-terminated heap copies of `strs` for one call, freed after `fn(...ptrs)`; a string holding a NUL throws CoreNulError. */
 export declare const withHeapStrings: <T>(core: unknown, strs: readonly unknown[], fn: (...ptrs: number[]) => T) => T;
 export declare const createMarshal: (core: unknown) => CoreMarshal;

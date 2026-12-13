@@ -1,4 +1,5 @@
 #include "frames.hpp"
+#include "../skin/framedLook.hpp"
 #include "ground.hpp"
 #include "../skin/skinMetrics.hpp"
 #include "../skin/tileRole.hpp"
@@ -166,9 +167,7 @@ namespace stencil::support {
 
   // The widget's own paint first, then the sky (the ground), its own tube (a frame or window) and its children's light.
   bool RetrowaveFrames::paintOver(QWidget* w, QPaintEvent* e, WidgetKind kind) {
-    inside.insert(w);
-    QCoreApplication::sendEvent(w, e);
-    inside.remove(w);
+    paintOwnFirst(inside, w, e);
     QPainter p(w);
     p.setRenderHint(QPainter::Antialiasing);
     const RetrowaveTokens& t = retrowaveTokensNow();

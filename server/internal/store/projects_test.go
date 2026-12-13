@@ -108,4 +108,9 @@ func TestSetFile(t *testing.T) {
 	if err != nil || res.ResultPath == "" || !res.HasResult {
 		t.Fatalf("result file not set: %v %+v", err, res)
 	}
+	// A restore to a row that had no image takes the flag off with the path.
+	back, err := s.SetFile(ctx, p.ID, StoredFile{Kind: protocol.KindOriginal, NoImage: true})
+	if err != nil || back.HasImage || back.OriginalPath != "" || back.ImageW != 0 || back.Version != 3 {
+		t.Fatalf("an original put back as none: %v %+v", err, back)
+	}
 }

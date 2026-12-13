@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using Stencil.TelegramBot.Application.Llm.Plan;
 using Stencil.TelegramBot.Domain.Llm;
 using Stencil.TelegramBot.Domain.Llm.Wire;
 
@@ -14,8 +15,9 @@ internal sealed class ChatHistory
     // Beyond it the least-recently-active conversation is forgotten.
     internal const int MAX_TRACKED_USERS = 256;
 
-    // Shown is what a §12.1 chat document carries: the plan's reply, settled when the turn was.
-    private sealed record Said(LlmMessage Message, string Shown);
+    // Shown is what a §12.1 chat document carries: the plan's reply, settled when the turn was. Typed
+    // = the user wrote it in this session (§10's echo guard reads no other); never saved or sent.
+    private sealed record Said(LlmMessage Message, string Shown, bool Typed = false);
 
     private sealed class UserHistory
     {
@@ -67,6 +69,11 @@ internal sealed class ChatHistory
 
     public List<LlmMessage> SnapshotHistory(long userId) => [.. snapshotSaid(userId).Select(static s => s.Message)];
 
+    // §10: `value` stands as a whole word in a turn this user typed in this session — never in an
+    // assistant turn, a turn seeded from a saved document or a note the bot wrote.
+    public bool UserWrote(long userId, string value) =>
+        snapshotSaid(userId).Any(s => s.Typed && UserEcho.WholeWordIn(s.Message.Text, value));
+
     private List<Said> snapshotSaid(long userId)
     {
         if (!_history.TryGetValue(userId, out UserHistory? history))
@@ -80,7 +87,8 @@ internal sealed class ChatHistory
         }
     }
 
-    public void RecordTurn(long userId, string text, LlmImage? image, string assistantText, string shownReply)
+    public void RecordTurn(
+        long userId, string text, LlmImage? image, string assistantText, string shownReply, bool typed = true)
     {
         UserHistory history = _history.GetOrAdd(userId, static _ => new UserHistory());
         history.Touched = Interlocked.Increment(ref _clock);
@@ -99,7 +107,7 @@ internal sealed class ChatHistory
                     }
                 }
             }
-            list.Add(new Said(new LlmMessage(LlmMessage.ROLE_USER, text, image is null ? [] : [image]), text));
+            list.Add(new Said(new LlmMessage(LlmMessage.ROLE_USER, text, image is null ? [] : [image]), text, typed));
             list.Add(new Said(new LlmMessage(LlmMessage.ROLE_ASSISTANT, assistantText), shownReply));
             if (list.Count > MAX_HISTORY_MESSAGES)
             {

@@ -28,6 +28,7 @@ namespace stencil::gui {
   class ConsoleWindow;
   class DataExportController;
   class Notifications;
+  class PairController;
   class PopoverController;
   class ProjectHost;
   struct LaunchOptions;
@@ -48,6 +49,7 @@ namespace stencil::gui {
       std::function<Notifications*()> notify;
       std::function<ChatSessionController*()> chat;
       std::function<DataExportController*()> dataExport;
+      std::function<PairController*()> pairing;   // names a paired host where a row would print its address
       std::function<std::shared_ptr<ChatPlanTarget>()> planTarget;
       std::function<QWidget*(QAction*)> buttonForAction;
       std::function<bool()> paintingDark;
@@ -65,6 +67,8 @@ namespace stencil::gui {
       std::function<void(bool startBlank)> openImageDialog;
       std::function<bool()> confirmBlankOverServer;
       std::function<void(const QColor&, int width, int height)> createBlankImage;
+      // The plan gate a script run holds (ScriptHost::holdPlanGate); null while a plan or script runs.
+      std::function<std::shared_ptr<void>()> holdPlanGate;
       std::function<net::ConnectionManager*()> ensureConnections;
       std::function<void()> warnInsecureConnections;
       std::function<void(bool on)> coverChrome;   // the header mark and the dock edges stand down under the stage
@@ -120,6 +124,8 @@ namespace stencil::gui {
     QString projectColor() const;
     QString setProjectColor(const QString& color);
     void applyLayoutJson(const QString& json, support::ConsoleDone done);
+    // `/apply <path|url>`: the user's file, or a URL they typed (the loose guard), then as above.
+    void applyLayoutFrom(const QString& ref, support::ConsoleDone done);
     void save(const QString& path, support::ConsoleDone done);
     void saveLayout();
     QStringList theme(const QString& arg, QString* err);

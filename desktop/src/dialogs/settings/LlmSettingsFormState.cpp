@@ -125,6 +125,7 @@ namespace stencil::gui {
     // 15px of bullet is the browser's 9px dot (connections.css .conn-status).
     statusDot->setText(QStringLiteral("<span style=\"color:%1; font-size:15px;\">%2</span>")
                             .arg(QLatin1String(color), QString(QChar(support::skinTraits().bullet))));
+    status->setTextFormat(Qt::PlainText);   // the provider's model id or its error: data, never markup
     status->setText(text);
   }
 

@@ -2,6 +2,8 @@
 // css/animations/. Tests that assert on "the stylesheet" read the concatenation, in
 // index.html's link order — derived from index.html, never a hardcoded list, so it cannot drift.
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { sheetsOf } from '../../../tools/repo/cssInventory.mjs';
 
 const ROOT = new URL('../..', import.meta.url);
 const html = readFileSync(new URL('index.html', ROOT), 'utf8');
@@ -29,3 +31,12 @@ export const ICON_MOTION_CSS = (() => {
 // The extension's twin sheets are sheet sets too; re-exported here so a parity assertion
 // reaches both surfaces' stylesheets through one helper.
 export { extensionAnimationsCss, extensionThemeCss } from './extensionCss.js';
+
+// Every sheet index.html can wear, in cascade order: its own links, then each skin's (js/config/skinSheets.json),
+// which the pre-paint script and ui/skin/load.js link after them.
+export const appSheets = () => {
+  const root = fileURLToPath(ROOT);
+  const skins = JSON.parse(readFileSync(new URL('js/config/skinSheets.json', ROOT), 'utf8'));
+  return [...sheetsOf(fileURLToPath(new URL('index.html', ROOT)), root),
+    ...Object.values(skins).flat().map((name) => ({ name, css: readFileSync(new URL(name, ROOT), 'utf8') }))];
+};

@@ -5,8 +5,8 @@ import { test } from 'node:test';
 import assert from 'node:assert';
 import { makeController, makeClient } from '../../helpers/chatControllerRig.js';
 import { droppedPicturesNote, freeGeneratedName, generatedDescription, generatedName, homeDestination,
-  pictureDestinations, savedPictureNotice, settleReplyPictures } from '../../../js/llm/generatedPictures.js';
-import { REPLY_IMAGES } from '../../../js/llm/replyImages.js';
+  measureReplyPicture, pictureDestinations, savedPictureNotice, settleReplyPictures } from '../../../js/llm/generatedPictures.js';
+import { REPLY_IMAGES, replyImageOf } from '../../../js/llm/replyImages.js';
 import { replyWithWarnings, settledReplyText } from '../../../js/llm/chat/reply.js';
 import { buildChatDoc, rowsToMessages } from '../../../js/llm/chat/store.js';
 import { hostPictures } from '../../../js/llm/chat/pairPictures.js';
@@ -20,12 +20,15 @@ test('the dropped line: none for zero, one line per case however many', () => {
   assert.strictEqual(droppedPicturesNote(3), '3 pictures from the model were dropped (unsupported or too large)');
 });
 
-test('settle: a picture past maxSide or one that does not decode is counted, never shown', async () => {
+test('settle: a picture past maxSide or maxPixels, or one that does not decode, is counted, never shown', async () => {
   const side = REPLY_IMAGES.maxSide;
+  const short = REPLY_IMAGES.maxPixels / side;
   const kept = await settleReplyPictures([PNG], sized(640, 480));
   assert.deepStrictEqual(kept, { pictures: [{ dataUrl: `data:image/png;base64,${PNG.data}`, mediaType: 'image/png',
     width: 640, height: 480 }], dropped: 0 });
-  assert.deepStrictEqual(await settleReplyPictures([PNG], sized(side, side)), { ...kept, pictures: [{ ...kept.pictures[0], width: side, height: side }] });
+  assert.deepStrictEqual(await settleReplyPictures([PNG], sized(side, short)), { ...kept, pictures: [{ ...kept.pictures[0], width: side, height: short }] });
+  assert.strictEqual((await settleReplyPictures([PNG], sized(side, short + 1))).dropped, 1);
+  assert.strictEqual((await settleReplyPictures([PNG], sized(side, side))).dropped, 1);
   assert.strictEqual((await settleReplyPictures([PNG], sized(side + 1, 10))).dropped, 1);
   assert.strictEqual((await settleReplyPictures([PNG], sized(10, side + 1))).dropped, 1);
   assert.strictEqual((await settleReplyPictures([PNG], async () => { throw new Error('bad'); })).dropped, 1);
@@ -116,4 +119,41 @@ test('the dropped-pictures line stands on its own, outside the bracketed plan wa
   assert.strictEqual(replyWithWarnings({ reply: 'Here.', warnings: [], pictureNote: note }), `Here.\n⚠ ${note}`);
   assert.strictEqual(replyWithWarnings({ reply: 'Here.', warnings: ['skipped x'], pictureNote: note }),
     `Here.\n(skipped x)\n⚠ ${note}`);
+});
+
+// A model's picture is measured before `maxSide` can refuse it: off an <img>, which decodes nothing, never a bitmap.
+test('a still is measured without a full decode, and its object URL is given back either way', async (t) => {
+  const saved = { Image: globalThis.Image, createImageBitmap: globalThis.createImageBitmap, make: URL.createObjectURL, revoke: URL.revokeObjectURL };
+  const urls = new Set();
+  let decodes = 0, fail = false;
+  globalThis.createImageBitmap = async () => { decodes += 1; return { width: 1, height: 1 }; };
+  globalThis.Image = class {
+    naturalWidth = 30000; naturalHeight = 20000;
+    set src(_) { queueMicrotask(() => (fail ? this.onerror() : this.onload())); }
+  };
+  URL.createObjectURL = () => { const u = `blob:${urls.size}`; urls.add(u); return u; };
+  URL.revokeObjectURL = (u) => urls.delete(u);
+  t.after(() => { Object.assign(globalThis, { Image: saved.Image, createImageBitmap: saved.createImageBitmap }); URL.createObjectURL = saved.make; URL.revokeObjectURL = saved.revoke; });
+  assert.deepStrictEqual(await measureReplyPicture(PNG), { width: 30000, height: 20000 });
+  fail = true;
+  await assert.rejects(measureReplyPicture(PNG), /does not decode/);
+  assert.deepStrictEqual([decodes, urls.size], [0, 0]);
+});
+
+// The base64 check runs over the whole payload: it must hold at the caps, megabytes in.
+const payload = (signature, bytes) => {
+  const buf = Buffer.alloc(bytes);
+  buf.set(signature);
+  return buf.toString('base64');
+};
+
+test('a picture and a clip are judged at their caps, megabytes of base64 in, and dropped one byte past', () => {
+  const png = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], gif = [0x47, 0x49, 0x46, 0x38, 0x39, 0x61];
+  const still = payload(png, REPLY_IMAGES.maxBytes), clip = payload(gif, REPLY_IMAGES.maxClipBytes);
+  assert.strictEqual(replyImageOf('image/png', still)?.data.length, still.length);
+  assert.strictEqual(replyImageOf('image/gif', clip)?.mediaType, 'image/gif');
+  assert.strictEqual(replyImageOf('image/png', payload(png, REPLY_IMAGES.maxBytes + 1)), null);
+  assert.strictEqual(replyImageOf('image/gif', payload(gif, REPLY_IMAGES.maxClipBytes + 1)), null);
+  assert.strictEqual(replyImageOf('image/png', `${still.slice(0, -4)}A=A=`), null, 'padding inside the last quad');
+  assert.strictEqual(replyImageOf('image/png', `${still}A`), null, 'not whole quads');
 });

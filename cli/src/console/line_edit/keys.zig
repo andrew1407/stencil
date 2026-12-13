@@ -162,11 +162,11 @@ pub fn csi(self: *Editor, params: []const u8, final: u8, force_word: bool, promp
             }
         },
         'C' => { // Right (modified = word right)
-            pos.* = if (word) wordRight(buf[0..len.*], pos.*) else @min(pos.* + 1, len.*);
+            pos.* = if (word) wordRight(buf[0..len.*], pos.*) else le.charRight(buf[0..len.*], pos.*);
             self.refresh(prompt, buf[0..len.*], pos.*);
         },
         'D' => { // Left (modified = word left)
-            pos.* = if (word) wordLeft(buf[0..len.*], pos.*) else pos.* -| 1;
+            pos.* = if (word) wordLeft(buf[0..len.*], pos.*) else le.charLeft(buf[0..len.*], pos.*);
             self.refresh(prompt, buf[0..len.*], pos.*);
         },
         'H' => {
@@ -196,7 +196,7 @@ pub fn csi(self: *Editor, params: []const u8, final: u8, force_word: bool, promp
                     self.deleteWordFwd(prompt, buf, len, pos);
                 } else if (pos.* < len.*) {
                     // Forward-delete drops a whole image marker too (see backspace).
-                    const gone = if (markerEnd(buf[0..len.*], pos.*)) |e| e - pos.* else 1;
+                    const gone = (markerEnd(buf[0..len.*], pos.*) orelse le.charRight(buf[0..len.*], pos.*)) - pos.*;
                     std.mem.copyForwards(u8, buf[pos.* .. len.* - gone], buf[pos.* + gone .. len.*]);
                     len.* -= gone;
                     self.syncPending(buf[0..len.*]);

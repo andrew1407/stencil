@@ -3,7 +3,7 @@
 
 use std::path::{Path, PathBuf};
 
-use stencil_mcp::confine::{confine_output_dir, Roots};
+use stencil_mcp::confine::{confine, confine_output_dir, Roots};
 
 fn roots(dirs: &[&str]) -> Roots {
     Roots::new(dirs.iter().map(PathBuf::from)).expect("at least one root")
@@ -57,6 +57,17 @@ fn an_output_directory_confines_relative_to_its_root() {
     assert!(confine_output_dir("/elsewhere", &argv).is_none());
 }
 
+/// The dash guard reads the path as the caller spelled it, and making it relative to the root
+/// strips a `./`: the rewrite must not hand the CLI a positional that reads as a flag.
+#[test]
+fn a_dash_leading_name_inside_the_root_never_reaches_the_cli_as_a_flag() {
+    let argv: Vec<std::borrow::Cow<'static, str>> = vec!["--blank".into(), "/work/--help".into()];
+    assert_eq!(confine("/work", &argv).unwrap().argv.last().unwrap(), "./--help");
+    let nested: Vec<std::borrow::Cow<'static, str>> = vec!["--blank".into(), "/work/a/-b.png".into()];
+    assert_eq!(confine("/work", &nested).unwrap().argv.last().unwrap(), "a/-b.png");
+    assert_eq!(confine_output_dir("/work", &argv).unwrap().argv.last().unwrap(), "./--help");
+}
+
 /// A link inside the root that leads out — or dangles — refuses the path, whether or not the
 /// rest of it exists yet; a link that stays inside does not.
 #[cfg(unix)]
@@ -89,4 +100,19 @@ fn a_read_whose_bytes_leave_the_machine_is_admitted_only_inside_the_roots() {
         let error = r.admit_read("input", outside).unwrap_err();
         assert!(error.contains("outside the allowed roots (/work/project) — read inside"), "{outside}: {error}");
     }
+}
+
+/// Only what the CLI fetches is a URL: any other `://` spelling is a path the file system would
+/// open (a directory named `a:`), so it is placed like one.
+#[test]
+fn a_scheme_shaped_path_is_fenced_like_any_other_path() {
+    let r = roots(&["/work/project"]);
+    for url in ["http://example.com/a.png", "HTTPS://Example.com/a.png"] {
+        assert_eq!(r.admit_read("input", url).unwrap(), url);
+    }
+    for outside in ["a://../../secret.png", "/work/project/a://../../secret.png", "file://../../etc/secret.png"] {
+        let error = r.admit_read("input", outside).unwrap_err();
+        assert!(error.contains("outside the allowed roots"), "{outside}: {error}");
+    }
+    assert_eq!(r.admit_read("input", "a://b.png").unwrap(), "/work/project/a:/b.png");
 }

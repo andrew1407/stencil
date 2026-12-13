@@ -17,14 +17,12 @@
         radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(0, 0, 0, 0.45) 100%);
 }
 
-:root[data-skin="playstencil"] .container { background: transparent; border-color: transparent; box-shadow: none; }
 :root[data-skin="playstencil"] :is(.controls-wrapper, .canvas-section > .canvas-viewport, .coordinates-panel:not(.coord-collapsed)) {
     background: var(--ps-glass);
     border: 1px solid var(--ps-rule) !important;
     border-radius: 12px;
     box-shadow: var(--ps-rim), var(--ps-shadow);
 }
-:root[data-skin="playstencil"] .controls { background: transparent; }
 :root[data-skin="playstencil"] :is(.controls .ctrl-section-label, .tl-sec-title),
 :root[data-skin="playstencil"] :is(.vs-section, .info-group-title, .ctx-sub-label, .coordinates-panel h3) {
     color: var(--ps-ink);
@@ -59,8 +57,6 @@
 :root[data-skin="playstencil"] #project-name-input::placeholder { color: var(--ps-dim); }
 /* The picture in a thin white rule, outside its box, so no refit. */
 :root[data-skin="playstencil"] body:not(.canvas-empty) .canvas-container { box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25), 0 0 0 2px var(--ps-rule-hi), var(--ps-shadow); }
-:root[data-skin="playstencil"] .canvas-viewport:is(.canvas-assembling, .canvas-clearing) .canvas-container { box-shadow: none; }
-:root[data-skin="playstencil"] .incognito-frame .ig-edge { display: none; }
 :root[data-skin="playstencil"] body.incognito-mode .canvas-section > .canvas-viewport {
     border-color: transparent !important;
     outline: 3px dashed var(--ps-ink);
@@ -69,8 +65,6 @@
 :root[data-skin="playstencil"] .info-incognito { color: var(--ps-ink); font-family: var(--ps-face); }
 
 /* The mark: still at rest; under the pointer it swells and glows white, as a focused item does. */
-:root[data-skin="playstencil"] .app-logo { filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3)); transition: transform 0.25s ease-out, filter 0.25s ease-out; }
-:root[data-skin="playstencil"] .app-logo-wrap::before { content: none; }
 :root[data-skin="playstencil"] .controls-topbar { padding: 8px 8px 0; margin-bottom: 6px; }
 :root[data-skin="playstencil"] .app-logo-wrap.logo-hover .app-logo {
     animation: ps-breathe 2.4s ease-in-out infinite;
@@ -95,7 +89,7 @@
 :root[data-skin="playstencil"] *::-webkit-scrollbar { width: 6px; height: 6px; }
 :root[data-skin="playstencil"] *::-webkit-scrollbar-thumb { background: var(--ps-rule-hi); border-radius: 3px; }
 :root[data-skin="playstencil"] *::-webkit-scrollbar-thumb:hover { background: var(--ps-ink); }
-:root[data-skin="playstencil"] .coordinates-panel.coord-collapsed { background: none; border: 0 !important; box-shadow: none; overflow: visible; }
+:root[data-skin="playstencil"] .coordinates-panel.coord-collapsed { background: none; border: 0 !important; box-shadow: none; }
 :root[data-skin="playstencil"] ::selection { background: var(--ps-ink); color: var(--ps-deep); }
 :root[data-skin="playstencil"] a { color: var(--ps-ink); text-decoration-color: var(--ps-rule-hi); }
 :root[data-skin="playstencil"] .ctrl-section + .ctrl-section::before { background: linear-gradient(transparent, var(--ps-rule-hi), transparent); }

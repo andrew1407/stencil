@@ -44,7 +44,13 @@ namespace stencil::support {
     const double k = t.glowBase;
     for (const RwPartLight& l : parts->rwPartLights()) {
       const QRect box = l.box.translated(at);
-      if (!l.open) { paintShadows(p, box, 10, {{12 * k, rwAlpha(t.a, 0.6 * l.hover)}}); continue; }
+      if (!l.open) {   // a hovered part's light at full strength under the fade: one kept light, not one per eased step
+        const qreal was = p.opacity();
+        p.setOpacity(was * l.hover);
+        paintShadows(p, box, 10, {{12 * k, rwAlpha(t.a, 0.6)}});
+        p.setOpacity(was);
+        continue;
+      }
       paintShadows(p, box, 10, {{12 * k, rwAlpha(t.a, 0.75)}, {28 * k, rwAlpha(t.a, 0.3)}});
       p.setBrush(Qt::NoBrush);
       p.setPen(QPen(rwAlpha(t.core, 0.6), 0.5));

@@ -83,7 +83,7 @@ class MainWindowGuiTest : public QObject {
   }
 
   // §10 project management from chat: a removeProject plan runs the projects dialog's Delete flow,
-  // confirm included, on exactly the named project; a DECLINED clearProjects notes "clear canceled".
+  // confirm included, on exactly the named project; a DECLINED clearProjects notes "clear canceled", an accepted one clears.
   void chatRemoveProjectConfirmsAndClearDeclineNotes() {
     MainWindow win(nullptr, false);
     win.resize(1100, 760);
@@ -127,6 +127,14 @@ class MainWindowGuiTest : public QObject {
     QCOMPARE(int(win.projectHost.projectList.size()), before - 1);
     QVERIFY2(chatTranscriptHas(dock, "clear canceled"),
              "a declined clear must land as a note");
+
+    // clearProjects, confirm ACCEPTED: every saved local project goes.
+    mock.queue.append(wrap(
+        "{\"version\":1,\"reply\":\"Clearing.\",\"actions\":[{\"op\":\"clearProjects\"}]}"));
+    dismissModal("OK");
+    win.chatSession->onChatSend("clear all my projects");
+    QTRY_VERIFY(!dock->isBusy());
+    QTRY_VERIFY2(!win.projectHost.findProject(keptId.toStdString()), "an accepted clear takes the projects");
     beat();
   }
 

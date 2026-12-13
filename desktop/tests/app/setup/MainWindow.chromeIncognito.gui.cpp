@@ -208,7 +208,7 @@ class MainWindowGuiTest : public QObject {
     // `none` and STENCIL_NO_ANIM: the end state, in the same frame, with nothing in the air.
     for (const bool viaEnv : {false, true}) {
       stencil::support::setMotionMode(viaEnv ? MotionMode::PARTICLES : MotionMode::NONE);
-      if (viaEnv) qputenv("STENCIL_NO_ANIM", "1");
+      const auto pin = motionPinned(!viaEnv);   // on already (withMotion above) for `none`; off for STENCIL_NO_ANIM
       win.acts.incognito->setChecked(true);
       QVERIFY(badge->isVisible());
       QCOMPARE(clouds(), 0);
@@ -217,7 +217,6 @@ class MainWindowGuiTest : public QObject {
       win.acts.incognito->setChecked(false);
       QVERIFY2(!badge->isVisible(), "the badge must go in the same frame");
       QCOMPARE(clouds(), 0);
-      if (viaEnv) qunsetenv("STENCIL_NO_ANIM");
     }
     beat();
   }

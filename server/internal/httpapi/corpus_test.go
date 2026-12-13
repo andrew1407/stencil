@@ -18,6 +18,7 @@ import (
 	"stencil/server/internal/filestore"
 	"stencil/server/internal/protocol"
 	"stencil/server/internal/testutil"
+	"stencil/server/internal/testutil/canon"
 )
 
 // corpusServer is one case's server: its handler and the frames the feed would carry.
@@ -28,11 +29,7 @@ type corpusServer struct {
 
 func newCorpusServer(t *testing.T, ex testutil.Exchanges, c testutil.CorpusCase) corpusServer {
 	t.Helper()
-	fs, err := filestore.New(t.TempDir())
-	if err != nil {
-		t.Fatal(err)
-	}
-	st := testutil.NewMemStore()
+	fs, st := quotaStore(t, filestore.Quotas{}), testutil.NewMemStore()
 	if _, err := st.CreateSession(context.Background(), auth.HashToken(ex.Token), "corpus", 0, ex.Session.ExpiresAt); err != nil {
 		t.Fatal(err)
 	}
@@ -175,7 +172,7 @@ func runCorpusCase(t *testing.T, ex testutil.Exchanges, c testutil.CorpusCase) [
 
 func TestServerCorpusExchanges(t *testing.T) {
 	var ex testutil.Exchanges
-	testutil.ReadFixture(t, "server/exchanges.json", &ex)
+	canon.Fixture(t, "server/exchanges.json", &ex)
 	if len(ex.Cases) < 20 {
 		t.Fatalf("the exchange corpus holds %d cases", len(ex.Cases))
 	}
@@ -188,11 +185,14 @@ func TestServerCorpusExchanges(t *testing.T) {
 func TestServerCorpusFeedEvents(t *testing.T) {
 	var ex testutil.Exchanges
 	var feed testutil.Feed
-	testutil.ReadFixture(t, "server/exchanges.json", &ex)
-	testutil.ReadFixture(t, "server/feed.json", &feed)
+	canon.Fixture(t, "server/exchanges.json", &ex)
+	canon.Fixture(t, "server/feed.json", &feed)
 	cases := map[string]testutil.CorpusCase{}
 	for _, c := range ex.Cases {
 		cases[c.Name] = c
+	}
+	if len(feed.Events) < 4 {
+		t.Fatalf("the feed corpus holds %d events", len(feed.Events))
 	}
 	for _, ev := range feed.Events {
 		t.Run(ev.Name, func(t *testing.T) {

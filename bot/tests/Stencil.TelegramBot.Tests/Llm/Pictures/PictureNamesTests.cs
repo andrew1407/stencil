@@ -9,10 +9,11 @@ public sealed class PictureNamesTests
     internal const string PNG_1X1 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 
     // A PNG header claiming `width` x 1: enough for the wire's signature check and the size read.
-    internal static string PngHeader(int width)
+    internal static string PngHeader(int width, int height = 1)
     {
         byte[] b = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, (byte)'I', (byte)'H', (byte)'D', (byte)'R',
-            (byte)(width >> 24), (byte)(width >> 16), (byte)(width >> 8), (byte)width, 0, 0, 0, 1];
+            (byte)(width >> 24), (byte)(width >> 16), (byte)(width >> 8), (byte)width,
+            (byte)(height >> 24), (byte)(height >> 16), (byte)(height >> 8), (byte)height];
         return Convert.ToBase64String(b);
     }
 
@@ -53,11 +54,26 @@ public sealed class PictureNamesTests
             new LlmImage("image/png", PngHeader(maxSide + 1)),
             new LlmImage("image/jpeg", "/9j/4AAQSkZJRgABAQAAAQAB"),
             new LlmImage("image/png", PngHeader(maxSide)),
-        ], maxSide);
+        ], ProvidersAsset.ReplyImages);
 
         Assert.Equal(2, dropped);
         Assert.Equal([1, maxSide], kept.Select(static p => p.Width));
         Assert.Equal("png", kept[0].Extension);
+    }
+
+    [Fact]
+    public void Should_Drop_At_Decode_A_Picture_Past_Max_Pixels_Though_Each_Side_Fits()
+    {
+        ReplyImageCaps caps = ProvidersAsset.ReplyImages;
+        int fits = (int)(caps.MaxPixels / caps.MaxSide);
+        (IReadOnlyList<ReplyPicture> kept, int dropped) = ReplyPicture.Settle(
+        [
+            new LlmImage("image/png", PngHeader(caps.MaxSide, fits + 1)),
+            new LlmImage("image/png", PngHeader(caps.MaxSide, fits)),
+        ], caps);
+
+        Assert.Equal(1, dropped);
+        Assert.Equal([fits], kept.Select(static p => p.Height));
     }
 
     [Fact]
@@ -67,6 +83,7 @@ public sealed class PictureNamesTests
         Assert.Equal(4, caps.MaxCount);
         Assert.Equal(6L * 1024 * 1024, caps.MaxBytes);
         Assert.Equal(8192, caps.MaxSide);
+        Assert.Equal(32L * 1024 * 1024, caps.MaxPixels);
         Assert.Equal(["image/png", "image/jpeg", "image/webp", "image/gif", "video/mp4", "video/webm"], caps.MediaTypes);
         Assert.Equal(24L * 1024 * 1024, caps.MaxClipBytes);
         Assert.Equal(["image/gif", "video/mp4", "video/webm"], caps.ClipTypes);

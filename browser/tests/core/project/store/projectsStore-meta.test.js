@@ -5,29 +5,25 @@ import assert from 'node:assert';
 import {
   ProjectsStore, REGISTRY_KEY, MIGRATED_FLAG, DEFAULT_PERIOD, normalizeKeywords,
 } from '../../../../js/core/project/store/projectsStore.js';
-import { createMemoryStorage } from '../../../helpers/memoryStorage.js';
+import { createMemoryStorage, metaRow as meta } from '../../../helpers/memoryStorage.js';
 
 // Map-backed localStorage shim (shared helper): exposes keys() for the store's
 // enumeration, and `throwOnSet` for the QuotaExceededError path.
 const makeShim = (opts = {}) => createMemoryStorage({}, opts);
 
-const meta = (id, over = {}) => ({
-  id, name: over.name ?? id, thumbnail: null,
-  createdAt: over.createdAt ?? 1000, updatedAt: over.updatedAt ?? 1000,
-  hasImage: false, imageW: null, imageH: null, ...over,
-});
-
-test('normalizeMeta default-fills legacy projects (no expiresAt = never expires)', () => {
+test('normalizeMeta default-fills a legacy registry row: never expires, no keywords, description or line length', () => {
   const shim = makeShim();
-  // Write a legacy registry entry with no expiration fields.
+  // A legacy registry entry: none of the later fields.
   shim.setItem(REGISTRY_KEY, JSON.stringify([
     { id: 'leg', name: 'Legacy', createdAt: 1000, updatedAt: 2000 },
   ]));
-  const s = new ProjectsStore(shim);
-  const m = s.getMeta('leg');
+  const m = new ProjectsStore(shim).getMeta('leg');
   assert.strictEqual(m.expiresAt, 0);
   assert.strictEqual(m.refreshPeriod, DEFAULT_PERIOD);
   assert.strictEqual(m.autoRefresh, true);
+  assert.deepStrictEqual(m.keywords, []);
+  assert.strictEqual(m.description, '');
+  assert.strictEqual(m.lineLengthCm, 0);
 });
 
 test('normalizeKeywords trims, drops blanks, dedupes case-insensitively (first-seen order)', () => {
@@ -35,13 +31,6 @@ test('normalizeKeywords trims, drops blanks, dedupes case-insensitively (first-s
   assert.deepStrictEqual(normalizeKeywords([]), []);
   assert.deepStrictEqual(normalizeKeywords(null), []);
   assert.deepStrictEqual(normalizeKeywords(['x', 1, null, 'x']), ['x', '1']);
-});
-
-test('normalizeMeta default-fills keywords to [] for legacy projects', () => {
-  const shim = makeShim();
-  shim.setItem(REGISTRY_KEY, JSON.stringify([{ id: 'leg', name: 'Legacy', createdAt: 1000, updatedAt: 2000 }]));
-  const s = new ProjectsStore(shim);
-  assert.deepStrictEqual(s.getMeta('leg').keywords, []);
 });
 
 test('setKeywords normalizes + stores in place, no updatedAt bump; null on unknown id', () => {
@@ -54,14 +43,6 @@ test('setKeywords normalizes + stores in place, no updatedAt bump; null on unkno
   assert.strictEqual(s.getMeta('p1').keywords.join(','), 'Cat,dog');
   assert.strictEqual(s.getMeta('p1').updatedAt, before);        // not bumped (like setColor)
   assert.strictEqual(s.setKeywords('nope', ['x']), null);       // unknown id → null
-});
-
-test('normalizeMeta default-fills description/lineLengthCm on legacy projects', () => {
-  const shim = makeShim();
-  shim.setItem(REGISTRY_KEY, JSON.stringify([{ id: 'leg', name: 'Legacy', createdAt: 1000, updatedAt: 2000 }]));
-  const s = new ProjectsStore(shim);
-  assert.strictEqual(s.getMeta('leg').description, '');
-  assert.strictEqual(s.getMeta('leg').lineLengthCm, 0);
 });
 
 test('setDescription trims/clears in place, no updatedAt bump; null on unknown id', () => {

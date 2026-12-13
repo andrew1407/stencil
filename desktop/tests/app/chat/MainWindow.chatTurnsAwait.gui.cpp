@@ -3,6 +3,7 @@
 // Shared ground (helpers, the loaded window, the motion pins) is in MainWindow.gui.hpp.
 #include "../../MainWindow.gui.hpp"
 #include "connectionStore.hpp"
+#include "fileStore.hpp"
 #include "../../support/heldImageServer.hpp"
 #include "../../support/mockRest.hpp"
 
@@ -36,6 +37,7 @@ class MainWindowGuiTest : public QObject {
     stencil::llm::ChatMessage m;
     m.role = QStringLiteral("user");
     m.text = text;
+    m.typed = true;
     win.chatSession->chatHistory.append(m);
   }
 
@@ -77,6 +79,58 @@ class MainWindowGuiTest : public QObject {
     QCOMPARE(int(win.canvas->allLines().size()), 1);
     QVERIFY(assistantBubbleTexts(win.chatDock).contains(QStringLiteral("On it.")));
     QVERIFY(!chatTranscriptHas(win.chatDock, QStringLiteral("timed out")));
+    beat();
+  }
+
+  // §10's echo guard reads only what the user typed here: a turn restored from a saved chat, a paired guest's,
+  // the assistant's own words and the continuation note the editor writes as the user open nothing.
+  void onlyATypedTurnAuthorisesAnOpenUrl() {
+    HeldImageServer http;
+    QVERIFY(http.listen());
+    http.hold = false;
+    MainWindow win(nullptr, false);
+    win.resize(1000, 760);
+    win.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&win));
+    win.settings.llmProvider = "ollama";
+    win.settings.llmBaseUrl = "http://localhost:11434";
+    MockChatTransport mock;
+    win.parts.chatAppliers.llmClient = std::make_unique<stencil::llm::LlmClient>(&mock);
+    const QString ask = QStringLiteral("open %1").arg(http.url());
+    const QString opens = QStringLiteral("{\"op\":\"openUrl\",\"url\":\"%1\"}").arg(http.url());
+    const auto says = [](const QString& content) {
+      return QJsonDocument(QJsonObject{{"message", QJsonObject{{"content", content}}}}).toJson(QJsonDocument::Compact);
+    };
+    int refusals = 0;
+    const auto refused = [&](const char* whose) {
+      win.chatSession->onChatReply(planReply(opens + QLatin1Char(',') + QLatin1String(DRAWN_LINE)));
+      int said = 0;
+      for (const auto& row : win.chatSession->chatMirrorLog) said += row.text.contains(QStringLiteral("is not a URL you gave"));
+      QVERIFY2(!win.chatSession->planRunning && !win.canvas->hasImage() && http.requests == 0 && said == ++refusals, whose);
+    };
+
+    win.chatSession->restoreChatFromDoc(stencil::gui::fileStore::buildChatDoc(
+        QJsonArray{QJsonObject{{"role", "user"}, {"text", ask}}, QJsonObject{{"role", "assistant"}, {"text", "Opened."}}}, 1));
+    QCOMPARE(win.chatSession->chatHistory.size(), 2);
+    refused("a turn restored from a saved chat");
+
+    mock.queue.append(says(QStringLiteral("I could fetch %1 for you.").arg(http.url())));
+    win.chatSession->onChatSendAs(ask, QStringLiteral("Guest"), {}, false, {});
+    QTRY_VERIFY(!win.chatDock->isBusy() && !win.chatSession->planRunning);
+    QCOMPARE(mock.allBodies.size(), 1);
+    refused("a paired guest's turn, and the assistant's own words");
+
+    mock.queue.append(says(QStringLiteral("{\"version\":1,\"reply\":\"Opening.\",\"actions\":[%1,"
+                                          "{\"op\":\"filter\",\"mode\":\"bw\"}]}").arg(opens)));
+    mock.queue.append(says(QStringLiteral("All done.")));
+    win.chatSession->onChatSend(ask);
+    QTRY_VERIFY_WITH_TIMEOUT(!win.chatDock->isBusy() && !win.chatSession->planRunning, 10000);
+    QVERIFY2(win.canvas->hasImage() && http.requests == 1, "the same words, typed here, open it");
+    QCOMPARE(mock.allBodies.size(), 3);
+    const auto& history = win.chatSession->chatHistory;
+    QCOMPARE(std::count_if(history.begin(), history.end(), [](const auto& m) { return m.typed; }), 1);
+    const auto note = std::find_if(history.rbegin(), history.rend(), [](const auto& m) { return m.role == QLatin1String("user"); });
+    QVERIFY2(note != history.rend() && note->text != ask && !note->typed, "the continuation note is no typed turn");
     beat();
   }
 

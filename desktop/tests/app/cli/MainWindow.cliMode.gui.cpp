@@ -26,7 +26,7 @@ class MainWindowGuiTest : public QObject {
       win->resize(1000, 760);
       win->show();
     }
-    QTest::qWaitForWindowExposed(win);
+    (void)QTest::qWaitForWindowExposed(win);
     return win;
   }
   static int secretLines(CliStage* stage) {

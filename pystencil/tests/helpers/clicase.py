@@ -69,12 +69,9 @@ def _wire_repl(client, urls=()):
   return repl, out
 
 
-class _PipelineCase(unittest.TestCase):
-  """cli.main() driven with an argv list inside a temp directory."""
-
-  @classmethod
-  def setUpClass(cls) -> None:
-    require_core()
+class _ArgvCase(unittest.TestCase):
+  """cli.main() driven with an argv list inside a temp directory, for argv that is refused
+  before any image is made (no core)."""
 
   def setUp(self) -> None:
     self._dir = tempfile.TemporaryDirectory()
@@ -94,6 +91,14 @@ class _PipelineCase(unittest.TestCase):
       code = cli.main(args)
     self.assertEqual(code, 0, "cli.main exited non-zero; stderr=%r" % err.getvalue())
     return err.getvalue()
+
+
+class _PipelineCase(_ArgvCase):
+  """_ArgvCase for argv that makes an image: needs the native core."""
+
+  @classmethod
+  def setUpClass(cls) -> None:
+    require_core()
 
 
 class _ReplCase(unittest.TestCase):

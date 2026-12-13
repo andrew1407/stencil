@@ -62,6 +62,8 @@ namespace stencil::core::abi {
   inline constexpr int MAX_LAYOUT_LINES = 50000;
   inline constexpr int MAX_LINE_POINTS = 100000;
   inline constexpr int MAX_LAYOUT_POINTS = 1000000;
+  // LIMITS.layoutBytesMax: a layout document (file, clipboard, message) past it is refused unread.
+  inline constexpr int MAX_LAYOUT_BYTES = 67108864;
 
   // Decode what the buffers actually hold. Lengths are honoured, never trusted: a truncated or
   // malformed snapshot stops at the last complete line. The caps cut as layout.js sanitizeLines

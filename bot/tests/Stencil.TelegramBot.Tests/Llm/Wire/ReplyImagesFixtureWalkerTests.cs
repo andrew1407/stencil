@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Stencil.TelegramBot.Infrastructure.Llm;
 using Stencil.TelegramBot.Tests.Doubles;
 using Stencil.TelegramBot.Domain.Llm.Wire;
@@ -31,7 +32,8 @@ public sealed class ReplyImagesFixtureWalkerTests
     [MemberData(nameof(Vectors))]
     public async Task Should_Match_Each_Vector(string name)
     {
-        using JsonDocument doc = SharedFixtures.Case(_path, name);
+        using JsonDocument raw = SharedFixtures.Case(_path, name);
+        using JsonDocument doc = withPayloads(raw.RootElement);
         JsonElement fx = doc.RootElement;
         JsonElement settings = fx.GetProperty("settings");
         LlmOptions options = new()
@@ -65,6 +67,46 @@ public sealed class ReplyImagesFixtureWalkerTests
             : [];
         Assert.Equal(want, reply.Images.Select(i => $"{i.MediaType} {i.Base64Data}"));
         Assert.Equal(fx.TryGetProperty("expectDropped", out JsonElement dropped) ? dropped.GetInt32() : 0, reply.DroppedImages);
+    }
+
+    // payloads: each placeholder string becomes the base64 of `bytes` bytes, the head's bytes first, zeros after.
+    private static JsonDocument withPayloads(JsonElement fx)
+    {
+        Dictionary<string, string> texts = new();
+        if (fx.TryGetProperty("payloads", out JsonElement payloads))
+        {
+            foreach (JsonProperty p in payloads.EnumerateObject())
+            {
+                byte[] bytes = new byte[p.Value.GetProperty("bytes").GetInt32()];
+                Convert.FromBase64String(p.Value.GetProperty("head").GetString()!).CopyTo(bytes, 0);
+                texts[p.Name] = Convert.ToBase64String(bytes);
+            }
+        }
+        JsonNode node = JsonNode.Parse(fx.GetRawText())!;
+        return JsonDocument.Parse(texts.Count == 0 ? fx.GetRawText() : substitute(node, texts).ToJsonString());
+    }
+
+    private static JsonNode substitute(JsonNode node, Dictionary<string, string> texts)
+    {
+        switch (node)
+        {
+            case JsonObject o:
+                foreach (string key in o.Select(static kv => kv.Key).ToList())
+                {
+                    o[key] = o[key] is JsonNode child ? substitute(child.DeepClone(), texts) : null;
+                }
+                return o;
+            case JsonArray a:
+                for (int i = 0; i < a.Count; i++)
+                {
+                    a[i] = a[i] is JsonNode child ? substitute(child.DeepClone(), texts) : null;
+                }
+                return a;
+            case JsonValue v when v.TryGetValue(out string? text) && texts.TryGetValue(text, out string? full):
+                return JsonValue.Create(full)!;
+            default:
+                return node;
+        }
     }
 
     private static string? read(JsonElement element, string name) =>

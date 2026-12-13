@@ -70,6 +70,7 @@ namespace stencil::gui {
     if (on) unsetCursor();
     // Shown once the dust lands: it arrives now, not unseen at the clear (browser canvasLeave.js).
     else if (image.isNull()) idle.arrive();
+    else idle.rest();
     update();
   }
 

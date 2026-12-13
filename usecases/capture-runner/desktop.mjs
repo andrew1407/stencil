@@ -1,7 +1,7 @@
 // Builds and runs the desktop capture binary (desktop/, STENCIL_DOCS_CAPTURE=ON) once per
 // theme its shots ask for, then turns the theme-swap frames into the GIF. Offscreen: fonts
 // render and the theme wipe plays there; only the dust flights are skipped.
-//   node usecases/capture-runner/desktop.mjs [--only <name>]
+//   node usecases/capture-runner/desktop.mjs [--only <name>] [--skins]
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -97,8 +97,10 @@ const exeName = process.platform === 'win32' ? 'stencil_docs_capture.exe' : 'ste
 const binary = [path.join(BUILD, exeName), path.join(BUILD, 'Release', exeName)]
   .find((p) => fs.existsSync(p)) ?? path.join(BUILD, exeName);
 
+// `--skins` photographs the skins beside the browser's own into the frames dir instead, and takes no doc shot.
+const SKINS = process.argv.includes('--skins');
 // Every shot this run wants, grouped by the theme it is taken in.
-const wantedNames = [
+const wantedNames = SKINS ? [] : [
   ...config.get('pairs').flatMap((base) => pairNames(base)),
   ...config.get('stills'),
   ...GESTURES.names,
@@ -112,6 +114,10 @@ const VIDEO_SHOTS = config.get('videoShots');
 
 const taken = [];
 try {
+  if (SKINS) {
+    console.log('desktop skins for the browser comparison (1x, motion on)');
+    run(binary, [], { ...env, STENCIL_DOCS_MODE: 'skins' });
+  }
   for (const theme of themes) {
     const all = wantedNames.filter((name) => runner.themeOf(name) === theme);
     for (const onScreen of [false, true]) {
@@ -142,7 +148,7 @@ try {
   }
 
   // The theme wipe at 1x with motion on: a 2x grab outlasts a frame.
-  if (runner.wanted(CLIP.name)) {
+  if (!SKINS && runner.wanted(CLIP.name)) {
     console.log('desktop theme clip (1x, motion on)');
     run(binary, [], {
       ...env,

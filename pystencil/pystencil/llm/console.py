@@ -49,13 +49,43 @@ def _apply_console_op(action: dict, editor: Any, frame: (_FrameMap | NoneType) =
       run.active_name = ""
 
 
+_SEPARATES = frozenset(" \t\n\r\x0b\x0c<>\"'`")
+
+
+def written_as_word(text: str, value: str) -> bool:
+  """True when ``value`` stands in ``text`` as a whole word (common/fixtures/llm/userEcho): it
+  starts the text or follows a separator, opening brackets between them or not, and after any
+  closing brackets and sentence punctuation comes a separator or the end — never more of a
+  longer URL, host or path."""
+  if not value or not text:
+    return False
+  at = text.find(value)
+  while at >= 0:
+    opened = at
+    while opened > 0 and text[opened - 1] in "([{":
+      opened -= 1
+    closed = at + len(value)
+    while closed < len(text) and text[closed] in ")]}.,;:!?":
+      closed += 1
+    if (opened == 0 or text[opened - 1] in _SEPARATES) and (
+      closed == len(text) or text[closed] in _SEPARATES
+    ):
+      return True
+    at = text.find(value, at + 1)
+  return False
+
+
 def url_echoed_by_user(history: Messages, current_text: str, url: str) -> bool:
-  """§10 openUrl guard: true when ``url`` appears verbatim in the current text or a replayed
-  user turn; assistant text and attached content never count."""
-  if url in (current_text or ""):
+  """§10 openUrl guard: true when ``url`` stands as a whole word in the current text or an
+  earlier user turn of this session; assistant text, attached content, a turn restored from a
+  saved chat (whoever wrote that document wrote it) and the labels picked at an ``ask`` card (the
+  model wrote them) never count."""
+  if written_as_word(current_text or "", url):
     return True
   for m in history or []:
-    if m.get("role") == "user" and url in (m.get("text") or ""):
+    if m.get("role") != "user" or m.get("restored") or m.get("card"):
+      continue
+    if written_as_word(m.get("text") or "", url):
       return True
   return False
 

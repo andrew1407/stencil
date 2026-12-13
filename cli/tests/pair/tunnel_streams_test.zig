@@ -3,7 +3,7 @@
 const std = @import("std");
 const frame = @import("../../src/pair/wire/frame.zig");
 const tunnelMod = @import("../../src/pair/guest/tunnel.zig");
-const inboxMod = @import("../../src/pair/run/inbox.zig");
+const inboxMod = @import("../../src/pair/link/inbox.zig");
 const testing = std.testing;
 
 test "pair tunnel: a request past maxStreams waits, a cancelled one counting until its FIN" {

@@ -1,7 +1,7 @@
 // The host's local projects as share entries (record, layout, original bytes), and the backing
 // that writes a guest's accepted change through to the local store. The open project is the
 // host editor's own: its editor saves what it pulls, so the backing leaves it alone.
-import { buildLayoutPayload } from '../../core/layout.js';
+import { buildLayoutPayload, sanitizeLines } from '../../core/layout.js';
 import { currentLayoutPayload } from '../../core/project/meta/projectMeta.js';
 import { dataUrlOfBlob } from '../../core/project/store/imageBlobs.js';
 import { PROJECT_ACTION } from '../../worker/messages.js';
@@ -51,6 +51,16 @@ export const entryOf = async (app, id) => {
   };
 };
 
+// A guest's layout is a peer's bytes: the export subset alone, its lines through the whitelist; null for
+// anything but an object.
+const guestLayout = (layout) => {
+  if (!layout || typeof layout !== 'object' || Array.isArray(layout)) return null;
+  const out = {};
+  for (const [k, v] of Object.entries(buildLayoutPayload(layout))) if (v !== undefined) out[k] = v;
+  if ('lines' in out) out.lines = sanitizeLines(out.lines);
+  return out;
+};
+
 // Writes through to the local store; every write a guest made on a project the editor is not on.
 export const storeBacking = (app) => {
   const store = app.storage.store;
@@ -68,12 +78,15 @@ export const storeBacking = (app) => {
   };
   return {
     newId: () => store.createId(),
-    created: (rec, layout) => write(rec, layout || {}),
-    updated: (rec, layout) => { if (notOpen(rec.id)) write(rec, layout); },
+    created: (rec, layout) => write(rec, guestLayout(layout) || {}),
+    updated: (rec, layout) => { if (notOpen(rec.id)) write(rec, guestLayout(layout)); },
     fileWritten: async (rec, kind, bytes, ext) => {
       if (kind !== 'original' || !notOpen(rec.id)) return;
       const type = ext === 'jpg' ? 'image/jpeg' : `image/${ext}`;
-      write(rec, null, await dataUrlOfBlob(new Blob([bytes], { type })));
+      const image = await dataUrlOfBlob(new Blob([bytes], { type }));
+      // The read took a turn: a rename that landed meanwhile keeps its words; a project removed or opened is left alone.
+      const now = store.getMeta(rec.id);
+      if (now && notOpen(rec.id)) write({ ...rec, name: now.name ?? rec.name, color: now.color ?? rec.color }, null, image);
     },
     blankRecoloured: (rec, put) => { redrawSharedBlank(app, rec, put).catch(() => {}); },
   };

@@ -77,11 +77,13 @@ namespace stencil::net::pair {
     for (auto it = entry.record.begin(); it != entry.record.end(); ++it) rec.insert(it.key(), it.value());
     rec.insert("blank", truthy(rec.value("blankColor")));
     rec.insert("hasResult", truthy(rec.value("hasResult")) || e.files.contains("result"));
+    const QJsonObject wire = wireRecord(rec);
+    if (charges.recordTooLarge(wire)) return QJsonObject();
     for (PairFile& f : e.files)
       if (f.ext.isEmpty()) f.ext = QStringLiteral("png");
     e.record = rec;
     entries << e;
-    return wireRecord(rec);
+    return wire;
   }
 
   bool PairHostStore::unshare(const QString& id) {
@@ -157,6 +159,10 @@ namespace stencil::net::pair {
     // Measured on a trial copy, committed only once it fits.
     QJsonObject record = e.record;
     if (!takeFields(PATCH_FIELDS, patch, record, caps().maxRecordSide)) return QStringLiteral("bad");
+    // A photo takes no colour from a guest: the field would mark it a blank, and the guest's next
+    // colour would then have the host redraw the photo as a solid page (§6a).
+    if (guest && truthy(e.record.value("hasImage")) && e.record.value("blankColor").toString().isEmpty())
+      record.remove("blankColor");
     record.insert("blank", truthy(record.value("blankColor")));
     if (charges.recordTooLarge(wireRecord(record))) return QStringLiteral("bad");
     // A guest's new colour on a stored blank: the host redraws the picture, as the guest may not (§6a).

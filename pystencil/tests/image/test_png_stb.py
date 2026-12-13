@@ -14,8 +14,7 @@ import zlib
 from pathlib import Path
 from unittest import mock
 
-from tests.helpers.nativecase import require_stb
-from tests.image.test_jpeg_cli import _CLI
+from tests.helpers.nativecase import CLI_BINARY, require_cli, require_stb
 from tests.image.test_png_filters import _chunk
 
 from pystencil import codecs
@@ -113,8 +112,7 @@ class CliPngParityTests(unittest.TestCase):
 
   @classmethod
   def setUpClass(cls):
-    if not _CLI.is_file():
-      raise unittest.SkipTest("the CLI is not built at %s" % _CLI)
+    require_cli()
     require_stb()
 
   def test_a_decode_matches_the_clis_pixel_for_pixel(self):
@@ -126,7 +124,7 @@ class CliPngParityTests(unittest.TestCase):
       for name, png in cases.items():
         with self.subTest(case=name):
           (Path(tmp) / "in.png").write_bytes(png)
-          proc = subprocess.run([str(_CLI), "-i", "in.png", "out.png"], cwd=tmp,
+          proc = subprocess.run([str(CLI_BINARY), "-i", "in.png", "out.png"], cwd=tmp,
                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
                                 timeout=120)
           self.assertEqual(proc.returncode, 0, proc.stderr)

@@ -40,7 +40,9 @@ class MainWindowGuiTest : public QObject {
   static bool withAdvanced(MainWindow& win, const std::function<void(PairDialog*)>& act) {
     bool ran = false;
     QTimer::singleShot(300, &win, [&] {
-      auto* dlg = qobject_cast<PairDialog*>(QApplication::activeModalWidget());
+      PairDialog* dlg = nullptr;
+      for (int i = 0; i < 300 && !dlg; ++i)   // a window slow to open is waited for, never left open
+        if (!(dlg = qobject_cast<PairDialog*>(QApplication::activeModalWidget()))) QTest::qWait(10);
       if (!dlg) return;
       find<QTabWidget>(dlg, "pairTabs")->setCurrentIndex(2);
       QTest::qWait(50);
@@ -48,7 +50,7 @@ class MainWindowGuiTest : public QObject {
       act(dlg);
       dlg->reject();
     });
-    win.openPairDialog();
+    win.parts.pair.openDialog();
     return ran;
   }
 

@@ -24,8 +24,10 @@ output lines change, update **this file, the shared fixtures, and both adapters 
 
 ## Where this is enforced
 
-- **Argv grammar** ⇒ each adapter's argv builder (`build_argv` / `BuildArgv`), unit-tested in
-  `mcp/tests/suite/args_test.rs` and `bot/tests/.../CliArgvBuilderTests.cs`.
+- **Argv grammar** ⇒ each adapter's argv builder (`build_argv` / `BuildArgv`), pinned to a
+  shared request → argv set, **`common/fixtures/cli/argv.json`**, replayed by
+  `mcp/tests/argv_fixtures_test.rs` and `bot/tests/.../SharedArgvFixturesTests.cs`, plus each
+  side's own cases in `mcp/tests/suite/args_test.rs` and `bot/tests/.../CliArgvPageFitTests.cs`.
 - **Output grammar** ⇒ each adapter's stderr parser, unit-tested in
   `mcp/tests/suite/outcome_test.rs` and `bot/tests/.../CliOutcomeParserTests.cs`, **and** pinned to
   a shared, language-neutral golden set: **`common/fixtures/cli/outcome.json`**, replayed
@@ -82,6 +84,7 @@ that begins with `-` would misparse as a flag; adapters reject dash-leading outp
 | `--no-clobber` | switch | Refuse to overwrite an existing output, checked on the name the result really lands under — a missing or unknown extension filled in first (`out` from a JPEG input is `out.jpg`), a `.stencil` name as given. It runs before anything is fetched or uploaded: `error: --no-clobber: '{path}' already exists`, exit 1. Applies to the pipeline and `.stencil` one-shots, to every `@save` of a `--script` run (§4.2) and to the `--script-emit` output (§4.4). Adapters that are asked not to overwrite (mcp's `overwrite=false`) pass it; the CLI is the authority on the resolved name. |
 | `--confine-output` | switch | Refuse an output path that leaves the working directory: an **absolute** path, a leading `~`, or a symbolic link on the path that resolves outside it (a dangling one included), on top of the `..` traversal refused in every mode (`error: --confine-output: refusing to write outside the working directory: …`, exit 1). Off by default. Adapters that forward an LLM-chosen `<output>` (mcp, bot) pass it; it also confines the scrape destination directory. |
 | `--strict-fetch` | switch | Every fetch of the run refuses loopback as well as the internal ranges, as a URL read out of fetched content always does; `STENCIL_FETCH_STRICT=1` in the environment is the same. Off by default: a URL the user typed may name their own `localhost`. Adapters whose URLs come from a chat or a model (mcp, bot) set the variable, so the CLI keeps their loopback refusal. A collaboration server (`--server`, `--remote`) is judged as a server target either way. |
+| `--no-launch-links` | switch | A launch URI given as the input (`-i <link>` or the positional) that names a picture, a server project or a project file is refused instead of expanded: `error: a launch link is not read with --no-launch-links — pass the picture's own URL, or --server <url> -i <project>`, exit 2, before anything is fetched. A URL that is not a launch link is read as itself. Off by default. Adapters whose input comes from a chat or a model (mcp, bot) always pass it, so a link never chooses a server outside their allowlist. |
 | `--script` | `<path>` value | **Script mode.** Run a `.stc` script (`-` reads stdin). A script with no `@source` block edits the `-i` input. Mutually exclusive with `--script-check` and `--script-plan` (→ `DuplicateSource`). See §4. |
 | `--script-check` | `<path>` value | Print the script's diagnostics **to stdout** and exit 1 if any is an error. See §4. |
 | `--script-plan` | `<path>` value | Print the script lowered to an op-plan envelope, as JSON **on stdout** (`-` reads stdin). Runs nothing and writes no file; exits 1 when the script has an error. See §4.3. |

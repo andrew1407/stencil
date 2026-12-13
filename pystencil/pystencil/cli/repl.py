@@ -7,6 +7,7 @@ from __future__ import annotations
 from typing import TextIO
 
 from .._ffi.types import NoneType
+from ..codecs import CodecError
 from ..editor import Editor
 from ..llm import AskCard, Chat, LlmConfig
 from ..server import ConnectionManager, ServerError
@@ -54,6 +55,8 @@ class _Repl(
     # The last `ask` card the assistant printed (contract §11), so the next /prompt can
     # answer it by number. Replaced by a later card; cleared once answered.
     self._ask: (AskCard | NoneType) = None
+    # This turn's text is the labels picked at that card: the model's words, not the user's (§10).
+    self._from_card = False
     self._manager = ConnectionManager()
     self._console = Console(out)
     # A bad STENCIL_LLM_* provider falls back to the defaults (llm-contract.md §5).
@@ -113,7 +116,7 @@ class _Repl(
       if not word: continue
       try:
         if self.__dispatch(word, arg): break
-      except (ValueError, RuntimeError, OSError, ServerError) as e:
+      except (ValueError, RuntimeError, OSError, ServerError, CodecError) as e:
         self._err("%s" % e)
     return 0
 

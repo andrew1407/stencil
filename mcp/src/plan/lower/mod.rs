@@ -14,7 +14,7 @@ use super::{Action, FormulaOp, OpPlan, OpPlanError};
 
 use collapse::collapse;
 pub use names::sanitize_label;
-use names::{dedupe, default_save_name, honored_save_path};
+use names::{dedupe, dedupe_path, default_save_name, honored_save_path};
 
 /// One CLI run derived from the plan: the base result (`label` `None`), a variant (its
 /// sanitized name), or a §2.1 `save` writing `{output_dir}/{name}.stencil`.
@@ -129,7 +129,7 @@ pub fn to_edit_requests(
         requests.push(EditRequest {
             label: Some(stem.clone()),
             project: true,
-            params: collapse(actions, input, output, output_dir)?,
+            params: collapse(actions, input, dedupe_path(output, &mut taken), output_dir)?,
         });
     }
 

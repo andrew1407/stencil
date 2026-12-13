@@ -10,11 +10,10 @@ const rigMod = @import("rig.zig");
 const testing = std.testing;
 
 fn nextChat(r: *rigMod.Rig, base: []const u8) !pair.guestChat.Event {
-    const t0 = std.Io.Clock.now(.awake, r.io()).toMilliseconds();
+    const d = rigMod.Deadline.start(r.io(), 5000);
     while (true) {
         if (pair.exchange.takeChat(testing.allocator, base)) |e| return e;
-        if (std.Io.Clock.now(.awake, r.io()).toMilliseconds() - t0 > 5000) return error.Timeout;
-        try r.io().sleep(.fromMilliseconds(10), .awake);
+        try d.tick();
     }
 }
 
@@ -29,7 +28,7 @@ test "pair chat: the host's transcript reaches a viewer guest, whose message rea
     try r.start();
     defer r.stop();
     const l = r.links();
-    try r.host.admitLink(l[0], "s3cret"); // an invite's default: a viewer
+    try r.host.admitLink(l[0], "s3cret", rigMod.code); // an invite's default: a viewer
     try r.guest.joinLink(l[1], "s3cret");
     try r.waitFor(r.guest, .joined);
     const base = r.guest.status().address();
@@ -85,7 +84,7 @@ test "pair chat: one guest's messages wait up to caps.maxChatPendingPerGuest, ea
     try r.start();
     defer r.stop();
     const l = r.links();
-    try r.host.admitLink(l[0], "s3cret");
+    try r.host.admitLink(l[0], "s3cret", rigMod.code);
     try r.guest.joinLink(l[1], "s3cret");
     try r.waitFor(r.guest, .joined);
     var client = try server.connect(testing.allocator, r.io(), r.guest.status().address(), null);
@@ -99,7 +98,7 @@ test "pair chat: one guest's messages wait up to caps.maxChatPendingPerGuest, ea
     try testing.expectError(error.HttpFailed, postChat(&client, "one too many"));
     try testing.expectEqual(@as(u32, 429), server.lastReject().?.status);
 
-    try testing.expect(r.host.guestAccess(1, .edit));
+    try testing.expect(r.host.guestAccess(rigMod.code, .edit) != null);
     var first = r.host.takeChatPost(testing.allocator).?;
     defer first.deinit(testing.allocator);
     try testing.expectEqual(pair.config.Access.edit, first.access);
@@ -107,7 +106,7 @@ test "pair chat: one guest's messages wait up to caps.maxChatPendingPerGuest, ea
     r.host.chatPostDone();
     try postChat(&client, "room again");
 
-    try testing.expect(r.host.removeGuest(1));
+    try testing.expect(r.host.removeGuest(rigMod.code) != null);
     try r.waitFor(r.guest, .ended);
     try testing.expect(r.host.takeChatPost(testing.allocator) == null);
     r.host.lock();

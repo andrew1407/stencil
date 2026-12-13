@@ -1,28 +1,12 @@
 #include "doctest.h"
 #include "jsonReader.hpp"
 #include "pageMetrics.hpp"
-
-#include <filesystem>
-#include <fstream>
-#include <sstream>
+#include "../repoFiles.hpp"
 
 using namespace stencil::core;
 
-namespace {
-  // common/config/constants.json, found by walking up to the repo root.
-  std::string constantsJson() {
-    std::filesystem::path dir = std::filesystem::current_path();
-    for (int i = 0; i < 16 && !std::filesystem::exists(dir / "CLAUDE.md") && dir.has_parent_path(); ++i)
-      dir = dir.parent_path();
-    std::ifstream in(dir / "common" / "config" / "constants.json", std::ios::binary);
-    std::stringstream buf;
-    buf << in.rdbuf();
-    return buf.str();
-  }
-}  // namespace
-
 TEST_CASE("the native page table is constants.json PAGE_SIZES, both ways") {
-  const json::ReadResult r = json::readJson(constantsJson());
+  const json::ReadResult r = json::readJson(repoFiles::constantsJson());
   REQUIRE(r.status == json::ReadStatus::OK);
   const json::Value* sizes = r.value.get("PAGE_SIZES");
   REQUIRE((sizes && sizes->isObject()));

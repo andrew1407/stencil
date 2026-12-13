@@ -35,6 +35,10 @@ func scrub(text, secret string, redactURLs bool, limit int) string {
 	if text == "" {
 		return ""
 	}
+	// The configured key itself, token-shaped or not (a short local key is neither), never survives.
+	if len(secret) >= secretFragment {
+		text = strings.ReplaceAll(text, secret, "[redacted]")
+	}
 	if r := []rune(text); len(r) > scanUpstreamDetail {
 		text = string(r[:scanUpstreamDetail])
 	}
@@ -60,15 +64,17 @@ func scrub(text, secret string, redactURLs bool, limit int) string {
 	return text
 }
 
+// secretFragment is the shortest run of the configured key that counts as a leak (bytes).
+const secretFragment = 8
+
 // containsSecretFragment reports whether text shows any 8-character run of the
 // configured key — a partial key is still a leak.
 func containsSecretFragment(text, secret string) bool {
-	const frag = 8
-	if len(secret) < frag {
+	if len(secret) < secretFragment {
 		return false
 	}
-	for i := 0; i+frag <= len(secret); i++ {
-		if strings.Contains(text, secret[i:i+frag]) {
+	for i := 0; i+secretFragment <= len(secret); i++ {
+		if strings.Contains(text, secret[i:i+secretFragment]) {
 			return true
 		}
 	}

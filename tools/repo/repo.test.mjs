@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -82,6 +82,9 @@ test('per-folder floors: read from stencil.testFloors on a bare run, each folder
   assert.deepEqual(folderVerdicts('pkg', files, { 'tests/net': 2, 'tests/ui/': 1 }), []);
   assert.deepEqual(folderVerdicts('pkg', files, { 'tests/net': 3, 'tests/wasm': 1 }),
     ['pkg tests/net collapsed to 2 tests, floor is 3', 'pkg tests/wasm collapsed to 0 tests, floor is 1']);
+  const rooted = ['tests/root.test.js', 'tests/lint.test.js', ...files];
+  assert.deepEqual(folderVerdicts('pkg', rooted, { 'tests/*': 2 }), [], 'only the files directly in tests/');
+  assert.deepEqual(folderVerdicts('pkg', rooted, { 'tests/*': 3 }), ['pkg tests/* collapsed to 2 tests, floor is 3']);
 });
 
 test('a bare run whose folder falls below its floor fails naming the folder; suites are not tests', () => {
@@ -137,4 +140,25 @@ test('one git process lists the tree and reads every blob at a ref, a missing on
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+const ROOT = fileURLToPath(new URL('../..', import.meta.url));
+
+// caps, docPaths and commentPaths all scan what listFiles returns: an empty listing would pass each of them.
+test('the live tree lists thousands of files, with every surface among them', async () => {
+  const files = await listFiles(ROOT);
+  assert.ok(files.length > 5000, `only ${files.length} files listed`);
+  for (const surface of ['core', 'browser', 'desktop', 'cli', 'pystencil', 'server', 'bot', 'mcp', 'browser-extension', 'vscode-extension', 'tools']) {
+    assert.ok(files.some((f) => f.startsWith(`${surface}/`)), `no file under ${surface}/`);
+  }
+});
+
+// The op registry spells the page-fit modes and anchors out for the plan validator; constants.json owns them.
+test('the pageFit op lists exactly the modes and anchors of PAGE_FIT, in its order', () => {
+  const read = (rel) => JSON.parse(readFileSync(path.join(ROOT, rel), 'utf8'));
+  const fit = read('common/config/constants.json').PAGE_FIT;
+  const op = read('common/config/llm/opRegistry.json').ops.find((o) => o.keys?.fit?.type === 'string');
+  assert.deepEqual(op.keys.fit.enum, Object.keys(fit.modes));
+  assert.deepEqual(op.keys.anchor.enum, Object.keys(fit.anchors));
+  assert.deepEqual(Object.keys(fit.anchorLabels), Object.keys(fit.anchors));
 });

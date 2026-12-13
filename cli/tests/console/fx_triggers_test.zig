@@ -5,22 +5,14 @@ const std = @import("std");
 const console = @import("../../src/console.zig");
 const skin = @import("../../src/app/skin.zig");
 const logo = @import("../../src/app/logo.zig");
-const msg = @import("../../src/app/messages.zig");
 const ui = @import("../../src/console/ui.zig");
 const commands = @import("../../src/console/commands.zig");
 const screen = @import("../../src/console/screen.zig");
 const ansi = @import("../../src/console/render/ansi.zig");
 const fx = @import("fx_harness.zig");
 const loop = @import("../../src/console/loop.zig");
+const Capture = @import("../../src/console/llm/fixture.zig").Capture;
 const testing = std.testing;
-
-const Cap = struct {
-    buf: std.ArrayList(u8) = .empty,
-    fn sink(ctx: *anyopaque, bytes: []const u8) void {
-        const self: *Cap = @ptrCast(@alignCast(ctx));
-        self.buf.appendSlice(testing.allocator, bytes) catch {};
-    }
-};
 
 const words = [_]struct { word: []const u8, skin: skin.Skin }{
     .{ .word = "mranderson", .skin = .matrix },
@@ -56,9 +48,9 @@ test "fx triggers: every secret word puts its skin on and takes it off, in any c
 }
 
 test "fx triggers: no secret word is a command, a help line or a Tab completion" {
-    var cap = Cap{};
-    defer cap.buf.deinit(testing.allocator);
-    logo.setSink(Cap.sink, &cap);
+    var cap = Capture.init(testing.allocator);
+    defer cap.deinit();
+    cap.install();
     defer logo.clearSink();
     ui.help();
     for (words) |w| {
@@ -72,9 +64,9 @@ test "fx triggers: no secret word is a command, a help line or a Tab completion"
 }
 
 test "fx triggers: outside the full screen a secret only says where it works" {
-    var cap = Cap{};
-    defer cap.buf.deinit(testing.allocator);
-    logo.setSink(Cap.sink, &cap);
+    var cap = Capture.init(testing.allocator);
+    defer cap.deinit();
+    cap.install();
     defer logo.clearSink();
     var threaded = std.Io.Threaded.init(testing.allocator, .{});
     defer threaded.deinit();
@@ -85,7 +77,6 @@ test "fx triggers: outside the full screen a secret only says where it works" {
         var line: [40]u8 = undefined;
         _ = try console.handle(&session, threaded.io(), try std.fmt.bufPrint(&line, "/{s}", .{w.word}));
         try testing.expectEqualStrings("that one only works in --console-full-screen\n", cap.buf.items);
-        try testing.expectEqualStrings(msg.eggs_full_screen_only, cap.buf.items);
         try testing.expectEqual(skin.Skin.none, skin.get());
     }
 }

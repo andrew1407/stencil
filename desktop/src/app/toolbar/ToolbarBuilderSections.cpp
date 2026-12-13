@@ -11,6 +11,7 @@
 #include "../../support/skin/SkinLookStrategy.hpp"
 
 #include <QLabel>
+#include "../../support/sheets/solidBorders.hpp"
 
 // MainWindow's toolbar assembly: the named tool sections.
 
@@ -21,9 +22,10 @@ namespace stencil::gui {
   void styleSectionCaption(QLabel* label) {
     const QString title = label->property("sectionTitle").toString();
     const support::SkinLookStrategy::CaptionLook look = support::skinLook().captionLook();
+    label->setTextFormat(Qt::PlainText);   // a section the user named is shown as typed, never as markup
     label->setText(look.upper ? title.toUpper() : title);   // a heavy face lowers its case in the sheet, at display
     const double pt = look.px * 72.0 / label->logicalDpiY();
-    label->setStyleSheet(look.heavy ? support::viceSectionLabelSheet(pt) : support::sectionLabelSheet(pt, look.weight));
+    label->setStyleSheet(stencil::support::solidSheet(look.heavy ? support::viceSectionLabelSheet(pt) : support::sectionLabelSheet(pt, look.weight)));
     QFont caps = label->font();
     caps.setLetterSpacing(QFont::AbsoluteSpacing, look.spacing);
     caps.setCapitalization(look.lower ? QFont::AllLowercase : QFont::MixedCase);
@@ -60,23 +62,11 @@ namespace stencil::gui {
     // The browser's .ctrl-section-row gap is 8px; 5 matches its rhythm after Qt's button padding
     // and keeps the third row out of QToolBar's "»" at 1200px.
     row->setSpacing(5);
-    // One popover wiring (Alt-peek / dblclick / right-click), shared by the action loop and
-    // leading widgets like Open Image.
-    const auto wirePopover = [this](QToolButton* btn, QAction* a) {
-      if (!a || !hooks.parts->popover.getDialogActions().contains(a)) return;
-      hooks.parts->popover.addButton(btn, a);
-      btn->setProperty(support::ALT_PEEK_TARGET_PROPERTY, true);
-      btn->setContextMenuPolicy(Qt::CustomContextMenu);
-      QObject::connect(btn, &QToolButton::customContextMenuRequested, &w, [this, a, btn] {
-        if (!a->isEnabled()) return;   // a disabled icon opens nothing — mini window included
-        hooks.parts->popover.openSticky(btn, a);
-      });
-    };
     for (QWidget* widget : leading) {
       if (!widget) { qWarning("makeToolSection(%s): null leading widget skipped", qPrintable(title)); continue; }
       if (auto* tb = qobject_cast<QToolButton*>(widget); tb && tb->defaultAction()) {
         tb->setProperty("toolSection", title);
-        wirePopover(tb, tb->defaultAction());
+        wireSectionPopover(tb, tb->defaultAction());
       }
       widget->setParent(rowWidget);
       row->addWidget(widget, 0, Qt::AlignVCenter);
@@ -84,38 +74,7 @@ namespace stencil::gui {
     for (QAction* a : actions) {
       // A section naming an action its row has not created yet must not take the app down.
       if (!a) { qWarning("makeToolSection(%s): null action skipped", qPrintable(title)); continue; }
-      auto* btn = new QToolButton(rowWidget);
-      btn->setProperty("toolSection", title);   // which cluster it belongs to (see styleDangerToolButtons)
-      btn->setDefaultAction(a);   // reflects the action's icon / tooltip / enabled / checked state
-      btn->setToolButtonStyle(Qt::ToolButtonIconOnly);
-      btn->setAutoRaise(true);
-      btn->setIconSize(QSize(TOOL_ICON, TOOL_ICON));
-      // A standalone QToolButton does not auto-hide with its action, so mirror visibility for the
-      // gated ones.
-      btn->setVisible(a->isVisible());
-      QObject::connect(a, &QAction::changed, btn, [this, a, btn] {
-        // Arrivals ride the sand, a leaving icon goes at once (refreshActions' swapShown twin); a
-        // no-change costs nothing.
-        const bool show = sectionButtonVisible(a, btn);
-        revealControls(btn, show, /*dust=*/show);
-        btn->setCursor(a->isEnabled() ? Qt::PointingHandCursor : Qt::ForbiddenCursor);
-      });
-      btn->setCursor(a->isEnabled() ? Qt::PointingHandCursor : Qt::ForbiddenCursor);
-      // The Open pair's icon half: modal/imageAnchor.hpp reads it by name, as the browser
-      // reads #open-image-btn.
-      if (a == hooks.acts->openAnother) btn->setObjectName(QLatin1String(OPEN_ANOTHER_BTN_NAME));
-      if (a == hooks.acts->crop) hooks.tools->cropBtn = btn;
-      if (a == hooks.acts->startDraw) {
-        hooks.tools->startDrawBtn = btn;   // styled accent while a draw session is active
-        // The browser's #draw-toggle: label beside the icon (iconText() is the short
-        // "Start"/"Stop"). Width pinned later by refreshActions, once icons and padding exist.
-        btn->setObjectName("drawFaceBtn");   // theme.cpp: the pair's larger word
-        btn->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-        btn->setIconSize(QSize(TOOL_ICON + FACE_ICON_GAP, TOOL_ICON));   // see FACE_ICON_GAP
-      }
-      // The event filter owns click/dblclick; right-click arrives here.
-      wirePopover(btn, a);
-      row->addWidget(btn, 0, Qt::AlignVCenter);
+      row->addWidget(makeSectionButton(a, title, rowWidget), 0, Qt::AlignVCenter);
     }
     for (QWidget* ex : extras) {
       if (!ex) { qWarning("makeToolSection(%s): null widget skipped", qPrintable(title)); continue; }
@@ -134,6 +93,49 @@ namespace stencil::gui {
     if (!grows) row->setAlignment(Qt::AlignLeft);
     col->addWidget(rowWidget);
     return section;
+  }
+
+  QToolButton* ToolbarBuilder::makeSectionButton(QAction* a, const QString& title, QWidget* rowWidget) {
+    auto* btn = new QToolButton(rowWidget);
+    btn->setProperty("toolSection", title);   // which cluster it belongs to (see styleDangerToolButtons)
+    dressActionButton(btn, a);   // the default action reflects its icon / tooltip / enabled / checked state
+    // A standalone QToolButton does not auto-hide with its action, so mirror visibility for the
+    // gated ones.
+    btn->setVisible(a->isVisible());
+    QObject::connect(a, &QAction::changed, btn, [this, a, btn] {
+      // Arrivals ride the sand, a leaving icon goes at once (refreshActions' swapShown twin); a
+      // no-change costs nothing.
+      const bool show = sectionButtonVisible(a, btn);
+      revealControls(btn, show, /*dust=*/show);
+      btn->setCursor(a->isEnabled() ? Qt::PointingHandCursor : Qt::ForbiddenCursor);
+    });
+    btn->setCursor(a->isEnabled() ? Qt::PointingHandCursor : Qt::ForbiddenCursor);
+    // The Open pair's icon half: modal/imageAnchor.hpp reads it by name, as the browser
+    // reads #open-image-btn.
+    if (a == hooks.acts->openAnother) btn->setObjectName(QLatin1String(OPEN_ANOTHER_BTN_NAME));
+    if (a == hooks.acts->crop) hooks.tools->cropBtn = btn;
+    if (a == hooks.acts->startDraw) {
+      hooks.tools->startDrawBtn = btn;   // styled accent while a draw session is active
+      // The browser's #draw-toggle: label beside the icon (iconText() is the short
+      // "Start"/"Stop"). Width pinned later by refreshActions, once icons and padding exist.
+      btn->setObjectName("drawFaceBtn");   // theme.cpp: the pair's larger word
+      btn->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+      btn->setIconSize(QSize(TOOL_ICON + FACE_ICON_GAP, TOOL_ICON));   // see FACE_ICON_GAP
+    }
+    // The event filter owns click/dblclick; right-click arrives here.
+    wireSectionPopover(btn, a);
+    return btn;
+  }
+
+  void ToolbarBuilder::wireSectionPopover(QToolButton* btn, QAction* a) {
+    if (!a || !hooks.parts->popover.getDialogActions().contains(a)) return;
+    hooks.parts->popover.addButton(btn, a);
+    btn->setProperty(support::ALT_PEEK_TARGET_PROPERTY, true);
+    btn->setContextMenuPolicy(Qt::CustomContextMenu);
+    QObject::connect(btn, &QToolButton::customContextMenuRequested, &w, [this, a, btn] {
+      if (!a->isEnabled()) return;   // a disabled icon opens nothing — mini window included
+      hooks.parts->popover.openSticky(btn, a);
+    });
   }
 
   // Visible unless the IMAGE cluster is in its empty state: with no image only the labelled Open button shows (browser #image-actions);

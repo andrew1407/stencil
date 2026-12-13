@@ -3,6 +3,7 @@
 // traded by hand between two RtcHandshakes in this process, as a user pastes the codes.
 #include "PairCodes.hpp"
 #include "RtcInvite.hpp"
+#include "../../support/pump.hpp"
 
 #include <QCoreApplication>
 #include <QElapsedTimer>
@@ -13,16 +14,7 @@ namespace pairrtc {
 
   using namespace stencil::net::pair;
 
-  inline bool pumpUntil(const std::function<bool()>& ready, int ms = 15000) {
-    QElapsedTimer t;
-    t.start();
-    while (!ready() && t.elapsed() < ms) {
-      QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
-      QThread::msleep(2);
-    }
-    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
-    return ready();
-  }
+  inline const stencil::test::Pump pumpUntil{15000, stencil::test::PACE_THREADED_FLUSH};
 
   struct Handover {
     QString offer, answer, secret, hostVerify, guestVerify, why;

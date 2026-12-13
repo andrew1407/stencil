@@ -24,9 +24,8 @@ const dialog = () => {
   return { els, host };
 };
 
-test('the rows are in the dialog markup, the field a password field that no autofill keeps', () => {
+test('the session-key field is a password field that no autofill keeps (the rows, once each: ui-markup.test.js)', () => {
   const markup = layout();
-  for (const id of IDS) assert.equal(markup.split(`id="${id}"`).length, 2, id);
   assert.match(markup, /<input type="password" id="chat-session-key" autocomplete="off"/);
   assert.match(markup, /<option value="anthropic">Anthropic API \(Claude\)<\/option>/);
   assert.match(markup, /straight from this page to Anthropic[\s\S]*12 hours[\s\S]*never saved/);

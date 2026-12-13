@@ -58,10 +58,10 @@ class MainWindowGuiTest : public QObject {
 
   void theResetsReturnToTheSkinsLook() {
     MainWindow win(nullptr, /*restoreLast=*/false);
-    const struct { sup::Skin skin; QString mode; QString drawing; QString accent; } cases[] = {
-        {sup::Skin::DEFAULT, QStringLiteral("particles"), QStringLiteral("particles"), QStringLiteral("violet")},
-        {sup::Skin::WEBCORE, QStringLiteral("none"), QStringLiteral("none"), QStringLiteral("grey")},
-        {sup::Skin::AQUA, QStringLiteral("slide"), QStringLiteral("transition"), QStringLiteral("blue")},
+    const struct { sup::Skin skin; QString mode; QString drawing; QString accent; QString theme; } cases[] = {
+        {sup::Skin::DEFAULT, QStringLiteral("particles"), QStringLiteral("particles"), QStringLiteral("violet"), QStringLiteral("system")},
+        {sup::Skin::WEBCORE, QStringLiteral("none"), QStringLiteral("none"), QStringLiteral("grey"), QStringLiteral("light")},
+        {sup::Skin::AQUA, QStringLiteral("slide"), QStringLiteral("transition"), QStringLiteral("blue"), sup::skinDefaults(sup::Skin::AQUA).theme},
     };
     for (const auto& c : cases) {
       sup::setSkin(c.skin);
@@ -69,6 +69,7 @@ class MainWindowGuiTest : public QObject {
       odd.motionMode = QStringLiteral("water");
       odd.drawingAnimations = c.drawing == QLatin1String("neon") ? QStringLiteral("none") : QStringLiteral("neon");
       odd.accentColor = QStringLiteral("teal");
+      odd.themeMode = c.theme == QLatin1String("dark") ? QStringLiteral("light") : QStringLiteral("dark");
       stencil::gui::SettingsDialog dlg(odd, &win);
       QCOMPARE(dlg.findChild<QComboBox*>("motionModeCombo")->property(sup::RESET_DEFAULT_PROPERTY).toString(), c.mode);
       QVERIFY2(resetDefaults(&dlg).contains(c.accent), qPrintable("the accent row's double-click: " + c.accent));
@@ -82,6 +83,22 @@ class MainWindowGuiTest : public QObject {
       QCOMPARE(out.motionMode, c.mode);
       QCOMPARE(out.drawingAnimations, c.drawing);
       QCOMPARE(out.accentColor, c.accent);
+      QCOMPARE(out.themeMode, c.theme);
+    }
+  }
+
+  // Appearance counts: Light or Dark is off the default System, so Reset All wakes for it alone (user report).
+  void aLightOrDarkAppearanceWakesResetAll() {
+    MainWindow win(nullptr, /*restoreLast=*/false);
+    sup::setSkin(sup::Skin::DEFAULT);
+    for (const QString& mode : {QStringLiteral("system"), QStringLiteral("light"), QStringLiteral("dark")}) {
+      stencil::gui::Settings s;   // every visual at its default…
+      s.themeMode = mode;         // …but the appearance
+      stencil::gui::SettingsDialog dlg(s, &win);
+      QPushButton* resetAll = nullptr;
+      for (QPushButton* b : dlg.findChildren<QPushButton*>()) if (b->text() == QLatin1String("Reset All")) resetAll = b;
+      QVERIFY(resetAll);
+      QVERIFY2(resetAll->isEnabled() == (mode != QLatin1String("system")), qPrintable("appearance " + mode));
     }
   }
 

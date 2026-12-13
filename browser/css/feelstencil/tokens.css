@@ -105,6 +105,11 @@
     --sb-thumb-hover:   var(--fl-tile-base);
     --sb-thumb-active:  var(--fl-tile-lo);
     --resizer-grip:     var(--fl-rule-hi);
+    /* the shared tile layer's (css/skin/tiles.css) */
+    --sk-controls: transparent;
+    --sk-logo-filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.35));
+    --sk-logo-transition: transform 0.2s ease-out, filter 0.2s ease-out;
+    --sk-scrim: var(--fl-scrim);
 }
 
 /* The dark face: charcoal sheets in white ink over a dark room; the tiles keep their green, a touch deeper. */

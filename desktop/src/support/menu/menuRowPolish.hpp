@@ -18,6 +18,7 @@
 #include <QStyleOption>
 
 #include <memory>
+#include "../sheets/solidBorders.hpp"
 
 namespace stencil::support {
 
@@ -125,7 +126,7 @@ namespace stencil::support {
       if (on)
         if (const QColor ink = hotRowWordsOf(m); ink.isValid() && ink != button->palette().color(QPalette::WindowText))
           worn = QStringLiteral("\nQCheckBox,QRadioButton{color:%1;}").arg(ink.name(QColor::HexArgb));
-      if (sheet + worn != button->styleSheet()) button->setStyleSheet(sheet + worn);
+      if (const QString solid = stencil::support::solidSheet(sheet + worn); solid != button->styleSheet()) button->setStyleSheet(solid);
       button->setProperty("menuRowHot", on);
       if (on && skinTraits().hasRowShimmer)
         if (QWidget* band = m->findChild<QWidget*>(QStringLiteral("menuShimmerOverlay"), Qt::FindDirectChildrenOnly))

@@ -27,6 +27,7 @@ namespace stencil::support {
     // A picture pours in 1.5x a window's open (browser canvasSlide.js CANVAS_ARRIVE_MS).
     constexpr int ARRIVE_MS = genie::OPEN_MS * 3 / 2;
     constexpr const char* ARRIVING_PROPERTY = "stencilCanvasArriving";
+    constexpr char ARRIVAL_NAME[] = "canvasArrival";   // a pour's ghost and the cover under it
     // An arrival over the desk (browser canvasRise); a copy sinking off the cleared view (canvasSink).
     enum class Wipe { RISE, SINK };
     // The desk the canvas sits on, as the theme paints it.
@@ -34,7 +35,8 @@ namespace stencil::support {
     // Under a skin the canvas sits on the skin's own ground (smoke, sea, camo, a neon night, gel): the window
     // photographed with the canvas veiled, so what stands in for it wears that ground; null on the theme's flat desk.
     QPixmap skinGround(QWidget* canvas) {
-      if (skin() == Skin::DEFAULT) return QPixmap();
+      // An effect the canvas already wears is its owner's (a quarter turn's veil): setting ours would delete it.
+      if (skin() == Skin::DEFAULT || canvas->graphicsEffect()) return QPixmap();
       auto* veil = new QGraphicsOpacityEffect;
       veil->setOpacity(0);
       canvas->setGraphicsEffect(veil);
@@ -128,6 +130,8 @@ namespace stencil::support {
       // from where it used to be, over the toolbar (user report).
       QCoreApplication::sendPostedEvents(nullptr, QEvent::LayoutRequest);
       if (!c || !view || c->width() < 1 || !c->isVisible()) return;
+      // A pour this picture overtakes ends here: its cover would leave none of the canvas to measure.
+      if (mode == MotionMode::SLIDE) qDeleteAll(c->window()->findChildren<QWidget*>(QLatin1String(ARRIVAL_NAME)));
       const QRect vis = c->visibleRegion().boundingRect();
       if (vis.isEmpty()) return;
       if (mode == MotionMode::TRANSITION) {
@@ -141,11 +145,14 @@ namespace stencil::support {
       const QRect shown = shownGlobal(c);
       const QPixmap ground = skinGround(c);
       genie::SurfaceCover* cover = ground.isNull() ? genie::fillCover(c, desk()) : genie::groundCover(c, ground);   // under the flight
+      cover->setObjectName(QLatin1String(ARRIVAL_NAME));
       QPointer<genie::SurfaceCover> coverGuard(cover);
+      QPointer<QWidget> ghost;
       const QRect viewGlobal(view->mapToGlobal(QPoint(0, 0)), view->size());
       if (!genie::fly(c->window(), shot, shown, bottomStrip(view), /*isOpening=*/true, /*asWindow=*/false,
-                      [coverGuard] { if (coverGuard) coverGuard->deleteLater(); }, ARRIVE_MS, nullptr, viewGlobal))
+                      [coverGuard] { if (coverGuard) coverGuard->deleteLater(); }, ARRIVE_MS, &ghost, viewGlobal))
         cover->deleteLater();
+      if (ghost) ghost->setObjectName(QLatin1String(ARRIVAL_NAME));
     });
   }
 

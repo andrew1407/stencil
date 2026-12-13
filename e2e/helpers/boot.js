@@ -18,6 +18,7 @@ export const PNG_DATA_URL =
 // data-motion>), so 'none' means no entrance ever starts; motion specs must not pass it.
 // `search` is a launch query (`?key=value`, contracts/launch/launch-uri.md).
 export async function gotoApp(page, { search = '', hash = '', motion = '' } = {}) {
+  await watchPageErrors(page);
   await page.addInitScript((m) => {
     try {
       localStorage.clear();
@@ -27,6 +28,19 @@ export async function gotoApp(page, { search = '', hash = '', motion = '' } = {}
   await page.goto(APP_URL + search + hash);
   await page.waitForFunction(() => !!(/** @type {StencilWindow} */ (window).stencil), null, { timeout: 15_000 });
   return page;
+}
+
+// An uncaught exception or a CSP violation on the page fails the running test (softly, so the
+// spec still reports its own first failure). A violation is rethrown from a fresh task so it
+// arrives as a `pageerror` too.
+const watched = new WeakSet();
+export async function watchPageErrors(page) {
+  if (watched.has(page)) return;
+  watched.add(page);
+  page.on('pageerror', (err) => expect.soft(String(err?.stack || err), 'an uncaught error on the page').toBe(''));
+  await page.addInitScript(() => document.addEventListener('securitypolicyviolation', (e) => {
+    setTimeout(() => { throw new Error(`CSP violation: ${e.violatedDirective} blocked ${e.blockedURI || '(inline)'}`); });
+  }));
 }
 
 // Returns the modal rows plus the row of the project that is NOT active — clicking the
@@ -85,3 +99,34 @@ export async function waitForNewServerProjectId(page, baseline, { tries = 30, ga
   }
   return null;
 }
+
+// Waiting on the page holding still instead of on the clock. `stillBoxes`: under `root` no finite animation
+// or transition runs, no dust cloud is in the document, and every box sits where it sat, for `frames`
+// frames in a row. `stillScroll`: `root`'s scroll position and scroll room unchanged as long. A pause in
+// a motion longer than `frames` (a stagger's gap, a timer) is a condition of its own, waited on where it is.
+
+// One frame's look at `root`, in the page; the same look `frames` times in a row ends the wait.
+const stillFor = ({ root, kind, key, frames }) => {
+  const el = root === 'document' ? document.scrollingElement : document.querySelector(root);
+  if (!el) return false;
+  let snap;
+  if (kind === 'scroll') snap = `${el.scrollLeft},${el.scrollTop},${el.scrollWidth},${el.scrollHeight}`;
+  else if (el.getAnimations({ subtree: true }).some((a) => a.playState === 'running'
+    && a.effect?.getComputedTiming().endTime !== Infinity)) snap = `moving ${performance.now()}`;
+  else {
+    const box = (n) => { const r = n.getBoundingClientRect(); return `${r.x},${r.y},${r.width},${r.height}`; };
+    snap = `${[el, ...el.querySelectorAll('*')].map(box).join('|')}|${document.querySelectorAll('.disintegrate-host').length}`;
+  }
+  const seen = (window.__e2eStill ??= {});
+  if (seen[key]?.snap !== snap) { seen[key] = { snap, n: 0 }; return false; }
+  return ++seen[key].n >= frames;
+};
+
+const watch = async (page, root, kind, { frames = 10, timeout = 10_000 } = {}) => {
+  const key = `${kind} ${root}`;
+  await page.evaluate((k) => { delete window.__e2eStill?.[k]; }, key);
+  await page.waitForFunction(stillFor, { root, kind, key, frames }, { polling: 'raf', timeout });
+};
+
+export const stillBoxes = (page, root, opts) => watch(page, root, 'boxes', opts);
+export const stillScroll = (page, root = 'document', opts) => watch(page, root, 'scroll', opts);

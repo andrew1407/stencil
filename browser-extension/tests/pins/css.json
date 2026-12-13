@@ -4258,7 +4258,7 @@
     "|:root[data-skin=\"destiny\"] body::after, :root[data-skin=\"destiny\"] body::before": {
      "content": "''",
      "position": "fixed",
-     "inset": "-20% -10% -20% -60%",
+     "inset": "-20% -10% -20% min(-60%, -760px)",
      "z-index": "-2",
      "pointer-events": "none",
      "background": "var(--ds-smoke) 0 0 / 420px 420px",

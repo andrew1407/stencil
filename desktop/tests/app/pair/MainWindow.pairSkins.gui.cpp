@@ -1,4 +1,4 @@
-// MainWindow GUI e2e — how the Pairing window's controls look in each skin: Guests follow my editor
+// MainWindow GUI e2e — how the Pairing window's controls look in each base skin (default, aqua, webcore): Guests follow my editor
 // first on the Host tab, a plain check with no sweep and no focus wash; and the answer code to send
 // back a copy-only display, never an input: a quieter well than a paste field, in the text colour,
 // unchanged by hover or focus, a click selecting the whole code; a guest's row, its code a monospace
@@ -53,7 +53,7 @@ class MainWindowGuiTest : public QObject {
   void initTestCase() { prepareGuiTestCase(); }
 
   // First on the Host tab, above Projects to share; no sweep on hover and no wash behind it under focus.
-  void theFollowCheckLeadsTheHostTabPlainInEverySkin() {
+  void theFollowCheckLeadsTheHostTabPlainInEachBaseSkin() {
     MainWindow win(nullptr, false);   // the app's sheet and skins come with a window
     const auto restore = qScopeGuard([] { wear(support::Skin::DEFAULT); });
     for (const support::Skin skin : {support::Skin::DEFAULT, support::Skin::AQUA, support::Skin::WEBCORE}) {
@@ -76,7 +76,7 @@ class MainWindowGuiTest : public QObject {
 
   // The row's code is monospace in the text's ink; Select all wears the card buttons' face (greyed here,
   // hosting) and Remove the danger face, glyph only.
-  void aGuestRowReadsInEverySkin() {
+  void aGuestRowReadsInEachBaseSkin() {
     MainWindow win(nullptr, false);
     const auto restore = qScopeGuard([] { wear(support::Skin::DEFAULT); });
     for (const support::Skin skin : {support::Skin::DEFAULT, support::Skin::AQUA, support::Skin::WEBCORE}) {
@@ -105,7 +105,7 @@ class MainWindowGuiTest : public QObject {
 
   // A greyed tab draws its words and glyph dimmed, with no face, pill or box behind them, and stays so
   // under the pointer.
-  void aGreyedTabIsItsWordsAloneInEverySkin() {
+  void aGreyedTabIsItsWordsAloneInEachBaseSkin() {
     MainWindow win(nullptr, false);
     const auto restore = qScopeGuard([] { wear(support::Skin::DEFAULT); });
     for (const support::Skin skin : {support::Skin::DEFAULT, support::Skin::AQUA, support::Skin::WEBCORE}) {
@@ -131,7 +131,7 @@ class MainWindowGuiTest : public QObject {
 
   // The answer code reads as a display: its own quiet ground, the text's ink, the same face under the
   // pointer and in focus, no caret, and a click takes the whole code.
-  void theAnswerCodeIsACopyOnlyDisplayInEverySkin() {
+  void theAnswerCodeIsACopyOnlyDisplayInEachBaseSkin() {
     MainWindow win(nullptr, false);
     const auto restore = qScopeGuard([] { wear(support::Skin::DEFAULT); });
     for (const support::Skin skin : {support::Skin::DEFAULT, support::Skin::AQUA, support::Skin::WEBCORE}) {

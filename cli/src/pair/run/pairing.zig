@@ -3,7 +3,7 @@
 //! tunnel. A pump thread owns every link and timer under `mutex`. Twin: session.js, controller.js.
 const std = @import("std");
 const config = @import("../config.zig");
-const inboxMod = @import("inbox.zig");
+const inboxMod = @import("../link/inbox.zig");
 const handshake = @import("../link/handshake.zig");
 const Host = @import("../host/host.zig").Host;
 const Tunnel = @import("../guest/tunnel.zig").Tunnel;
@@ -217,6 +217,6 @@ pub const Pairing = struct {
     pub const takeChatPost = @import("chat.zig").takeChatPost;
     pub const chatPostDone = @import("chat.zig").chatPostDone;
     pub const chatSenderHere = @import("chat.zig").chatSenderHere;
-    pub const admitLink = @import("ops.zig").admitLink;
+    pub const admitLink = @import("access.zig").admitLink;
     pub const joinLink = @import("ops.zig").joinLink;
 };

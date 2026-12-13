@@ -11,9 +11,7 @@ class MainWindowGuiTest : public QObject {
   // The title-bar X leaves the SAME way the toolbar toggle does — a docked chat slides into its
   // edge, a float flies into the icon — from all four areas plus floating, transcript kept.
   void chatCloseButtonAnimatesFromEveryDockArea() {
-    const QByteArray noAnim = qgetenv("STENCIL_NO_ANIM");
-    qunsetenv("STENCIL_NO_ANIM");
-    const auto restoreAnim = qScopeGuard([&] { if (!noAnim.isEmpty()) qputenv("STENCIL_NO_ANIM", noAnim); });
+    const auto motion = withMotion();
     MainWindow win(nullptr, false);
     win.resize(1200, 820);
     win.show();
@@ -168,9 +166,15 @@ class MainWindowGuiTest : public QObject {
       return n;
     };
     QTRY_COMPARE(activeCount(), 1);
+    const auto active = [&]() -> QToolButton* {
+      for (QToolButton* b : btns)
+        if (b->styleSheet().contains("background:")) return b;
+      return nullptr;
+    };
+    QToolButton* docked = active();
     dock->setFloating(true);
-    QTRY_VERIFY(dock->isFloating());
-    QTRY_COMPARE(activeCount(), 1);   // now it's the float button
+    QTRY_COMPARE(activeCount(), 1);
+    QVERIFY2(active() != docked, "the chip moved off the docked placement onto the float button");
   }
 
 };

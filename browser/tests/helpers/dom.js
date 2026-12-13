@@ -4,6 +4,20 @@
 // createStubDocument() (itself an element, so it can listen), and installDom(), whose .restore() puts the
 // previous globals back — though Node runs each test FILE in its own process.
 
+// A DOMTokenList stand-in over `classes` (a Set the test reads): add/remove take several names, toggle a force flag;
+// `has` mirrors `contains` for the suites that probe the list itself.
+export const setClassList = (classes = new Set()) => ({
+  add: (...cs) => cs.forEach((c) => classes.add(c)),
+  remove: (...cs) => cs.forEach((c) => classes.delete(c)),
+  contains: (c) => classes.has(c),
+  has: (c) => classes.has(c),
+  toggle: (c, on) => {
+    const want = on === undefined ? !classes.has(c) : !!on;
+    want ? classes.add(c) : classes.delete(c);
+    return want;
+  },
+});
+
 /**
  * A stub element: classList backed by the exposed `classes` Set, attributes in the
  * exposed `attrs` Map, listeners in the exposed by-type `listeners` object (deduped,
@@ -44,16 +58,7 @@ export const createStubElement = (tag = 'div', overrides = {}) => {
 
     get className() { return [...classes].join(' '); },
     set className(v) { classes.clear(); for (const c of String(v).split(/\s+/)) if (c) classes.add(c); },
-    classList: {
-      add: (...cs) => cs.forEach((c) => classes.add(c)),
-      remove: (...cs) => cs.forEach((c) => classes.delete(c)),
-      contains: (c) => classes.has(c),
-      toggle: (c, on) => {
-        const want = on === undefined ? !classes.has(c) : !!on;
-        want ? classes.add(c) : classes.delete(c);
-        return want;
-      },
-    },
+    classList: setClassList(classes),
 
     setAttribute: (k, v) => attrs.set(k, v),
     getAttribute: (k) => (attrs.has(k) ? attrs.get(k) : null),

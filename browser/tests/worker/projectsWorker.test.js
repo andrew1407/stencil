@@ -16,11 +16,19 @@ class MockPort {
   deliver(data) { this.onmessage({ data }); }
   last(type) { return this.sent.filter((m) => m.type === type).at(-1); }
 }
-const connect = () => { const port = new MockPort(); globalThis.self.onconnect({ ports: [port] }); port.deliver({ type: MSG.HELLO }); return port; };
+// The worker's port table is one for the whole file: each port says BYE as its test ends, pass or fail,
+// so a failed test leaves no tab counted in the next.
+const connect = (t) => {
+  const port = new MockPort();
+  globalThis.self.onconnect({ ports: [port] });
+  port.deliver({ type: MSG.HELLO });
+  t.after(() => port.deliver({ type: MSG.BYE }));
+  return port;
+};
 
-test('HELLO re-adds a port that said BYE, with the state the tab carries', () => {
-  const a = connect();
-  const b = connect();
+test('HELLO re-adds a port that said BYE, with the state the tab carries', (t) => {
+  const a = connect(t);
+  const b = connect(t);
   a.deliver({ type: MSG.ACTIVE, activeId: 'p1' });
   assert.deepEqual(b.last(MSG.TABCOUNT), { type: MSG.TABCOUNT, count: 2, youAreOnly: false });
   a.deliver({ type: MSG.BYE });
@@ -34,16 +42,14 @@ test('HELLO re-adds a port that said BYE, with the state the tab carries', () =>
   a.deliver({ type: MSG.HELLO });
   assert.equal(b.last(MSG.TABCOUNT).count, 2);
   assert.deepEqual(b.last(MSG.PEERS).activeIds, ['p1']);
-  a.deliver({ type: MSG.BYE });
-  b.deliver({ type: MSG.BYE });
 });
 
-test('a tab that stops answering pings is dropped; one that answers stays; a thawed one rejoins', () => {
+test('a tab that stops answering pings is dropped; one that answers stays; a thawed one rejoins', (t) => {
   mock.timers.enable({ apis: ['setInterval'] });
   const live = mock.method(globalThis, 'clearInterval');
   try {
-    const crashed = connect();
-    const alive = connect();
+    const crashed = connect(t);
+    const alive = connect(t);
     crashed.deliver({ type: MSG.ACTIVE, activeId: 'gone' });
     for (let i = 0; i < 4; i++) {
       mock.timers.tick(10_000);
@@ -75,9 +81,9 @@ test('a tab that stops answering pings is dropped; one that answers stays; a tha
   }
 });
 
-test('a save a closing tab flushes after BYE is relayed, but the tab is never pinged back in', () => {
-  const closing = connect();
-  const other = connect();
+test('a save a closing tab flushes after BYE is relayed, but the tab is never pinged back in', (t) => {
+  const closing = connect(t);
+  const other = connect(t);
   closing.deliver({ type: MSG.ACTIVE, activeId: 'p1' });
   closing.deliver({ type: MSG.BYE });
   const pings = closing.sent.length;
@@ -90,6 +96,36 @@ test('a save a closing tab flushes after BYE is relayed, but the tab is never pi
   // Back from the bfcache, its HELLO still rejoins.
   closing.deliver({ type: MSG.HELLO, activeId: 'p1', incognito: null });
   assert.equal(other.last(MSG.TABCOUNT).count, 2);
-  closing.deliver({ type: MSG.BYE });
-  other.deliver({ type: MSG.BYE });
+});
+
+test('an incognito session is told to the OTHER tabs only, and leaves their lists when it ends or its tab goes', (t) => {
+  const a = connect(t);
+  const b = connect(t);
+  const c = connect(t);
+  const session = { name: 'Secret sketch', updatedAt: 5 };
+  a.deliver({ type: MSG.INCOGNITO, session });
+  assert.deepEqual(a.last(MSG.INCOGNITOS).sessions, [], 'a tab never lists its own');
+  assert.deepEqual([b.last(MSG.INCOGNITOS).sessions, c.last(MSG.INCOGNITOS).sessions], [[session], [session]]);
+  b.deliver({ type: MSG.INCOGNITO, session: { name: 'Other', updatedAt: 6 } });
+  assert.deepEqual(a.last(MSG.INCOGNITOS).sessions, [{ name: 'Other', updatedAt: 6 }]);
+  assert.deepEqual(c.last(MSG.INCOGNITOS).sessions.map((s) => s.name), ['Secret sketch', 'Other']);
+  a.deliver({ type: MSG.INCOGNITO, session: null });
+  assert.deepEqual(c.last(MSG.INCOGNITOS).sessions.map((s) => s.name), ['Other'], 'a cleared session leaves');
+  b.deliver({ type: MSG.BYE });
+  assert.deepEqual([a.last(MSG.INCOGNITOS).sessions, c.last(MSG.INCOGNITOS).sessions], [[], []], 'a closed tab takes its session with it');
+  // A tab that rejoins carries its session back in its HELLO.
+  b.deliver({ type: MSG.HELLO, activeId: null, incognito: session });
+  assert.deepEqual(a.last(MSG.INCOGNITOS).sessions, [session]);
+  assert.deepEqual(b.last(MSG.INCOGNITOS).sessions, []);
+});
+
+test('a projects-changed or accent word is relayed to every other tab, never back to its sender', (t) => {
+  const a = connect(t);
+  const b = connect(t);
+  const before = a.sent.length;
+  a.deliver({ type: MSG.PROJECTS_CHANGED, id: 'p1', action: 'updated' });
+  a.deliver({ type: MSG.ACCENT, accent: 'sky' });
+  assert.equal(a.sent.length, before);
+  assert.deepEqual(b.last(MSG.PROJECTS_CHANGED), { type: MSG.PROJECTS_CHANGED, id: 'p1', action: 'updated' });
+  assert.deepEqual(b.last(MSG.ACCENT), { type: MSG.ACCENT, accent: 'sky' });
 });

@@ -15,6 +15,7 @@
 
 #include "DisintegrateOverlay.hpp"
 #include "tipContent.hpp"
+#include "../sheets/solidBorders.hpp"
 
 namespace stencil::support {
 
@@ -94,9 +95,9 @@ namespace stencil::support {
     QWidget* w = tipWindow();
     // Read at every show so a theme swap between two hovers repaints it.
     const gui::Palette pal = gui::currentPalette();
-    w->setStyleSheet(QStringLiteral("#exportPreviewTip { background:%1; border:1px solid %2; "
+    w->setStyleSheet(stencil::support::solidSheet(QStringLiteral("#exportPreviewTip { background:%1; border:1px solid %2; "
                                     "border-radius:8px; }")
-                         .arg(pal.bgContainer.name(), pal.borderMain.name()));
+                         .arg(pal.bgContainer.name(), pal.borderMain.name())));
     // A re-show that never left its row (per-move QMenu::hovered re-fires) glides.
     const bool appearing = !w->isVisible() || tipClosing;
     const bool sameRow = !appearing && owner == lastOwner && ownerRect == lastOwnerRect;

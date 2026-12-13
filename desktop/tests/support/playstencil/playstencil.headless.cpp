@@ -3,6 +3,7 @@
 // cache, the glyphs worn under the look, the overlay and its logoStage row.
 #include "../../../src/support/playstencil/config.hpp"
 #include "../../../src/support/playstencil/glyphs.hpp"
+#include "../../../src/support/playstencil/icons.hpp"
 #include "../../../src/support/playstencil/inks.hpp"
 #include "../../../src/support/playstencil/rules.hpp"
 #include "../../../src/support/playstencil/sheet.hpp"
@@ -121,6 +122,19 @@ int main(int argc, char** argv) {
     for (int y = 0; y < tool.height(); ++y)
       for (int x = 0; x < tool.width(); ++x) lit += qAlpha(tool.pixel(x, y)) > 200;
     check(lit > 0, "the toolbar's bare glyph is drawn");
+    {
+      const int rooms = playStencilToolRoomCount();
+      const QString doc = skinLook().iconSvg("crop");
+      {
+        const QIcon frame = skinLook().posedIcon(doc, 18, 2.0, 0, 0), copy = frame;
+        const QPixmap hovered = copy.pixmap(QSize(18, 18), 2.0, QIcon::Active), chosen = copy.pixmap(QSize(18, 18), 2.0, QIcon::Normal, QIcon::On);
+        check(playStencilToolRoomCount() == rooms + 2 && playStencilToolRoom(hovered).width() == (18 + 2 * PS_TOOL_ROOM_PX) * 2 &&
+                  !playStencilToolRoom(chosen).isNull() && playStencilToolRoom(copy.pixmap(QSize(18, 18), 2.0)).isNull(),
+              "a posed toolbar frame keeps its hovered and chosen pictures whole while it lives");
+      }
+      for (int i = 0; i < 40; ++i) skinLook().posedIcon(doc, 18, 2.0, 0, i & 1);
+      check(playStencilToolRoomCount() == rooms, "…and they go with the frame: a hover's every frame leaves none behind");
+    }
     const QString overlay = playStencilOverlay(false, QStringLiteral("blue"));
     check(!overlay.isEmpty() && !overlay.contains(QRegularExpression("%[A-Z0-9_]+%")), "the overlay's every token is filled");
     check(buildPlayStencilStylesheet(false, QStringLiteral("blue")).endsWith(overlay), "…and lies over the app sheet");
@@ -134,6 +148,17 @@ int main(int argc, char** argv) {
       paintPlayStencilSky(p, sky.rect(), sky.rect(), playStencilTokensNow(), 1500, 2.0);
     }
     check(playStencilWaveCount() == 1 && sky.pixelColor(100, 60).alpha() == 255, "the sky paints whole, one wave layer kept");
+    const auto retina = [](qint64 ms) {
+      QImage img(400, 240, QImage::Format_ARGB32_Premultiplied);
+      img.setDevicePixelRatio(2.0);
+      img.fill(Qt::transparent);
+      QPainter p(&img);
+      paintPlayStencilSky(p, QRect(0, 0, 200, 120), QRect(0, 0, 200, 120), playStencilTokensNow(), ms, 2.0);
+      return img;
+    };
+    const QImage beat = retina(1500), next = retina(1542);
+    check(beat.pixelColor(399, 239).alpha() == 255 && next != beat && retina(1542) == next && retina(1500) == beat,
+          "on a 2x screen the kept frame fills it pixel for pixel, the same again for the same beat");
     applyPlayStencilLook(false);
     setSkin(Skin::DEFAULT);
     check(playStencilWaveCount() == 0, "off, the wave layer is let go");

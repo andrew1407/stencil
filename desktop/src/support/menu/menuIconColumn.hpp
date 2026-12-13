@@ -10,6 +10,7 @@
 #include <QMenu>
 
 #include <algorithm>
+#include "../sheets/solidBorders.hpp"
 
 namespace stencil::gui {
 
@@ -45,7 +46,7 @@ namespace stencil::gui {
 
   // The browser's rows under every skin's menu rules; re-run when a skin swaps.
   inline void compactIconMenu(QMenu& menu, IconMenuRows rows = PROJECT_ROWS) {
-    menu.setStyleSheet(iconMenuQss(rows, support::skinTraits().hasGlassMenus));
+    menu.setStyleSheet(stencil::support::solidSheet(iconMenuQss(rows, support::skinTraits().hasGlassMenus)));
     fitMenuWidth(menu, rows);
   }
 
@@ -67,7 +68,7 @@ namespace stencil::support {
     };
     walk(&menu, walk);
     const int pad = skinTraits().menuIconPadPx;
-    menu.setStyleSheet(menu.styleSheet() + QStringLiteral("\nQMenu[iconColumn=\"true\"]::item{padding-left:%1px;}").arg(pad));
+    menu.setStyleSheet(stencil::support::solidSheet(menu.styleSheet() + QStringLiteral("\nQMenu[iconColumn=\"true\"]::item{padding-left:%1px;}").arg(pad)));
   }
 
 }  // namespace stencil::support

@@ -5,7 +5,7 @@ import { core } from '../abi/stencilCore.js';
 import { FILTER_RECIPE, filteredPixels } from './filterPixels.js';
 
 const op = (name) => core.op(name);
-const rgbOf = (hex) => (hex ? parseHex(hex) : { r: 0, g: 0, b: 0 });
+const rgbOf = (hex) => (hex && typeof hex === 'string' ? parseHex(hex) : { r: 0, g: 0, b: 0 });
 
 // Never in the document: an OffscreenCanvas where there is one.
 const makeCanvas = (w, h) => {
@@ -68,7 +68,7 @@ const paintPixels = (filter) => (fctx, image, color) => {
 };
 
 // Strategy per imageFilter: how its copy is painted. 'none' (or unknown) has none — the frame
-// blits the bitmap itself.
+// blits the bitmap itself. Own keys only: the name is a layout's word, and `constructor` is no filter.
 const PAINTERS = Object.freeze({
   bw: cssFilter('grayscale(100%)'),
   sepia: cssFilter('sepia(100%)'),
@@ -76,11 +76,12 @@ const PAINTERS = Object.freeze({
   contour: paintPixels('contour'),
   custom: paintPixels('custom'),
 });
+const painterOf = (filter) => (Object.hasOwn(PAINTERS, filter) ? PAINTERS[filter] : null);
 
 // The colour `filter` paints a solid `hex` fill in: the middle of a 3×3 tile, where a neighbourhood
 // filter sees no edge, as it sees none inside a whole fill. The hex itself where that cannot be read.
 export const filteredFill = (hex, filter, tint) => {
-  const paint = PAINTERS[filter];
+  const paint = painterOf(filter);
   if (!paint) return hex;
   try {
     const tile = makeCanvas(3, 3);
@@ -106,7 +107,7 @@ export class ImageFilterCanvas {
 
 // `color` is the tint hex for 'custom', null otherwise; null back when the filter paints nothing.
   canvasFor(image, filter, color) {
-    const paint = PAINTERS[filter];
+    const paint = painterOf(filter);
     if (!paint) return null;
     const hit = this.cached(image, filter, color);
     if (hit) return hit;

@@ -9,6 +9,7 @@ const inert = @import("../render/inert.zig");
 const Session = @import("../session.zig").Session;
 const adoptServerLayout = @import("push.zig").adoptServerLayout;
 const pairBoundary = @import("../handlers/pair/boundary.zig");
+const pairShare = @import("../handlers/pair/share.zig");
 
 /// What to do with one incoming project event for the active project. Kept pure (no I/O,
 /// no session) so the live-edit decision is unit-tested without a socket or a server.
@@ -128,6 +129,7 @@ pub fn pullActive(session: *Session, e: *const server.Event, now: i64) void {
         logo.print("↺ pull failed ({s})\n", .{@errorName(err)});
         return;
     };
+    pairShare.loadedShared(session);
     adoptServerLayout(session, client, session.remote_id.?); // apply the peer's crop/rotation/filter/lines
     // A peer may also have recoloured the project — refresh so the header repaints in it.
     if (client.getProjectColor(session.remote_id.?)) |c| {

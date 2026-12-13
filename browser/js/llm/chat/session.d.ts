@@ -26,6 +26,9 @@ export interface ChatRow {
   error?: boolean;
   /** What a failed turn tried, for Retry / Resend. */
   retryText?: string;
+  /** The turn's text is an ask card's picked labels, on its user row and on its failed reply: a Resend or Retry keeps it. */
+  fromCard?: boolean;
+  retryCard?: boolean;
   /** Render as the unreachable / expired card rather than a bubble. */
   card?: boolean;
   /** The server whose session expired — the card's Reconnect target — or null. */
@@ -55,6 +58,8 @@ export interface LoggedTurnHooks {
   refuseEdits?: string | TurnRefusal | PeerTurn;
   /** A paired guest's pictures: its turn's attachments, its user row showing each `thumb`. */
   attachments?: PeerAttachment[];
+  /** The text is the labels of picked `ask` options, not typed: the §10 echo guard never reads it as the user's. */
+  card?: boolean;
 }
 
 /** Created on FIRST USE (so it captures the frozen facade); `create` is a test seam. */
@@ -102,7 +107,7 @@ export declare const attachmentPreviews: (controller: ChatController | null | un
 /** Re-queue a logged row's previews into an EMPTY queue, as analyze-images; returns how many. */
 export declare const requeueRowAttachments: (controller: ChatController | null | undefined, attachments?: ReadonlyArray<Partial<AttachmentPreview>>) => number;
 
-export declare const runChatTurn: (controller: ChatController, text: string, opts?: { signal?: AbortSignal; settings?: LlmSettings; refuseEdits?: string | TurnRefusal | PeerTurn; attachments?: PeerAttachment[] }) => Promise<ChatTurnResult>;
+export declare const runChatTurn: (controller: ChatController, text: string, opts?: { signal?: AbortSignal; settings?: LlmSettings; refuseEdits?: string | TurnRefusal | PeerTurn; attachments?: PeerAttachment[]; card?: boolean }) => Promise<ChatTurnResult>;
 /** Why this editor's own turns may change nothing right now ('' when they may). */
 export declare const setChatEditGuard: (fn: (() => string) | null) => void;
 /** While a paired host's shared chat shows, where this editor's turns go instead (contracts/pair §6c); null: its own assistant. */

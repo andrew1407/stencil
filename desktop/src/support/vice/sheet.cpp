@@ -2,7 +2,6 @@
 
 #include "paint.hpp"
 #include "inks.hpp"
-#include "../aqua/still.hpp"
 #include "../retrowave/tokens.hpp"
 #include "../skin/SkinTraits.hpp"
 #include "../skin/skinSheet.hpp"
@@ -12,13 +11,6 @@
 namespace stencil::support {
 
   using stencil::gui::Palette;
-
-  namespace {
-    const QString& overlayTemplate() {
-      static const QString tpl = stencil::gui::readStylesheet(QStringLiteral("vice"));
-      return tpl;
-    }
-  }  // namespace
 
   QString viceOverlay(bool dark, const QString& accentKey) {
     const ViceTokens t = viceTokens(skinAccentOr(accentKey), dark);
@@ -42,13 +34,11 @@ namespace stencil::support {
         {"%VC_ROW_BAR%", viceBarImagePath(t.green)}, {"%VC_ROW_DANGER%", viceBarImagePath(t.danger)},
         {"%VC_ROW_CHOSEN%", viceBarImagePath(t.green, t.pink)},
         {"%MENU_PAD_R%", QString::number(VICE_TRAITS.menuRightPadPx)}};
-    return stencil::gui::fillStylesheetTokens(overlayTemplate(), values);
+    return skinOverlay("vice", values);
   }
 
   QString buildViceStylesheet(bool dark, const QString& accentKey) {
-    setSkinAccent(stencil::gui::accentPrimary(accentKey));
-    // The app sheet's hover fills would cover the painted tiles: the overlay states each hover itself.
-    return withoutHover(stencil::gui::buildStylesheet(dark, accentKey)) + viceOverlay(dark, accentKey);
+    return hoverlessSkinStylesheet(dark, accentKey, &viceOverlay);
   }
 
   QColor viceToken(const char* css, bool) {

@@ -17,8 +17,10 @@ pub const ChatRole = enum { user, assistant };
 /// One text-only conversation turn: replayed before the current prompt (§7) and persisted
 /// in the §12.1 chat document. Assistant texts are the DISPLAYED reply, never a raw plan. `peer` marks
 /// a paired guest's words (pair-contract §6c), which the §10 echo guards never read as the user's.
-/// `by`: a paired guest's name on its own turn (owned, as `text`), else "".
-pub const Turn = struct { role: ChatRole, text: []const u8, peer: bool = false, by: []const u8 = "" };
+/// `by`: a paired guest's name on its own turn (owned, as `text`), else "". `restored` marks a turn read back from a
+/// saved chat document rather than typed in this session: whoever wrote that file wrote it, so the echo guards skip it too —
+/// as they skip a `card` turn, the labels of the `ask` options the user picked, which the model wrote.
+pub const Turn = struct { role: ChatRole, text: []const u8, peer: bool = false, by: []const u8 = "", restored: bool = false, card: bool = false };
 
 /// The most recent ≤ 32 turns of `history` (the §7/§12 bound, applied on write AND read).
 pub fn boundedHistory(history: []const Turn) []const Turn {

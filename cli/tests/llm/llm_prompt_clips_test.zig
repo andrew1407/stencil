@@ -58,7 +58,8 @@ test "clips are written as they came, sized from their header, listed by kind, o
     try testing.expect(std.mem.indexOf(u8, cap.text(), "could not take a frame from the clip") != null);
 
     try picture.doPicture(&session, io, "open 1");
-    if (std.mem.indexOf(u8, cap.text(), "ffmpeg is not on PATH") != null) return;
+    // Without ffmpeg the frame is never taken: the test says it stopped here, not that it passed.
+    if (std.mem.indexOf(u8, cap.text(), "ffmpeg is not on PATH") != null) return error.SkipZigTest;
     try testing.expectEqual(@as(usize, 1), session.current().width);
     try testing.expectEqualStrings("test", session.label.?);
 }

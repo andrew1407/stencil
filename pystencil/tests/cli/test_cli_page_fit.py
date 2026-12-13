@@ -9,35 +9,19 @@ from __future__ import annotations
 import contextlib
 import io
 import json
+import unittest
 
 from pystencil import cli
 
-from tests.helpers.clicase import _PipelineCase
+from tests.helpers.clicase import _ArgvCase, _PipelineCase
 
 
 class CliPageFitTest(_PipelineCase):
-  def _fail(self, args: list) -> tuple:
-    err = io.StringIO()
-    with contextlib.redirect_stderr(err):
-      code = cli.main(args)
-    return code, err.getvalue()
-
   def _saved(self, args: list) -> dict:
     lay = self._path("out.json")
     self._run(args + ["--save-layout", lay])
     with open(lay, encoding="utf-8") as fh:
       return json.load(fh)
-
-  def test_unknown_fit_is_an_error_line(self) -> None:
-    code, text = self._fail(["--blank", "20", "20", "--page-fit", "stretch", self._path("a.png")])
-    self.assertEqual(code, 2)
-    self.assertTrue(text.startswith("error: --page-fit expects crop,"), text)
-    self.assertIn("got 'stretch'", text)
-
-  def test_unknown_anchor_is_an_error_line(self) -> None:
-    code, text = self._fail(["--blank", "20", "20", "--page-anchor", "middle", self._path("a.png")])
-    self.assertEqual(code, 2)
-    self.assertIn("error: --page-anchor expects center,", text)
 
   def test_wrote_line_is_unchanged(self) -> None:
     out = self._path("a.png")
@@ -75,7 +59,7 @@ class CliPageFitTest(_PipelineCase):
       self.assertEqual(text, "wrote %s (10x14)\n" % out, fit)
 
 
-class ReplFitTest(_PipelineCase):
+class ReplFitTest(unittest.TestCase):
   """/fit — the twin of the Zig console's doFit and ui.listFits."""
 
   def _repl(self, text: str) -> tuple:
@@ -104,3 +88,25 @@ class ReplFitTest(_PipelineCase):
     self.assertIn("unknown page fit 'stretch' — type '/fit' to list the fits and anchors", text)
     self.assertIn("unknown page anchor 'middle' — type '/fit' to list them", text)
     self.assertEqual((repl._editor.page_fit, repl._editor.page_anchor), ("placePortrait", "topLeft"))
+
+
+class CliPageFitErrorTest(_ArgvCase):
+  """An unknown fit or anchor is refused before the blank is made: no core."""
+
+  def _fail(self, args: list) -> tuple:
+    err = io.StringIO()
+    with contextlib.redirect_stderr(err):
+      code = cli.main(args)
+    return code, err.getvalue()
+
+  def test_unknown_fit_is_an_error_line(self) -> None:
+    code, text = self._fail(["--blank", "20", "20", "--page-fit", "stretch", self._path("a.png")])
+    self.assertEqual(code, 2)
+    self.assertTrue(text.startswith("error: --page-fit expects crop,"), text)
+    self.assertIn("got 'stretch'", text)
+
+  def test_unknown_anchor_is_an_error_line(self) -> None:
+    code, text = self._fail(["--blank", "20", "20", "--page-anchor", "middle", self._path("a.png")])
+    self.assertEqual(code, 2)
+    self.assertIn("error: --page-anchor expects center,", text)
+

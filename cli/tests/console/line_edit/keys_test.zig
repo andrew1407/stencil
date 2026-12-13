@@ -141,3 +141,48 @@ test "plain Ctrl-V / Ctrl-Z resolve to the paste / un-paste actions" {
     // The stream ends there: a closed input still leaves the console, as before.
     try testing.expect(ed.readLine("> ", &buf, &hist, &.{}, &armed, "") == .eof);
 }
+
+test "a question the idle hook raises takes a typed y, never the Enter that ends a line" {
+    const pipes = try Pipes.open();
+    defer pipes.close();
+    const Hook = struct {
+        var said: ?bool = null;
+        fn idle(ctx: *anyopaque) bool {
+            const ed: *Editor = @ptrCast(@alignCast(ctx));
+            said = ed.confirm("Open it here?");
+            return false;
+        }
+    };
+    var ed = Editor{ .fd_in = pipes.in[0], .fd_out = pipes.out[1], .orig = std.mem.zeroes(std.posix.termios), .idle_cb = Hook.idle };
+    ed.idle_ctx = &ed;
+    _ = std.c.write(pipes.in[1], "\ry\r", 3);
+    _ = ed.runIdle();
+    try testing.expectEqual(@as(?bool, false), Hook.said);
+    _ = ed.runIdle();
+    try testing.expectEqual(@as(?bool, true), Hook.said);
+    try testing.expect(ed.confirm("Replace the picture?")); // one the user's own command asks keeps Enter as yes
+    _ = std.c.close(pipes.in[1]);
+}
+
+test "Backspace, Delete and the arrows take a whole UTF-8 character, never half of one" {
+    const cases = [_]struct { keys: []const u8, want: []const u8 }{
+        .{ .keys = "caf\u{e9}\x7f", .want = "caf" },
+        .{ .keys = "a\u{e9}b\x1b[D\x1b[D\x1b[3~", .want = "ab" },
+        .{ .keys = "\u{1f34b}x\x1b[D\x1b[Dy", .want = "y\u{1f34b}x" },
+        .{ .keys = "\u{e9}\u{e9}\x1b[H\x1b[C-", .want = "\u{e9}-\u{e9}" },
+    };
+    for (cases) |c| {
+        const pipes = try Pipes.open();
+        defer pipes.close();
+        var ed = Editor{ .fd_in = pipes.in[0], .fd_out = pipes.out[1], .orig = std.mem.zeroes(std.posix.termios) };
+        var hist = History{ .gpa = testing.allocator };
+        defer hist.deinit();
+        var buf: [max_line]u8 = undefined;
+        var armed = false;
+        _ = std.c.write(pipes.in[1], c.keys.ptr, c.keys.len);
+        _ = std.c.write(pipes.in[1], "\r", 1);
+        _ = std.c.close(pipes.in[1]);
+        const res = ed.readLine("> ", &buf, &hist, &.{}, &armed, "");
+        try testing.expectEqualStrings(c.want, buf[0..res.line]);
+    }
+}

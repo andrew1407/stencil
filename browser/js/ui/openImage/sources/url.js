@@ -2,11 +2,13 @@
 import { StencilElement, hostTag, define } from '../../base.js';
 import { icon } from '../../icons.js';
 import { notify } from '../../../utils.js';
+import { isFetchable } from '../../../net/fetchGuard.js';
 
-/** A half-typed URL never triggers a fetch: the explicit Preview button is gated on this. */
+/** A half-typed URL never triggers a fetch: the explicit Preview button is gated on this, over the guard's own schemes. */
 export const isPreviewableUrl = (v) => {
   if (!v) return false;
-  try { return /^(https?:|data:|blob:)$/i.test(new URL(v).protocol); } catch { return false; }
+  try { new URL(v); } catch { return false; }
+  return isFetchable(v);
 };
 
 export class StencilOiUrlSource extends StencilElement {

@@ -51,8 +51,7 @@ int main(int argc, char** argv) {
         "the browser's SORT_MODES, in its order");
   check(labels.first() == "Recently opened" && labels[5] == "Recently edited" && labels[6] == "Least recently edited",
         "the opened and edited labels");
-  check(PROJECT_SORT_DEFAULT == "opened-desc" && g_projectsSortMode == PROJECT_SORT_DEFAULT,
-        "Recently opened is the default");
+  check(PROJECT_SORT_DEFAULT == "opened-desc", "Recently opened is the default (the browser's)");
 
   std::printf("order:\n");
   check(keys(sorted("opened-desc")) == "c,a,b,d,s", "recently opened first; never opened last, by name");

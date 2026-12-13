@@ -42,13 +42,8 @@ class EditorPipelineTests(EditorCase):
 
   def test_crop_shrinks_dims(self):
     ed = self._blank()
-    before = ed.image_size
     ed.crop("x1=1px y1=1px x2=20px y2=30px")
-    after = ed.image_size
-    # A bounded crop must not be larger than the original view in either axis.
-    self.assertLessEqual(after[0], before[0])
-    self.assertLessEqual(after[1], before[1])
-    self.assertLess(after[0] * after[1], before[0] * before[1])
+    self.assertEqual(ed.image_size, (19, 29))  # x2/y2 are exclusive edges
 
   def test_rotate_swaps_then_restores(self):
     ed = self._blank()

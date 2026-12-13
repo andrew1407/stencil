@@ -36,17 +36,23 @@ namespace stencil::gui {
     h.relink(current->getAddress(), id, store->version(id));
   }
 
-  void PairController::shareEntry(const QString& id) {
-    if (!current || current->getRole() != pair::PairSession::Role::HOST || !isActive()) return;
-    if (const auto e = h.entryOf ? h.entryOf(id) : std::nullopt) {
-      current->share(*e);
-      relink(h.activeProjectId ? h.activeProjectId() : QString());
-      emit changed();
-    }
+  bool PairController::shareEntry(const QString& id) {
+    if (!current || current->getRole() != pair::PairSession::Role::HOST || !isActive()) return true;
+    const auto e = h.entryOf ? h.entryOf(id) : std::nullopt;
+    if (!e) return true;
+    const bool shared = current->share(*e);
+    if (shared) relink(h.activeProjectId ? h.activeProjectId() : QString());
+    emit changed();
+    return shared;
   }
 
+  // A project whose record is over caps.maxRecordBytes is refused, saying so, and nothing is shared (§6).
   void PairController::share(const QString& id) {
-    shareEntry(id);
+    if (!shareEntry(id)) {
+      const qint64 cap = current && current->store() ? current->store()->caps().maxRecordBytes : pair::config().caps.maxRecordBytes;
+      emit notice(tr("Couldn't share — its details are over the %1 bytes a shared project may hold").arg(cap), QStringLiteral("fail"));
+      return;
+    }
     follower->lead(false);
   }
 

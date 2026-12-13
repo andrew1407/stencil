@@ -12,6 +12,7 @@
 #include <QJsonArray>
 
 #include "../../support/check.hpp"
+#include "../../support/pump.hpp"
 
 using namespace stencil::net::pair;
 using stencil::net::ConnectionManager;
@@ -116,7 +117,7 @@ namespace {
       delete gathering;
       auto* answer = new RtcAnswer(offer, QStringLiteral("Guest"), opts, &owner);
       delete answer;
-      QCoreApplication::processEvents(QEventLoop::AllEvents, 300);
+      pumpFor(300);   // real time for a late gathering callback to land (processEvents alone returns at once)
       check(owner.findChildren<RtcLink*>().isEmpty(), "an invite and an answer destroyed while gathering leave nothing");
     }
     {
@@ -132,7 +133,7 @@ namespace {
       invite->accept(code);
       delete invite;   // between applyAnswer and the open
       delete answer;
-      QCoreApplication::processEvents(QEventLoop::AllEvents, 500);
+      pumpFor(500);
       check(!code.isEmpty() && owner.findChildren<RtcLink*>().isEmpty(), "an invite destroyed before its channel opens leaves no link");
     }
   }

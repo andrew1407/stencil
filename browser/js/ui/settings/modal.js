@@ -1,5 +1,5 @@
 import { StencilElement, hostTag, define, wireModalShell, attachSearchFilter, rowMatches } from '../base.js';
-import { notify, comboFromEvent, formatCombo } from '../../utils.js';
+import { notify, comboFromEvent, formatCombo, matchHotkey, sameCombo } from '../../utils.js';
 import { hotkeys } from '../../core/settings/hotkeys.js';
 import { icon } from '../icons.js';
 import { keysHtml } from '../tip/content.js';
@@ -7,7 +7,7 @@ import { aboutFooterHtml, wireAboutFooter } from '../about/footer.js';
 import { markIn } from '../motion/surface/marks.js';
 import HOTKEY_DEFS from '../../../../common/config/hotkeysConfig.json' with { type: 'json' };
 // Nothing Reset All would change: every shortcut is its platform's default (Visuals ▸ Reset All's rule).
-export const hotkeysAtDefaults = (keys = hotkeys) => HOTKEY_DEFS.every((d) => keys.get(d.id) === keys.getDefault(d.id));
+export const hotkeysAtDefaults = (keys = hotkeys) => HOTKEY_DEFS.every((d) => sameCombo(keys.get(d.id), keys.getDefault(d.id)));
 // ── Component: settings modal (hotkey editor) ───────────────────
 export class StencilSettingsModal extends StencilElement {
   static inner() {
@@ -87,7 +87,7 @@ export class StencilSettingsModal extends StencilElement {
         // Defaults are platformized in the registry; compare/display against that.
         const def0 = hotkeys.getDefault(def.id);
         const curRaw = hotkeys.get(def.id);
-        const isDefault = curRaw === def0;
+        const isDefault = sameCombo(curRaw, def0);
         tr.innerHTML = `
                 <span class="hotkey-td hotkey-action" role="cell">${def.label}</span>
                 <span class="hotkey-td" role="cell"><span class="hotkey-cell" data-id="${def.id}" data-title="Double-click to set a new combination">${capsOf(curRaw)}</span></span>
@@ -119,11 +119,11 @@ export class StencilSettingsModal extends StencilElement {
       });
     };
 
-    const startCapture = cell => {
-      if (capturing) stopCapture(false);
-      capturing = { id: cell.dataset.id, cell };
-      cell.classList.add('capturing');
-      cell.textContent = 'press combination…';
+    const startCapture = ({ dataset: { id } }) => {
+      if (capturing) stopCapture(false);   // redraws every row: the cell is looked up after it
+      capturing = { id, cell: rows.querySelector(`.hotkey-cell[data-id="${id}"]`) };
+      capturing.cell.classList.add('capturing');
+      capturing.cell.textContent = 'press combination…';
     };
     const stopCapture = (commit, combo) => {
       if (!capturing) return;
@@ -149,17 +149,17 @@ export class StencilSettingsModal extends StencilElement {
       const combo = comboFromEvent(e);
       if (!combo) return; // pure modifier — keep waiting
       e.preventDefault(); e.stopPropagation();
-      // A combo another action owns is refused — the other action is never silently unbound.
+      // A combo another action owns is refused — the other action is never silently unbound. Asked of the
+      // dispatcher's own matcher: a stored combo lists its modifiers in another order than a pressed one.
       for (const [otherId, otherCombo] of hotkeys.entries()) {
-        if (otherId === capturing.id) continue;
-        if (otherCombo === combo) {
+        if (otherId !== capturing.id && matchHotkey(e, otherCombo)) {
           const other = HOTKEY_DEFS.find(d => d.id === otherId);
-          notify(`"${formatCombo(combo, hotkeys.isMac)}" is already used by "${other?.label || otherId}" — the old shortcut was kept`, 'error');
+          notify(`"${formatCombo(combo, hotkeys.isMac)}" is already used by "${other?.label || otherId}" — the old shortcut was kept`, 'fail');
           stopCapture(false);
           return;
         }
       }
-      stopCapture(true, combo);
+      stopCapture(!matchHotkey(e, hotkeys.get(capturing.id)), combo);   // its own combination again changes nothing
     }, true);
 
     attachSearchFilter(search, applyFilter);
@@ -170,7 +170,7 @@ export class StencilSettingsModal extends StencilElement {
     });
     resetAll.addEventListener('click', async () => {
       if (!(await app.confirm('Reset ALL keyboard shortcuts to their defaults?', { title: 'Reset shortcuts', danger: true, confirmIcon: 'refresh' }))) return;
-      const changed = HOTKEY_DEFS.map(d => d.id).filter(id => hotkeys.get(id) !== hotkeys.getDefault(id));
+      const changed = HOTKEY_DEFS.map(d => d.id).filter(id => !sameCombo(hotkeys.get(id), hotkeys.getDefault(id)));
       hotkeys.resetAll();
       hotkeys.save();
       hotkeys.updateCtxHints();

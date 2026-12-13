@@ -171,9 +171,9 @@ export const requeueRowAttachments = (controller, attachments = []) => {
 
 // Only shapes the result ({ ok, kind, text, entry, error }), so the panel and the
 // context-menu chat can't drift apart.
-export const runChatTurn = async (controller, text, { signal, settings, refuseEdits = '', attachments } = {}) => {
+export const runChatTurn = async (controller, text, { signal, settings, refuseEdits = '', attachments, card = false } = {}) => {
   try {
-    const entry = await controller.send(text, { signal, refuseEdits, attachments });
+    const entry = await controller.send(text, { signal, refuseEdits, attachments, card });
     return { ok: true, text: settledReplyText(entry), entry };
   } catch (err) {
     return { ok: false, error: err, ...describeChatError(err, settings) };
@@ -185,7 +185,7 @@ export const runChatTurn = async (controller, text, { signal, settings, refuseEd
 // A turn already running refuses this one before it logs a row; begin and cleanup never run.
 // `by` names a paired guest's message in a shared chat, `attachments` its pictures (its row shows each `thumb`), and
 // no Retry re-runs it as this user's own; `refuseEdits` (else the edit guard's) keeps the plan from running.
-export const runLoggedChatTurn = async (controller, text, { settings, begin, onResult, cleanup, by = '', attachments = [], refuseEdits = editGuard() } = {}) => {
+export const runLoggedChatTurn = async (controller, text, { settings, begin, onResult, cleanup, by = '', attachments = [], refuseEdits = editGuard(), card = false } = {}) => {
   if (sendElsewhere && !by) return sendElsewhere(text, { onResult, cleanup, controller });
   if (turnInFlight || controller?.busy) {
     const error = chatBusyError();
@@ -197,17 +197,17 @@ export const runLoggedChatTurn = async (controller, text, { settings, begin, onR
   peerTurn = !!by;
   // The queue is read BEFORE the send drains it, so the images ride the user's own
   // row (they are the user's, not the assistant's).
-  appendChatRow({ role: 'user', text, attachments: by ? attachments.map(({ name, thumb, dataUrl }) => ({ name, kind: 'image', dataUrl: thumb || dataUrl })) : attachmentPreviews(controller), ...(by ? { by } : {}) });
+  appendChatRow({ role: 'user', text, attachments: by ? attachments.map(({ name, thumb, dataUrl }) => ({ name, kind: 'image', dataUrl: thumb || dataUrl })) : attachmentPreviews(controller), ...(by ? { by } : {}), ...(card ? { fromCard: true } : {}) });
   const pending = appendChatRow({ role: 'assistant', text: '…', pending: true });
   const abort = typeof AbortController !== 'undefined' ? new AbortController() : null;
   turnStop = abort;
   begin?.(abort);
   try {
-    const res = await runChatTurn(controller, text, { signal: abort?.signal, settings, refuseEdits, attachments });
+    const res = await runChatTurn(controller, text, { signal: abort?.signal, settings, refuseEdits, attachments, card });
     updateChatRow(pending.id, res.ok
       ? { pending: false, text: res.text, results: res.entry.results, pictures: res.entry.pictures || [], ask: res.entry.ask || null,
         askPreviews: res.entry.askPreviews || [] }
-      : { pending: false, text: res.text, error: true, retryText: by ? '' : text,
+      : { pending: false, text: res.text, error: true, retryText: by ? '' : text, retryCard: card,
         card: res.kind === 'unreachable' || res.kind === 'expired',
         reconnect: res.kind === 'expired' ? (res.serverUrl || '') : null });
     onResult?.(res);
@@ -220,7 +220,7 @@ export const runLoggedChatTurn = async (controller, text, { settings, begin, onR
     // Belt and braces: NO row may be left spinning — a forever-pending bubble is the one
     // outcome the user cannot recover from (they cannot even retry).
     if (chatLog().some((r) => r.id === pending.id && r.pending)) {
-      updateChatRow(pending.id, { pending: false, error: true, retryText: by ? '' : text,
+      updateChatRow(pending.id, { pending: false, error: true, retryText: by ? '' : text, retryCard: card,
         text: 'Error: the turn ended without an answer.' });
     }
     cleanup?.();

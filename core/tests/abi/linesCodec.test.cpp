@@ -2,12 +2,9 @@
 // sanitizeLines, and counts no hostile buffer can push through an out-of-range int cast.
 #include "doctest.h"
 #include "linesCodec.hpp"
+#include "../repoFiles.hpp"
 
-#include <cstdlib>
-#include <filesystem>
-#include <fstream>
 #include <limits>
-#include <sstream>
 #include <string>
 #include <vector>
 
@@ -40,24 +37,14 @@ namespace {
   }
 
   // One LIMITS value out of common/config/constants.json, the canon; NaN when missing.
-  double canonicalLimit(const std::string& key) {
-    namespace fs = std::filesystem;
-    fs::path p = fs::current_path();
-    while (!fs::exists(p / "CLAUDE.md") && p.has_parent_path() && p.parent_path() != p)
-      p = p.parent_path();
-    std::stringstream src;
-    src << std::ifstream(p / "common/config/constants.json").rdbuf();
-    const std::string json = src.str();
-    const std::size_t at = json.find("\"" + key + "\"", json.find("\"LIMITS\""));
-    if (at == std::string::npos) return std::numeric_limits<double>::quiet_NaN();
-    return std::strtod(json.c_str() + json.find(':', at) + 1, nullptr);
-  }
+  double canonicalLimit(const std::string& key) { return repoFiles::constant("LIMITS", key); }
 }  // namespace
 
 TEST_CASE("drift: the layout caps match LIMITS in common/config/constants.json") {
   CHECK(canonicalLimit("layoutLinesMax") == abi::MAX_LAYOUT_LINES);
   CHECK(canonicalLimit("layoutLinePointsMax") == abi::MAX_LINE_POINTS);
   CHECK(canonicalLimit("layoutPointsMax") == abi::MAX_LAYOUT_POINTS);
+  CHECK(canonicalLimit("layoutBytesMax") == abi::MAX_LAYOUT_BYTES);
 }
 
 TEST_CASE("decodeLines cuts a line at the per-line cap and stops at the total") {

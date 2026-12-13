@@ -22,11 +22,18 @@ public class MockBotClient : ITelegramBotClient
 
     private int _nextMessageId;
 
+    /// <summary>When it returns an exception for a request, the request is recorded and then fails with it, as when Telegram refuses the call.</summary>
+    public Func<object, Exception?>? Refuse { get; set; }
+
     public virtual Task<TResponse> SendRequest<TResponse>(RequestBase<TResponse> request, CancellationToken cancellationToken = default)
     {
         lock (_requests)
         {
             _requests.Add(request);
+        }
+        if (Refuse?.Invoke(request) is Exception refusal)
+        {
+            return Task.FromException<TResponse>(refusal);
         }
         // File-info lookups need a real TGFile back (GetInfoAndDownloadFile reads its FilePath).
         if (request is GetFileRequest getFile)

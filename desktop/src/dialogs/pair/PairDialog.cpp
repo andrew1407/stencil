@@ -1,18 +1,18 @@
 #include "PairDialog.hpp"
 #include "FoldSection.hpp"
 #include "PairConfig.hpp"
+#include "PairInviteCards.hpp"
+#include "PairJoinPage.hpp"
+#include "PairPeerList.hpp"
+#include "PairShareList.hpp"
 #include "UnderlineTabBar.hpp"
 #include "tipContent.hpp"
 #include "../../support/easeWindowHeight.hpp"
 
-#include <QApplication>
 #include <QCheckBox>
-#include <QClipboard>
-#include <QComboBox>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
-#include <QListWidget>
 #include <QPointer>
 #include <QPushButton>
 #include <QSignalBlocker>
@@ -32,8 +32,17 @@ namespace stencil::gui {
     tabs = strip;
     tabs->setObjectName(QStringLiteral("pairTabs"));
     tabs->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Maximum);
+    shareList = new PairShareList({h.state, h.share}, this);
+    inviteCards = new PairInviteCards({h.state, h.invite, h.letIn, h.cancelInvite, h.inviteOpen, h.setInviteAccess,
+                                       [this](const QString& t, bool failed) { say(t, failed); }, [this](const QString& t) { tell(t); },
+                                       [this](const QString& t, const QString& what) { copyText(t, what); }, [this](QLineEdit* f) { pasteInto(f); },
+                                       [this] { refresh(); }, [this] { return guestsMotion(); }, [this](int before) { connecting(before); }}, this);
+    peerList = new PairPeerList({h.removeGuest, h.setGuestAccess, [this] { return guestsMotion(); }, [this] { refresh(); }}, this);
+    joinPage = new PairJoinPage({h.join, h.leave, [this](const QString& t, bool failed) { say(t, failed); }, [this](const QString& t) { tell(t); },
+                                 [this](const QString& t, const QString& what) { copyText(t, what); }, [this](QLineEdit* f) { pasteInto(f); },
+                                 [this] { refresh(); }}, this);
     tabs->addTab(buildHostTab(rows), tr("Host"));
-    tabs->addTab(buildJoinTab(), tr("Join"));
+    tabs->addTab(joinPage->build(tabs), tr("Join"));
     advancedTab = new PairAdvancedTab(h.advanced, [this](const QString& n, bool failed) { say(n, failed); }, this);
     tabs->addTab(advancedTab, tr("Advanced"));
     strip->setTabGlyph(0, QStringLiteral("server"));
@@ -63,7 +72,7 @@ namespace stencil::gui {
   // photographs it; a popover's size is its overlay's until the next change eases both.
   void PairDialog::showEvent(QShowEvent* event) {
     support::relayout(this);   // the cards were measured before the window's polish gave them its font
-    sizeCards();
+    inviteCards->sizeCards();
     if (isWindow()) fitToPage(this, tabs, false);
     QDialog::showEvent(event);
   }
@@ -112,7 +121,7 @@ namespace stencil::gui {
     row->addWidget(verifyLabel, 0, Qt::AlignVCenter);
     disconnectBtn = makeDisconnect(band);
     connect(disconnectBtn, &QPushButton::clicked, this, [this] {
-      if (joinWaiting) return cancelJoin();   // a join still waiting ends as its Cancel does: this side's leave is no failure
+      if (joinPage->waiting()) return joinPage->cancel();   // a join still waiting ends as its Cancel does: this side's leave is no failure
       if (h.leave) h.leave();
       refresh();
     });
@@ -126,7 +135,7 @@ namespace stencil::gui {
     const bool active = s.status == QLatin1String("hosting") || s.status == QLatin1String("joining") ||
                         s.status == QLatin1String("joined");
     const bool hosting = active && s.role == QLatin1String("host");
-    const bool guest = (active && s.role == QLatin1String("guest")) || joinWaiting;
+    const bool guest = (active && s.role == QLatin1String("guest")) || joinPage->waiting();
     statusLabel->setText(statusText(s));
     const bool showCode = s.role == QLatin1String("guest") && active && !s.verification.isEmpty();
     if (showCode) {
@@ -137,7 +146,7 @@ namespace stencil::gui {
     moved |= showDustRow(statusBand, s.status != QLatin1String("idle"), pageMotion());   // browser peers.js: none while idle
     verifyLabel->setVisible(showCode);
     showControl(disconnectBtn, active, true, this);
-    moved |= syncPeers(s);
+    moved |= peerList->sync(s);
     moved |= showDustRow(hostRow, !active, pageMotion());   // browser hostTab.js #pair-host-actions
     if (connectingFrom >= 0) connectingFrom = std::min(connectingFrom, int(s.peers.size()));
     if (connectingFrom >= 0 && (!hosting || s.peers.size() > connectingFrom)) {
@@ -146,26 +155,12 @@ namespace stencil::gui {
       moved = true;
     }
     { const QSignalBlocker a(followBox), b(chatShareBox); followBox->setChecked(s.follow); chatShareBox->setChecked(s.chatShare); }
-    if (!hosting && !cards.isEmpty()) {
-      dropCards();
-      moved = true;
-    }
-    const QString fresh = stencil::net::pair::newGuestAccess();
-    for (InviteCard& c : cards) {
-      if (c.phase == Phase::WAITING && h.inviteOpen && !h.inviteOpen(c.id)) {
-        setPhase(c, Phase::WITHDRAWN, tr("This invite expired"));
-        moved = true;
-      }
-      // A waiting card the user left alone takes Settings' default in force (browser invites.js followDefault).
-      if (c.phase != Phase::WAITING || c.access->property(ACCESS_CHOSEN_PROPERTY).toBool() || c.access->currentData() == fresh) continue;
-      c.access->setCurrentIndex(qMax(0, c.access->findData(fresh)));
-      if (h.setInviteAccess) h.setInviteAccess(c.id, fresh);
-    }
+    moved |= inviteCards->sync(hosting);
     gateControls(s, active, hosting, guest);
     syncRoles(s, hosting, guest);
     advancedTab->refresh();
     if (moved) fitToPage(this, tabs);
-    joinCancel->setVisible(joinWaiting);
+    joinPage->syncCancel();
   }
 
   RowDust PairDialog::rowMotion(QDialog* dlg, QTabWidget* tabs, std::function<void()> also) {
@@ -190,7 +185,7 @@ namespace stencil::gui {
     return how;
   }
 
-  RowDust PairDialog::pageMotion() { return rowMotion(this, tabs, [this] { sizeCards(); }); }
+  RowDust PairDialog::pageMotion() { return rowMotion(this, tabs, [this] { inviteCards->sizeCards(); }); }
 
   RowDust PairDialog::guestsMotion() {
     RowDust how = pageMotion();
@@ -219,12 +214,6 @@ namespace stencil::gui {
     sayIn(note, QString(), false);
     emit noticed(text);
     if (shown) QTimer::singleShot(0, this, [this] { fitToPage(this, tabs); });
-  }
-
-  void PairDialog::copyText(const QString& text, const QString& what) {
-    if (text.isEmpty()) return;
-    QApplication::clipboard()->setText(text);
-    emit copied(what);
   }
 
 }  // namespace stencil::gui

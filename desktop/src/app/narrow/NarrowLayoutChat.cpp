@@ -8,7 +8,6 @@
 
 #include <QMainWindow>
 #include <QPainter>
-#include <QShortcut>
 
 namespace stencil::gui {
 
@@ -65,12 +64,6 @@ namespace stencil::gui {
 
   void NarrowLayout::syncScrim() {
     const bool on = chatFormed && ui.chat && ui.chat->isVisible();
-    if (on && !escape) {   // the modal takes Escape as a dialog does (chat/panel/openState.js phoneModal)
-      escape = new QShortcut(QKeySequence(Qt::Key_Escape), ui.chat);
-      escape->setContext(Qt::WidgetWithChildrenShortcut);
-      QObject::connect(escape, &QShortcut::activated, this, [this] { if (hooks.closeChat) hooks.closeChat(); });
-    }
-    if (escape) escape->setEnabled(on);
     if (!on) {
       if (scrim) scrim->hide();
       return;

@@ -37,13 +37,6 @@ namespace {
     return pr;
   }
 
-  // One widget, named so a failure reads: class plus objectName.
-  QString tag(const QWidget* w) {
-    const QString name = w->objectName();
-    return QString::fromLatin1(w->metaObject()->className()) +
-           (name.isEmpty() ? QString() : "#" + name);
-  }
-
   // The dialog's tab order, which Qt derives from CREATION order — nothing here calls
   // setTabOrder — reduced to the widgets a reader can actually locate.
   QString focusMarks(QWidget* start) {
@@ -97,12 +90,6 @@ int main(int argc, char** argv) {
               QStringLiteral("modalClosePill projectsSelectAll dangerButton projectsList "
                              "dangerButton"),
           "the tab order follows construction order");
-
-    // The body's own children, in creation order: search row, filter row, the batch-bar slot.
-    QStringList body;
-    for (QObject* o : dlg.children())
-      if (auto* w = qobject_cast<QWidget*>(o); w && !w->isWindow()) body << tag(w);
-    check(!body.isEmpty(), "the dialog has child widgets");
 
     // The footer's create actions and the danger Clear All, in order, with their exact labels.
     QStringList buttons;
@@ -162,8 +149,10 @@ int main(int argc, char** argv) {
     dlg.setProjects(locals);
     check(rowOrder(list) == QStringLiteral("l3 l2 l1"), "date-asc order: oldest first");
     g_projectsSortMode = QStringLiteral("date-desc");
-    dlg.setProjects(locals);
-    check(rowOrder(list) == QStringLiteral("l1 l2 l3"), "date-desc order: newest first");
+    std::vector<Project> regamma = locals;   // gamma edited last: newest-first is no longer the name order
+    regamma[2].meta.updatedAt = 4000;
+    dlg.setProjects(regamma);
+    check(rowOrder(list) == QStringLiteral("l3 l1 l2"), "date-desc order: newest first");
     g_projectsSortMode = QStringLiteral("name");
 
     // This window's own unsaved session pins ABOVE the sorted rows, and is inert.

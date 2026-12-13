@@ -95,8 +95,6 @@
 :root[data-skin="vice"] :is(#app-tooltip, .tooltip, .notify-toast) :is(*, .ic):not(.tip-key, .tip-plus) { text-shadow: none; }
 :root[data-skin="vice"] .notify-toast:is(.notify-ok, .notify-info) .notify-icon { color: var(--vc-pink); }
 :root[data-skin="vice"] .notify-toast.notify-fail .notify-icon { color: var(--danger); }
-:root[data-skin="vice"] .app-modal-overlay:not(.modal-popover),
-:root[data-skin="vice"] #chat-backdrop { background: color-mix(in srgb, var(--vc-black) 70%, transparent); }
 :root[data-skin="vice"] :is(.settings-header, .chat-header) { border-bottom: 2px solid var(--vc-black); }
 :root[data-skin="vice"] :is(.settings-header h2, .chat-title, .chat-title-text) {
     color: var(--vc-pink);

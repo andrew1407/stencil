@@ -41,8 +41,10 @@ const Rig = struct {
         _ = self.ticks.fetchAdd(1, .release);
     }
 
+    /// Waits for beat `n`, twenty seconds at most: a spinner that never beats fails the test, not hangs it.
     fn waitTicks(self: *Rig, n: usize) void {
-        while (self.ticks.load(.acquire) < n) self.io.sleep(.fromMilliseconds(1), .awake) catch {};
+        var left: usize = 20_000;
+        while (self.ticks.load(.acquire) < n and left != 0) : (left -= 1) self.io.sleep(.fromMilliseconds(1), .awake) catch {};
     }
 
     fn work(self: *Rig) void {

@@ -61,12 +61,19 @@ namespace stencil::gui {
     QAction* newAction(const QString& text, const QString& seq);
     // Phases in call order — menus and toolbar iterate the actions in CREATION order; never reorder.
     void buildActions();
-    void createCoreActions();
+    void createCoreActions();   // the three below, in menu order
+    void createImageActions();
+    void createEditViewActions();
+    void createProjectActions();
     void createDataActions();
     void createFullscreenWindowAction();
     void createCloseWindowAction();
     void createPairActions();
     void wireActionHandlers();
+    // Its three runs, in order: the picture's own actions, the drawing and view ones, the windows'.
+    void wireImageActions();
+    void wireEditActions();
+    void wireWindowActions();
     void mapHotkeyActions();
     void setActionTooltips();
 

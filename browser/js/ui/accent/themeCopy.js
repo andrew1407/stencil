@@ -2,15 +2,18 @@
 // own sheets re-rooted so the copy's root takes `data-theme` as <html> does. In a shadow tree its
 // ids, radios and regions answer no query of the page; every canvas carries its pixels, the
 // picture's inverted (it has no theme). Desktop twin: ThemePainter::otherThemeShot in
-// desktop/src/app/theme/ThemePainterLens.cpp.
+// desktop/src/app/theme/lens/ThemePainterLens.cpp.
 import { icon } from '../icons.js';
 import { COPY_ATTR } from '../base.js';
 import { guardedFetch } from '../../net/fetchGuard.js';
+import { readCapped } from '../../net/cappedBody.js';
 
 export const COPY_CLASS = 'theme-copy';
 export const PICTURE_FILTER = 'invert(1)';
 // A copy is seen through a small lens: a larger canvas is copied down to this many pixels.
 export const MAX_COPY_PX = 4096 * 4096;
+// One linked sheet as written (bytes): the page's whole css/ tree is smaller. A longer reply is no sheet of its.
+export const MAX_SHEET_BYTES = 1024 * 1024;
 // An element no copy takes: whatever the copy is shown through.
 export const NO_COPY_ATTR = 'data-no-copy';
 const DROPPED = new Set(['SCRIPT', 'NOSCRIPT', 'TEMPLATE', 'IFRAME', 'OBJECT', 'EMBED', 'SOURCE', 'TRACK']);
@@ -39,7 +42,7 @@ export const readPageCss = (doc = globalThis.document) => Promise.all([...doc.st
   try {
     const res = await guardedFetch(s.href);
     if (!res.ok) throw new Error(`${res.status}`);
-    written.set(s.href, await res.text());
+    written.set(s.href, new TextDecoder().decode(await readCapped(res, MAX_SHEET_BYTES)));
   } catch { written.delete(s.href); }
 }));
 const textOf = (sheet, rules) => (sheet.href ? written.get(sheet.href) : sheet.ownerNode?.textContent)

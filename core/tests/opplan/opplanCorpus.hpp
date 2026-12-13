@@ -2,41 +2,23 @@
 #include "jsText.hpp"
 #include "jsonReader.hpp"
 #include "jsonWriter.hpp"
+#include "../repoFiles.hpp"
 
 #include <filesystem>
-#include <fstream>
 #include <map>
-#include <sstream>
 #include <string>
 
 // The op-plan corpus as the core suites read it: the canonical registry under common/config/llm/,
 // its fixtures under common/fixtures/llm/, each case's text built the way genOpPlanFixtures.mjs does.
 namespace opplanCorpus {
 
-  inline std::filesystem::path repoRoot() {
-    std::filesystem::path dir = std::filesystem::current_path();
-    for (int i = 0; i < 16; ++i) {
-      if (std::filesystem::exists(dir / "CLAUDE.md")) return dir;
-      if (!dir.has_parent_path() || dir.parent_path() == dir) break;
-      dir = dir.parent_path();
-    }
-    return {};
-  }
+  inline std::filesystem::path llmDir() { return repoFiles::root() / "common" / "config" / "llm"; }
+  inline std::filesystem::path llmFixturesDir() { return repoFiles::root() / "common" / "fixtures" / "llm"; }
 
-  inline std::string slurp(const std::filesystem::path& p) {
-    std::ifstream in(p, std::ios::binary);
-    std::stringstream buf;
-    buf << in.rdbuf();
-    return buf.str();
-  }
-
-  inline std::filesystem::path llmDir() { return repoRoot() / "common" / "config" / "llm"; }
-  inline std::filesystem::path llmFixturesDir() { return repoRoot() / "common" / "fixtures" / "llm"; }
-
-  inline std::string registryText() { return slurp(llmDir() / "opRegistry.json"); }
+  inline std::string registryText() { return repoFiles::read(llmDir() / "opRegistry.json"); }
 
   inline stencil::core::json::Value readFile(const std::filesystem::path& p) {
-    return stencil::core::json::readJson(slurp(p)).value;
+    return stencil::core::json::readJson(repoFiles::read(p)).value;
   }
 
   inline std::string fromBase64(const std::string& s) {

@@ -43,6 +43,9 @@ public sealed class SendChatActionRequest() : RequestBase<bool>("sendChatAction"
     public required long ChatId { get; init; }
 
     public required ChatAction Action { get; init; }
+
+    // An indicator is not worth a flood wait ahead of the reply it announces.
+    protected override bool CanReplay() => false;
 }
 
 public sealed class AnswerCallbackQueryRequest() : RequestBase<bool>("answerCallbackQuery")
@@ -50,6 +53,9 @@ public sealed class AnswerCallbackQueryRequest() : RequestBase<bool>("answerCall
     public required string CallbackQueryId { get; init; }
 
     public string? Text { get; init; }
+
+    // It only dismisses the tap's spinner, and a waited-out answer is past Telegram's window.
+    protected override bool CanReplay() => false;
 }
 
 public sealed class GetMeRequest() : RequestBase<User>("getMe");

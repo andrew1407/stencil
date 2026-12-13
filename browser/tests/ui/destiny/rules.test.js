@@ -58,7 +58,7 @@ test('the picture: a seeded burst of embers round the fire triangle, hot at its 
   assert.ok(calls.some(([k]) => k === 'clip'), 'the swirl is held inside the triangle');
 });
 
-test('STENCIL across the top in green with a dark rim, closed and locked', () => {
+test('STENCIL across the top in the word\'s own colour with its rim, closed and locked', () => {
   const { width: w, height: h } = DESTINY.image;
   const lines = wordLines(w, h);
   assert.equal(lines.length, 7);

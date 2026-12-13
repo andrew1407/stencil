@@ -80,6 +80,39 @@ test('a viewer on its host\'s project: every write throws the gate\'s reason and
   }
 });
 
+// Every setting the shared project carries (console/settingsFacade.js PROJECT_SETTINGS) and every project member
+// that writes it (console/project.js SHARED_WRITES), each tried — on the settings object and on the facade itself.
+const SHARED_SETTINGS = {
+  filter: 'sepia', filterColor: '#00ff00', pageSize: 'A3', pageWidth: 10, pageHeight: 12, pageFit: 'fitPortrait',
+  pageAnchor: 'top', allowFormulas: true, formulaX: 'x*2', formulaY: 'y+1', projectColor: '#ff5623',
+  description: 'mine now', keywords: ['a'],
+};
+const PROJECT_WRITES = {
+  name: (p) => { p.name = 'Renamed'; }, color: (p) => { p.color = '#ff5623'; }, description: (p) => { p.description = 'd'; },
+  keywords: (p) => { p.keywords = ['a']; }, blankColor: (p) => { p.blankColor = '#000000'; },
+  addKeywords: (p) => p.addKeywords('a'), removeKeywords: (p) => p.removeKeywords('a'),
+};
+
+test('a viewer sets none of the shared project\'s settings, by either spelling, nor any of its project fields', () => {
+  for (const [key, value] of Object.entries(SHARED_SETTINGS)) {
+    for (const where of ['settings', 'facade']) {
+      const app = guestApp('view');
+      const stencil = createStencil(app);
+      const target = where === 'settings' ? stencil.settings : stencil;
+      if (!(key in target)) { assert.equal(where, 'facade', `settings.${key} exists`); continue; }
+      const before = snapshot(app);
+      assert.throws(() => { target[key] = value; }, SAID, `${where}.${key}`);
+      assert.equal(snapshot(app), before, `${where}.${key} reached the editor`);
+    }
+  }
+  for (const [name, write] of Object.entries(PROJECT_WRITES)) {
+    const app = guestApp('view');
+    const before = snapshot(app);
+    assert.throws(() => write(createStencil(app).getProjectByName('Shared')), SAID, `project.${name}`);
+    assert.equal(snapshot(app), before, `project.${name} reached the editor`);
+  }
+});
+
 test('reading, zooming and copying stay a viewer\'s', () => {
   const app = guestApp('view');
   const stencil = createStencil(app);

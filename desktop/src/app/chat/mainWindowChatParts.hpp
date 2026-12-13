@@ -16,6 +16,7 @@
 #include <QTimer>
 #include <QVector>
 #include <QWidget>
+#include "../../support/sheets/solidBorders.hpp"
 
 namespace stencil::gui {
 
@@ -100,6 +101,7 @@ namespace stencil::gui {
       auto* lay = new QHBoxLayout(this);
       lay->setContentsMargins(14, 10, 14, 10);
       label = new QLabel(this);
+      label->setTextFormat(Qt::PlainText);   // the model's reply or the provider's error, never markup
       lay->addWidget(label);
       timer = new QTimer(this);
       timer->setSingleShot(true);
@@ -110,8 +112,8 @@ namespace stencil::gui {
 
     void showToast(const QString& text, bool success, std::function<void()> onClick) {
       this->onClick = std::move(onClick);
-      setStyleSheet(
-          support::chatToastSheet(QLatin1String(success ? CHAT_STATUS_OK_COLOR : CHAT_STATUS_BAD_COLOR)));
+      setStyleSheet(stencil::support::solidSheet(
+          support::chatToastSheet(QLatin1String(success ? CHAT_STATUS_OK_COLOR : CHAT_STATUS_BAD_COLOR))));
       label->setText(text);
       reposition();
       show();

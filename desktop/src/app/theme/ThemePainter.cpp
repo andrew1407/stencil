@@ -9,8 +9,6 @@
 #include "../../support/skin/SkinLookStrategy.hpp"
 #include "../../support/skin/skinSheet.hpp"
 #include "../../support/skinPrefs.hpp"
-#include "../../support/vice/icons.hpp"
-#include "../../support/vice/inks.hpp"
 #include "theme.hpp"
 #include "tipContent.hpp"
 
@@ -20,6 +18,7 @@
 #include <QLabel>
 #include <QPainter>
 #include <QPainterPath>
+#include "../../support/sheets/solidBorders.hpp"
 
 namespace stencil::gui {
 
@@ -75,7 +74,7 @@ namespace stencil::gui {
     for (QCheckBox* box : {hooks.tools->showPointsCheck, hooks.tools->showLinesCheck}) {
       if (!box) continue;
       // Through the stylesheet so it reaches sizeHint (setMinimumWidth does not).
-      box->setStyleSheet(support::viewToggleSheet());
+      box->setStyleSheet(stencil::support::solidSheet(support::viewToggleSheet()));
       for (QWidget* p = box->parentWidget(); p && p != &w; p = p->parentWidget()) {
         if (!p->layout()) continue;
         p->layout()->invalidate();
@@ -91,7 +90,7 @@ namespace stencil::gui {
     const QString ink = support::skinTraits().isInfoInkMuted ? QStringLiteral("#9aa0a8")
                         : info.isValid() ? (info.alpha() < 255 ? support::skinRgba(info) : info.name())
                         : themePalette(hooks.painted->dark, hooks.settings->accentColor).textMain.name();
-    hooks.tools->imageSizeInfo->setStyleSheet(support::imageSizeInfoSheet(ink));
+    hooks.tools->imageSizeInfo->setStyleSheet(stencil::support::solidSheet(support::imageSizeInfoSheet(ink)));
   }
 
   void ThemePainter::syncImageInfoDockHeight() {

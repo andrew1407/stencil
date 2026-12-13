@@ -3,7 +3,6 @@ using Stencil.TelegramBot.Infrastructure.Configuration;
 using Stencil.TelegramBot.Infrastructure.Sessions;
 using Stencil.TelegramBot.Tests.Doubles;
 using Stencil.TelegramBot.Bot.Telegram.Api;
-using Stencil.TelegramBot.Bot.Telegram.Commands;
 
 namespace Stencil.TelegramBot.Tests.Telegram;
 
@@ -13,29 +12,18 @@ public sealed class LinkHandlerTests : IDisposable
     private const long _userId = 91;
     private const long _chatId = 92;
 
-    private readonly string _dataDir;
     private readonly MockBotClient _bot = new();
     private readonly InMemorySessionStore _store = new();
+    private HandlerRig? _rig;
 
-    public LinkHandlerTests()
-    {
-        _dataDir = TempDirs.New("bot-link");
-    }
+    public void Dispose() => _rig?.Dispose();
 
-    public void Dispose()
-    {
-        TempDirs.Delete(_dataDir);
-    }
+    // Built on the first use, under the browser app base the test names (null: the default base).
+    private HandlerRig rig(string? browserAppUrl) =>
+        _rig ??= new HandlerRig("bot-link", _userId, _chatId,
+            browserAppUrl is null ? null : new BotOptions { BrowserAppUrl = browserAppUrl }, _store, bot: _bot);
 
-    private CommandHandlers handlers(string? browserAppUrl) =>
-        TestHandlers.Create(
-            browserAppUrl is null
-                ? new BotOptions { DataDir = _dataDir }                                  // the default base
-                : new BotOptions { DataDir = _dataDir, BrowserAppUrl = browserAppUrl },
-            _store, new MockStencilCli(), _bot);
-
-    private Task dispatch(string? browserAppUrl, string text = "/link") =>
-        handlers(browserAppUrl).DispatchAsync(_userId, _chatId, CommandParser.Parse(text), CancellationToken.None);
+    private Task dispatch(string? browserAppUrl, string text = "/link") => rig(browserAppUrl).Dispatch(text);
 
     private async Task seedActiveProject()
     {
@@ -122,9 +110,11 @@ public sealed class LinkHandlerTests : IDisposable
         {
             await dispatch("https://stencil.example/app", text);
         }
+        // The 🔗 Link button of the project row.
+        await rig("https://stencil.example/app").Tap("link");
 
         List<SendMessageRequest> replies = _bot.Requests.OfType<SendMessageRequest>().ToList();
-        Assert.Equal(4, replies.Count);
+        Assert.Equal(5, replies.Count);
         Assert.All(replies, r => Assert.Contains("launch.html#stencil-desktop=", r.Text));
     }
 }

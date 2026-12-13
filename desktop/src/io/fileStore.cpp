@@ -95,7 +95,7 @@ namespace stencil::gui {
     return lines;
   }
 
-  // Crop keys are the browser's {x,y,w,h}; legacy {width,height} still reads. Filter + tint ride
+  // Crop keys are the browser's {x,y,w,h}, the only spelling read. Filter + tint ride
   // along (browser storage.js #buildLayout) so a reopened project restores the same look.
   QJsonObject fileStore::buildLayoutJson(int w, int h, const core::Lines& lines,
                                          const QString& imageFilter,

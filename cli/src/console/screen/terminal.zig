@@ -2,6 +2,7 @@
 //! normal exit, a panic, SIGTERM/SIGHUP/SIGINT/SIGQUIT: raw mode, the alternate screen, mouse
 //! tracking, bracketed paste, autowrap, the skin's colours. SIGWINCH wakes the input poll.
 const std = @import("std");
+const builtin = @import("builtin");
 const skin = @import("../../app/skin.zig");
 
 // Only write(2), tcsetattr(3) and plain loads here: `restoreTerminal` runs inside signal handlers.
@@ -59,6 +60,17 @@ pub fn restoreTerminal() void {
         std.posix.tcsetattr(raw_fd, .FLUSH, raw_orig) catch {};
         raw_fd = -1;
     }
+}
+
+/// A panic handler that puts back every mode still held, then hands over to `report` (main.zig
+/// installs it over the standard report). The console, and so a held terminal, exists only on POSIX.
+pub fn restoringPanic(comptime report: fn ([]const u8, ?usize) noreturn) fn ([]const u8, ?usize) noreturn {
+    return struct {
+        fn handler(msg: []const u8, first_trace_addr: ?usize) noreturn {
+            if (builtin.os.tag != .windows) restoreTerminal();
+            report(msg, first_trace_addr);
+        }
+    }.handler;
 }
 
 /// The read end the input poll watches beside the tty: readable after a resize (-1 = none).

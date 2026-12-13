@@ -65,8 +65,10 @@ test('openColorPicker places the field before the picker opens and drops the con
     'a visible colour field opens where it already is');
 });
 
-test('a Lines-tab swatch picker opens over the swatch it is handed at open time', () => {
+test('a Lines-tab swatch picker opens over the swatch it is handed at open time', (t) => {
   const host = { kids: [], appendChild(el) { this.kids.push(el); } };
+  const make = globalThis.document.createElement;
+  t.after(() => { globalThis.document.createElement = make; });
   globalThis.document.createElement = () => {
     const el = fieldUnder({ ox: 744, oy: 70 });
     el.addEventListener = () => {};

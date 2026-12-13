@@ -12,6 +12,10 @@ export declare const MAX_ATTACHMENTS: number;
 export declare const EDGE_MAP_SENTENCE: string;
 export declare const CHAT_ATTACHMENTS_EVENT: string;
 export declare const VIDEO_FRAME_COUNT: number;
+/** True while a plan's actions execute: a project switch then is the plan's own op. */
+export declare const planRunning: () => boolean;
+/** Runs `fn` with planRunning() true; an aborted `signal` throws an AbortError and runs nothing. */
+export declare const whilePlanRuns: <T>(fn: () => Promise<T>, signal?: AbortSignal | null) => Promise<T>;
 
 /** §2.1 `save` with no name: the attachment's basename, or '' — the surface then falls back. */
 export declare const attachmentSaveName: (attachment: { name?: string } | null | undefined) => string;

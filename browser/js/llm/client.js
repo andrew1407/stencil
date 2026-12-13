@@ -5,7 +5,7 @@
 // header to browser-extension/src/llm/client.js; anything per-surface lives in surface.js.
 import PROVIDERS_ASSET from '../../../common/config/llm/providers.json' with { type: 'json' };
 import { ASSISTANT_OFF_TEXT, defaultGetToken, isLoopbackHost } from './surface.js';
-import { LlmError, getInfo, keyedInit, postJson, upstreamFailure } from './http.js';
+import { LlmError, describeError, getInfo, keyedInit, postJson, upstreamFailure } from './http.js';
 import { REPLY_IMAGE_PARTS, keepReplyImages, openaiText } from './replyImages.js';
 export { LlmError, sanitizeProviderText } from './http.js';
 
@@ -16,6 +16,7 @@ const PROBE_TIMEOUT_MS = PROVIDERS_ASSET.timeouts.probeMs;
 const { anthropicUpstream: ANTHROPIC, serverDefaults: ANTHROPIC_DEFAULTS } = PROVIDERS_ASSET;
 export const NO_KEY_TEXT = 'no API key for this session';
 const TRUNCATED_TEXT = 'Response truncated — the model hit its output limit; try a shorter request';
+const REFUSED_TEXT = 'The model refused this request';
 
 // Human names for status lines ("Ollama @ localhost:11434 — connected").
 // 'none' is the local-only off state — not a provider, so not in providers.json.
@@ -67,10 +68,10 @@ const WIRES = Object.freeze({
       stream: false,
       messages: [{ role: 'system', content: system }, ...msgs.map(ollamaMessage)],
     }),
-    // A 2xx body without a reply string (e.g. an error-shaped {"error":…}) is a
-    // typed badReply, never a silent "" (parity with the other surfaces).
+    // done_reason "length" is a typed truncation; a 2xx body without a reply string is a typed badReply.
     reply: (r) => {
-      const content = r.message?.content;
+      if (r?.done_reason === 'length') throw LlmError.truncated(TRUNCATED_TEXT);
+      const content = r?.message?.content;
       if (typeof content !== 'string') throw LlmError.badReply('malformed ollama response (no message.content)');
       return content;
     },
@@ -88,8 +89,11 @@ const WIRES = Object.freeze({
     }),
     // A pictured reply may carry no content at all (§6.6); otherwise its text is required.
     reply: (r, pictured) => {
-      const raw = r.choices?.[0]?.message?.content;
+      const raw = r?.choices?.[0]?.message?.content;
       const content = openaiText(raw);
+      const finish = r?.choices?.[0]?.finish_reason;
+      if (finish === 'length') throw LlmError.truncated(TRUNCATED_TEXT);
+      if (finish === 'content_filter') throw LlmError.refusal(content || REFUSED_TEXT);
       if (content === null && !(pictured && raw == null)) throw LlmError.badReply('malformed response (no choices[0].message.content)');
       return content ?? '';
     },
@@ -105,9 +109,9 @@ const WIRES = Object.freeze({
     // stopReason handling per contract §6.3: truncated/refused replies are typed
     // errors for the chat UI to render — NEVER parsed as an op-plan.
     reply: (r) => {
-      if (r.stopReason === 'max_tokens') throw LlmError.truncated(TRUNCATED_TEXT);
-      if (r.stopReason === 'refusal') throw LlmError.refusal(r.text || 'The model refused this request');
-      if (typeof r.text !== 'string') throw LlmError.badReply('malformed server response (no text)');
+      if (r?.stopReason === 'max_tokens') throw LlmError.truncated(TRUNCATED_TEXT);
+      if (r?.stopReason === 'refusal') throw LlmError.refusal(r.text || REFUSED_TEXT);
+      if (typeof r?.text !== 'string') throw LlmError.badReply('malformed server response (no text)');
       return r.text;
     },
     models: (v) => (v?.model ? [v.model] : []),
@@ -130,7 +134,7 @@ const WIRES = Object.freeze({
     reply: (r) => {
       const text = listOf(r?.content).map((b) => (b?.type === 'text' && typeof b.text === 'string' ? b.text : '')).join('');
       if (r?.stop_reason === 'max_tokens') throw LlmError.truncated(TRUNCATED_TEXT);
-      if (r?.stop_reason === 'refusal') throw LlmError.refusal(text || 'The model refused this request');
+      if (r?.stop_reason === 'refusal') throw LlmError.refusal(text || REFUSED_TEXT);
       if (!Array.isArray(r?.content)) throw LlmError.badReply('malformed response (no content[] text)');
       return text;
     },
@@ -167,12 +171,13 @@ export const createLlmClient = ({ settings, fetchImpl = globalThis.fetch?.bind(g
     const { info, wire } = wireFor(s.provider);
     if (!wire) throw LlmError.http(`Unknown LLM provider "${s.provider}"`);
     const base = wire.base(s);
-    if (!base) throw LlmError.http(wire.unset);
+    if (!base) throw LlmError.config(wire.unset);
     if (wire.keyed && !s.apiKey) throw LlmError.disabled(NO_KEY_TEXT);
     const url = `${base}${info.chatPath}`;
     const init = wire.init?.(url);
     const headers = wire.auth(s, wire.session ? await resolveToken(s.serverUrl) : '');
-    const r = await postJson(fetchImpl, url, wire.body(s, system, messages || []), headers, signal, wire.failure?.(s), init);
+    const failure = wire.failure ? wire.failure(s) : describeError(s.apiKey);
+    const r = await postJson(fetchImpl, url, wire.body(s, system, messages || []), headers, signal, failure, init);
     const pictures = keepReplyImages(REPLY_IMAGE_PARTS[info.wire](r));
     return { text: wire.reply(r, pictures.images.length > 0), ...pictures };
   };

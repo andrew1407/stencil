@@ -29,10 +29,7 @@ namespace stencil::gui {
   QString fileStore::loadSkin(QJsonObject* scenes) {
     const QJsonObject o = readJson(stateDir() + "/skin.json").object();
     if (scenes) *scenes = o.value("scenes").toObject();
-    const QString name = o.value("skin").toString();
-    for (const char* known : {"webcore", "aqua", "retrowave", "vice", "destiny", "creed", "playstencil", "feelstencil"})
-      if (name == QLatin1String(known)) return name;
-    return QString();
+    return o.value("skin").toString();
   }
   void fileStore::saveSkin(const QString& name, const QJsonObject* scenes) {
     QJsonObject o = readJson(stateDir() + "/skin.json").object();

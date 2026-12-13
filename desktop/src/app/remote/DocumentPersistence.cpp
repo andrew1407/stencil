@@ -1,6 +1,7 @@
 #include "SharedState.hpp"
 #include "../../support/rowWork.hpp"
 #include "DocumentPersistence.hpp"
+#include "MediaLoader.hpp"   // decodeCappedFile
 #include <QComboBox>
 #include <QScrollArea>
 #include <QScrollBar>
@@ -75,7 +76,7 @@ namespace stencil::gui {
     };
     if (s.imagePath.isEmpty()) return land(QImage());
     const QString path = s.imagePath;
-    hooks.decode([path] { return QImage(path); }, land, reveal);
+    hooks.decode([path] { return decodeCappedFile(path); }, land, reveal);   // the shared decode cap
     hooks.projects->docSource.sessionLoad = hooks.canvas()->pictureGeneration();
   }
 

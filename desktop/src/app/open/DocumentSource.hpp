@@ -37,6 +37,17 @@ namespace stencil::gui {
     quint64 mediaLoad = 0;
     quint64 sessionLoad = 0;
     bool revealHeld = false;
+    // Pictures asked for that never landed (a failed fetch, decode or read): a linked script stops
+    // waiting for its picture when this moves.
+    quint64 loadFailures = 0;
+
+    // A new picture's provenance, whole: where it came from and a blank's fill ("" for a picture), so
+    // nothing of the picture before it (a blank's colour above all) carries into this one.
+    void setOrigin(const QString& source, const QString& resource, const QString& fill = {}) {
+      currentSource = source;
+      currentResource = resource;
+      blankColor = fill;
+    }
 
     void setBytes(const QByteArray& bytes, const QString& ext) {
       sourceBytes = bytes;

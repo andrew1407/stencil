@@ -3,7 +3,9 @@ import assert from 'node:assert';
 
 // Install localStorage BEFORE the imports (llmSettings/connectionStore read it).
 import { installMemoryStorage } from '../../helpers/memoryStorage.js';
-import { makeStore } from '../../helpers/chatStoreRig.js';
+import {
+  makeStore, makeConn, makePersistApp, enabledSettings, disabledSettings,
+} from '../../helpers/chatStoreRig.js';
 
 const mem = installMemoryStorage()._map;
 
@@ -14,30 +16,8 @@ const {
   clearSharedConversation,
 } = await import('../../../js/llm/chat/session.js');
 
-
-// A mock connected server: records file calls, serves a canned chat doc.
-const makeConn = (chatDocJson = null) => ({
-  putFile: async (id, kind, bytes, opts) => { conn.puts.push({ id, kind, bytes, opts }); },
-  deleteFile: async (id, kind) => { conn.deletes.push({ id, kind }); },
-  fetchFile: async (id, kind) => {
-    conn.fetches.push({ id, kind });
-    if (chatDocJson == null) { const e = new Error('HTTP 404'); e.status = 404; throw e; }
-    return { text: async () => chatDocJson };
-  },
-  puts: [], deletes: [], fetches: [],
-});
 let conn;
-
-const makeApp = ({ activeId = 'p_a', temporary = false, incognito = false, meta = {} } = {}) => ({
-  storage: {
-    activeId, temporary, incognito,
-    store: { getMeta: (id) => meta[id] || null },
-  },
-  connections: { get: (url) => (conn && url === 'http://srv:8090' ? conn : null) },
-});
-
-const enabledSettings = () => ({ saveChats: true });
-const disabledSettings = () => ({ saveChats: false });
+const makeApp = (opts) => makePersistApp(opts, () => conn);
 
 beforeEach(() => {
   resetChatLog();
@@ -143,7 +123,7 @@ test('projectOpened restores rows + controller history without writing back', as
   ]);
   const ctrl = peekChatController(app);
   assert.deepStrictEqual(ctrl.history, [
-    { role: 'user', text: 'old turn' }, { role: 'assistant', text: 'old reply' },
+    { role: 'user', text: 'old turn', restored: true }, { role: 'assistant', text: 'old reply', restored: true },
   ]);
   assert.deepStrictEqual(store.calls.save, [], 'a restore never writes back');
   forgetChatController(app);

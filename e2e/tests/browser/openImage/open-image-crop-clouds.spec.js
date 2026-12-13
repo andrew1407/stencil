@@ -6,6 +6,7 @@ import { pngFile } from '../../../helpers/png.js';
 import {
   sizeRow, customGroup, toggle, chooseRatio, openModal,
 } from '../../../helpers/openImage.js';
+import { stillBoxes } from '../../../helpers/boot.js';
 
 // Switching to/from Custom used to be a plain display toggle — no cloud of its own, unlike
 // every other arrival/departure in this dialog (user report).
@@ -45,7 +46,7 @@ test('disabling Crop while Custom is picked keeps its cloud off the Incognito ro
   await expect(sizeRow(page)).toBeVisible();
   await chooseRatio(page, 'Custom');
   await expect(customGroup(page)).toBeVisible();
-  await page.waitForTimeout(700);   // the arrival settles before the disable under test
+  await stillBoxes(page, '#open-image-modal-overlay');   // the arrival settles before the disable under test
 
   const overshoot = await page.evaluate(async () => {
     const incogTop = document.getElementById('open-image-incognito-row').getBoundingClientRect().top;
@@ -71,7 +72,7 @@ test('disabling Crop scatters a cloud no wider than the selector, not the whole 
   await expect(page.locator('#open-image-crop-row')).toBeVisible({ timeout: 10_000 });
   await toggle(page).check();
   await expect(sizeRow(page)).toBeVisible();
-  await page.waitForTimeout(700);
+  await stillBoxes(page, '#open-image-modal-overlay');
 
   const { maxWidth, ctrlWidth } = await page.evaluate(async () => {
     const ctrl = document.querySelector('#open-image-crop-size-row .oi-crop-size');

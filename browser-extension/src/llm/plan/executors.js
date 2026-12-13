@@ -4,9 +4,7 @@
 // Every capability is injected; a surface that lacks one warns instead of throwing.
 // `history` is the controller's live message array — openUrl's echo guard reads it.
 
-// A whole word of the user's text, less surrounding brackets and punctuation: a prefix of a typed URL never matches.
-const typedUrl = (text, url) => String(text).split(/[\s<>"'`]+/)
-  .some((w) => w === url || w.replace(/^[([{]+/, '').replace(/[)\]}.,;:!?]+$/, '') === url);
+import { urlEchoedByUser } from './userEcho.js';
 
 export const createOpExecutors = ({
   history = [], focusImage, openImage, attachImage, pinImage, unpinImage, openUrlImage,
@@ -68,10 +66,10 @@ export const createOpExecutors = ({
     x.cards.push({ kind: 'unpin', indices: a.indices.slice(), unpinned: got });
   },
   openUrl: async (a, x) => {
-    // The model may only ECHO the user: the exact URL must appear in the user's own messages this
-    // conversation — page content, scan results and the model never introduce a host (§10 parity).
-    const typed = history.filter((m) => m.role === 'user').map((m) => m.text).join('\n');
-    if (!typedUrl(typed, a.url)) {
+    // The model may only ECHO the user: the exact URL must stand in what the user typed this
+    // conversation — page content, scan results, the surface's own notes and the model never
+    // introduce a host (§10 parity).
+    if (!urlEchoedByUser(history, a.url)) {
       x.warnings.push(`openUrl blocked: "${a.url}" is not a URL you gave in this conversation`);
       x.cards.push({ kind: 'openUrl', url: a.url, ok: false });
       return;

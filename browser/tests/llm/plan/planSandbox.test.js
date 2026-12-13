@@ -22,7 +22,7 @@ const makeStencil = (w = 8, h = 6, state = {}) => {
   const original = { w, h, data: Uint8Array.from({ length: w * h * 4 }, (_, i) => (i * 37) % 251) };
   const calls = [];
   const st = {
-    calls, original, q: 0, cropRect: { x: 0, y: 0, width: w, height: h }, lines: [],
+    calls, original, q: 0, rect: { x: 0, y: 0, width: w, height: h }, lines: [],
     filter: 'none', filterColor: '#7c3aed', pageSize: 'A4', allowFormulas: false, formulaX: '', formulaY: '',
     showPoints: true, showLines: true, ...state,
   };
@@ -33,31 +33,33 @@ const makeStencil = (w = 8, h = 6, state = {}) => {
   };
   const dims = () => (st.q % 2 ? { w: st.original.h, h: st.original.w } : { w: st.original.w, h: st.original.h });
   st.working = () => {
-    const src = rotated(), r = st.cropRect, out = new Uint8Array(r.width * r.height * 4);
+    const src = rotated(), r = st.rect, out = new Uint8Array(r.width * r.height * 4);
     for (let y = 0; y < r.height; y++) out.set(src.data.subarray(((r.y + y) * src.w + r.x) * 4, ((r.y + y) * src.w + r.x + r.width) * 4), y * r.width * 4);
     return out;
   };
-  Object.defineProperty(st, 'imageSize', { get: () => ({ width: st.cropRect.width, height: st.cropRect.height }) });
+  // The facade's crop is the wire {x,y,w,h}; `rect` is the stub's own working rect.
+  Object.defineProperty(st, 'cropRect', { get: () => ({ x: st.rect.x, y: st.rect.y, w: st.rect.width, h: st.rect.height }) });
+  Object.defineProperty(st, 'imageSize', { get: () => ({ width: st.rect.width, height: st.rect.height }) });
   // The "render": pixels + what the renderer paints over them (filter tint, lines).
-  st.exportImage = async () => JSON.stringify({ w: st.cropRect.width, h: st.cropRect.height, px: [...st.working()],
+  st.exportImage = async () => JSON.stringify({ w: st.rect.width, h: st.rect.height, px: [...st.working()],
     filter: st.filter, lines: st.showLines ? st.lines : [] });
   const tok = (t, cur, len) => (t == null ? cur : typeof t === 'number' ? cur + t : /%$/.test(t) ? (parseFloat(t) / 100) * len : parseFloat(t));
   st.crop = (spec) => {
     calls.push(['crop', spec]);
-    const d = dims(), r = st.cropRect;
+    const d = dims(), r = st.rect;
     const x1 = tok(spec.x1, r.x, d.w), x2 = tok(spec.x2, r.x + r.width, d.w), y1 = tok(spec.y1, r.y, d.h), y2 = tok(spec.y2, r.y + r.height, d.h);
     const next = roundRect({ x: Math.min(x1, x2), y: Math.min(y1, y2), width: Math.abs(x2 - x1), height: Math.abs(y2 - y1) }, d.w, d.h);
-    const change = cropChangeJS(st.cropRect, next);
+    const change = cropChangeJS(st.rect, next);
     if (change.orientationChanged) st.lines = []; else if (change.scale !== 1) scaleLinePoints(st.lines, change.scale);
-    st.cropRect = next;
+    st.rect = next;
     return st;
   };
   const turn = (cw) => {
     const d = dims();
-    rotateLinePointsQuarter(st.lines, st.cropRect.width, st.cropRect.height, cw);
+    rotateLinePointsQuarter(st.lines, st.rect.width, st.rect.height, cw);
     st.q = (st.q + (cw ? 1 : 3)) % 4;
     const nd = dims();
-    st.cropRect = roundRect(rotateCropRectQuarterJS(st.cropRect, d.w, d.h, cw), nd.w, nd.h);
+    st.rect = roundRect(rotateCropRectQuarterJS(st.rect, d.w, d.h, cw), nd.w, nd.h);
   };
   st.rotateLeft = () => { calls.push(['rotateLeft']); turn(false); return st; };
   st.rotateRight = () => { calls.push(['rotateRight']); turn(true); return st; };
@@ -73,10 +75,10 @@ const makeStencil = (w = 8, h = 6, state = {}) => {
     calls.push(['load']);
     const shot = JSON.parse(url);
     st.original = { w: shot.w, h: shot.h, data: Uint8Array.from(shot.px) };
-    st.q = 0; st.cropRect = { x: 0, y: 0, width: shot.w, height: shot.h }; st.lines = [];
+    st.q = 0; st.rect = { x: 0, y: 0, width: shot.w, height: shot.h }; st.lines = [];
     return st;
   };
-  st.blank = async () => { calls.push(['blank']); st.original = { w: 4, h: 4, data: new Uint8Array(64).fill(255) }; st.q = 0; st.cropRect = { x: 0, y: 0, width: 4, height: 4 }; st.lines = []; return st; };
+  st.blank = async () => { calls.push(['blank']); st.original = { w: 4, h: 4, data: new Uint8Array(64).fill(255) }; st.q = 0; st.rect = { x: 0, y: 0, width: 4, height: 4 }; st.lines = []; return st; };
   return st;
 };
 
@@ -145,7 +147,7 @@ test('a crop variant is re-committed to the saved rect with absolute px tokens',
   st.calls.length = 0;
   await runPlan(st, { variants: [{ label: 'v', actions: VARIANTS.crop }] });
   assert.deepEqual(st.calls.filter((c) => c[0] === 'crop').at(-1)[1], { x1: '1px', x2: '7px', y1: '1px', y2: '5px' });
-  assert.deepEqual(st.cropRect, { x: 1, y: 1, width: 6, height: 4 });
+  assert.deepEqual(st.cropRect, { x: 1, y: 1, w: 6, h: 4 });
 });
 
 test('a variant that throws mid-way is undone only as far as it got', async () => {

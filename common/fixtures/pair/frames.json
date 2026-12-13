@@ -192,6 +192,34 @@
       ]
     },
     {
+      "name": "host-hello-empty-frames-between",
+      "role": "host",
+      "frames": [
+        "01000000000000000000",
+        "0100000000000000000a7b2276223a312c226e61",
+        "01000000000000000000",
+        "0100000000000000000a6d65223a22416e6e222c",
+        "01000000000000000000",
+        "0100000000000000000a22636c69656e74496422",
+        "01000000000000000000",
+        "0100000000000000000a3a226331222c22736563",
+        "01000000000000000000",
+        "01010000000000000009726574223a2273227d"
+      ],
+      "expect": [
+        {
+          "type": "hello",
+          "stream": 0,
+          "json": {
+            "v": 1,
+            "name": "Ann",
+            "clientId": "c1",
+            "secret": "s"
+          }
+        }
+      ]
+    },
+    {
       "name": "guest-welcome",
       "role": "guest",
       "frames": [
@@ -217,6 +245,35 @@
         "0400000000010000000e22474554222c2270617468223a22",
         "0400000000010000000e2f70726f6a65637473222c227175",
         "0400000000010000000e657279223a22222c226865616465",
+        "040100000001000000077273223a7b7d7d"
+      ],
+      "expect": [
+        {
+          "type": "request",
+          "stream": 1,
+          "head": {
+            "method": "GET",
+            "path": "/projects",
+            "query": "",
+            "headers": {}
+          },
+          "bodyHex": ""
+        }
+      ]
+    },
+    {
+      "name": "host-request-empty-frames-between",
+      "role": "host",
+      "frames": [
+        "04000000000100000000",
+        "0400000000010000000e0000003b7b226d6574686f64223a",
+        "04000000000100000000",
+        "0400000000010000000e22474554222c2270617468223a22",
+        "04000000000100000000",
+        "0400000000010000000e2f70726f6a65637473222c227175",
+        "04000000000100000000",
+        "0400000000010000000e657279223a22222c226865616465",
+        "04000000000100000000",
         "040100000001000000077273223a7b7d7d"
       ],
       "expect": [
@@ -1407,6 +1464,155 @@
           "bodyHex": "616161616161616161616161616161616161616161616161616161616161"
         }
       ]
+    },
+    {
+      "name": "picture-answer-at-cap",
+      "role": "guest",
+      "awaiting": [
+        1
+      ],
+      "pictures": [
+        1
+      ],
+      "caps": {
+        "maxChatImageBytes": 4
+      },
+      "frames": [
+        "0501000000010000003d000000357b22737461747573223a3230302c2268656164657273223a7b22636f6e74656e742d74797065223a22696d6167652f706e67227d7d89504e47"
+      ],
+      "expect": [
+        {
+          "type": "response",
+          "stream": 1,
+          "head": {
+            "status": 200,
+            "headers": {
+              "content-type": "image/png"
+            }
+          },
+          "bodyHex": "89504e47"
+        }
+      ]
+    },
+    {
+      "name": "picture-answer-over-cap",
+      "role": "guest",
+      "awaiting": [
+        1
+      ],
+      "pictures": [
+        1
+      ],
+      "caps": {
+        "maxChatImageBytes": 4
+      },
+      "frames": [
+        "0500000000010000003c000000357b22737461747573223a3230302c2268656164657273223a7b22636f6e74656e742d74797065223a22696d6167652f706e67227d7d89504e",
+        "05010000000100000002470d"
+      ],
+      "error": "bodyTooLarge"
+    },
+    {
+      "name": "file-answer-not-held-to-picture-cap",
+      "role": "guest",
+      "awaiting": [
+        1
+      ],
+      "caps": {
+        "maxChatImageBytes": 4
+      },
+      "frames": [
+        "0501000000010000003e000000357b22737461747573223a3230302c2268656164657273223a7b22636f6e74656e742d74797065223a22696d6167652f706e67227d7d89504e470d"
+      ],
+      "expect": [
+        {
+          "type": "response",
+          "stream": 1,
+          "head": {
+            "status": 200,
+            "headers": {
+              "content-type": "image/png"
+            }
+          },
+          "bodyHex": "89504e470d"
+        }
+      ]
+    },
+    {
+      "name": "json-values-at-cap",
+      "role": "host",
+      "caps": {
+        "maxJsonValues": 4
+      },
+      "frames": [
+        "010100000000000000117b2276223a312c2261223a5b312c325d7d"
+      ],
+      "expect": [
+        {
+          "type": "hello",
+          "stream": 0,
+          "json": {
+            "v": 1,
+            "a": [
+              1,
+              2
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "json-values-over-cap",
+      "role": "host",
+      "caps": {
+        "maxJsonValues": 4
+      },
+      "frames": [
+        "010100000000000000137b2276223a312c2261223a5b312c322c335d7d"
+      ],
+      "error": "badJson"
+    },
+    {
+      "name": "json-values-strings-skipped",
+      "role": "host",
+      "caps": {
+        "maxJsonValues": 2
+      },
+      "frames": [
+        "010100000000000000127b2276223a312c2273223a222c2c5b7b227d"
+      ],
+      "expect": [
+        {
+          "type": "hello",
+          "stream": 0,
+          "json": {
+            "v": 1,
+            "s": ",,[{"
+          }
+        }
+      ]
+    },
+    {
+      "name": "head-values-over-cap",
+      "role": "host",
+      "caps": {
+        "maxJsonValues": 4
+      },
+      "frames": [
+        "04010000000100000038000000347b226d6574686f64223a22474554222c2270617468223a222f78222c227175657279223a22222c2268656164657273223a7b7d7d"
+      ],
+      "error": "badHead"
+    },
+    {
+      "name": "event-values-over-cap",
+      "role": "guest",
+      "caps": {
+        "maxJsonValues": 2
+      },
+      "frames": [
+        "060100000002000000167b2274797065223a2278222c2261223a5b312c325d7d"
+      ],
+      "error": "badJson"
     }
   ]
 }

@@ -73,5 +73,3 @@ export const rowUrls = (list) => rows(list).map((r) => r.dataset.url);
 export const hasClass = (el, c) => el.classList.contains(c);
 export const descendants = (el) => el.children.flatMap((c) => [c, ...(c.children ? descendants(c) : [])]);
 export const find = (el, cls) => descendants(el).find((c) => c.classList?.contains(cls)) ?? null;
-
-export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

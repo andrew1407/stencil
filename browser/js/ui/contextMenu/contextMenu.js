@@ -37,7 +37,6 @@ import { perFrame } from '../../utils.js';
 import { subscribe, EVENTS } from '../../eventBus/appBus.js';
 
 // The custom right-click context menu.
-const SUBMENU_HIDE_DELAY_MS = 180; // grace period before a submenu closes on mouseleave
 const ASSIST_SCROLL_GRACE_MS = 900; // window in which an assistant-caused scroll can't close the menu
 
 export class StencilContextMenu extends StencilElement {

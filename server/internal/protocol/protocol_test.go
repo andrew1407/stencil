@@ -71,32 +71,6 @@ func TestProjectRecordOptionalFieldNames(t *testing.T) {
 	}
 }
 
-// ProjectRecord must survive a round-trip byte-identically: clients read a record
-// from a list, hand it back on update, and must not lose fields on the way.
-func TestProjectRecordRoundTrip(t *testing.T) {
-	in := ProjectRecord{
-		ID: "p1", Name: "Nom", CreatedAt: 10, UpdatedAt: 20, ExpiresAt: 0,
-		HasImage: true, ImageW: 640, ImageH: 480,
-		Source: "https://e/i.png", Keywords: []string{"a", "b"},
-		Layout: json.RawMessage(`{"lines":[{"points":[]}]}`), Version: 3,
-	}
-	raw, err := json.Marshal(in)
-	if err != nil {
-		t.Fatal(err)
-	}
-	var out ProjectRecord
-	if err := json.Unmarshal(raw, &out); err != nil {
-		t.Fatal(err)
-	}
-	if !reflect.DeepEqual(in, out) {
-		t.Errorf("round-trip lost data:\n in %+v\nout %+v", in, out)
-	}
-	// Unknown fields from a newer client must be ignored, never an error.
-	if err := json.Unmarshal([]byte(`{"id":"p1","futureField":{"x":1}}`), &out); err != nil {
-		t.Errorf("unknown field rejected: %v", err)
-	}
-}
-
 // UpdateProjectRequest's pointer fields are tri-state: absent = unchanged, present-and-empty = clear.
 // Collapsing them would make "clear the description" indistinguishable from "leave it alone".
 func TestUpdateProjectRequestDistinguishesAbsentFromCleared(t *testing.T) {

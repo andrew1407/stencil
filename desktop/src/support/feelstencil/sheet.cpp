@@ -1,6 +1,5 @@
 #include "sheet.hpp"
 
-#include "../aqua/still.hpp"
 #include "../retrowave/tokens.hpp"
 #include "../skin/SkinTraits.hpp"
 #include "../skin/skinSheet.hpp"
@@ -15,10 +14,6 @@ namespace stencil::support {
   using stencil::gui::Palette;
 
   namespace {
-    const QString& overlayTemplate() {
-      static const QString tpl = stencil::gui::readStylesheet(QStringLiteral("feelstencil"));
-      return tpl;
-    }
     QString face() { return QStringLiteral(R"("Segoe UI", "Selawik", "Helvetica Neue", Arial, sans-serif)"); }   // tokens.css --fl-face
     QString pane(const FlTokens& t) {
       return QStringLiteral("qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 %1, stop:1 %2)").arg(t.paneTop.name(), t.paneFoot.name());
@@ -55,12 +50,11 @@ namespace stencil::support {
         {"%FL_SUB_ARROW%", subMenuArrowPath(t.ink)}, {"%FL_CARET%", caretImagePath(t.onTile)}, {"%FL_CARET_DEAD%", caretImagePath(t.disabledText)}, {"%FL_CARET_FIELD%", caretImagePath(t.muted)}, {"%FL_SUB_ARROW_HOT%", subMenuArrowPath(t.onTile)},
         {"%MENU_PAD_R%", QString::number(CTX_ROW_RIGHT_PAD_PX)},
         {"%MENU_PAD_R_IN%", QString::number(CTX_ROW_RIGHT_PAD_PX - 1)}, {"%FL_FACE%", face()}};
-    return stencil::gui::fillStylesheetTokens(overlayTemplate(), values) + accentRowTileSheet();
+    return skinOverlay("feelstencil", values) + accentRowTileSheet();
   }
 
   QString buildFeelStencilStylesheet(bool dark, const QString& accentKey) {
-    setSkinAccent(stencil::gui::accentPrimary(accentKey));
-    return withoutHover(stencil::gui::buildStylesheet(dark, accentKey)) + feelStencilOverlay(dark, accentKey);
+    return hoverlessSkinStylesheet(dark, accentKey, &feelStencilOverlay);
   }
 
   QColor feelStencilToken(const char* css, bool dark) {

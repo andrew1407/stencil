@@ -1,7 +1,6 @@
 #include "sheet.hpp"
 
 #include "config.hpp"
-#include "../aqua/still.hpp"
 #include "../retrowave/tokens.hpp"
 #include "../skin/SkinTraits.hpp"
 #include "../skin/skinSheet.hpp"
@@ -15,10 +14,6 @@ namespace stencil::support {
   using stencil::gui::Palette;
 
   namespace {
-    const QString& overlayTemplate() {
-      static const QString tpl = stencil::gui::readStylesheet(QStringLiteral("playstencil"));
-      return tpl;
-    }
     QString face() { return QStringLiteral(R"("Helvetica Neue", "Segoe UI", Arial, sans-serif)"); }   // tokens.css --ps-face
     QColor pane(const PsTokens& t) { return rwOver(t.sheet, t.deep); }
     QString paneOf(const PsTokens& t) { return psDown(rwOver(t.sheetHi, t.deep), pane(t), 0.4); }
@@ -54,12 +49,11 @@ namespace stencil::support {
         {"%PS_HALO_HALF%", skinRgba(withAlpha(t.halo, 0.5))}, {"%PS_HALO_TENTH%", skinRgba(withAlpha(t.halo, 0.1))},
         {"%PS_SUB_ARROW%", subMenuArrowPath(t.ink)}, {"%PS_TICK%", checkTickPath(t.ink)}, {"%MENU_PAD_R%", QString::number(CTX_ROW_RIGHT_PAD_PX)},
         {"%PS_FACE%", face()}};
-    return stencil::gui::fillStylesheetTokens(overlayTemplate(), values);
+    return skinOverlay("playstencil", values);
   }
 
   QString buildPlayStencilStylesheet(bool dark, const QString& accentKey) {
-    setSkinAccent(stencil::gui::accentPrimary(accentKey));
-    return withoutHover(stencil::gui::buildStylesheet(dark, accentKey)) + playStencilOverlay(dark, accentKey);
+    return hoverlessSkinStylesheet(dark, accentKey, &playStencilOverlay);
   }
 
   QColor playStencilToken(const char* css, bool dark) {

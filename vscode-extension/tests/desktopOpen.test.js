@@ -4,6 +4,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
 import { open, openedPayload, withHost } from './helpers/webHost.js';
 
 const linkParams = (calls) => new URL(String(calls.opened.at(-1))).searchParams;
@@ -58,4 +62,30 @@ test('a #, & or + in the script survives both hand-offs, and the mode rides afte
     assert.deepEqual(openedPayload(calls), {
       script: `@source https://cdn.example/i.png:\n${script}`, scriptMode: 'open' });
   });
+});
+
+// The OS launcher takes far less than a page URL: the cap is on the encoded link, not the script.
+test('a desktop link past the launcher\'s length is refused, and so is a picture past the inline cap', async () => {
+  await withHost({}, async ({ calls, vscode, web }) => {
+    open(vscode, { text: `@source https://cdn.example/i.png:\n# ${'x'.repeat(999_000)}\n` });
+    await web.runInDesktop();
+    assert.equal(calls.opened.length, 1, 'under the cap it goes');
+    open(vscode, { text: `@source https://cdn.example/i.png:\n# ${'\n'.repeat(400_000)}\n` });
+    await web.runInDesktop();
+    assert.equal(calls.opened.length, 1, 'each line break is three characters in the link');
+    assert.equal(calls.errors.at(-1), web.TOO_BIG);
+  });
+  const dir = mkdtempSync(join(tmpdir(), 'stencil-desktop-'));
+  const path = join(dir, 'big.png');
+  writeFileSync(path, Buffer.alloc(1_400_000));
+  try {
+    await withHost({ openDialog: [{ fsPath: path }] }, async ({ calls, vscode, web }) => {
+      open(vscode, { text: '@crop 10%\n' });
+      await web.openInDesktop();
+      assert.equal(calls.opened.length, 0);
+      assert.equal(calls.errors.at(-1), web.IMAGE_TOO_BIG);
+    });
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

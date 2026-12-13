@@ -13,6 +13,11 @@ set(STENCIL_PAIR_RTC_SOURCES
   src/net/pair/rtc/RtcInvite.cpp)
 
 if(STENCIL_PAIR_WEBRTC)
+  # FetchContent_Declare's EXCLUDE_FROM_ALL below is CMake 3.28's (SYSTEM is 3.25's).
+  if(CMAKE_VERSION VERSION_LESS 3.28)
+    message(FATAL_ERROR "stencil: WebRTC pairing needs CMake 3.28 or newer (this is ${CMAKE_VERSION}); "
+                        "configure with -DSTENCIL_PAIR_WEBRTC=OFF to build without it")
+  endif()
   include(FetchContent)
   # The project's own libraries name their type; this keeps the dependencies' options from turning them shared,
   # and is put back once they are made (CMake 3.16 has no block()).

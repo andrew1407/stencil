@@ -1427,7 +1427,7 @@
         "background-color": "rgb(228, 230, 234)",
         "border-color": "rgb(154, 160, 168)",
         "border-radius": "6px",
-        "font-size": "12.5px",
+        "font-size": "14px",
         "font-family": "Arial",
         "text-align": "center",
         "align-items": "center",
@@ -1442,7 +1442,7 @@
         "display": "block",
         "color": "rgb(154, 160, 168)",
         "border-color": "rgb(154, 160, 168)",
-        "font-size": "12.5px",
+        "font-size": "14px",
         "font-family": "Arial",
         "text-align": "center"
       }
@@ -1455,7 +1455,7 @@
         "display": "block",
         "color": "rgb(154, 160, 168)",
         "border-color": "rgb(154, 160, 168)",
-        "font-size": "12.5px",
+        "font-size": "14px",
         "font-family": "Arial",
         "text-align": "center"
       },

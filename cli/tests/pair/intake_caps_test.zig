@@ -7,11 +7,11 @@ const frame = @import("../../src/pair/wire/frame.zig");
 const reassembler = @import("../../src/pair/wire/reassembler.zig");
 const hostMod = @import("../../src/pair/host/host.zig");
 const access = @import("../../src/pair/host/access.zig");
-const inboxMod = @import("../../src/pair/run/inbox.zig");
+const rig = @import("rig.zig");
 const testing = std.testing;
 
 const a = testing.allocator;
-const hello = "{\"v\":1,\"name\":\"G\",\"clientId\":\"c\",\"secret\":\"s\"}";
+const hello = rig.helloJson("G", "c", "s");
 const head = "{\"method\":\"POST\",\"path\":\"/projects/p1/files/result\",\"query\":\"\",\"headers\":{}}";
 
 /// A request's first frame on `stream`, its head and `n` body bytes, FIN held back.
@@ -22,34 +22,29 @@ fn opening(buf: []u8, stream: u32, n: usize) ![]u8 {
 }
 
 const Rig = struct {
-    threaded: std.Io.Threaded,
-    inbox: inboxMod.Inbox = undefined,
+    base: rig.HostRig = undefined,
     h: *hostMod.Host = undefined,
     g: [3]*hostMod.Guest = undefined,
 
     /// A host whose guests' requests share `cap` bytes, and three welcomed editors.
     fn start(self: *Rig, cap: usize) !void {
-        self.inbox = .{ .gpa = a, .io = self.threaded.io() };
-        self.h = try hostMod.Host.create(a, self.threaded.io(), "Host");
+        try self.base.start();
+        self.h = self.base.h;
         self.h.store.caps.maxGuestBytes = cap;
-        var buf: [128]u8 = undefined;
         for (&self.g, 0..) |*g, i| {
-            const id: u32 = @intCast(2 * i + 1);
-            g.* = (try self.h.addLink(.{ .id = id, .body = .{ .loopback = id + 1 }, .inbox = &self.inbox }, "s", false, 0)).?;
-            g.*.ep.receive(frame.encodeInto(&buf, .{ .type = .hello, .payload = hello }), 1);
-            try testing.expect(access.set(self.h, i + 1, .edit));
+            g.* = try self.base.guest(@intCast(2 * i + 1), "s", false);
+            rig.sayHello(g.*, hello);
+            try testing.expect(access.set(self.h, &rig.codeOf(@intCast(2 * i + 1)), .edit) != null);
         }
     }
 
     fn stop(self: *Rig) void {
-        self.h.destroy();
-        self.inbox.deinit();
-        self.threaded.deinit();
+        self.base.stop();
     }
 };
 
 test "pair host: guests' unfinished requests share caps.maxGuestBytes, the link holding most closed past it" {
-    var r = Rig{ .threaded = std.Io.Threaded.init(a, .{}) };
+    var r: Rig = .{};
     try r.start(3000);
     defer r.stop();
     var buf: [4096]u8 = @splat(7);
@@ -69,7 +64,7 @@ test "pair host: guests' unfinished requests share caps.maxGuestBytes, the link 
 }
 
 test "pair host: on a tie with another link, the crossing link is the one closed" {
-    var r = Rig{ .threaded = std.Io.Threaded.init(a, .{}) };
+    var r: Rig = .{};
     try r.start(2 * (4 + head.len + 101) - 1);
     defer r.stop();
     var buf: [4096]u8 = @splat(7);
@@ -92,6 +87,18 @@ test "pair link: a request head nested past caps.maxJsonDepth closes badHead onc
     try testing.expectError(error.badJson, guest.push(frame.encodeInto(&buf, .{ .type = .event, .stream = 2, .payload = "{\"a\":{\"b\":{}}}" })));
 }
 
+test "pair link: a request head with a lone surrogate's escape is read as a JavaScript host reads it" {
+    var rx = reassembler.Reassembler{ .gpa = a, .role = .host };
+    defer rx.deinit();
+    var buf: [256]u8 = undefined;
+    const lone = "{\"method\":\"GET\",\"path\":\"/projects\",\"query\":\"q=\\ud83d\",\"headers\":{}}";
+    const body = try frame.streamBody(a, lone, "");
+    defer a.free(body);
+    var msg = (try rx.push(frame.encodeInto(&buf, .{ .type = .request, .stream = 1, .payload = body }))).?;
+    defer msg.deinit(a);
+    try testing.expectEqualStrings("q=\u{fffd}", msg.str("query").?);
+}
+
 fn awaitingAll(_: ?*anyopaque, _: u32) bool {
     return true;
 }
@@ -109,4 +116,15 @@ test "pair link: a guest's unfinished responses hold caps.maxGuestBytes together
     try testing.expectError(error.bodyTooLarge, rx.push(frame.encodeInto(&buf, .{ .type = .response, .stream = 3, .fin = false, .payload = "x" })));
     rx.clear();
     try testing.expectEqual(@as(usize, 0), pool.held);
+}
+
+test "pair link: a message whose last copy cannot be made frees what it gathered" {
+    var failing = std.testing.FailingAllocator.init(std.testing.allocator, .{});
+    var r = reassembler.Reassembler{ .gpa = failing.allocator(), .role = .guest };
+    defer r.deinit();
+    var buf: [64]u8 = undefined;
+    try testing.expect(try r.push(frame.encodeInto(&buf, .{ .type = .event, .stream = 2, .fin = false, .payload = "{\"a\":1}" })) == null);
+    failing.fail_index = failing.alloc_index;
+    failing.resize_fail_index = failing.resize_index;
+    try testing.expectError(error.OutOfMemory, r.push(frame.encodeInto(&buf, .{ .type = .event, .stream = 2 })));
 }

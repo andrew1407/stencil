@@ -1,6 +1,7 @@
 #include "PairReassembler.hpp"
 
 #include <QtEndian>
+#include <algorithm>
 #include <cmath>
 #include <utility>
 
@@ -90,7 +91,9 @@ namespace stencil::net::pair {
       int same = 0;
       for (auto k = open.keyBegin(); k != open.keyEnd(); ++k) same += laned(k->first) == mine;
       if (mine ? same >= caps.maxStreams : same > 0 && !f.fin) return failed("tooManyStreams");
-      it = open.insert(key, Partial{});
+      Partial fresh;
+      fresh.cap = f.type == FrameType::RESPONSE && bodyCap ? std::min(caps.maxBodyBytes, bodyCap(f.stream)) : caps.maxBodyBytes;
+      it = open.insert(key, fresh);
     }
     r.error = append(f.type, *it, f.payload);
     if (!r.error.isEmpty() || !f.fin) return r;
@@ -136,12 +139,12 @@ namespace stencil::net::pair {
       m.headLen = qFromBigEndian<quint32>(m.bytes.constData());
       if (m.headLen > caps.maxHeadBytes) return QStringLiteral("headTooLarge");
     }
-    if (m.headLen >= 0 && m.size - 4 - m.headLen > caps.maxBodyBytes) return QStringLiteral("bodyTooLarge");
+    if (m.headLen >= 0 && m.size - 4 - m.headLen > m.cap) return QStringLiteral("bodyTooLarge");
     // A request's head is whole: a body the host does not want is dropped from here on, unbuffered and uncounted.
     if (type == FrameType::REQUEST && !m.headSeen && m.headLen >= 0 && m.size >= 4 + m.headLen) {
       m.headSeen = true;
       QJsonObject head;
-      if (!parseObject(m.bytes.mid(4, m.headLen), head, caps.maxJsonDepth) || !validHead(type, head))
+      if (!parseObject(m.bytes.mid(4, m.headLen), head, caps) || !validHead(type, head))
         return QStringLiteral("badHead");
       if (wanted && !wanted(head)) {
         m.kept = false;
@@ -163,12 +166,12 @@ namespace stencil::net::pair {
     r.msg.type = type;
     r.msg.stream = stream;
     if (isJsonType(type)) {
-      if (!parseObject(m.bytes, r.msg.json, caps.maxJsonDepth)) return failed("badJson");
+      if (!parseObject(m.bytes, r.msg.json, caps)) return failed("badJson");
       r.done = true;
       return r;
     }
     if (m.headLen < 0 || m.bytes.size() < 4 + m.headLen) return failed("badHead");
-    if (!parseObject(m.bytes.mid(4, m.headLen), r.msg.head, caps.maxJsonDepth) || !validHead(type, r.msg.head))
+    if (!parseObject(m.bytes.mid(4, m.headLen), r.msg.head, caps) || !validHead(type, r.msg.head))
       return failed("badHead");
     r.msg.body = std::move(m.bytes.remove(0, 4 + m.headLen));   // in place: a 64 MiB body is not copied
     r.msg.bodiless = !m.kept;

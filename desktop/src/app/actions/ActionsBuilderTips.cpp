@@ -70,73 +70,82 @@ namespace stencil::gui {
     hooks.keys->actions["deleteProject"] = hooks.acts->deleteProjectFile;
   }
 
-  void ActionsBuilder::setActionTooltips() {
+  namespace {
+    using ActionWords = std::pair<QAction* WindowActions::*, const char*>;
     // The browser's words, verbatim (toolbar.js data-title); menu LABELS stay untouched.
-    hooks.setActionTip(hooks.acts->open, "Open an image — local file, URL, or new blank");
-    hooks.setActionTip(hooks.acts->openAnother, "Open another image — local file, URL, or new blank");
-    hooks.setActionTip(hooks.acts->saveImage, "Download image · Right-click for download options");
-    hooks.setActionTip(hooks.acts->copyImage, "Copy image to clipboard · Right-click for copy options");
-    hooks.setActionTip(hooks.acts->saveImageSplit, "Download the split compare view");
-    hooks.setActionTip(hooks.acts->copyImageSplit, "Copy the split compare view");
-    hooks.setActionTip(hooks.acts->saveImageCurrentRow, "Download image · Right-click for download options");
-    hooks.setActionTip(hooks.acts->copyImageCurrentRow, "Copy image to clipboard · Right-click for copy options");
-    hooks.setActionTip(hooks.acts->saveImageOriginal, "Download the original image — no tint, no lines/points");
-    hooks.setActionTip(hooks.acts->saveImageTint, "Download the filtered image — no lines/points");
-    hooks.setActionTip(hooks.acts->copyImageOriginal, "Copy the original image — no tint, no lines/points");
-    hooks.setActionTip(hooks.acts->copyImageTint, "Copy the filtered image — no lines/points");
-    hooks.setActionTip(hooks.acts->shareImage, "Share image");
-    hooks.setActionTip(hooks.acts->openIn, "Open in another app");
-    hooks.setActionTip(hooks.acts->copyProject, "Make a copy — image only, image and layout, or the whole project");
-    hooks.setActionTip(hooks.acts->projects, "Projects");
-    // The browser's twin adds "(Shift+click: without theme)"; Save has no such modifier here.
-    hooks.setActionTip(hooks.acts->saveProjectFile, "Download Project (.stencil) — image + layout + settings in one file");
-    hooks.setActionTip(hooks.acts->openProjectFile, "Open Project (.stencil)");
-    hooks.setActionTip(hooks.acts->connect, "Servers — connect to share & co-edit projects");
-    hooks.setActionTip(hooks.acts->links, "Source & resource links for the current image");
-    hooks.setActionTip(hooks.acts->description, "Project description");
-    hooks.setActionTip(hooks.acts->keywords, "Project keywords");
-    hooks.setActionTip(hooks.acts->chat, "AI assistant — chat to edit the image");
-    hooks.setActionTip(hooks.acts->crop, "Crop image");
-    hooks.setActionTip(hooks.acts->rotateLeft, "Rotate image left");
-    hooks.setActionTip(hooks.acts->rotateRight, "Rotate image right");
-    hooks.setActionTip(hooks.acts->flipImage, "Flip image horizontally");
-    hooks.setActionTip(hooks.acts->fit, "Fit to window");
-    hooks.setActionTip(hooks.acts->zoomIn, "Zoom in");
-    hooks.setActionTip(hooks.acts->zoomOut, "Zoom out");
-    hooks.setActionTip(hooks.acts->downloadJson, "Download Layout JSON");
-    hooks.setActionTip(hooks.acts->uploadJson, "Upload Layout JSON");
-    hooks.setActionTip(hooks.acts->console, "Console — type /commands over this project (/help lists them)");
-    hooks.setActionTip(hooks.acts->script, "Stencil script (.stc) — write and run a script over this project");
-    hooks.setActionTip(hooks.acts->copyLayout, "Copy full Layout JSON (lines + all applied edits)");
-    hooks.setActionTip(hooks.acts->theme, "Toggle dark / light theme");
-    hooks.setActionTip(hooks.acts->info, "Controls & shortcuts help");
+    const ActionWords TIPS[] = {
+      {&WindowActions::open, "Open an image — local file, URL, or new blank"},
+      {&WindowActions::openAnother, "Open another image — local file, URL, or new blank"},
+      {&WindowActions::saveImage, "Download image · Right-click for download options"},
+      {&WindowActions::copyImage, "Copy image to clipboard · Right-click for copy options"},
+      {&WindowActions::saveImageSplit, "Download the split compare view"},
+      {&WindowActions::copyImageSplit, "Copy the split compare view"},
+      {&WindowActions::saveImageCurrentRow, "Download image · Right-click for download options"},
+      {&WindowActions::copyImageCurrentRow, "Copy image to clipboard · Right-click for copy options"},
+      {&WindowActions::saveImageOriginal, "Download the original image — no tint, no lines/points"},
+      {&WindowActions::saveImageTint, "Download the filtered image — no lines/points"},
+      {&WindowActions::copyImageOriginal, "Copy the original image — no tint, no lines/points"},
+      {&WindowActions::copyImageTint, "Copy the filtered image — no lines/points"},
+      {&WindowActions::shareImage, "Share image"},
+      {&WindowActions::openIn, "Open in another app"},
+      {&WindowActions::copyProject, "Make a copy — image only, image and layout, or the whole project"},
+      {&WindowActions::projects, "Projects"},
+      // The browser's twin adds "(Shift+click: without theme)"; Save has no such modifier here.
+      {&WindowActions::saveProjectFile, "Download Project (.stencil) — image + layout + settings in one file"},
+      {&WindowActions::openProjectFile, "Open Project (.stencil)"},
+      {&WindowActions::connect, "Servers — connect to share & co-edit projects"},
+      {&WindowActions::links, "Source & resource links for the current image"},
+      {&WindowActions::description, "Project description"},
+      {&WindowActions::keywords, "Project keywords"},
+      {&WindowActions::chat, "AI assistant — chat to edit the image"},
+      {&WindowActions::crop, "Crop image"},
+      {&WindowActions::rotateLeft, "Rotate image left"},
+      {&WindowActions::rotateRight, "Rotate image right"},
+      {&WindowActions::flipImage, "Flip image horizontally"},
+      {&WindowActions::fit, "Fit to window"},
+      {&WindowActions::zoomIn, "Zoom in"},
+      {&WindowActions::zoomOut, "Zoom out"},
+      {&WindowActions::downloadJson, "Download Layout JSON"},
+      {&WindowActions::uploadJson, "Upload Layout JSON"},
+      {&WindowActions::console, "Console — type /commands over this project (/help lists them)"},
+      {&WindowActions::script, "Stencil script (.stc) — write and run a script over this project"},
+      {&WindowActions::copyLayout, "Copy full Layout JSON (lines + all applied edits)"},
+      {&WindowActions::theme, "Toggle dark / light theme"},
+      {&WindowActions::info, "Controls & shortcuts help"},
+    };
     // The "— reason" line (toolbar.js data-disabled-reason) joins the tooltip while disabled.
-    const auto why = [](QAction* a, const char* reason) { setTipReason(a, reason); };
-    why(hooks.acts->saveImage, "Load an image to download it");
-    why(hooks.acts->saveImageCurrentRow, "Load an image to download it");
-    why(hooks.acts->copyImage, "Load an image to copy it");
-    why(hooks.acts->copyImageCurrentRow, "Load an image to copy it");
-    why(hooks.acts->saveProjectFile, "Open an image first");
-    why(hooks.acts->deleteProjectFile, "Open or save a .stencil file first");
-    why(hooks.acts->stencilLiveSync, "Open or save a .stencil file first");
-    why(hooks.acts->description, "Save the project first to add a description");
-    why(hooks.acts->keywords, "Save the project first to add keywords");
-    why(hooks.acts->links, "Save the project first to add links");
-    why(hooks.acts->crop, "Load an image to crop");
-    why(hooks.acts->rotateLeft, "Load an image to rotate");
-    why(hooks.acts->rotateRight, "Load an image to rotate");
-    why(hooks.acts->flipImage, "Load an image to flip");
-    why(hooks.acts->undo, "Nothing to undo");
-    why(hooks.acts->redo, "Nothing to redo");
-    why(hooks.acts->startDraw, "Load an image to start drawing");
-    why(hooks.acts->clearAll, "No lines to clear");
-    why(hooks.acts->zoomIn, "Load an image to zoom");
-    why(hooks.acts->zoomOut, "Load an image to zoom");
-    why(hooks.acts->fit, "Load an image to zoom");
-    why(hooks.acts->downloadJson, "Draw at least one line to export");
-    why(hooks.acts->copyLayout, "Draw at least one line to copy");
-    why(hooks.acts->uploadJson, "Load an image first");
-    why(hooks.acts->clearProject, "Open an image first — nothing to remove");
+    const ActionWords REASONS[] = {
+      {&WindowActions::saveImage, "Load an image to download it"},
+      {&WindowActions::saveImageCurrentRow, "Load an image to download it"},
+      {&WindowActions::copyImage, "Load an image to copy it"},
+      {&WindowActions::copyImageCurrentRow, "Load an image to copy it"},
+      {&WindowActions::saveProjectFile, "Open an image first"},
+      {&WindowActions::deleteProjectFile, "Open or save a .stencil file first"},
+      {&WindowActions::stencilLiveSync, "Open or save a .stencil file first"},
+      {&WindowActions::description, "Save the project first to add a description"},
+      {&WindowActions::keywords, "Save the project first to add keywords"},
+      {&WindowActions::links, "Save the project first to add links"},
+      {&WindowActions::crop, "Load an image to crop"},
+      {&WindowActions::rotateLeft, "Load an image to rotate"},
+      {&WindowActions::rotateRight, "Load an image to rotate"},
+      {&WindowActions::flipImage, "Load an image to flip"},
+      {&WindowActions::undo, "Nothing to undo"},
+      {&WindowActions::redo, "Nothing to redo"},
+      {&WindowActions::startDraw, "Load an image to start drawing"},
+      {&WindowActions::clearAll, "No lines to clear"},
+      {&WindowActions::zoomIn, "Load an image to zoom"},
+      {&WindowActions::zoomOut, "Load an image to zoom"},
+      {&WindowActions::fit, "Load an image to zoom"},
+      {&WindowActions::downloadJson, "Draw at least one line to export"},
+      {&WindowActions::copyLayout, "Draw at least one line to copy"},
+      {&WindowActions::uploadJson, "Load an image first"},
+      {&WindowActions::clearProject, "Open an image first — nothing to remove"},
+    };
+  }  // namespace
+
+  void ActionsBuilder::setActionTooltips() {
+    for (const auto& [act, words] : TIPS) hooks.setActionTip(hooks.acts->*act, words);
+    for (const auto& [act, reason] : REASONS) setTipReason(hooks.acts->*act, reason);
 
     QObject::connect(hooks.acts->info, &QAction::triggered, &w, [this] { hooks.parts->dialogs.openInfo(); });
     QObject::connect(hooks.acts->incognito, &QAction::toggled, &w, [this](bool on) {

@@ -3,7 +3,7 @@ using Stencil.TelegramBot.Application.Llm.Plan;
 
 namespace Stencil.TelegramBot.Tests.Llm.Plan;
 
-/// <summary>The exactly-one-form rules for <c>page</c>, <c>blank</c> and <c>formula</c>, as the typed actions carry them.</summary>
+/// <summary>The exactly-one-form rules for <c>page</c>, <c>blank</c> and <c>formula</c>, as the typed actions carry them; the forms they refuse are the shared corpus's.</summary>
 public sealed class OpPlanLimitsAndFormsTests
 {
     // ── §2.1 multi-image ops: `image` switches to a turn attachment, `save` persists ──
@@ -18,16 +18,6 @@ public sealed class OpPlanLimitsAndFormsTests
         Assert.Null(page.Format);
         Assert.Equal(20, page.WidthCm);
         Assert.Equal(30, page.HeightCm);
-
-        Assert.NotNull(RecordedPlans.Parse(
-            """{"reply":"x","actions":[{"op":"page","format":"a4","width":20,"height":30}]}""").Error);
-        Assert.NotNull(RecordedPlans.Parse(
-            """{"reply":"x","actions":[{"op":"page","width":20}]}""").Error);
-        Assert.NotNull(RecordedPlans.Parse(
-            """{"reply":"x","actions":[{"op":"page","width":0.05,"height":30}]}""").Error);
-        Assert.NotNull(RecordedPlans.Parse(
-            """{"reply":"x","actions":[{"op":"page","width":20,"height":501}]}""").Error);
-        Assert.NotNull(RecordedPlans.Parse("""{"reply":"x","actions":[{"op":"page"}]}""").Error);
     }
 
     [Fact]
@@ -39,11 +29,6 @@ public sealed class OpPlanLimitsAndFormsTests
         BlankAction blank = Assert.IsType<BlankAction>(Assert.Single(ok.Plan!.Actions));
         Assert.Equal(10, blank.WidthCm);
         Assert.Equal(15, blank.HeightCm);
-
-        Assert.NotNull(RecordedPlans.Parse(
-            """{"reply":"x","actions":[{"op":"blank","color":"#ffffff","width":10}]}""").Error);
-        Assert.NotNull(RecordedPlans.Parse(
-            """{"reply":"x","actions":[{"op":"blank","color":"#ffffff","width":10,"height":501}]}""").Error);
     }
 
     [Fact]
@@ -61,11 +46,6 @@ public sealed class OpPlanLimitsAndFormsTests
             """{"reply":"ok","actions":[{"op":"formula","axis":"x","expr":""}]}""");
         Assert.Null(clear.Error);
         Assert.Equal("", Assert.IsType<FormulaAction>(clear.Plan!.Actions[0]).Expr);
-
-        Assert.NotNull(RecordedPlans.Parse(
-            """{"reply":"x","actions":[{"op":"formula","enabled":false,"axis":"x","expr":"x"}]}""").Error);
-        Assert.NotNull(RecordedPlans.Parse(
-            """{"reply":"x","actions":[{"op":"formula","enabled":"off"}]}""").Error);
     }
 
     // ── the widened variant / ask-preview bans (§1: dropped, never fatal) ──

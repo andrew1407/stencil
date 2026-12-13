@@ -17,6 +17,40 @@
 
 namespace stencil::gui {
 
+  namespace {
+    // A row's chips are the height of the FIELD beside them: the editor reads as one
+    // control, and clears the row's top border instead of straddling it.
+    constexpr int RENAME_GLYPH = 12;
+    constexpr int RENAME_BOX = 22;
+
+    // The browser's .name-edit-btn chips: accent-filled with a WHITE glyph (a green tick and a red
+    // cross read as a warning). The shared objectName carries their QSS; sized by NAME_CHIP_*.
+    QToolButton* renameChip(QWidget* box, const char* glyph) {
+      auto* b = new QToolButton(box);
+      b->setObjectName("projectsRenameBtn");
+      b->setIcon(themedIcon(glyph, QColor("#ffffff"), RENAME_GLYPH));
+      b->setIconSize(QSize(RENAME_GLYPH, RENAME_GLYPH));
+      b->setFixedHeight(RENAME_BOX);
+      b->setMinimumWidth(0);          // …so revealControls can slide its slot open
+      b->setMaximumWidth(RENAME_BOX);
+      b->setFocusPolicy(Qt::NoFocus);
+      installHoverShimmer(b);   // the row's editor is built on demand, after the dialog's sweep
+      return b;
+    }
+
+    // Span from the name's left edge to just short of the "..." strip. The box has to HOLD its tick
+    // and cross, so it is at least a chip plus its air and wide enough for the field and both.
+    QRect renameBoxRect(const QRect& vr, const QRect& nr, int spacing, int kebabLeft) {
+      const int left = nr.left() - 4;
+      const int chips = 2 * RENAME_BOX + 3 * spacing;
+      const int width = std::max(160 + chips, kebabLeft - 8 - left);
+      const int h = RENAME_BOX + 4;   // the field's height plus the box's own air
+      // …centred on the name line, but never across the row's own edges.
+      const int top = std::clamp(nr.center().y() - h / 2, vr.top() + 3, vr.bottom() - h - 3);
+      return QRect(left, top, width, h);
+    }
+  }  // namespace
+
   // Inline rename over the row's painted name (browser projectsModal beginRename). Commit emits
   // renameRequested - the dialog STAYS OPEN and the owner repaints it via setProjects().
   void ProjectsDialog::beginInlineRename(QListWidgetItem* it) {
@@ -40,50 +74,21 @@ namespace stencil::gui {
     auto* lay = new QHBoxLayout(renameBox);
     lay->setContentsMargins(0, 2, 2, 2);   // even air around the ✓/✗ inside the box
     lay->setSpacing(5);
-    // A row's chips are the height of the FIELD beside them: the editor reads as one
-    // control, and clears the row's top border instead of straddling it.
-    constexpr int RENAME_GLYPH = 12;
-    constexpr int RENAME_BOX = 22;
     auto* edit = new QLineEdit(current, renameBox);
     edit->setObjectName("projectsRenameEdit");
     edit->setToolTip(tr("Project name"));
     edit->setFixedHeight(RENAME_BOX);   // …the chips' own height: one control, three parts
     lay->addWidget(edit, 1);
-    // The browser's .name-edit-btn chips: accent-filled with a WHITE glyph (a green tick and a red
-    // cross read as a warning). The shared objectName carries their QSS; sized by NAME_CHIP_*.
-    auto* okBtn = new QToolButton(renameBox);
-    okBtn->setObjectName("projectsRenameBtn");
-    okBtn->setIcon(themedIcon("check", QColor("#ffffff"), RENAME_GLYPH));
-    okBtn->setIconSize(QSize(RENAME_GLYPH, RENAME_GLYPH));
-    okBtn->setFixedHeight(RENAME_BOX);
-    okBtn->setMinimumWidth(0);          // …so revealControls can slide its slot open
-    okBtn->setMaximumWidth(RENAME_BOX);
-    okBtn->setFocusPolicy(Qt::NoFocus);
-    installHoverShimmer(okBtn);   // the row's editor is built on demand, after the dialog's sweep
+    auto* okBtn = renameChip(renameBox, "check");
     lay->addWidget(okBtn);   // its cursor follows enabled/disabled — see makeNameValidator
-    auto* cancelBtn = new QToolButton(renameBox);
-    cancelBtn->setObjectName("projectsRenameBtn");
-    cancelBtn->setIcon(themedIcon("x", QColor("#ffffff"), RENAME_GLYPH));
-    cancelBtn->setIconSize(QSize(RENAME_GLYPH, RENAME_GLYPH));
-    cancelBtn->setFixedHeight(RENAME_BOX);
-    cancelBtn->setMinimumWidth(0);          // …so revealControls can slide its slot open
-    cancelBtn->setMaximumWidth(RENAME_BOX);
-    cancelBtn->setFocusPolicy(Qt::NoFocus);
+    auto* cancelBtn = renameChip(renameBox, "x");
     cancelBtn->setToolTip(tr("Cancel (Esc)"));   // …and its key, as a keycap
-    installHoverShimmer(cancelBtn);
     cancelBtn->setCursor(Qt::PointingHandCursor);
     lay->addWidget(cancelBtn);
 
-    // Span from the name's left edge to just short of the "..." strip. The box has to HOLD its tick
-    // and cross, so it is at least a chip plus its air and wide enough for the field and both.
-    const int left = nr.left() - 4;
-    const int chips = 2 * RENAME_BOX + 3 * lay->spacing();
-    const int width = std::max(160 + chips, kebabZone(vr).left() - 8 - left);
-    const int h = RENAME_BOX + 4;   // the field's height plus the box's own air
-    // …centred on the name line, but never across the row's own edges.
-    const int top = std::clamp(nr.center().y() - h / 2, vr.top() + 3, vr.bottom() - h - 3);
-    renameBox->setGeometry(left, top, width, h);
-    renameBox->setProperty(RENAME_ROW_KEY, QStringList{"|" + id, QString::number(top - vr.top())});   // a rebuild keeps it on its row
+    const QRect box = renameBoxRect(vr, nr, lay->spacing(), kebabZone(vr).left());
+    renameBox->setGeometry(box);
+    renameBox->setProperty(RENAME_ROW_KEY, QStringList{"|" + id, QString::number(box.top() - vr.top())});   // a rebuild keeps it on its row
     // The ✓/✗ FORM from dust once the editor is up (browser markIn parity): hidden
     // before show, then revealed — their slots open under the gathering motes.
     okBtn->hide();

@@ -59,7 +59,7 @@ namespace stencil::gui {
             },
             [this](std::function<void()> done) { w.parts.persistence.uploadServerResult(std::move(done)); },
         });
-    w.setupPairing();
+    w.parts.pair.setup();
     PairWindows::attach(w.pairing.get(), &w, [this] { return w.projectHost.activeProjectName(); });
     w.projectTransfer = std::make_unique<ProjectTransferController>(
         w.notify, w.canvas, &w.settings, &w.projectHost.projectsStore, &w.projectHost.projectList,

@@ -20,10 +20,17 @@ namespace stencil::llm {
         {"video/webm", {0x1a, 0x45, 0xdf, 0xa3}},
     }};
 
-    const QRegularExpression& base64Re() {
-      static const QRegularExpression re(
-          QStringLiteral("^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$"));
-      return re;
+    // Padded standard base64: whole quads by length, one flat alphabet, at most two `=` to end it. No regex:
+    // one that repeats a 4-character group runs out of match stack 262,144 characters in.
+    bool isBase64(QStringView s) {
+      if (s.size() % 4 != 0) return false;
+      for (int pad = 0; pad < 2 && s.endsWith(QLatin1Char('=')); ++pad) s.chop(1);
+      for (const QChar c : s) {
+        const ushort u = c.unicode();
+        const bool digit = (u >= 'A' && u <= 'Z') || (u >= 'a' && u <= 'z') || (u >= '0' && u <= '9');
+        if (!digit && u != '+' && u != '/') return false;
+      }
+      return true;
     }
 
     qint64 decodedBytes(const QString& b64) {
@@ -107,6 +114,7 @@ namespace stencil::llm {
       c.maxBytes = qint64(o.value("maxBytes").toDouble());
       c.maxClipBytes = qint64(o.value("maxClipBytes").toDouble());
       c.maxSide = o.value("maxSide").toInt();
+      c.maxPixels = qint64(o.value("maxPixels").toDouble());
       for (const QJsonValue& t : o.value("mediaTypes").toArray()) c.mediaTypes << t.toString();
       for (const QJsonValue& t : o.value("clipTypes").toArray()) c.clipTypes << t.toString();
       for (const QJsonValue& t : o.value("mp4Brands").toArray()) c.mp4Brands << t.toString();
@@ -118,7 +126,7 @@ namespace stencil::llm {
   QString sniffReplyImage(const QString& b64) {
     if (b64.size() < 16) return QString();
     const QString head = b64.left(16);
-    if (!base64Re().match(head).hasMatch()) return QString();
+    if (!isBase64(head)) return QString();
     const QByteArray bytes = QByteArray::fromBase64(head.toLatin1());
     for (const QString& type : replyImageCaps().mediaTypes)
       for (const auto& [name, sig] : SIGNATURES)
@@ -131,8 +139,7 @@ namespace stencil::llm {
   std::optional<ChatImage> replyImageOf(const QString& declared, const QJsonValue& data) {
     static const QRegularExpression space(QStringLiteral("\\s+"));
     const QString b64 = data.isString() ? data.toString().remove(space) : QString();
-    if (b64.isEmpty() || !base64Re().match(b64).hasMatch() || decodedBytes(b64) > replyImageCaps().maxClipBytes)
-      return std::nullopt;
+    if (b64.isEmpty() || decodedBytes(b64) > replyImageCaps().maxClipBytes || !isBase64(b64)) return std::nullopt;
     const QString sniffed = sniffReplyImage(b64);
     if (sniffed.isEmpty() || (!declared.isEmpty() && declared.toLower() != sniffed)) return std::nullopt;
     if (!isClipType(sniffed) && decodedBytes(b64) > replyImageCaps().maxBytes) return std::nullopt;

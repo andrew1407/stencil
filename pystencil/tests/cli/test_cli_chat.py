@@ -6,8 +6,6 @@ from __future__ import annotations
 
 import io
 
-from pystencil import cli
-
 from tests.helpers.clicase import _MockLlmClient, _ReplCase
 from tests.helpers.nativecase import NativeCase, needs_core
 
@@ -111,11 +109,6 @@ class ReplChatModeTest(_ReplCase):
     self.assertIsNone(repl._chat)  # the conversation is image-scoped too
     self.assertEqual(conn.deleted, [])
     self.assertIn("chat cleared", out.getvalue())
-
-  def test_help_lists_chat_command(self) -> None:
-    out = io.StringIO()
-    cli._Repl(out).run(io.StringIO("/help\n"))
-    self.assertIn("/chat [on|off|clear]", out.getvalue())
 
 
 class ReplClearChatOpTest(_ReplCase, NativeCase):

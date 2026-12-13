@@ -4,10 +4,9 @@ import { test } from 'node:test';
 import assert from 'node:assert';
 import { describeChatError } from '../../../js/llm/chat/session.js';
 import { LlmError } from '../../../js/llm/client.js';
-import { COMPONENTS_CSS } from '../../helpers/css.js';
 import { wireBothSurfaces, typeAndSend } from '../../helpers/chatSurfacesRig.js';
 
-const tick = () => new Promise((r) => setTimeout(r, 0));
+import { until, flush } from '../../helpers/timers.js';
 
 // ── Unread affordance on the toolbar button ────────────────────────────────
 test('a turn landing on a closed chat toasts, and only WORK IN FLIGHT marks the button', async () => {
@@ -17,8 +16,8 @@ test('a turn landing on a closed chat toasts, and only WORK IN FLIGHT marks the 
   typeAndSend(s.panel, 'outline it');
   assert.ok(btn.classList.contains('chat-working'), 'work in flight pulses the button');
   s.ctrl.settle({ reply: 'Done.', results: [] });
-  await tick();
-  assert.strictEqual(btn.classList.contains('chat-working'), false, 'cleared in cleanup');
+  await until(() => !btn.classList.contains('chat-working'), 'the pulse cleared in cleanup');
+  await until(() => s.notices.length, 'the landing toast');
   // The toast fires only while no surface can show the answer, and itself opens the chat…
   assert.strictEqual(s.notices.length, 1);
   s.notices[0].opts.onClick();
@@ -28,15 +27,10 @@ test('a turn landing on a closed chat toasts, and only WORK IN FLIGHT marks the 
   typeAndSend(s.panel, 'again');
   assert.strictEqual(btn.classList.contains('chat-working'), false, 'an open chat shows its own progress');
   s.ctrl.settle({ reply: 'Done.', results: [] });
-  await tick();
+  await until(() => !s.session.chatLog().at(-1).pending, 'the second turn landed');
+  await flush();
   assert.strictEqual(s.notices.length, 1, 'never while the chat is visible');
-  // A pure pseudo-element dot: the button's box never moves.
-  const css = COMPONENTS_CSS;
-  assert.ok(!css.includes('chat-unread'), 'and no unread rule is left in the stylesheet');
-  const dot = css.slice(css.indexOf('#chat-btn.chat-working::before'), css.indexOf('/* On the accent-filled'));
-  assert.match(dot, /position: absolute/);
-  assert.match(dot, /background: var\(--accent\)/, 'accent-coloured');
-  assert.match(css, /#chat-btn\.active\.chat-working::before/, 'and it inverts on the accent fill');
+  // A pure pseudo-element dot, no unread rule left: tests/ui/cssContracts/chat-composer.test.js.
 });
 
 // stencil-server posts to /llm/chat with the same bearer the projects list uses, so a stale
@@ -61,15 +55,16 @@ test('an expired stencil-server session is named as such in the chat card', asyn
   assert.strictEqual(describeChatError(http('boom', 500), settings).kind, 'unreachable');
 });
 
-test('the expired card carries a Reconnect CTA instead of Configure provider', async () => {
+test('the expired card carries a Reconnect CTA instead of Configure provider', async (t) => {
   const s = await wireBothSurfaces();
+  t.after(() => localStorage.removeItem('drawingApp_llmSettings'));
   localStorage.setItem('drawingApp_llmSettings', JSON.stringify({ provider: 'stencil-server', serverUrl: 'http://localhost:8090' }));
   let connections = 0;
   s.doc.getElementById('connect-btn').click = () => { connections += 1; };
   // The row patch marks the expired turn, and the renderer picks the CTA off that mark…
   typeAndSend(s.panel, 'hi');
   s.ctrl.fail(Object.assign(new LlmError('unauthorized', 'http'), { status: 401, answered: true }));
-  await tick();
+  await until(() => s.session.chatLog().at(-1).card, 'the expired card');
   const row = s.session.chatLog().at(-1);
   assert.deepStrictEqual([row.card, row.reconnect], [true, 'http://localhost:8090']);
   const ctas = (t) => ['.chat-reconnect-cta', '.chat-config-cta'].map((c) => t.querySelectorAll(c).length);

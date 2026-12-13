@@ -17,17 +17,17 @@ const chatMod = @import("chat.zig");
 pub const Call = struct {
     stream: u32 = 0,
     done: bool = false,
-    /// `invalid`: a JSON answer nested past `caps.maxJsonDepth`, refused before anything parses it (§4).
+    /// `invalid`: a JSON answer past `caps.maxJsonDepth` or `caps.maxJsonValues`, refused before anything parses it (§4).
     failure: ?enum { timeout, ended, invalid } = null,
     /// A GET of a file or a chat picture: its 2xx body is the picture's bytes, never parsed.
     raw: bool = false,
+    /// The most its answer's body may hold (§4): a chat picture's `caps.maxChatImageBytes`, else `caps.maxBodyBytes`.
+    cap: usize = 0,
     status: u16 = 0,
     /// The response body, owned by the tunnel's allocator.
     body: []u8 = &.{},
     deadline: i64 = std.math.maxInt(i64),
 };
-
-pub const Header = struct { name: []const u8, value: []const u8 };
 
 /// Project events kept for the feed; past it the oldest go (the version guard re-reads anyway).
 pub const max_events = 256;
@@ -56,7 +56,7 @@ pub const Tunnel = struct {
         const t = try gpa.create(Tunnel);
         const owner = endpoint.Owner{ .ctx = t, .message = onMessage, .closed = onClosed, .sent = onSent };
         t.* = .{ .gpa = gpa, .ep = .init(gpa, link, .guest, .{}, owner, now), .hello_deadline = now + (config.Timing{}).helloTimeoutMs, .now = now };
-        t.ep.rx.hooks = .{ .ctx = t, .awaiting = awaiting, .progress = progress };
+        t.ep.rx.hooks = .{ .ctx = t, .awaiting = awaiting, .progress = progress, .body_cap = bodyCap };
         t.ep.rx.pool = &t.pool;
         _ = t.ep.queueCopy(.hello, 0, hello);
         return t;
@@ -83,17 +83,19 @@ pub const Tunnel = struct {
     }
 
     /// Sends one request; `call` is answered once done is set.
-    pub fn start(self: *Tunnel, call: *Call, method: []const u8, path: []const u8, query: []const u8, headers: []const Header, body: []const u8) !void {
+    pub fn start(self: *Tunnel, call: *Call, method: []const u8, path: []const u8, query: []const u8, headers: []const frame.Header, body: []const u8) !void {
         if (!self.welcomed or self.ep.closed) return error.NotConnected;
         if (body.len > self.ep.rx.caps.maxBodyBytes) return error.TooLarge;
         if (self.inFlight() >= self.ep.rx.caps.maxStreams) return error.Busy;
         var out: std.Io.Writer.Allocating = .init(self.gpa);
         defer out.deinit();
         var js: std.json.Stringify = .{ .writer = &out.writer };
-        try headJson(&js, method, path, query, headers);
+        try frame.writeRequestHead(&js, method, path, query, headers);
         const bytes = try frame.streamBody(self.gpa, out.written(), body);
         errdefer self.gpa.free(bytes);
-        call.* = .{ .stream = self.next_stream, .raw = !depth.readsJson(method, path, 200) };
+        const raw = !depth.readsJson(method, path, 200);
+        const caps = self.ep.rx.caps;
+        call.* = .{ .stream = self.next_stream, .raw = raw, .cap = if (raw and std.mem.startsWith(u8, path, "/pair/")) caps.maxChatImageBytes else caps.maxBodyBytes };
         try self.pending.put(self.gpa, call.stream, call);
         self.next_stream += 2;
         _ = self.ep.queue(.request, call.stream, bytes);
@@ -102,24 +104,6 @@ pub const Tunnel = struct {
     /// The requests the host still counts open (§4): those awaiting an answer, and the cancelled ones until their FIN.
     pub fn inFlight(self: *const Tunnel) usize {
         return self.pending.count() + self.ep.rx.dropping.items.len;
-    }
-
-    fn headJson(js: *std.json.Stringify, method: []const u8, path: []const u8, query: []const u8, headers: []const Header) !void {
-        try js.beginObject();
-        inline for (.{ "method", "path", "query" }, .{ method, path, query }) |k, v| {
-            try js.objectField(k);
-            try js.write(v);
-        }
-        try js.objectField("headers");
-        try js.beginObject();
-        var lower: [64]u8 = undefined;
-        for (headers) |h| {
-            if (h.name.len > lower.len) return error.TooLarge;
-            try js.objectField(std.ascii.lowerString(&lower, h.name));
-            try js.write(h.value);
-        }
-        try js.endObject();
-        try js.endObject();
     }
 
     /// The caller gave up on `call` (a Ctrl-C): its answer is no longer wanted.
@@ -159,6 +143,12 @@ pub const Tunnel = struct {
         return self.pending.contains(stream);
     }
 
+    /// An awaited answer's body cap; only an awaited stream's answer is ever begun.
+    fn bodyCap(ctx: ?*anyopaque, stream: u32) usize {
+        const self: *Tunnel = @ptrCast(@alignCast(ctx.?));
+        return if (self.pending.get(stream)) |c| c.cap else 0;
+    }
+
     /// Each frame of an answer re-arms its silence timer.
     fn progress(ctx: ?*anyopaque, stream: u32) void {
         const self: *Tunnel = @ptrCast(@alignCast(ctx.?));
@@ -191,7 +181,7 @@ pub const Tunnel = struct {
                 return;
             };
             if (c.raw and c.status < 300) return;
-            if (!depth.within(c.body, self.ep.rx.caps.maxJsonDepth)) c.failure = .invalid else depth.mendSurrogates(c.body);
+            if (!depth.within(c.body, self.ep.rx.caps)) c.failure = .invalid else depth.mendSurrogates(c.body);
             return;
         }
         if (msg.type != .event) return;

@@ -102,7 +102,12 @@ class MainWindowGuiTest : public QObject {
           return img.pixelColor(qRound(x * img.devicePixelRatio()), qRound(y * img.devicePixelRatio()));
         };
         const QColor fill = at(readout, win.status->width() - 8, win.status->height() / 2);
-        QVERIFY2(fill == at(hint, win.tools.dropHint->width() - 8, win.tools.dropHint->height() / 2),
+        // Retrowave lights the box from inside (a 12 px blur), and the read-out stands lower than the hint
+        // (30 px to 38), so its midline sits nearer the light: one level apart. Every other skin: the same pixel.
+        const QColor hintFill = at(hint, win.tools.dropHint->width() - 8, win.tools.dropHint->height() / 2);
+        const int slack = qstrcmp(word, "retrowave") == 0 ? 1 : 0;
+        QVERIFY2(qAbs(fill.red() - hintFill.red()) <= slack && qAbs(fill.green() - hintFill.green()) <= slack &&
+                     qAbs(fill.blue() - hintFill.blue()) <= slack,
                  qPrintable(where + QStringLiteral(": the read-out's fill is not the hint's")));
         QVERIFY2(at(readout, 3, 3) == at(hint, 3, 3), qPrintable(where + QStringLiteral(": the read-out's corner is not the hint's")));
         cleanup();

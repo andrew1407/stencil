@@ -16,6 +16,7 @@ export const wireMsgMenu = ({ transcriptEl, inputEl, msgMeta, send, state }) => 
       text: meta.text,
       resendText: meta.resendText != null ? meta.resendText : meta.text,
       attachments: meta.attachments || [],
+      card: !!meta.card,
       pictures: meta.pictures || [],
       origin: meta.origin || null,
       clicked,
@@ -27,7 +28,7 @@ export const wireMsgMenu = ({ transcriptEl, inputEl, msgMeta, send, state }) => 
     actions: {
       copy: (t) => { navigator.clipboard?.writeText(t.text)?.catch?.(() => {}); },
       insert: (t) => appendToPrompt(inputEl, t.text),
-      resend: (t) => { if (!state.busy) send(t.resendText, t.attachments); },
+      resend: (t) => { if (!state.busy) send(t.resendText, t.attachments, { card: t.card }); },
     },
   });
   document.body.appendChild(msgMenu.el);

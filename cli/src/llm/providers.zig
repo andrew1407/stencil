@@ -27,6 +27,7 @@ pub const ReplyImages = struct {
     maxBytes: usize,
     maxClipBytes: usize,
     maxSide: u32,
+    maxPixels: u64,
     mediaTypes: []const []const u8,
     clipTypes: []const []const u8,
     mp4Brands: []const []const u8,
@@ -71,6 +72,12 @@ pub fn get() *const Defaults {
 }
 
 /// The anthropic session key's lifetime in ms.
+/// A decoded reply picture past the caps: a side over `maxSide`, or over `maxPixels` in all (§6.6).
+pub fn pastReplyImageSize(width: u32, height: u32) bool {
+    const caps = get().reply_images;
+    return width > caps.maxSide or height > caps.maxSide or @as(u64, width) * height > caps.maxPixels;
+}
+
 pub fn keyTtlMs() i64 {
     return @as(i64, get().key_ttl_minutes) * std.time.ms_per_min;
 }
@@ -113,7 +120,7 @@ fn parse() Defaults {
     inline for (.{ d.ollama_url, d.openai_url, d.anthropic_url, d.anthropic_chat_path, d.ollama_chat_path, d.openai_chat_path, d.server_chat_path, d.anthropic_version, d.default_model }) |s| {
         if (s.len == 0) @panic("embedded providers.json: an empty default");
     }
-    if (d.reply_images.maxCount == 0 or d.reply_images.maxSide == 0 or d.reply_images.maxClipBytes == 0) @panic("embedded providers.json: a zero replyImages cap");
+    if (d.reply_images.maxCount == 0 or d.reply_images.maxSide == 0 or d.reply_images.maxClipBytes == 0 or d.reply_images.maxPixels == 0) @panic("embedded providers.json: a zero replyImages cap");
     if (d.max_tokens == 0 or d.key_ttl_minutes == 0) @panic("embedded providers.json: a zero default");
     return d;
 }
@@ -148,4 +155,11 @@ test "the reply read cap is reply.maxBytes plus one maxClipBytes clip as base64"
     try testing.expectEqual(text, reply_max_bytes);
     try testing.expectEqual(text + 4 * ((clip + 2) / 3), reply_read_cap);
     try testing.expectEqual(clip, get().reply_images.maxClipBytes);
+}
+
+test "a reply picture is past its caps over maxSide on a side or over maxPixels in all" {
+    const caps = get().reply_images;
+    try std.testing.expect(!pastReplyImageSize(caps.maxSide, @intCast(caps.maxPixels / caps.maxSide)));
+    try std.testing.expect(pastReplyImageSize(caps.maxSide, @intCast(caps.maxPixels / caps.maxSide + 1)));
+    try std.testing.expect(pastReplyImageSize(caps.maxSide + 1, 1) and pastReplyImageSize(1, caps.maxSide + 1));
 }

@@ -2,7 +2,6 @@
 
 #include "HandleTable.hpp"
 #include "marshal.hpp"
-
 #include "colorNames.hpp"
 #include "scriptProgram.hpp"
 #include "cropSpec.hpp"
@@ -193,10 +192,11 @@ extern "C" {
     rasterizeLine(buf, w, h, line);
   }
 
-  void stencil_cli_layoutCaps(int* lines, int* linePoints, int* points) {
+  void stencil_cli_layoutCaps(int* lines, int* linePoints, int* points, int* bytes) {
     if (lines) *lines = abi::MAX_LAYOUT_LINES;
     if (linePoints) *linePoints = abi::MAX_LINE_POINTS;
     if (points) *points = abi::MAX_LAYOUT_POINTS;
+    if (bytes) *bytes = abi::MAX_LAYOUT_BYTES;
   }
 
   void stencil_cli_historyCaps(int* steps, int* points) {

@@ -57,6 +57,10 @@ export const wireHoverResync = (win = window, doc = document) => {
   doc.addEventListener('visibilitychange', hidden);
   win.addEventListener('pointermove', fresh, true);
   win.addEventListener('pointerdown', press, true);
+  // A file dragged in from another window, or a wheel turn, sends no move: either ends the hold, so the
+  // next event lands on the element under the pointer.
+  win.addEventListener('dragenter', fresh, true);
+  win.addEventListener('wheel', fresh, { capture: true, passive: true });
   return () => {
     win.removeEventListener('pointermove', sweep, true);
     win.removeEventListener('blur', stale);
@@ -64,6 +68,8 @@ export const wireHoverResync = (win = window, doc = document) => {
     doc.removeEventListener('visibilitychange', hidden);
     win.removeEventListener('pointermove', fresh, true);
     win.removeEventListener('pointerdown', press, true);
+    win.removeEventListener('dragenter', fresh, true);
+    win.removeEventListener('wheel', fresh, true);
     disarm();
     fresh();
   };

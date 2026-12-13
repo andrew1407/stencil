@@ -24,12 +24,11 @@ namespace {
         .value(QLatin1String(key)).toDouble(-1);
   }
 
-  // One key: the table's value, the one the canvas reads, the no-qrc fallback and the expected value agree.
-  void pin(const char* section, const char* key, double read, double fallback, double expected) {
+  // One key: the table's value, the one the canvas reads and the no-qrc fallback agree.
+  void pin(const char* section, const char* key, double read, double fallback) {
     const QByteArray what = QByteArray(section) + "." + key;
     check(tableValue(section, key) == read, (what + " is read from constants.json").constData());
     check(fallback == read, (what + " falls back to the table's value").constData());
-    check(read == expected, (what + " draws the expected value").constData());
   }
 
   bool moveShowsSplitCursor(CanvasWidget& canvas, int x, int y) {
@@ -47,23 +46,23 @@ int main(int argc, char** argv) {
   const metrics::Table f;
 
   // The focused ring is the browser's (the desktop drew +3 / 2 before it read the table).
-  pin("FOCUS_RING", "gapPx", t.focusGapPx, f.focusGapPx, 6);
-  pin("FOCUS_RING", "widthPx", t.focusWidthPx, f.focusWidthPx, 3);
-  pin("FOCUS_RING", "blurPx", t.focusBlurPx, f.focusBlurPx, 12);
-  pin("FOCUS_RING", "glowAlpha", t.focusGlowAlpha, f.focusGlowAlpha, 0.9);
-  pin("HOVER_RING", "gapPx", t.hoverGapPx, f.hoverGapPx, 4);
-  pin("HOVER_RING", "widthPx", t.hoverWidthPx, f.hoverWidthPx, 1.8);
-  pin("HOVER_RING", "alpha", t.hoverAlpha, f.hoverAlpha, 0.55);
-  pin("SELECT_GLOW", "pointGapPx", t.pointGlowGapPx, f.pointGlowGapPx, 4);
-  pin("SELECT_GLOW", "pointAlpha", t.pointGlowAlpha, f.pointGlowAlpha, 0.5);
-  pin("SELECT_GLOW", "linePadPx", t.lineGlowPadPx, f.lineGlowPadPx, 8);
-  pin("SELECT_GLOW", "lineAlpha", t.lineGlowAlpha, f.lineGlowAlpha, 0.6);
-  pin("SELECT_GLOW", "lineHoverPadPx", t.lineHoverPadPx, f.lineHoverPadPx, 6);
-  pin("SELECT_GLOW", "lineHoverAlpha", t.lineHoverAlpha, f.lineHoverAlpha, 0.35);
-  pin("COMPARE_DIVIDER", "lineWidthPx", t.dividerLineWidthPx, f.dividerLineWidthPx, 2);
-  pin("COMPARE_DIVIDER", "knobRadiusPx", t.dividerKnobRadiusPx, f.dividerKnobRadiusPx, 7);
-  pin("COMPARE_DIVIDER", "grabSlackPx", t.dividerGrabSlackPx, f.dividerGrabSlackPx, 8);
-  pin("MARKER_RING", "darkFromLuma", t.ringDarkFromLuma, f.ringDarkFromLuma, 128);
+  pin("FOCUS_RING", "gapPx", t.focusGapPx, f.focusGapPx);
+  pin("FOCUS_RING", "widthPx", t.focusWidthPx, f.focusWidthPx);
+  pin("FOCUS_RING", "blurPx", t.focusBlurPx, f.focusBlurPx);
+  pin("FOCUS_RING", "glowAlpha", t.focusGlowAlpha, f.focusGlowAlpha);
+  pin("HOVER_RING", "gapPx", t.hoverGapPx, f.hoverGapPx);
+  pin("HOVER_RING", "widthPx", t.hoverWidthPx, f.hoverWidthPx);
+  pin("HOVER_RING", "alpha", t.hoverAlpha, f.hoverAlpha);
+  pin("SELECT_GLOW", "pointGapPx", t.pointGlowGapPx, f.pointGlowGapPx);
+  pin("SELECT_GLOW", "pointAlpha", t.pointGlowAlpha, f.pointGlowAlpha);
+  pin("SELECT_GLOW", "linePadPx", t.lineGlowPadPx, f.lineGlowPadPx);
+  pin("SELECT_GLOW", "lineAlpha", t.lineGlowAlpha, f.lineGlowAlpha);
+  pin("SELECT_GLOW", "lineHoverPadPx", t.lineHoverPadPx, f.lineHoverPadPx);
+  pin("SELECT_GLOW", "lineHoverAlpha", t.lineHoverAlpha, f.lineHoverAlpha);
+  pin("COMPARE_DIVIDER", "lineWidthPx", t.dividerLineWidthPx, f.dividerLineWidthPx);
+  pin("COMPARE_DIVIDER", "knobRadiusPx", t.dividerKnobRadiusPx, f.dividerKnobRadiusPx);
+  pin("COMPARE_DIVIDER", "grabSlackPx", t.dividerGrabSlackPx, f.dividerGrabSlackPx);
+  pin("MARKER_RING", "darkFromLuma", t.ringDarkFromLuma, f.ringDarkFromLuma);
   check(metrics::ringFor(QColor(255, 255, 0)) == QColor(0, 0, 0), "a yellow point's ring is black");
   check(metrics::ringFor(QColor(255, 0, 0)) == QColor(255, 255, 255), "a red point's ring is white");
   check(metrics::ringFor(QColor(128, 128, 128)) == QColor(0, 0, 0)

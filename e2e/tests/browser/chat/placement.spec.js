@@ -95,7 +95,7 @@ test.describe('AI assistant chat panel', () => {
     await page.mouse.move(at.x, at.y);
     await page.mouse.down({ clickCount: 1 });
     await page.mouse.up({ clickCount: 1 });
-    await page.waitForTimeout(150);
+    await page.waitForTimeout(150);   // the pace between the presses is the gesture itself
     // The icon must still be under the pointer, or the second press cannot reach it.
     const moved = await btn.boundingBox();
     expect(Math.round(moved.x)).toBe(Math.round(box.x));

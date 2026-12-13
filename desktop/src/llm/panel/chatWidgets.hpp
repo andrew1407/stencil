@@ -135,6 +135,7 @@ namespace stencil::gui {
     QImage full;
     QString caption;
     QPointer<QWidget> popup;
+    QEvent::Type altSeen = QEvent::None;   // the last Alt press or release the open popup re-measured for
   };
 
   // Browser .chat-typing (chat/view.js typingDots).

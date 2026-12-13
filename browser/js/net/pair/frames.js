@@ -50,23 +50,24 @@ export const decodeFrame = (bytes, caps = CAPS) => {
   return { type, stream: view.getUint32(2), fin: (flags & FIN) !== 0, payload: u8.subarray(HEADER_BYTES) };
 };
 
-// §4: each `[` or `{` outside a string is one level; past `max`, or a close with none open, the JSON is refused
-// before any parse.
-export const jsonTooDeep = (bytes, max = CAPS.maxJsonDepth) => {
-  let depth = 0, inString = false;
+// §4: each `[` or `{` outside a string is one level; past `caps.maxJsonDepth`, a close with none open, or more
+// than `caps.maxJsonValues` `[`, `{` and `,` outside strings, the JSON is refused before any parse.
+export const jsonOverCaps = (bytes, { maxJsonDepth, maxJsonValues } = CAPS) => {
+  let depth = 0, values = 0, inString = false;
   for (let i = 0; i < bytes.length; i++) {
     const b = bytes[i];
     if (inString) { if (b === 0x5c) i += 1; else if (b === 0x22) inString = false; }
     else if (b === 0x22) inString = true;
-    else if (b === 0x5b || b === 0x7b) { if (++depth > max) return true; }
+    else if (b === 0x5b || b === 0x7b) { if (++depth > maxJsonDepth || ++values > maxJsonValues) return true; }
+    else if (b === 0x2c) { if (++values > maxJsonValues) return true; }
     else if ((b === 0x5d || b === 0x7d) && --depth < 0) return true;
   }
   return false;
 };
 
-// A peer's UTF-8 JSON as an object, or null: not UTF-8, not JSON, not an object, or nested past `maxDepth`.
-export const parseJsonObject = (bytes, maxDepth = CAPS.maxJsonDepth) => {
-  if (jsonTooDeep(bytes, maxDepth)) return null;
+// A peer's UTF-8 JSON as an object, or null: not UTF-8, not JSON, not an object, or past `caps`' depth or values.
+export const parseJsonObject = (bytes, caps = CAPS) => {
+  if (jsonOverCaps(bytes, caps)) return null;
   let v;
   try { v = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)); } catch { return null; }
   return v && typeof v === 'object' && !Array.isArray(v) ? v : null;
@@ -87,21 +88,24 @@ const validHead = (type, h) => (type === 'request'
   : Number.isInteger(h.status) && h.status >= 100 && h.status <= 599 && isHeaders(h.headers));
 
 // One side's inbound half: frames in, whole messages out, a violation thrown as the PairError its link closes
-// with. Hooks: awaiting(stream), admitted(), progress(stream), wanted(head) and hold(delta, held), §4.
+// with. Hooks: awaiting(stream), admitted(), progress(stream), wanted(head), hold(delta, held) and
+// bodyCap(stream) — the most a guest's response body on `stream` may hold, under caps.maxBodyBytes (§4).
 export class Reassembler {
-  #role; #caps; #awaiting; #admitted; #progress; #wanted; #hold;
+  #role; #caps; #awaiting; #admitted; #progress; #wanted; #hold; #bodyCap;
   #held = 0;               // bytes buffered for unfinished requests (a host) or responses (a guest)
   #open = new Map();       // stream key -> partial message
   #dropping = new Set();   // cancelled streams whose response frames are dropped up to FIN
   #last = { request: 0, event: 0 };   // the newest stream each opener began
 
-  constructor({ role, caps = CAPS, awaiting = () => false, admitted = () => true, progress = () => {}, wanted = () => true, hold }) {
+  constructor({ role, caps = CAPS, awaiting = () => false, admitted = () => true, progress = () => {}, wanted = () => true, hold,
+    bodyCap = () => Infinity }) {
     this.#role = role;
     this.#caps = { ...CAPS, ...caps };
     this.#awaiting = awaiting;
     this.#admitted = admitted;
     this.#progress = progress;
     this.#wanted = wanted;
+    this.#bodyCap = bodyCap;
     this.#hold = hold ?? ((_, held) => { if (held > this.#caps.maxGuestBytes) fail('bodyTooLarge'); });
   }
 
@@ -137,7 +141,8 @@ export class Reassembler {
     let m = this.#open.get(key);
     if (!m) {
       this.#admitStream(f);
-      m = { parts: [], size: 0, kept: 0, headLen: -1, head: null, wanted: true };
+      const cap = Math.min(this.#caps.maxBodyBytes, f.type === 'response' ? this.#bodyCap(f.stream) : Infinity);
+      m = { parts: [], size: 0, kept: 0, headLen: -1, head: null, wanted: true, cap };
       this.#open.set(key, m);
     }
     this.#append(f.type, m, f.payload);
@@ -181,7 +186,7 @@ export class Reassembler {
     const kept = m.kept;
     m.size += payload.byteLength;
     if (JSON_TYPES.has(type) && m.size > this.#caps.maxJsonBytes) fail('jsonTooLarge');
-    if (m.wanted) {
+    if (m.wanted && payload.byteLength) { // an empty frame adds no part: a run of them holds nothing
       m.parts.push(payload);
       m.kept += payload.byteLength;
     }
@@ -192,7 +197,7 @@ export class Reassembler {
       if (m.headLen > this.#caps.maxHeadBytes) fail('headTooLarge');
       m.parts = [all];
     }
-    if (m.headLen >= 0 && m.size - 4 - m.headLen > this.#caps.maxBodyBytes) fail('bodyTooLarge');
+    if (m.headLen >= 0 && m.size - 4 - m.headLen > m.cap) fail('bodyTooLarge');
     if (type === 'request' && !m.head && m.headLen >= 0 && m.size >= 4 + m.headLen) this.#headIn(m);
     if (m.kept !== kept) this.#take(m.kept - kept);
   }
@@ -208,7 +213,7 @@ export class Reassembler {
     if (!m.wanted) m.kept = end;
   }
 
-  #parse(bytes, code) { return parseJsonObject(bytes, this.#caps.maxJsonDepth) ?? fail(code); }
+  #parse(bytes, code) { return parseJsonObject(bytes, this.#caps) ?? fail(code); }
 
   #finish(f, m) {
     const all = concat(m.parts, m.kept);

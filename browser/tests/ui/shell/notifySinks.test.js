@@ -3,13 +3,9 @@
 // user chose it and it is granted, and to its own toast() otherwise — so no notice is lost.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { installMemoryStorage } from '../../helpers/memoryStorage.js';
 
-const store = new Map();
-globalThis.localStorage = {
-  getItem: (k) => (store.has(k) ? store.get(k) : null),
-  setItem: (k, v) => store.set(k, String(v)),
-  removeItem: (k) => store.delete(k),
-};
+installMemoryStorage();
 globalThis.window = { dispatchEvent: () => {}, addEventListener: () => {} };
 globalThis.CustomEvent = class { constructor(type, init) { this.type = type; this.detail = init?.detail; } };
 

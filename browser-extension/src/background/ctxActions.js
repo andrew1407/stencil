@@ -1,6 +1,6 @@
 // One async handler per click group: toolbar action items, the video-preview submenu, pin
 // items, and the default image/video-frame path.
-import { fetchAsDataUrl, filenameFromUrl, openEditorTab, launchEditorModal, launchCrop, getSettings, buildHandoff } from '../lib/stencil.js';
+import { fetchAsDataUrl, filenameFromUrl, isImageDataUrl, openEditorTab, launchEditorModal, launchCrop, getSettings, buildHandoff } from '../lib/stencil.js';
 import { MENU, resolveContextAction, PIN_ITEMS, LINK_ITEMS } from '../lib/menu/contextMenu.js';
 import { buildStencilSchemeUrl, INLINE_MAX_CHARS } from '../lib/menu/openIn.js';
 import { setPinned, loadPins, isPinnedIn, siteOf } from '../lib/prefs/pins.js';
@@ -35,7 +35,8 @@ const actOnPreview = async (info, tab, tabId) => {
   const resource = tab?.url || '';
   try {
     if (act.action === 'open-tab') {
-      await chrome.tabs.create({ url: act.src });
+      // The poster is the page's own attribute: only a web address or an inline image opens.
+      if (/^https?:\/\//i.test(act.src) || isImageDataUrl(act.src)) await chrome.tabs.create({ url: act.src });
       return;
     }
     if (act.action === 'crop') {

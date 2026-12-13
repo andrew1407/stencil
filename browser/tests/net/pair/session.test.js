@@ -7,14 +7,11 @@ import { rig, HASH, RECORD } from '../../helpers/coEditRig.js';
 import { ConnectionManager } from '../../../js/net/connectionManager.js';
 import { loopbackPair } from '../../../js/net/pair/link.js';
 import { PairSession } from '../../../js/net/pair/session.js';
+import { timerLedger, until } from '../../helpers/timers.js';
+import { SECRET } from '../../helpers/pairRig.js';
 
-const SECRET = 'AAECAwQFBgcICQoLDA0ODw';
 const line = (x) => ({ points: [{ x, y: 0 }, { x, y: 1 }], color: '#ff0000' });
 const xs = (lines) => lines.map((l) => l.points[0].x).sort();
-const until = async (ok, ms = 4000) => {
-  const end = Date.now() + ms;
-  while (!ok()) { if (Date.now() > end) throw new Error('timed out'); await new Promise((r) => setTimeout(r, 10)); }
-};
 
 const ENTRY = {
   record: { ...RECORD, id: 'p1', name: 'Shared', createdAt: 1, updatedAt: 2, version: 0 },
@@ -128,10 +125,8 @@ test('a guest with the wrong secret ends the joining session with badSecret', as
   host.leave();
 });
 
-test('a whole pairing and leave() leaves no timer, link listener or connection behind', async () => {
-  const timers = () => process.getActiveResourcesInfo().filter((r) => r === 'Timeout').length;
-  await new Promise((r) => setTimeout(r, 20));
-  const before = timers();
+test('a whole pairing and leave() leaves no timer, link listener or connection behind', async (t) => {
+  const ledger = timerLedger(t);
   const hostConns = new ConnectionManager();
   const host = new PairSession({ connections: hostConns, name: 'Host' });
   await host.host({ entries: [ENTRY] });
@@ -139,11 +134,10 @@ test('a whole pairing and leave() leaves no timer, link listener or connection b
   host.addGuestLink(a, { access: 'edit', secret: SECRET });
   const guest = new PairSession({ connections: new ConnectionManager(), name: 'Ann' });
   await guest.join(b, { secret: SECRET });
-  assert.ok(timers() > before, 'pings run while paired');
+  assert.ok(ledger.held.length > 0, 'pings run while paired');
   guest.leave();
   host.leave();
-  await new Promise((r) => setTimeout(r, 20));
-  assert.equal(timers(), before);
+  await ledger.settled('every ping and hello timer given back');
   assert.equal(a.listenerCount + b.listenerCount, 0);
   assert.equal(hostConns.urls.length, 0);
 });

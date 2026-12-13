@@ -7,7 +7,7 @@ namespace {
   // Qt routes a drag to the WINDOW, which picks the child under the point and forwards: a drop
   // sent straight to a widget is discarded, and only this path can be taken by the chat dock.
   void dragTo(MainWindow& win, const QMimeData& mime, const QPoint& at, QEvent::Type type) {
-    QDragMoveEvent ev(at, Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier, type);
+    QDragMoveEvent ev(QPointF(at), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier, type);
     QApplication::sendEvent(win.windowHandle(), &ev);
   }
 

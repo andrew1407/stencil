@@ -8,7 +8,7 @@ import UI_STRINGS from '../../../common/config/uiStrings.json' with { type: 'jso
 import HOTKEYS from '../../../common/config/hotkeysConfig.json' with { type: 'json' };
 import { layout } from '../../js/ui/layout.js';
 import SKINS from '../../../common/config/console/skins.json' with { type: 'json' };
-import { skinOf, isSecret, SKIN_NAMES, LIST_WORD, GOLD } from '../../js/ui/cli/skin/table.js';
+import { skinOf, isSecret, SKIN_NAMES } from '../../js/ui/cli/skin/table.js';
 
 test('every row is well formed, named once, in a declared section, on a known surface', () => {
   const seen = new Set();
@@ -45,8 +45,6 @@ test('nine skins, each with a unique lower-case word, matched in any casing', ()
   assert.equal(skinOf('matrix'), null);
   assert.equal(isSecret('EasterEggs'), true);
   assert.equal(isSecret('help'), false);
-  assert.equal(LIST_WORD, 'eastereggs');
-  assert.equal(GOLD, '#ffd700');
 });
 
 test('every skin says something going on (or shows its screen), and the mark skins name their letter', () => {

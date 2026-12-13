@@ -32,6 +32,12 @@ namespace stencil::gui {
   };
 
   TipLayout layoutTipTable(const TipTable& t, const TipLook& look);
+  // How many body rows a box `height` tall holds under `t`'s header and hint (at least one).
+  qsizetype tipRowsRoom(const TipTable& t, const TipLook& look, int height);
+  // The last row of a trimmed table: it counts the `left` rows left out.
+  QStringList tipMoreRow(qsizetype left);
+  // `t` with the body rows a box `height` tall holds: past that the last row counts the ones left out.
+  TipTable fitTipRows(TipTable t, const TipLook& look, int height);
   void paintTipTable(QPainter& p, const TipLayout& lay, const TipTable& t, const TipLook& look);
 
 }  // namespace stencil::gui

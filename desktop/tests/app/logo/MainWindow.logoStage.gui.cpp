@@ -126,10 +126,8 @@ class MainWindowGuiTest : public QObject {
     QCOMPARE(hover(win.rect().center()), Qt::PointingHandCursor);
     QCOMPARE(hover(corner), Qt::ArrowCursor);
     QTest::mouseClick(win.windowHandle(), Qt::LeftButton, Qt::NoModifier, corner);
-    QTest::qWait(60);
-    QVERIFY2(!stage->isOpen(), "a press away from the mark ends the show");
-    QTest::qWait(60);
-    QVERIFY2(fx && fx->isVisible(), "…and the header mark comes back");
+    QTRY_VERIFY2(!stage->isOpen(), "a press away from the mark ends the show");
+    QTRY_VERIFY2(fx && fx->isVisible(), "…and the header mark comes back");
     QVERIFY2(grip->isVisible(), "…and so does the panel grip");
   }
 

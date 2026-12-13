@@ -40,6 +40,13 @@ export const makeEl = (tag = 'div') => {
     appendChild(c) { if (c.parentNode) c.remove(); c.parentNode = el; el.children.push(c); return c; },
     append(...cs) { for (const c of cs) el.appendChild(c); },
     prepend(c) { c.parentNode = el; el.children.unshift(c); return c; },
+    insertBefore(c, ref) {
+      if (c.parentNode) c.remove();
+      const i = ref ? el.children.indexOf(ref) : -1;
+      el.children.splice(i < 0 ? el.children.length : i, 0, c);
+      c.parentNode = el;
+      return c;
+    },
     before(node) { const k = el.parentNode.children; k.splice(k.indexOf(el), 0, node); node.parentNode = el.parentNode; },
     after(node) { const k = el.parentNode.children; k.splice(k.indexOf(el) + 1, 0, node); node.parentNode = el.parentNode; },
     replaceWith(node) { const k = el.parentNode.children; k.splice(k.indexOf(el), 1, node); node.parentNode = el.parentNode; el.parentNode = null; },

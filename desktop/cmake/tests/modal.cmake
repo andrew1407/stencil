@@ -73,7 +73,7 @@ stencil_headless_test(stencil_modalchrome_headless
     ${STENCIL_DISINTEGRATE_SOURCES}
     tests/support/modal/modalChrome.headless.cpp tests/support/modal/modalChromePrompt.headless.cpp
     tests/support/modal/modalChromeFooter.headless.cpp ${STENCIL_MODALCHROME_SOURCES}
-    src/dialogs/meta/OpenInDialog.cpp src/io/deepLink.cpp
+    src/dialogs/meta/OpenInDialog.cpp src/io/deepLink.cpp src/support/sheets/solidBorders.cpp
     ${STENCIL_SERVERCLIENT_SOURCES}      # deepLink's origin normalisation
     src/support/icon/iconSet.cpp
     ${STENCIL_MODALREVEAL_SOURCES} resources/app.qrc src/support/sheets/dialogSheets.cpp

@@ -55,7 +55,6 @@ test('every documented flattened setting routes to its app setter with the expec
     ['lineColor', 'setColor', '#abcdef', '#abcdef'],
     ['thickness', 'setThickness', 3, 3],
     ['pointSize', 'setPointSize', 9, 9],
-    ['pointSize', 'setPointSize', 9, 9],
     ['lineStyle', 'setLineStyle', 'dashed', 'dashed'],
     ['pointStyle', 'setShowPoints', true, true],
     ['showPoints', 'setShowPoints', true, true],

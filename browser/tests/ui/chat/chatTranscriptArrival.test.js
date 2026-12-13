@@ -56,17 +56,41 @@ test('an appearing entry plays the gather; a transcript’s FIRST paint does not
   delete globalThis.matchMedia;
 });
 
-test('the arrivals share ONE mesh budget with the wipe, and run after the scroll', () => {
+test('the arrivals share ONE mesh budget with the wipe', () => {
   // Kept on the source: chatIn reads `count` only through scatterGridFor(count, index).cols,
-  // which is zero by index alone, and it photographs two frames later whatever the call order.
+  // which is zero by index alone, so no rendered outcome tells the shared budget apart.
   const view = chatViewSource();
   assert.match(view, /entering\.forEach\(\(el, i\) => chatIn\(el, entering\.length \+ going\.length, i\)\)/);
-  // …at the END: a cloud taken mid-build would be missing the row's own text and CTAs.
-  assert.ok(view.indexOf('entering.forEach') > view.indexOf("el.querySelector('.chat-row-menu-btn')"));
-  assert.ok(view.indexOf('entering.forEach') > view.indexOf('stickToBottom(transcript)'),
-    'the arrivals are armed after the transcript has been told to scroll');
 });
 
+test('an arrival is veiled only once its row is whole and the transcript has been scrolled to it', async () => {
+  // A cloud taken mid-build would be missing the row's own text and CTAs, and one taken before the scroll
+  // would photograph the row where it no longer stands.
+  stubDom();
+  globalThis.matchMedia = () => ({ matches: false });
+  const { renderChatLog } = await import('../../../js/ui/chat/view.js?render-order');
+  const { CHAT_ENTERING_CLASS } = await import('../../../js/ui/motion.js');
+  const transcript = makeEl();
+  const log = [{ id: 1, role: 'user', text: 'hi' }];
+  renderChatLog(transcript, log, {});
+  const seen = [];
+  globalThis.document.createElement = (tag) => {
+    const el = makeEl(tag);
+    const add = el.classList.add;
+    el.classList.add = (...cs) => {
+      if (cs.includes(CHAT_ENTERING_CLASS)) {
+        seen.push([!!el.querySelector('.chat-row-menu-btn'), transcript.scrollTop === transcript.scrollHeight]);
+      }
+      add(...cs);
+    };
+    return el;
+  };
+  Object.assign(transcript, { scrollHeight: 900, clientHeight: 880, scrollTop: 0 });   // within reach of the end: followed
+  log.push({ id: 2, role: 'assistant', text: 'hello' });
+  renderChatLog(transcript, log, {});
+  assert.deepStrictEqual(seen, [[true, true]], 'the row carries its menu, and the transcript stands at its end');
+  delete globalThis.matchMedia;
+});
 test('an arrival gathers as specks on <body>, two frames after it is appended', async (t) => {
   const page = installDustPage(t);
   const { chatIn, CHAT_ENTER_MS, CHAT_ENTERING_CLASS, SCATTER_MAX_ROWS } = await import('../../../js/ui/motion.js');

@@ -15,15 +15,17 @@ int main(int argc, char** argv) {
   app.setStyleSheet(stencil::gui::buildStylesheet(true, "violet"));
   app.setPalette(stencil::gui::buildQPalette(true, "violet"));
 
-  // ── Mock server: any request gets 200 {"token":"tok"} (serves POST /auth/token).
+  // ── Mock server: any request gets 200 {"token":"tok"} (serves POST /auth/token), but a host named
+  // refused.example is refused with a 401: a credential the server turned down.
   QTcpServer server;
   check(server.listen(QHostAddress::LocalHost, 0), "mock server listens");
   QObject::connect(&server, &QTcpServer::newConnection, [&] {
     while (QTcpSocket* s = server.nextPendingConnection()) {
       QObject::connect(s, &QTcpSocket::readyRead, [s] {
-        s->readAll();
-        const QByteArray body = "{\"token\":\"tok\"}";
-        s->write("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: " +
+        const bool refused = s->readAll().contains("refused.example");
+        const QByteArray body = refused ? "{\"error\":\"invalid token\"}" : "{\"token\":\"tok\"}";
+        s->write(QByteArray(refused ? "HTTP/1.1 401 Unauthorized" : "HTTP/1.1 200 OK") +
+                 "\r\nContent-Type: application/json\r\nContent-Length: " +
                  QByteArray::number(body.size()) + "\r\nConnection: close\r\n\r\n" + body);
         s->flush();
         s->disconnectFromHost();

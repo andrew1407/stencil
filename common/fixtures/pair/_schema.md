@@ -12,9 +12,10 @@ bytes. A `caps` object overrides those `common/config/pair.json` caps for that c
 - `chunk` — `{ type, stream, bytesHex, maxChunk, framesHex }`: a message cut into frames of at most
   `maxChunk` bytes, every frame full but the last, which carries FIN.
 - `bodies` — `{ headText, bodyHex, hex }`: a stream body from a head's exact JSON text and a body.
-- `receive` — `{ role, awaiting?, cancelled?, admitted?, access?, caps?, frames, expect? | error }`: the
+- `receive` — `{ role, awaiting?, pictures?, cancelled?, admitted?, access?, caps?, frames, expect? | error }`: the
   frames fed in order to a receiver of that role (`awaiting` = the request streams a guest has
-  open, `cancelled` = the streams it cancelled before these frames, `admitted: false` = a host's
+  open, `pictures` = those of them that asked `GET /pair/chat/images/{id}`, whose response body is held to
+  `caps.maxChatImageBytes`, `cancelled` = the streams it cancelled before these frames, `admitted: false` = a host's
   guest not yet welcomed, `access: "view"` = a host's guest that views: the body of each request a
   viewer may not make — anything but a `GET`, `POST /auth/token` and `POST /pair/chat` — is dropped as
   it arrives, unbuffered and uncounted). `expect` lists the
@@ -59,7 +60,7 @@ a step's `auth` is `"token"` (default), `"none"` or `"wrong"`. A case's `access`
 then on, or a `chat` (`true` / `false`) from which the host shares its chat or stops — the walker's chat
 takes every message and answers none, so each one waits (stopping forgets them), all of them its one guest's,
 and `caps.maxChatChars`, `caps.maxChatPending`, `caps.maxChatPendingPerGuest`, `caps.maxChatImages`,
-`caps.maxChatImageBytes`, `caps.maxChatImageSide`, `caps.maxChatImagePixels`, `caps.maxJsonDepth` and
+`caps.maxChatImageBytes`, `caps.maxChatImageSide`, `caps.maxChatImagePixels`, `caps.maxJsonDepth`, `caps.maxJsonValues` and
 `caps.maxRecordSide`, when the case names them, are the ones in force. The walker's chat holds no pictures, so every `GET /pair/chat/images/{id}` it asks is 404. Matching:
 
 - `json` is partial: every key named must match, recursively; an array matches element for

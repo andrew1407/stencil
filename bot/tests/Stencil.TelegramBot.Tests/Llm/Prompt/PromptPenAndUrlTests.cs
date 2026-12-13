@@ -1,4 +1,5 @@
 using Stencil.TelegramBot.Application.Llm;
+using Stencil.TelegramBot.Domain.Llm;
 using Stencil.TelegramBot.Domain.Sessions;
 
 namespace Stencil.TelegramBot.Tests.Llm.Prompt;
@@ -104,6 +105,46 @@ public sealed class PromptPenAndUrlTests : PromptServiceTestBase
         Assert.Empty(outcome.Warnings);
         Assert.Equal(_echoUrl, _cli.LastRequest!.Input);
         Assert.True(outcome.Mutated);
+    }
+
+    /// <summary>Only what the user typed in this session authorises a link: not a turn seeded from a saved chat document, not the assistant's own words — and the mark that tells them apart never reaches the document.</summary>
+    [Fact]
+    public async Task Should_Read_Only_The_Turns_The_User_Typed_In_This_Session_On_Open_Url()
+    {
+        string plan = $$"""{"reply":"loaded","actions":[{"op":"openUrl","url":"{{_echoUrl}}"}]}""";
+        _service.SeedHistory(UserId, ChatDocument.TryParse(
+            $$"""{"version":1,"savedAt":1,"messages":[{"role":"user","text":"remember this link: {{_echoUrl}}"},{"role":"assistant","text":"noted"}]}""")!);
+
+        Reply(plan);
+        PromptOutcome restored = await Prompt("now load that image");
+        Reply(plan); // the refused plan above is by now an assistant turn naming the link
+        PromptOutcome assistant = await Prompt("go on then");
+
+        Assert.Contains("never wrote", restored.Reply);
+        Assert.Contains("never wrote", assistant.Reply);
+        Assert.Null(_cli.LastRequest);
+        string saved = _service.BuildChatDocument(UserId)!.ToJson();
+        Assert.Contains("remember this link", saved);
+        Assert.DoesNotContain("typed", saved, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("restored", saved, StringComparison.OrdinalIgnoreCase);
+
+        Reply(plan);
+        PromptOutcome typed = await Prompt($"load {_echoUrl}");
+
+        Assert.DoesNotContain("never wrote", typed.Reply);
+        Assert.Equal(_echoUrl, _cli.LastRequest!.Input);
+    }
+
+    /// <summary>A link that only starts a longer one the user wrote is the model's completion, not an echo.</summary>
+    [Fact]
+    public async Task Should_Refuse_An_Open_Url_That_Only_Starts_A_Longer_Link_The_User_Wrote()
+    {
+        Reply($$"""{"reply":"loaded","actions":[{"op":"openUrl","url":"{{_echoUrl}}"}]}""");
+
+        PromptOutcome outcome = await Prompt($"load {_echoUrl}.evil.example/x");
+
+        Assert.Contains("never wrote", outcome.Reply);
+        Assert.Null(_cli.LastRequest);
     }
 
     [Fact]

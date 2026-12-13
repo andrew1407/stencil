@@ -20,14 +20,18 @@ namespace stencil::gui {
     void installWindowFilters();
     void setupDocks();
     void setupChatDock();
+    void makeChatSession();   // setupChatDock's controller, then its placement signals
+    void wireChatDockPlacement();
     void installPanelShimmers();
     void setupOverlaysAndStatus();
     void setupPageAndZoomControls();
     void setupSyncControllers();
-    void setupChatShare();
+    void setupChatShare();   // WindowAssemblyChatShare.cpp
     void setupChatPictures();
     void setupChatFullscreen();
     void wireSignals();
+    void wireCanvasSignals();
+    void wirePanelSignals();
     void wireLineRows();
     void restorePersistedState(bool restoreLast);
     void setupNarrowLayout();

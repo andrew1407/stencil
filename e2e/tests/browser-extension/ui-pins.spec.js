@@ -2,10 +2,9 @@
 // (helpers/uiPin.js): each surface is driven into a state and its subtree recorded as computed
 // styles + DOM shape, deep-equalled against e2e/pins/<platform>/<name>.json. No screenshots.
 // Context setup mirrors popup.smoke.spec.js. UPDATE_PINS=1 records the baselines.
-import { setTimeout as sleep } from 'node:timers/promises';
 import { test, expect } from '@playwright/test';
 import { APP_URL, SITE_URL } from '../../helpers/config.js';
-import { launchExtension } from '../../helpers/extension.js';
+import { launchExtension, seedExtension } from '../../helpers/extension.js';
 import { expectPin, freezeMotion } from '../../helpers/uiPin.js';
 
 const FIXTURE_URL = SITE_URL + '__e2e__/page-with-image.html';
@@ -22,11 +21,9 @@ test.describe('extension UI pins', () => {
     const ext = await launchExtension();
     context = ext.context;
     extId = ext.extId;
-    const sw = await ext.background();
-    await sw.evaluate((editorUrl) => new Promise((r) => chrome.storage.sync.set({ editorUrl }, r)), APP_URL);
     // The default provider is a local Ollama: refused here, so the chat's status dot never reads the desk's own.
     await context.route(/^http:\/\/(localhost|127\.0\.0\.1):11434\//, (route) => route.abort('connectionrefused'));
-    await sleep(500);
+    await seedExtension(await ext.background(), { sync: { editorUrl: APP_URL } });
   });
 
   test.afterAll(async () => { await context?.close(); });

@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert';
 import { docListeners, stubDom, menuOn, itemLabels, clickItem, wiredRow } from '../../helpers/chatRowMenuRig.js';
 import { escapeDepth } from '../../../js/ui/popup/escape.js';
+import { until } from '../../helpers/timers.js';
 
 // ── Opening / gating ──
 test('right-click on a settled row opens the menu; Copy message copies that row\'s text', async () => {
@@ -19,7 +20,7 @@ test('right-click on a settled row opens the menu; Copy message copies that row\
   assert.ok(menu, 'the menu floats on the body');
   assert.deepStrictEqual(itemLabels(menu), ['Copy message', 'Insert into prompt']);
   clickItem(menu, 'Copy message');
-  await new Promise((r) => setTimeout(r, 0));
+  await until(() => writes.length, 'the copy landed');
   assert.deepStrictEqual(writes, ['the exact reply'], 'the copy callback got the exact text');
   assert.strictEqual(menuOn(body), null, 'an item click closes the menu');
 });
@@ -64,7 +65,8 @@ test('the menu closes on Escape (and arms outside-press + scroll closers)', asyn
   rightClick();
   assert.ok(menuOn(body));
   assert.equal(escapeDepth(), 1, 'it holds Escape from the moment it opens, over the context menu');
-  await new Promise((r) => setTimeout(r, 5));   // the outside-press closer arms a tick late
+  // The outside-press closer arms a tick late.
+  await until(() => docListeners.some((l) => l.t === 'pointerdown' && l.cap), 'the outside-press closer armed');
   const key = docListeners.find((l) => l.t === 'keydown' && l.cap);
   assert.ok(key, 'Escape is heard in the capture phase (it must beat the ctx-menu\'s own)');
   const stops = [];

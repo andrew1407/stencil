@@ -24,20 +24,7 @@ namespace stencil::gui {
 
   void DisintegrateOverlay::paintEvent(QPaintEvent*) {
     if (snap.isNull()) return;
-    if (cells.width() != cols || cells.height() != rows) {
-      cells = sampleCells(snap, cols, rows);
-      // Once per flight: a QColor read per grain per frame was a third of the frame.
-      grains.resize(size_t(cols) * rows);
-      glints.assign(size_t(cols) * rows, false);
-      tints.assign(size_t(cols) * rows, -1);
-      for (int cy = 0; cy < rows; ++cy)
-        for (int cx = 0; cx < cols; ++cx) {
-          const double n = cellNoise(cx, cy);
-          grains[size_t(cy) * cols + cx] = liftedGrain(cx, cy, n);
-          glints[size_t(cy) * cols + cx] = isGlint(cx, cy, n);
-          tints[size_t(cy) * cols + cx] = support::tintOf(cellNoise(cx + 13, cy + 71));
-        }
-    }
+    if (cells.width() != cols || cells.height() != rows) sampleGrains();
     QPainter p(this);
     if (paintClip.isValid()) p.setClipRect(paintClip.translated(shift));
     p.setRenderHint(QPainter::SmoothPixmapTransform, true);
@@ -74,6 +61,30 @@ namespace stencil::gui {
         }
       }
     }
+    blitSnapshot(p, box, surface);
+    // Antialiasing OFF, or the raster engine leaves its 1:1 blit fast path.
+    p.setRenderHint(QPainter::Antialiasing, false);
+    p.setRenderHint(QPainter::SmoothPixmapTransform, false);
+    for (const Mote& m : motes) sprites.draw(p, m.at, m.radius, m.color, m.shape, m.heading);
+    p.setOpacity(1.0);
+  }
+
+  void DisintegrateOverlay::sampleGrains() {
+    cells = sampleCells(snap, cols, rows);
+    // Once per flight: a QColor read per grain per frame was a third of the frame.
+    grains.resize(size_t(cols) * rows);
+    glints.assign(size_t(cols) * rows, false);
+    tints.assign(size_t(cols) * rows, -1);
+    for (int cy = 0; cy < rows; ++cy)
+      for (int cx = 0; cx < cols; ++cx) {
+        const double n = cellNoise(cx, cy);
+        grains[size_t(cy) * cols + cx] = liftedGrain(cx, cy, n);
+        glints[size_t(cy) * cols + cx] = isGlint(cx, cy, n);
+        tints[size_t(cy) * cols + cx] = support::tintOf(cellNoise(cx + 13, cy + 71));
+      }
+  }
+
+  void DisintegrateOverlay::blitSnapshot(QPainter& p, const QRectF& box, bool surface) {
     if (!base.isNull()) p.drawPixmap(box, base, QRectF(base.rect()));
     if (surface) {
       // A surface is never cut cell by cell (a blocky staircase): it fades up behind
@@ -100,11 +111,6 @@ namespace stencil::gui {
         p.restore();
       }
     }
-    // Antialiasing OFF, or the raster engine leaves its 1:1 blit fast path.
-    p.setRenderHint(QPainter::Antialiasing, false);
-    p.setRenderHint(QPainter::SmoothPixmapTransform, false);
-    for (const Mote& m : motes) sprites.draw(p, m.at, m.radius, m.color, m.shape, m.heading);
-    p.setOpacity(1.0);
   }
 
 

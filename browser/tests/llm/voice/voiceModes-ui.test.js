@@ -1,8 +1,7 @@
-// The listening mic's own decoration and the hands-free surface: the ray ring, the toast that
-// never marks the chat unread, the unlatched logo and a dictation pause. From voiceModes.test.js.
+// The hands-free surface (the listening mic's CSS halo is a row in tests/ui/cssContracts/markup.test.js): the toast
+// that never marks the chat unread, the unlatched logo and a dictation pause. From voiceModes.test.js.
 import { test } from 'node:test';
 import assert from 'node:assert';
-import { ANIMATIONS_CSS } from '../../helpers/css.js';
 import { make, fakeEngine } from '../../helpers/voiceModesRig.js';
 import { createVoiceModes } from '../../../js/llm/voice/modes.js';
 import { installVoiceRig } from '../../helpers/voiceInstallRig.js';
@@ -38,32 +37,6 @@ const toolbarWithVoice = (StencilToolbar) => {
     ...reached.map((el) => el.className).filter((c) => /voice/.test(c))];
   return { mic, voice, before: classesBesidesMic(), classesBesidesMic, restore: () => { voice.dispose(); doc.restore(); } };
 };
-
-test('a listening mic uncovers its ray ring: no overflow clip, isolated stacking, no glass sweep, level-sized', async () => {
-  const css = ANIMATIONS_CSS;
-  const rule = (selector) => {
-    const at = css.indexOf(selector);
-    assert.ok(at >= 0, selector);
-    return css.slice(at, css.indexOf('}', at));
-  };
-  const lifted = rule('#voice-chat-btn.active, .chat-abtn.chat-voice-listening, .ctx-assist-abtn.chat-voice-listening {');
-  assert.match(lifted, /overflow:\s*visible/);
-  assert.match(lifted, /isolation:\s*isolate/);
-  // The glass sweep's pseudo becomes the tile's halo: the logo's breathing glow, alive at
-  // silence and widened by the voice, spelled to outrank layout.css's hover sweep.
-  const halo = rule('#voice-chat-btn.active::after,\n.btn-icon.chat-abtn.chat-voice-on.chat-voice-listening::after');
-  assert.match(halo, /content:\s*""/);
-  assert.match(halo, /box-shadow:\s*0 0 calc\(7px \+ 14px \* var\(--voice-level, 0\)\)/, 'the halo grows with the voice');
-  assert.match(halo, /animation:\s*micHaloPulse/);
-  assert.match(css, /@keyframes micHaloPulse \{ 0%, 100% \{ opacity: 0\.55; \} 50% \{ opacity: 1; \} \}/);
-  // …and the mic tiles wear no browser focus ring over it.
-  assert.match(rule('#voice-chat-btn:focus, #voice-chat-btn:focus-visible,'), /outline:\s*none/);
-  // The mics' ring is no longer CSS — it rides the dust canvas (voiceDust.test.js), where
-  // the tile is punched out, so no ::before ring rule may target the mics.
-  assert.ok(!/#voice-chat-btn(\.active)?::before/.test(css), 'no CSS ring on the toolbar mic');
-  assert.ok(!/chat-voice-(on|listening)::before/.test(css), 'no CSS ring on the composer mics');
-  assert.ok(!css.includes('micRaysShimmer'));
-});
 
 // A spoken answer that lands behind a closed panel is announced by its toast alone: hands-free chat
 // never leaves the unread dot on the chat icon (user report).
@@ -110,7 +83,7 @@ test('activating the microphone never latches the logo shine', async () => {
     assert.ok(bar.mic.classList.contains('active'), 'the mic wears the voice');
     assert.deepStrictEqual(bar.classesBesidesMic(), bar.before, 'no other element took a class — the logo least of all');
   } finally { bar.restore(); }
-  assert.ok(!ANIMATIONS_CSS.includes('voice-live'), 'no voice rule targets the logo');
+  // No voice rule targets the logo: tests/ui/cssContracts/markup.test.js.
 });
 
 // The composer sends ONLY on the spoken phrase; a pause ends the dictation ('silence') with the words

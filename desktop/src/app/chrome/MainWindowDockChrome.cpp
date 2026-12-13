@@ -22,6 +22,7 @@ namespace stencil::gui {
     h.centralLayout = [this] { return centralLayout; };
     h.chatDock = [this] { return chatDock; };
     h.editor = [this] { return editor; };
+    h.narrow = [this] { return narrow.get(); };
     h.notify = [this] { return notify.data(); };
     h.scroll = [this] { return scroll; };
     h.selectedLineBar = [this] { return selectedLineBar; };

@@ -7,7 +7,7 @@
 
 #include <string>
 
-// Mirrors browser/tests/ui/ctx/script.test.js.
+// The JS side covers these cases through common/fixtures/script/cases.txt and browser/tests/core/script/scriptResolve.test.js.
 using namespace stencil::core::script;
 
 namespace {

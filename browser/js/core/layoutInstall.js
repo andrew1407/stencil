@@ -2,7 +2,7 @@
 // no prompt, no toast).
 import { notify } from '../utils.js';
 import { arriveFrom } from '../ui/motion/enterLeave.js';
-import { validateLayout, capLayoutPoints } from './layout.js';
+import { validateLayout, capLayoutPoints, layoutTooLarge, LAYOUT_TOO_LARGE } from './layout.js';
 import { CHANGE, changed } from './app/changes.js';
 import { settleReplacedLines } from './line/selection.js';
 import { viewerRefuses } from './app/viewerLock.js';
@@ -10,6 +10,7 @@ import { viewerRefuses } from './app/viewerLock.js';
 export const uploadJSON = (app, e) => {
   const file = e.target.files[0];
   if (!file) return;
+  if (layoutTooLarge(file)) { notify(LAYOUT_TOO_LARGE, 'fail'); e.target.value = ''; return; }
 
   const reader = new FileReader();
   reader.onload = async event => {

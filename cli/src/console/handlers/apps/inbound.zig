@@ -7,6 +7,7 @@ const uri = @import("../../../params/uri.zig");
 const uriExpand = @import("../../../params/uriExpand.zig");
 const pipeline = @import("../../../pipeline.zig");
 const server_urls = @import("../../../server/urls.zig");
+const server = @import("../../../server/client.zig");
 const urls = @import("../../../scrape/urls.zig");
 const logo = @import("../../../app/logo.zig");
 const msg = @import("../../../app/messages.zig");
@@ -30,10 +31,25 @@ fn connectArg(a: std.mem.Allocator, url: []const u8, token: []const u8) ![]const
     return if (token.len > 0) std.fmt.allocPrint(a, "{s} {s}", .{ url, token }) else url;
 }
 
+/// A link never replaces a saved credential (launch-uri.md §2): a `token` unlike the
+/// `STENCIL_SERVER_TOKENS` entry for its server would act as another identity, so it is asked
+/// about first and, agreed, used for this session alone (nothing here saves one). Declined, or
+/// with nobody to ask, nothing connects.
+fn connectLinked(session: *Session, io: std.Io, a: std.mem.Allocator, url: []const u8, token: []const u8) !void {
+    const fresh = session.findServer(try server_urls.normalizeBase(a, url)) == null;
+    const saved = server.tokenChoice(null, session.server_tokens.per_origin, null, url);
+    if (fresh and token.len > 0 and saved.source == .per_origin and !std.mem.eql(u8, saved.token.?, token)) {
+        const question = try std.fmt.allocPrint(a, msg.launch_token_differs, .{url});
+        const yes = if (session.confirm_fn) |ask| ask(session.confirm_ctx, question) else false;
+        if (!yes) return logo.note(msg.launch_token_declined, .{url});
+    }
+    try handlers.doConnectFromLink(session, io, try connectArg(a, url, token));
+}
+
 /// Connected to `origin` (dialled with the link's token when not yet): the client's base, or null once told.
 fn ensureConnected(session: *Session, io: std.Io, a: std.mem.Allocator, origin: []const u8, token: []const u8) !?[]const u8 {
     const base = try server_urls.normalizeBase(a, origin);
-    if (session.findServer(base) == null) try handlers.doConnectFromLink(session, io, try connectArg(a, origin, token));
+    if (session.findServer(base) == null) try connectLinked(session, io, a, origin, token);
     if (session.findServer(base) == null) {
         logo.err(msg.launch_server_needs_connection, .{base});
         return null;
@@ -124,7 +140,7 @@ pub fn open(session: *Session, io: std.Io, arg: []const u8) !bool {
     if (q.theme != null or q.settings.len > 0) logo.note(msg.launch_left_out, .{"the look and editor settings"});
     if (q.chat_open or q.chat_dock != null) logo.note(msg.launch_left_out, .{"the chat panel"});
     if (q.script.len > 0) logo.note(msg.launch_left_out, .{"the script"});
-    for (q.connect) |c| try handlers.doConnectFromLink(session, io, try connectArg(a, c.url, c.token));
+    for (q.connect) |c| try connectLinked(session, io, a, c.url, c.token);
     try applyLlm(session, io, a, q.llm);
     try openPicture(session, io, a, q);
     if (q.layout) |l| {

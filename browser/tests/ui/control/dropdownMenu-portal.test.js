@@ -3,7 +3,6 @@
 // must look inside the portaled menu as well as its own box. Split from dropdownMenu.test.js.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { COMPONENTS_CSS } from '../../helpers/css.js';
 import { createStubElement, installDom } from '../../helpers/dom.js';
 
 // A node moves on insert, as in a real DOM, and querySelector hands back one child per selector.
@@ -72,7 +71,4 @@ test('every select dropdown goes through the portal, and its press-outside sees 
   } finally {
     doc.restore();
   }
-  const css = COMPONENTS_CSS;
-  assert.match(css, /\.accent-dd-menu\.dd-portal \{[^}]*position: fixed/, 'the portaled menu is viewport-positioned');
-  assert.match(css, /\.accent-dd-menu\.dd-portal \{[^}]*right: auto/, 'and anchored from the left it was given');
 });

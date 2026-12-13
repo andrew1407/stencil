@@ -3,10 +3,9 @@
 // chrome-extension:// page. Markup is asserted only where the surface contract lives; WHAT the
 // list holds is asserted over the frozen EDITOR_LIST message, as a wire literal. The source
 // picker is listed but not fed — that would need a second origin the harness has not got.
-import { setTimeout as sleep } from 'node:timers/promises';
 import { test, expect } from '@playwright/test';
 import { APP_URL } from '../../helpers/config.js';
-import { launchExtension } from '../../helpers/extension.js';
+import { launchExtension, seedExtension } from '../../helpers/extension.js';
 
 const EDITOR_URL = APP_URL;
 const POPUP = 'src/popup/popup.html';
@@ -23,9 +22,7 @@ test.describe('extension editor mode', () => {
     extId = ext.extId;
     // The harness app becomes "the editor": every tab on APP_URL now counts as one, and the
     // editor bridge is scoped to that origin.
-    const sw = await ext.background();
-    await sw.evaluate((editorUrl) => new Promise((r) => chrome.storage.sync.set({ editorUrl }, r)), EDITOR_URL);
-    await sleep(800);
+    await seedExtension(await ext.background(), { sync: { editorUrl: EDITOR_URL } });
   });
 
   test.afterAll(async () => { await context?.close(); });

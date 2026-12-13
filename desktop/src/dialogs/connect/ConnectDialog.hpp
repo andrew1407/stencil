@@ -58,6 +58,7 @@ namespace stencil::gui {
     QStringList serverUrls() const;
     // `rowIndex` is the drag-reorder slot.
     void addConnectionRow(const QString& url, int rowIndex);
+    QCheckBox* makeSelectBox(QWidget* row, const QString& url);   // a card's batch checkbox, its card marked with it
     void addConnectionRowActions(QHBoxLayout* h, const QString& url,
                                  stencil::net::ServerClient* cl, bool expired, bool admin);
     QString rowStyleSheet() const;

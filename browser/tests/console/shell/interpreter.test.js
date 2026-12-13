@@ -55,7 +55,6 @@ test('CLI mode: a slashed secret word is taken before the table, a bare one is n
   assert.equal(printed.at(-1)[0], 'error', 'a bare secret is an unknown command');
   await it.run('/ll');
   assert.deepEqual(printed.at(-1), ['plain', 'row']);
-  await rig().it.run('/ll').then(() => {});
 });
 
 test('an interpreter wired before the facade exists finds it on the first line', async () => {
@@ -122,4 +121,25 @@ test('a typed key is echoed masked and recalled bare, as the Zig console does (l
   assert.deepEqual(it.history.entries, ['/llm key'], 'recalled, the bare form asks for the key again');
   await it.run('/llm model x');
   assert.deepEqual(it.history.entries, ['/llm key', '/llm model x']);
+});
+
+test('every spelling the handler takes as a key is masked: a comma or a tab separates as a space does', async () => {
+  for (const line of ['/llm key,abc123', '/llm KEY\tabc123', '/llm key , abc123', '/llm ,key abc123']) {
+    const { it, printed } = rig();
+    await it.run(line);
+    assert.ok(printed.every((p) => !p.join(' ').includes('abc123')), `${JSON.stringify(line)}: the key is nowhere in the scrollback`);
+    assert.deepEqual(it.history.entries, ['/llm key']);
+  }
+});
+
+test('a typed connect token is echoed masked and recalled without it; the URLs stay', async () => {
+  const { it, printed } = rig();
+  await it.run('/connect https://a.example s3cretTok, b.example:8090 otherTok c.example');
+  const echo = printed.find((p) => p[0] === 'echo');
+  assert.equal(echo[1], '> /connect https://a.example •••••••• b.example:8090 •••••••• c.example');
+  assert.ok(printed.every((p) => !/s3cretTok|otherTok/.test(p.join(' '))), 'no token is in the scrollback');
+  assert.deepEqual(it.history.entries, ['/connect https://a.example b.example:8090 c.example'],
+    'recalled, it connects on the saved credentials');
+  await it.run('/connect https://a.example');
+  assert.equal(printed.filter((p) => p[0] === 'echo').at(-1)[1], '> /connect https://a.example', 'no token, nothing masked');
 });

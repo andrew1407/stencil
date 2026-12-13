@@ -73,7 +73,11 @@ export const fileNameForUrl = (url, mime = '') => {
   const ext = (mime.split('/')[1] || '').split(';')[0].replace('jpeg', 'jpg');
   const fallback = `image${ext ? `.${ext}` : ''}`;
   if (/^(data|blob):/i.test(u)) return fallback;
-  const last = decodeURIComponent((u.split('/').pop() || '').split(/[?#]/)[0] || '');
+  const raw = (u.split('/').pop() || '').split(/[?#]/)[0] || '';
+  let last = raw;
+  try { last = decodeURIComponent(raw); } catch { /* a stray `%` ('50%off.png'): the name as spelled */ }
+  // An encoded separator ('..%2F..%2Fx') decodes into a path: the name is its last component, never dots alone.
+  last = last.split(/[\\/]/).pop().replace(/^\.+$/, '');
 // An extensionless segment with a known MIME is an endpoint name, not a filename; without
 // a MIME the segment is still the only name there is.
   return last && last.length <= 80 && (last.includes('.') || !ext) ? last : fallback;

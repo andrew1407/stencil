@@ -131,5 +131,11 @@ class _PictureCommands:
     taken = {p.get("name") for p in conn.list_projects() if isinstance(p, dict)}
     name = free_name(picture_name(self._picture_from), taken.__contains__)
     rec = conn.create_project(name=name, source="", hasImage=True, description=self._picture_description() or None)
-    conn.put_file(rec["id"], "original", pic.data, extension(pic.media_type), pic.width, pic.height)
+    try:
+      conn.put_first_original(rec["id"], pic.data, extension(pic.media_type), pic.width, pic.height)
+    except BaseException:
+      # A failed upload takes its project with it, so no empty project keeps the name (best effort).
+      try: conn.delete_project(rec["id"])
+      except Exception: pass
+      raise
     self._say('saved project "%s" to %s' % (name, getattr(conn, "base", "the server")))

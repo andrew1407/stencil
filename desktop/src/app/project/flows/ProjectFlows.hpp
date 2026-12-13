@@ -11,6 +11,7 @@ class QWidget;
 
 namespace stencil::net {
   class ServerClient;
+  struct ServerProject;
 }
 
 namespace stencil::gui {
@@ -93,6 +94,8 @@ namespace stencil::gui {
     QString browserLaunchUrl(const OpenInSource& src, bool incognito) const;
     QString browserLaunchUrl(bool incognito, QString* err) const;
     void adoptServerLayoutMeta(const QJsonObject& layout);
+    // A peer's layout over the picture already held, as one undo step; false for a layout with no crop.
+    bool applyServerLayoutInPlace(const QJsonObject& layout);
     void eraseLocalProject(const QString& id);
     // A project leaving this computer leaves a pairing's share with it: every guest is sent `deleted` (§6).
     void unshareLocal(const QString& id);
@@ -123,6 +126,19 @@ namespace stencil::gui {
     std::optional<QString> normalizeProjectColor(const QString& color) const;
 
    private:
+    // One openServerProject call; `seq` is its reload ticket (ProjectFlowsServer.cpp).
+    // What the Projects window came back with, run once it closed; the batch import and the colour PUT
+    // answer after `dlg` is gone, so they hold their selection by value.
+    void runProjectsAction(ProjectsDialog& dlg);
+    void copyServerBatchToLocal(const ProjectsDialog& dlg);
+    void applyProjectColor(const QString& id, const QString& serverUrl, const QString& color);
+    // saveToServer's conflict re-read folding the server's lines (and filter) in, and its outcome toast.
+    void mergeServerLayout(const QJsonObject& srvLayout);
+    void reportServerSave(bool committed, bool failed, const QString& error, const QString& name, const QString& addr);
+    struct ServerOpen { QString serverUrl, id; bool silent, link; qint64 version; int seq; };
+    // What landing it does after the picture and lines: the origin, the link, the fit, the chat and the toast.
+    void adoptServerProject(const ServerOpen& open, const stencil::net::ServerProject& meta, bool newOriginal);
+    void restoreServerChat(const ServerOpen& open);
     // The OS launcher's argv tolerates far less than an in-page URL: an inline link past the cap is
     // refused, a large one warned about; a server reference is always small.
     enum class LaunchFit { OK, LARGE, REFUSE };
@@ -135,6 +151,8 @@ namespace stencil::gui {
     void putServerMeta(const QString& serverUrl, const QString& id, const QString& what, MetaPut put,
                        const QString& saved = {}, MetaLanded landed = {});
     void detachEditor();
+    // Takes the pending clear out of `pendingClear`, then runs it.
+    void runPendingClear(bool now);
 
     ProjectHost& host;
     ProjectWindow& w;

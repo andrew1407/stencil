@@ -79,7 +79,7 @@ type CreateProjectRequest struct {
 	// A legacy inline original ("data:image/<type>;base64,…"), accepted so an older library caller is not
 	// refused: it is stored as the original file exactly as the files route stores one, never in the record.
 	OriginalContent string          `json:"originalContent,omitempty"`
-	Layout          json.RawMessage `json:"layout,omitempty"`
+	Layout          json.RawMessage `json:"layout,omitempty"` // at most LIMITS.layoutBytesMax bytes
 	// Explicit create-time expiry; without one a project expires only if PROJECT_TTL is set.
 	ExpiresAt int64 `json:"expiresAt,omitempty"` // epoch ms; 0/absent = never
 }
@@ -93,7 +93,7 @@ type UpdateProjectRequest struct {
 	Keywords    *[]string       `json:"keywords,omitempty"`    // nil => unchanged; [] clears
 	BlankColor  *string         `json:"blankColor,omitempty"`  // nil => unchanged; "" clears (→ not blank)
 	ExpiresAt   *int64          `json:"expiresAt,omitempty"`   // nil => unchanged; 0 = keep forever
-	Layout      json.RawMessage `json:"layout,omitempty"`
+	Layout      json.RawMessage `json:"layout,omitempty"`      // at most LIMITS.layoutBytesMax bytes
 	Version     int64           `json:"version"`
 }
 

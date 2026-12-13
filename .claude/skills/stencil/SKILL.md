@@ -47,7 +47,7 @@ ask one concise clarifying question before running anything.
 2. **Build if missing.** If the binary isn't there, run `zig build` in `cli/`
    (the first build fetches the `stb` headers). If `zig` isn't on
    `PATH`, tell the user — offer the Docker path (`docker build -f cli/Dockerfile
-   -t stencil-cli . && docker run --rm -v "$PWD:/work" -w /work stencil-cli …`,
+   -t stencil-cli . && docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/work" stencil-cli …`,
    built from the repo root) — and stop.
 3. **Translate the request into a CLI call** (mapping below) — one per input, or, for
    the same edits over several files, **one `.stc` script** (see *Scripts*) — run it,

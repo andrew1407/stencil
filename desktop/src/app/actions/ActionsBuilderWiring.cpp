@@ -27,7 +27,12 @@ namespace stencil::gui {
     hooks.acts->panel->setChecked(true);
     hooks.acts->toolbars->setCheckable(true);
     hooks.acts->toolbars->setChecked(true);
+    wireImageActions();
+    wireEditActions();
+    wireWindowActions();
+  }
 
+  void ActionsBuilder::wireImageActions() {
     QObject::connect(hooks.acts->open, &QAction::triggered, &w, [this] { hooks.parts->sourceOpener.openImage(); });
     QObject::connect(hooks.acts->openAnother, &QAction::triggered, &w, [this] { hooks.parts->sourceOpener.openImage(); });
     QObject::connect(hooks.acts->crop, &QAction::triggered, &w, [this] { hooks.openCropDialog(); });
@@ -85,6 +90,9 @@ namespace stencil::gui {
       const int cur = order.indexOf(hooks.canvas()->getCompareMode());
       hooks.parts->styleControls.setCompareModeUi(order[(cur + 1) % order.size()]);
     });
+  }
+
+  void ActionsBuilder::wireEditActions() {
     QObject::connect(hooks.acts->startDraw, &QAction::triggered, hooks.canvas(),
                      &CanvasWidget::startDrawingMode);
     QObject::connect(hooks.acts->stopDraw, &QAction::triggered, hooks.canvas(),
@@ -136,6 +144,9 @@ namespace stencil::gui {
       hooks.settings->showLines = on;
       hooks.persistSettings();
     });
+  }
+
+  void ActionsBuilder::wireWindowActions() {
     QObject::connect(hooks.acts->theme, &QAction::triggered, &w, [this] { hooks.parts->theme.toggleTheme(); });
     // Panel + toolbars show/hide, animated; overlays, View menu and hotkeys all route through these actions.
     QObject::connect(hooks.acts->panel, &QAction::toggled, &w, [this](bool on) { hooks.setPanelShown(on, true); });
@@ -172,7 +183,6 @@ namespace stencil::gui {
     hooks.acts->contextMenu = newAction("Canvas Context Menu", hooks.keys->value("contextMenu", "Shift+F10"));
     hooks.setActionTip(hooks.acts->contextMenu, "Open the canvas context menu at the pointer (or the canvas centre)");
     QObject::connect(hooks.acts->contextMenu, &QAction::triggered, &w, [this] { hooks.parts->canvasMenu.showContextMenuFromKeyboard(); });
-
   }
 
 }  // namespace stencil::gui

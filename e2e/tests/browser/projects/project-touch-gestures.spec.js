@@ -61,11 +61,13 @@ test.describe('projects list: touch gestures', () => {
     // Hold well past every threshold without moving, then release in place: the touch
     // drag engine owns this gesture (ghost at 280ms) and no project may open.
     await touch.down(box.x + box.width / 2, box.y + box.height / 2);
-    await page.waitForTimeout(700);
-    expect(await page.locator('.project-dragging').count(), 'the hold is the reorder pickup').toBe(1);
+    await page.waitForTimeout(700);                       // the hold itself
+    await expect(page.locator('.project-dragging'), 'the hold is the reorder pickup').toHaveCount(1);
     await touch.up(box.x + box.width / 2, box.y + box.height / 2);
 
-    await page.waitForTimeout(500);
+    // The release ends the drag; a tap's confirm would have opened by then.
+    await expect(page.locator('.project-dragging')).toHaveCount(0);
+    await expect.poll(() => ghostBox(page)).toBeNull();
     await expect(confirmModal(page)).not.toHaveClass(/modal-open/);
     expect(await activeId(page)).toBe(before);
   });
@@ -84,7 +86,7 @@ test.describe('projects list: touch gestures', () => {
     // Grab well off-centre: an anchoring error in the ghost only shows away from the middle.
     const gx = from.x + 40, gy = from.y + from.height / 2;
     await touch.down(gx, gy);
-    await page.waitForTimeout(400);                       // pickup (280ms) + margin
+    await expect.poll(() => ghostBox(page), { message: 'the 280ms pickup' }).not.toBeNull();
     const grabOffset = gx - (await ghostBox(page)).left;
 
     // Drop in the TOP quarter of the other row → land BEFORE it (a real move).
@@ -93,15 +95,15 @@ test.describe('projects list: touch gestures', () => {
 
     // The ghost is still there — i.e. the browser did NOT steal the gesture to scroll —
     // and it is still anchored under the finger at the point it was grabbed by.
-    const held = await ghostBox(page);
-    expect(held, 'the drag survived the move (no scroll steal)').not.toBeNull();
-    expect(Math.abs(tx - held.left - grabOffset), 'the ghost stays under the finger').toBeLessThan(2);
+    expect(await ghostBox(page), 'the drag survived the move (no scroll steal)').not.toBeNull();
+    await expect.poll(async () => Math.abs(tx - ((await ghostBox(page))?.left ?? Infinity) - grabOffset),
+      { message: 'the ghost stays under the finger' }).toBeLessThan(2);
     await touch.up(tx, ty);
 
-    await page.waitForTimeout(500);
-    expect(await scrollTop(page), 'a reorder drag must not scroll anything').toBe(scrollBefore);
     // The reorder happened (manual order persisted, the row moved) …
     await expect(page.locator('#projects-sort')).toHaveValue('manual');
+    await expect.poll(() => ghostBox(page)).toBeNull();
+    expect(await scrollTop(page), 'a reorder drag must not scroll anything').toBe(scrollBefore);
     const orderAfter = await page.locator('.project-row[data-drag-key]')
       .evaluateAll((els) => els.map((e) => e.dataset.dragKey));
     expect(orderAfter, 'the rows really did reorder').not.toEqual(orderBefore);
@@ -123,7 +125,7 @@ test.describe('projects list: touch gestures', () => {
     // OUTSIDE the card (zoneForPoint), so this only works while the drag survives the move.
     const gx = box.x + box.width / 2, gy = box.y + box.height / 2;
     await touch.down(gx, gy);
-    await page.waitForTimeout(400);
+    await expect.poll(() => ghostBox(page), { message: 'the 280ms pickup' }).not.toBeNull();
     await touch.glide(gx, gy, 60, 30, 8);
     await expect(page.locator('.pdz-here.pdz-over'), 'the Open here zone lit up').toHaveCount(1);
     await touch.up(60, 30);
@@ -150,8 +152,7 @@ test.describe('projects list: touch gestures', () => {
     await touch.glide(x, y, x, y - 120);
     await touch.up(x, y - 120);
 
-    await page.waitForTimeout(400);
-    expect(await scrollTop(page), 'the swipe scrolled the list').toBeGreaterThan(scrollBefore);
+    await expect.poll(() => scrollTop(page), { message: 'the swipe scrolled the list' }).toBeGreaterThan(scrollBefore);
     await expect(confirmModal(page)).not.toHaveClass(/modal-open/);
     expect(await activeId(page)).toBe(before);
   });

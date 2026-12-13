@@ -117,6 +117,32 @@ namespace modalchrome {
     check(name && *name == "fresh", "prompt: Enter then saves it");
   }
 
+  // ── a project name or server address in the words: text, never markup ──
+  {
+    const QString named = QStringLiteral("Move \"<img src='file:///etc/hosts'><b>x</b>\" to which server?");
+    int plain = 0;
+    const auto plainLabels = [&plain](QDialog* m) {
+      for (QLabel* l : m->findChildren<QLabel*>())
+        if (l->text().contains(QLatin1String("<b>x</b>"))) plain += l->textFormat() == Qt::PlainText ? 1 : -100;
+    };
+    ChooseSpec choose;
+    choose.message = named;
+    choose.options = {{"x", "X"}};
+    whenModal("stencilChooseModal", [&](QDialog* m) { plainLabels(m); m->reject(); });
+    chooseModal(&host, choose);
+    PromptSpec prompt;
+    prompt.message = named;
+    prompt.defaultValue = "a";
+    prompt.validate = [&named](const QString&) { return named; };
+    whenModal("stencilPromptModal", [&](QDialog* m) { plainLabels(m); m->reject(); });
+    promptModal(&host, prompt);
+    ConfirmSpec confirm;
+    confirm.message = named;
+    whenModal("stencilConfirmModal", [&](QDialog* m) { plainLabels(m); m->reject(); });
+    confirmModal(&host, confirm);
+    check(plain == 4, qPrintable(QStringLiteral("choose, prompt and confirm: messages and reason are plain text (%1 of 4)").arg(plain)));
+  }
+
   }
 
 }  // namespace modalchrome

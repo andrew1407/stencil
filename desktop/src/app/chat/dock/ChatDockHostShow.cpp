@@ -118,7 +118,7 @@ namespace stencil::gui {
   }
 
   // No motion: shown or hidden where it stands, with what the slide's end would have done (its extent, the caret).
-  void ChatDockHost::setChatShownAtOnce(bool shouldShow) {
+  void ChatDockHost::setChatShownAtOnce(bool shouldShow, bool caret) {
     chatDock()->setVisible(shouldShow);
     stopChatAnim();   // no animation follows to release the pinned extent — do it now
     if (shouldShow && !tearingDown() && !chatDock()->isFloating()) {
@@ -127,12 +127,12 @@ namespace stencil::gui {
       const int full = chatOpenExtent(chatRestoreExtent[isHoriz], isHoriz);
       w.resizeDocks({chatDock()}, {full}, isHoriz ? Qt::Horizontal : Qt::Vertical);
     }
-    if (!tearingDown()) { if (shouldShow) chatDock()->focusInput(); settleChatHover(); }
+    if (!tearingDown()) { if (shouldShow && caret) chatDock()->focusInput(); settleChatHover(); }
   }
 
   // The chat slide runs chatOpenMs() in and chatCloseMs() out, pinned min==max on every frame so QMainWindow's
   // own layout passes cannot override the extent; released at the end so the dock stays user-resizable.
-  void ChatDockHost::setChatShown(bool shouldShow, bool shouldAnimate) {
+  void ChatDockHost::setChatShown(bool shouldShow, bool shouldAnimate, bool caret) {
     if (!chatDock()) return;
     if (shouldShow) fitChatOpening();
     if (support::motionReduced()) shouldAnimate = false;   // `none`: a plain show/hide, as the browser's
@@ -155,7 +155,7 @@ namespace stencil::gui {
       flyFloatingChat(shouldShow);
       return;
     }
-    if (tearingDown() || chatDock()->isFloating() || !shouldAnimate) { setChatShownAtOnce(shouldShow); return; }
+    if (tearingDown() || chatDock()->isFloating() || !shouldAnimate) { setChatShownAtOnce(shouldShow, caret); return; }
     const ScopedMotionPace pace(shouldShow ? SIDE_CHAT_OPEN_PACE : SIDE_CHAT_CLOSE_PACE);   // a side chat's slide and motes
     const Qt::DockWidgetArea area = w.dockWidgetArea(chatDock());
     const bool isHoriz = area != Qt::TopDockWidgetArea && area != Qt::BottomDockWidgetArea;
@@ -194,11 +194,11 @@ namespace stencil::gui {
     if (!shouldShow) { chatClosing = true; chatDock()->setClosing(true); }
     const support::genie::SpaceClock space = support::genie::spaceClock(shouldShow || !wasPoured, wasPoured ? chatPourMs(shouldShow) : slideMs);
     chatAnim = startExtentSlide(&w, atOnce && dustFx && shouldShow ? full : from, to, space.ms,   // the dust flight's clock
-                                 pinAndRaiseDust(pin, dustFx), [this, shouldShow] {
+                                 pinAndRaiseDust(pin, dustFx), [this, shouldShow, caret] {
                                    stopChatAnim();  // releases the pinned constraints
                                    if (!shouldShow) chatDock()->hide();
                                    // Caret after the slide, so the animation's layout work does not steal focus.
-                                   if (shouldShow) chatDock()->focusInput();
+                                   if (shouldShow && caret) chatDock()->focusInput();
                                    settleChatHover();   // the toolbar slid under a still pointer
                                  },
                                  // Close eases OUT (InOutQuad): OutCubic front-loads the collapse and reads as a slam.

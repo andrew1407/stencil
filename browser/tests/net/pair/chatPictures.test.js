@@ -107,6 +107,11 @@ test('the picture rules: types, signatures, padded base64, the byte cap judged b
   assert.deepEqual(base64ToBytes(bytesToBase64(PNG)), PNG);
   for (const bad of ['abc', 'a=bc', '***', ' AAAA', 7, null]) assert.equal(base64ToBytes(bad), null, String(bad));
   assert.equal(base64ToBytes(bytesToBase64(PNG), PNG.length - 1), null);
+  // At the real cap the check runs over megabytes of base64.
+  const big = Buffer.alloc(PAIR.caps.maxChatImageBytes, 7).toString('base64');
+  assert.equal(base64ToBytes(big, PAIR.caps.maxChatImageBytes)?.length, PAIR.caps.maxChatImageBytes);
+  assert.equal(base64ToBytes(`${big}AAAA`, PAIR.caps.maxChatImageBytes), null);
+  assert.equal(base64ToBytes(`${big.slice(0, -4)}A=A=`), null);
   const caps = { maxChatImages: 1, maxChatImageBytes: 64 };
   assert.equal(chatImagesOf([{ type: 'image/png', data: bytesToBase64(PNG) }, { type: 'image/png', data: bytesToBase64(PNG) }], caps), null);
   assert.deepEqual(chatImagesOf(undefined, caps), []);

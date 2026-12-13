@@ -1,7 +1,7 @@
 package filestore
 
 // STORAGE_QUOTA_PER_OWNER_BYTES: one owner's projects share a cap, other owners and ownerless
-// projects do not, and the check holds under that owner's lock without stalling anyone else's.
+// projects do not, and the check holds under concurrent uploads (its locks are ownerlock_test.go's).
 
 import (
 	"bytes"
@@ -10,7 +10,6 @@ import (
 	"path/filepath"
 	"sync"
 	"testing"
-	"time"
 
 	"stencil/server/internal/protocol"
 )
@@ -151,61 +150,5 @@ func TestOwnerQuotaHoldsUnderConcurrentUploads(t *testing.T) {
 	}
 	if onDisk > 100 {
 		t.Fatalf("the owner holds %d B past its 100 B quota", onDisk)
-	}
-}
-
-// One owner's walk holds only that owner's lock: another owner's upload and an ownerless one go through.
-func TestOwnerWalkStallsNoOtherOwner(t *testing.T) {
-	s := newOwnerStore(t, Quotas{PerOwner: 100, Total: 1000})
-	ownerDir, err := s.projectDir(ownedA)
-	if err != nil {
-		t.Fatal(err)
-	}
-	held := s.usage.(*capped).owners.Lock(ownerDir)
-	defer held()
-	done := make(chan error, 2)
-	go func() { done <- putAs(s, other, protocol.KindOriginal, 10, peersOf(other)) }()
-	go func() { done <- putAs(s, "p_noowner_1", protocol.KindOriginal, 10, peersOf()) }()
-	for range 2 {
-		select {
-		case err := <-done:
-			if err != nil {
-				t.Fatal(err)
-			}
-		case <-time.After(2 * time.Second):
-			t.Fatal("an upload waited on another owner's walk")
-		}
-	}
-}
-
-// A staged upload moves into place under its owner's lock: renamed inside the owner's walk it is missed by the
-// walk's directory read, and one upload too many fits the quota.
-func TestStagedCommitWaitsOnItsOwnersWalk(t *testing.T) {
-	s := newOwnerStore(t, Quotas{PerOwner: 100})
-	st, err := s.StageStreamAs(ownedB, protocol.KindOriginal, "png", bytes.NewReader(make([]byte, 30)),
-		Charge{Peers: peersOf(ownedA, ownedB)})
-	if err != nil {
-		t.Fatal(err)
-	}
-	dirA, errA := s.projectDir(ownedA)
-	dirB, errB := s.projectDir(ownedB)
-	if errA != nil || errB != nil {
-		t.Fatal(errA, errB)
-	}
-	held := s.usage.(*capped).owners.Lock(min(dirA, dirB))
-	done := make(chan error, 1)
-	go func() { done <- st.Commit() }()
-	select {
-	case <-done:
-		held()
-		t.Fatal("the staged bytes moved inside their owner's walk")
-	case <-time.After(100 * time.Millisecond):
-	}
-	held()
-	if err := <-done; err != nil {
-		t.Fatal(err)
-	}
-	if _, err := s.FindByKind(ownedB, protocol.KindOriginal); err != nil {
-		t.Fatalf("the upload is not in place once the walk let go: %v", err)
 	}
 }

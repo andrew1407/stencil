@@ -43,18 +43,18 @@ export const resolveAxisPx = (token, { lengthPx, pxPerCm, currentPx = 0 }) => {
 };
 
 // Lowercased name → canonical casing, derived from PAGE_SIZES so a new format is accepted automatically.
-const PAGE_NAME_BY_LOWER = Object.fromEntries(
+const PAGE_NAME_BY_LOWER = new Map(
   [...Object.keys(PAGE_SIZES), 'custom'].map((n) => [asciiLower(n), n]),
 );
 
 // Any case ('a3', 'Custom') → the canonical name ('A0'…'C10' or 'custom'); null otherwise.
 export const normalizePageSize = (s) =>
-  PAGE_NAME_BY_LOWER[asciiLower(asciiTrim(s || ''))] ?? null;
+  PAGE_NAME_BY_LOWER.get(asciiLower(asciiTrim(s || ''))) ?? null;
 
 // The page's natural size in cm, as the table names it (no landscape swap); an unknown name is A4.
 export const pageNaturalSize = ({ pageSize, customPageWidth, customPageHeight }) => (pageSize === 'custom'
   ? { width: customPageWidth, height: customPageHeight }
-  : { ...(PAGE_SIZES[pageSize] || PAGE_SIZES.A4) });
+  : { ...(Object.hasOwn(PAGE_SIZES, pageSize) ? PAGE_SIZES[pageSize] : PAGE_SIZES.A4) });
 
 // Total length of every segment in a saved layout, in cm, by getPageDimensions' rules: the named
 // size, the landscape swap under crop, and the layout's page fit (absent = crop / center).
@@ -63,7 +63,7 @@ export const layoutLineLengthCm = (layout) => {
   const cw = layout && layout.imageWidth;
   const ch = layout && layout.imageHeight;
   if (!Array.isArray(lines) || !lines.length || !cw || !ch) return 0;
-  const name = layout.pageSize === 'custom' || PAGE_SIZES[layout.pageSize] ? layout.pageSize : 'A4';
+  const name = normalizePageSize(layout.pageSize) === layout.pageSize ? layout.pageSize : 'A4';
   const dims = pageFitDimensionsJs(name, cw, ch, layout.customPageWidth, layout.customPageHeight, layout.pageFit);
   if (!dims.width || !dims.height) return 0;
   const { sx, sy } = pageMappingJs(dims, cw, ch, layout.pageFit, layout.pageAnchor);

@@ -111,8 +111,6 @@
 }
 :root[data-skin="feelstencil"] .notify-toast:is(.notify-ok, .notify-info):not(.notify-shine) .notify-icon { color: var(--fl-tile-base); }
 :root[data-skin="feelstencil"] .notify-toast.notify-fail .notify-icon { color: var(--danger); }
-:root[data-skin="feelstencil"] .app-modal-overlay:not(.modal-popover),
-:root[data-skin="feelstencil"] #chat-backdrop { background: var(--fl-scrim); }
 :root[data-skin="feelstencil"] .settings-footer { border-top: 1px solid var(--fl-rule); }
 :root[data-skin="feelstencil"] .about-scroll .info-list > .info-item:last-child { border-bottom: 1px solid var(--fl-rule); }
 /* A shortcut key: a small green button face, as the pad's own. */

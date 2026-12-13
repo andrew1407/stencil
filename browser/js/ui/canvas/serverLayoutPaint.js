@@ -4,17 +4,18 @@ import { formulaText } from '../../core/parse/formulaEngine.js';
 import { revealControls } from '../motion/control/revealControls.js';
 import { normalizePageFit, normalizePageAnchor } from '../../core/parse/pageFit.js';
 import { paintPageFitState } from '../settings/settingMirrors.js';
+import { shortWord } from '../../core/storage/storedLayout.js';
 
 // ── Adopting a peer's (or the server's) layout onto the controls ─────────────
 // A server layout arrives as model + screen in one step: the editor state it names and the
 // form fields that show it. Element ids live here, never in js/core's sync controller.
 
-// Adopt a server layout's filter/tint and clear the dirty flag (its filter is now ours), so a
-// conflict-merge of a line-only edit preserves a peer's filter change instead of clobbering it.
+// Adopt a server layout's filter/tint and clear the dirty flag (its filter is now ours), so a conflict-merge of
+// a line-only edit keeps a peer's filter change. Either adopted only as a short word, as a stored one is.
 export const adoptServerFilter = (app, layout) => {
   if (!layout) return;
-  app.imageFilter = layout.imageFilter || (layout.blackAndWhite ? 'bw' : 'none');
-  if (layout.filterColor) app.filterColor = layout.filterColor;
+  app.imageFilter = shortWord(layout.imageFilter) ? layout.imageFilter : (layout.blackAndWhite ? 'bw' : 'none');
+  if (shortWord(layout.filterColor)) app.filterColor = layout.filterColor;
   setVal('image-filter', app.imageFilter);
   setRadioGroup('ctxFilter', app.imageFilter);
   const fp = document.getElementById('filter-color');

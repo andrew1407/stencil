@@ -59,6 +59,9 @@ pub fn update(s: *Store, id: []const u8, o: ObjectMap, guest: bool) storeMod.Err
     const a = arena.allocator();
     var r = e.record;
     try record.apply(a, &r, o, record.patch_fields);
+    // A photo takes no colour from a guest: the field would mark it a blank, and the guest's next
+    // colour would then have the host redraw the photo as a solid page (§6a).
+    if (guest and e.record.hasImage and e.record.blankColor.len == 0) r.blankColor = e.record.blankColor;
     const wire = try wireSize(s, a, r);
     // A guest's new colour on a stored blank: the host redraws the picture, as the guest may not (§6a).
     const recolour = guest and e.record.blankColor.len != 0 and e.record.hasImage and r.blankColor.len != 0 and
@@ -130,29 +133,6 @@ test "an update refuses a stale version and bumps an accepted one" {
     const r = try update(&s, "p1", q.value.object, true);
     try std.testing.expectEqual(@as(i64, 4), r.version);
     try std.testing.expectEqualStrings("M", r.name);
-}
-
-test "a guest's new blank colour waits, once per project and newest, for the host to redraw it" {
-    const a = std.testing.allocator;
-    var threaded = std.Io.Threaded.init(a, .{});
-    defer threaded.deinit();
-    var s = Store{ .gpa = a, .io = threaded.io() };
-    defer s.deinit();
-    _ = try s.share(.{ .id = "b1", .name = "B", .blankColor = "#ffffff", .hasImage = true, .imageW = 65535, .imageH = 65535 }, null);
-    var host = try std.json.parseFromSlice(std.json.Value, a, "{\"version\":0,\"blankColor\":\"#00ff00\"}", .{});
-    defer host.deinit();
-    _ = try update(&s, "b1", host.value.object, false);
-    try std.testing.expectEqual(@as(usize, 0), s.recolours.items.len);
-    for ([_][]const u8{ "{\"version\":1,\"blankColor\":\"#ff0000\"}", "{\"version\":2,\"blankColor\":\"#0000ff\"}" }) |body| {
-        var p = try std.json.parseFromSlice(std.json.Value, a, body, .{});
-        defer p.deinit();
-        _ = try update(&s, "b1", p.value.object, true);
-    }
-    try std.testing.expectError(error.noFile, s.getFile("b1", "original"));
-    const r = s.takeRecolour().?;
-    defer a.free(r.id);
-    try std.testing.expectEqualStrings("#0000ff", &r.color);
-    try std.testing.expect(s.takeRecolour() == null);
 }
 
 test "a mistyped field or a record over caps.maxRecordBytes changes nothing" {

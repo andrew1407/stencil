@@ -1,28 +1,15 @@
 // The vice skin on an extension page (lib/vice/, the StencilSkin half in lib/prefs/shellPrefs.js): its word stores
 // Neon, Pink and the dark face and gives them back, the hold opens it where the browser's row does, every glyph the
 // table has becomes a weapon card on the 32 grid and the mark the script S, and an off puts every one back.
+// The word's look, stored and given back, is one table over the skins: tests/lib/skin/wordLook.test.js.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadAccent } from '../../helpers/accentSandbox.js';
 import { heldShow, heldSkin } from '../../../src/lib/skin/hold.js';
-import { installSkins } from '../../../src/lib/skin/install.js';
-import { fakePage } from '../../helpers/aquaPage.js';
+import { installSkins, loadSkinPainters } from '../../../src/lib/skin/install.js';
+import { fakePage, holdWin } from '../../helpers/aquaPage.js';
 import { VICE, OFF_TOAST, viceIconArt, viceFavicon, hasViceIcon } from '../../../src/lib/vice/rules.js';
 import { swapViceIcons } from '../../../src/lib/vice/skin.js';
-
-test('the word stores Neon, Pink and dark as the user\'s own; off gives back all three', () => {
-  const page = loadAccent({ stored: { stencil_motion: 'water', stencil_accent: 'grass', stencil_theme: 'light' } });
-  assert.equal(page.skin.vice.set(true), true);
-  assert.equal(page.dataSkin(), 'vice');
-  assert.equal(page.store.get('stencil_motion'), VICE.look.motion.mode);
-  assert.equal(page.store.get('stencil_accent'), VICE.look.accent);
-  assert.equal(page.dataTheme(), VICE.look.theme);
-  page.skin.vice.set(false);
-  assert.equal(page.dataSkin(), null);
-  assert.equal(page.motion.get(), 'water');
-  assert.equal(page.store.get('stencil_accent'), 'grass');
-  assert.equal(page.theme.get(), 'light');
-});
 
 test('one skin at a time: retrowave on gives vice\'s look back first', () => {
   const page = loadAccent({ stored: { stencil_theme: 'light', stencil_motion: 'fire', stencil_accent: 'grass' } });
@@ -33,11 +20,6 @@ test('one skin at a time: retrowave on gives vice\'s look back first', () => {
   page.skin.retrowave.set(false);
   assert.equal(page.theme.get(), 'light');
   assert.equal(page.store.get('stencil_accent'), 'grass');
-});
-
-const holdWin = (accent, motion, theme) => ({
-  StencilAccent: { get: () => accent }, StencilMotion: { get: () => motion }, StencilSkin: { aqua: { get: () => false } },
-  document: { documentElement: { style: { getPropertyValue: () => '' }, getAttribute: (k) => (k === 'data-theme' ? theme : null) } },
 });
 
 test('the hold opens vice on Pink, Neon and dark, the page\'s motion standing for its drawing; less is pinkVibe', () => {
@@ -58,7 +40,21 @@ test('a glyph is a weapon card with a sheen of its own; a name the table lacks g
   assert.match(OFF_TOAST, /^Vice off/);
 });
 
-test('installSkins: the cards and the mark go on, an off puts every one back with its own paint', () => {
+test('installSkins: a page disposed before its skin\'s painters land is never painted', async () => {
+  const p = fakePage('vice', { accent: 'blue' });
+  p.win.MutationObserver.prototype.disconnect = () => {};
+  try {
+    const own = p.logo.innerHTML;
+    installSkins(p.doc, p.win)();
+    await loadSkinPainters('vice');
+    await new Promise((r) => setImmediate(r));
+    assert.equal(p.logo.innerHTML, own);
+    assert.doesNotMatch(p.gears[0].innerHTML, /vc-card/);
+  } finally { p.restore(); }
+});
+
+test('installSkins: the cards and the mark go on, an off puts every one back with its own paint', async () => {
+  await loadSkinPainters('vice');
   const p = fakePage('vice', { accent: 'blue' });
   p.win.MutationObserver.prototype.disconnect = () => {};
   try {

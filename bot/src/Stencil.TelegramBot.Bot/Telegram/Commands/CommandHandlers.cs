@@ -161,6 +161,13 @@ public sealed class CommandHandlers
     public Task RunScriptAsync(long userId, long chatId, string text, CancellationToken ct) =>
         _script.RunScriptAsync(userId, chatId, text, ct);
 
+    // A tapped ask card's answer (or a retry of one): a prompt whose text the user did not type.
+    public Task AskAnswerAsync(long userId, long chatId, string answer, CancellationToken ct) =>
+        _prompt.PromptAsync(userId, chatId, CommandParser.Prompt(answer), ct, fromCard: true);
+
+    public Task FetchTapAsync(long userId, long chatId, string serverKey, string id, CancellationToken ct) =>
+        _projects.FetchTapAsync(userId, chatId, serverKey, id, ct);
+
     public Task PictureTapAsync(long userId, long chatId, int messageId, string data, CancellationToken ct) =>
         _pictures.HandleTapAsync(userId, chatId, messageId, data, ct);
 

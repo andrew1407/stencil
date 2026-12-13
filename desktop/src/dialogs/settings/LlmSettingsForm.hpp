@@ -54,6 +54,8 @@ namespace stencil::gui {
     QFrame* rowDivider();
     void hugRight(QWidget* w);
     void buildProviderRows(const Settings& current);
+    void buildServerRow(const QString& serverUrl);   // the saved servers, `serverUrl` picked
+    void buildStatusRow();                           // the dot and the muted status line
     // The anthropic key field, its status + Forget row; never filled back from memory.
     void buildAnthropicKeyRows();
     void renderKeyStatus();

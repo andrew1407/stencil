@@ -10,7 +10,7 @@ const chat = @import("../guest/chat.zig");
 const pairing = @import("pairing.zig");
 const config = @import("../config.zig");
 
-pub const Header = tunnelMod.Header;
+pub const Header = @import("../wire/frame.zig").Header;
 pub const Error = error{ NotConnected, Timeout, Ended, Cancelled, TooLarge, BadReply, OutOfMemory };
 pub const Result = struct { status: u16, body: []u8 };
 

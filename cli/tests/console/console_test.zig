@@ -17,13 +17,9 @@ test "console: upload -> crop -> rotate, with undo / redo / reset / save" {
     var threaded = std.Io.Threaded.init(a, .{});
     defer threaded.deinit();
     const io = threaded.io();
-    const dir = std.Io.Dir.cwd();
-
-    const in = "stencil_console_in.png";
-    const out = "stencil_console_out.png";
-    try dir.writeFile(io, .{ .sub_path = in, .data = sample });
-    defer dir.deleteFile(io, in) catch {};
-    defer dir.deleteFile(io, out) catch {};
+    var scratch = try harness.Scratch.init(io);
+    defer scratch.deinit();
+    const in = try scratch.write("in.png", sample);
 
     var session = console.Session{ .gpa = a };
     defer session.deinit();
@@ -32,7 +28,7 @@ test "console: upload -> crop -> rotate, with undo / redo / reset / save" {
     try testing.expect(!try console.handle(&session, io, "/filter sepia"));
     try testing.expectEqual(@as(usize, 0), session.stateCount());
 
-    try testing.expect(!try console.handle(&session, io, "/upload " ++ in));
+    try testing.expect(!try console.handle(&session, io, try scratch.line("/upload {s}", .{in})));
     try testing.expectEqual(@as(usize, 1), session.stateCount());
     try testing.expectEqual(@as(usize, 16), cur(&session).width);
     try testing.expectEqual(@as(usize, 12), cur(&session).height);
@@ -61,8 +57,8 @@ test "console: upload -> crop -> rotate, with undo / redo / reset / save" {
     _ = try console.handle(&session, io, "/filter sepia");
     try testing.expectEqual(session.stateCount(), session.cursor + 1);
 
-    _ = try console.handle(&session, io, "/save " ++ out);
-    const bytes = try dir.readFileAlloc(io, out, a, .limited(1 << 20));
+    _ = try console.handle(&session, io, try scratch.line("/save {s}", .{try scratch.at("out.png")}));
+    const bytes = try scratch.read(a, "out.png");
     defer a.free(bytes);
     var img = try image.decode(a, bytes);
     defer img.deinit(a);
@@ -150,10 +146,9 @@ test "console: blank creates a temporary in-memory source" {
     try testing.expectEqualStrings("blank", session.label.?);
 }
 
-test "console: the secret words are listed only by /eastereggs, and need the full screen to go on" {
+test "console: the secret words are listed only by /eastereggs" {
     const skin = @import("../../src/app/skin.zig");
     const commands = @import("../../src/console/commands.zig");
-    const msg = @import("../../src/app/messages.zig");
     const a = testing.allocator;
     var threaded = std.Io.Threaded.init(a, .{});
     defer threaded.deinit();
@@ -172,9 +167,4 @@ test "console: the secret words are listed only by /eastereggs, and need the ful
         try testing.expect(std.mem.indexOf(u8, cap.text(), word) != null);
         try testing.expect(commands.verbOf(word) == null); // no Verb, so neither /help nor Tab can name it
     }
-    cap.buf.clearRetainingCapacity();
-    // Outside the full-screen console a secret only says where it works; nothing goes on.
-    try testing.expect(!try console.handle(&session, io, "/meow"));
-    try testing.expectEqualStrings(msg.eggs_full_screen_only, cap.text());
-    try testing.expectEqual(skin.Skin.none, skin.get());
 }

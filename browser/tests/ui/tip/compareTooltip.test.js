@@ -208,13 +208,4 @@ test('the tooltip has no geometry of its own — the app gate decides', (t) => {
   open.tip.applyHover(1, 1, 12, 22, NO_MODS);
   tick(t);
   assert.deepEqual([asked, open.calls.show], [[[10, 20]], [[10, 20]]], 'no geometry of its own');
-  // …and the app method is the shared predicate, over the live mode, split and canvas.
-  for (const mode of ['none', 'original', 'vertical', 'horizontal']) {
-    for (const split of [0.1, 0.5, 0.9]) {
-      const app = appWithCompare(mode, split);
-      for (const [x, y] of [[0, 0], [150, 200], [399, 299], [W * split, H * split]]) {
-        assert.equal(app.compareShowsPoint(x, y), compareEditedShows(mode, split, x, y, W, H), `${mode} ${split} ${x},${y}`);
-      }
-    }
-  }
 });

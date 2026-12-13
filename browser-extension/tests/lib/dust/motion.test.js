@@ -9,7 +9,7 @@ const css = animationsCss();
 
 import {
   observeReveal, flashLanding,
-  createListHold, emptyStateVisible, tileMotion, materialize,
+  tileMotion, materialize,
   MATERIALIZE_CLASS, MATERIALIZE_VEIL_CLASS, LEAVE_MS, DISINTEGRATE_MS, TILE_JITTER_SHARE,
 } from '../../../src/lib/motion.js';
 import { FLIGHTS, moteFrame, alphaAt } from '../../../src/lib/dust/cloud.js';
@@ -79,57 +79,8 @@ test('popup.css keeps just-pinned distinct from the drop landing', () => {
   assert.ok(!/#chat-transcript > \* \{ animation:/.test(css), 'transcript entries ride the reveal');
 });
 
-// The options page's connections list defers its storage.onChanged rebuild and its empty state
-// while a leave or materialize is still playing — createListHold is that gate.
-
-const stubTimers = () => {
-  const queue = [];
-  return {
-    queue,
-    setTimer: (fn, ms) => { queue.push({ fn, ms }); return queue.length; },
-    run: () => { for (const t of queue.splice(0)) t.fn(); },
-  };
-};
-
-test('createListHold: holds until the wipe is over, then settles exactly once', async () => {
-  const t = stubTimers();
-  let settles = 0;
-  const hold = createListHold({ settle: () => settles++, wait: () => 900, setTimer: t.setTimer });
-  assert.equal(hold.holding, false);
-  const settle = hold.begin();
-  assert.equal(hold.holding, true, 'a wipe in flight gates the onChanged re-render');
-  assert.equal(settles, 0, 'no settle render before the dust has landed');
-  const p = settle();
-  assert.equal(t.queue[0].ms, 900, 'waits the FULL wipe, not the short collapse');
-  t.run();
-  await p;
-  assert.equal(settles, 1);
-  assert.equal(hold.holding, false);
-});
-
-test('createListHold: finalizeAll settles pending holds NOW; late timers no-op', async () => {
-  const t = stubTimers();
-  let settles = 0;
-  const hold = createListHold({ settle: () => settles++, wait: () => 900, setTimer: t.setTimer });
-  const a = hold.begin();
-  hold.begin();
-  const pa = a();
-  hold.finalizeAll();
-  assert.equal(settles, 2, 'a view closing mid-animation finalizes immediately');
-  assert.equal(hold.holding, false);
-  t.run();
-  await pa;
-  assert.equal(settles, 2, 'a finalized hold’s timer settles nothing twice');
-});
-
-test('emptyStateVisible: never during a wipe, only once truly settled', () => {
-  assert.equal(emptyStateVisible(0, false), true, 'empty + idle → placeholder');
-  assert.equal(emptyStateVisible(0, true), false,
-    'empty but mid-wipe → the placeholder waits for the settle render');
-  assert.equal(emptyStateVisible(2, false), false);
-  assert.equal(emptyStateVisible(2, true), false);
-  assert.equal(emptyStateVisible(0), true, 'holding defaults to false');
-});
+// createListHold and emptyStateVisible (the options lists' gate while a wipe plays) are the browser's,
+// byte for byte (tests/portParityFunctions.test.js); browser/tests/ui/connect/connectModal.test.js holds them.
 
 // ── The gather (materialize = the removal reversed) ─────────────────────────
 

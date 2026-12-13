@@ -4,15 +4,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createStubElement, installDom } from '../../helpers/dom.js';
+import { installMemoryStorage } from '../../helpers/memoryStorage.js';
 
 const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
 
-const store = new Map();
-globalThis.localStorage = {
-  getItem: (k) => (store.has(k) ? store.get(k) : null),
-  setItem: (k, v) => store.set(k, String(v)),
-  removeItem: (k) => store.delete(k),
-};
+const store = installMemoryStorage()._map;
 const events = [];
 // Every id resolves to a stub whose select face counts as built, so the Visuals modal wires whole.
 const stub = (id) => createStubElement('div', { id, dataset: { csEnhanced: '1' }, querySelector: () => stub() });

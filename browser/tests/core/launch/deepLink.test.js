@@ -2,10 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert';
 
 import {
-  OPEN_PARAM, readOpenProjectId, buildOpenProjectUrl, buildExternalLaunchUrl,
+  readOpenProjectId, buildOpenProjectUrl, buildExternalLaunchUrl,
   buildStencilSchemeUrl, encodeTelegramStartPayload, buildTelegramLink,
   normalizeLaunchPayload, TELEGRAM_START_LIMIT,
-  LAUNCH_DATA_URL_MAX,
 } from '../../../js/core/launch/deepLink.js';
 
 test('readOpenProjectId returns the project id from the open param', () => {
@@ -42,10 +41,6 @@ test('buildOpenProjectUrl output round-trips through readOpenProjectId', () => {
     const search = url.slice(url.indexOf('?'));
     assert.strictEqual(readOpenProjectId(search), id, `round-trip ${id}`);
   }
-});
-
-test('OPEN_PARAM is the documented param name', () => {
-  assert.strictEqual(OPEN_PARAM, 'open');
 });
 
 test('buildExternalLaunchUrl encodes the payload into the #stencil= fragment', () => {
@@ -131,51 +126,9 @@ test('buildTelegramLink composes the t.me deep link', () => {
 
 // ── normalizeLaunchPayload (inbound #stencil= schema) ────────────
 
-test('normalizeLaunchPayload keeps the legacy dataUrl-only payload valid', () => {
-  const p = normalizeLaunchPayload({ dataUrl: 'data:image/png;base64,AAA', name: 'a.png', incognito: true });
-  assert.strictEqual(p.kind, 'dataUrl');
-  assert.strictEqual(p.dataUrl, 'data:image/png;base64,AAA');
-  assert.strictEqual(p.name, 'a.png');
-  assert.strictEqual(p.incognito, true);
-  assert.strictEqual(p.layout, null);
-});
-
-test('normalizeLaunchPayload carries noCrop through (Open-Image "new tab" Crop-off)', () => {
-  assert.strictEqual(normalizeLaunchPayload({ dataUrl: 'data:image/png;base64,AAA', noCrop: true }).noCrop, true);
-  assert.strictEqual(normalizeLaunchPayload({ dataUrl: 'data:image/png;base64,AAA' }).noCrop, false);
-});
-
-test('normalizeLaunchPayload accepts a server reference without image bytes', () => {
-  const p = normalizeLaunchPayload({ server: { url: 'localhost:8090', id: 'p_1', version: 4 } });
-  assert.strictEqual(p.kind, 'server');
-  assert.deepStrictEqual(p.server, { url: 'localhost:8090', id: 'p_1', version: 4 });
-  assert.strictEqual(p.incognito, false);
-});
-
-test('normalizeLaunchPayload defaults a missing/garbage server version to 0', () => {
-  assert.strictEqual(normalizeLaunchPayload({ server: { url: 'x', id: 'p' } }).server.version, 0);
-  assert.strictEqual(normalizeLaunchPayload({ server: { url: 'x', id: 'p', version: 'nope' } }).server.version, 0);
-});
-
-test('normalizeLaunchPayload prefers server over dataUrl over src', () => {
-  const all = {
-    server: { url: 'x', id: 'p_1' },
-    dataUrl: 'data:image/png;base64,AAA',
-    src: 'https://x.example/a.png',
-  };
-  assert.strictEqual(normalizeLaunchPayload(all).kind, 'server');
-  delete all.server;
-  assert.strictEqual(normalizeLaunchPayload(all).kind, 'dataUrl');
-  delete all.dataUrl;
-  assert.strictEqual(normalizeLaunchPayload(all).kind, 'src');
-});
-
-test('normalizeLaunchPayload carries the layout object through', () => {
-  const layout = { imageWidth: 10, imageHeight: 20, lines: [] };
-  const p = normalizeLaunchPayload({ src: 'https://x.example/a.png', layout });
-  assert.strictEqual(p.kind, 'src');
-  assert.deepStrictEqual(p.layout, layout);
-});
+// The accepted shapes, the server > dataUrl > src order, version coercion and the size cap are walked
+// vector by vector from common/fixtures/deepLink/launchPayload.json (tests/config/formatFixtures.test.js);
+// here only what that corpus does not hold.
 
 test('normalizeLaunchPayload: __proto__ in layout/crop/page is stripped, never pollutes', () => {
   // A crafted #stencil= payload whose object sub-fields carry prototype-pollution keys.
@@ -193,19 +146,10 @@ test('normalizeLaunchPayload: __proto__ in layout/crop/page is stripped, never p
 });
 
 test('normalizeLaunchPayload rejects junk', () => {
-  assert.strictEqual(normalizeLaunchPayload(null), null);
-  assert.strictEqual(normalizeLaunchPayload('x'), null);
   assert.strictEqual(normalizeLaunchPayload({}), null);
   assert.strictEqual(normalizeLaunchPayload({ src: 'ftp://x/a.png' }), null);        // non-http(s) src
   assert.strictEqual(normalizeLaunchPayload({ server: { url: 'x' } }), null);        // id missing
   assert.strictEqual(normalizeLaunchPayload({ server: { id: 'p_1' } }), null);       // url missing
-});
-
-test('normalizeLaunchPayload accepts a dataUrl at the size cap, rejects one past it', () => {
-  const prefix = 'data:image/png;base64,';
-  const atLimit = prefix + 'A'.repeat(LAUNCH_DATA_URL_MAX - prefix.length);
-  assert.strictEqual(normalizeLaunchPayload({ dataUrl: atLimit }).kind, 'dataUrl');
-  assert.strictEqual(normalizeLaunchPayload({ dataUrl: atLimit + 'A' }), null);
 });
 
 test('normalizeLaunchPayload rejects a non-data: dataUrl (no http/javascript smuggling)', () => {

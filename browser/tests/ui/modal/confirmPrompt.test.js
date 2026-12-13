@@ -4,19 +4,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createStubElement, installDom } from '../../helpers/dom.js';
-
-const IDS = ['confirm-modal-close', 'confirm-modal-cancel', 'confirm-modal-confirm',
-             'confirm-modal-title-text', 'confirm-modal-title-icon', 'confirm-modal-message',
-             'confirm-modal-confirm-text', 'confirm-modal-cancel-text'];
+import { registerConfirmModal } from '../../helpers/confirmModalRig.js';
 
 const setup = () => {
-  const body = createStubElement('div');
-  const box = createStubElement('div', {
-    getBoundingClientRect: () => ({ left: 0, top: 0, width: 200, height: 100, bottom: 100 }),
-  });
-  const overlay = createStubElement('div', {
-    querySelector: (sel) => (sel === '.settings-body' ? body : sel === '.app-modal' ? box : null),
-  });
   const doc = installDom({
     // The component focuses and selects its field on a 30ms timer; the bare stub has
     // neither method and the deferred call would fail the test after it had passed.
@@ -27,8 +17,7 @@ const setup = () => {
     // Every media matches but the soft-keyboard one: on a touch screen the prompt leaves its field unfocused.
     matchMedia: (q) => ({ matches: q !== '(hover: none) and (pointer: coarse)' }),
   });
-  doc.register('confirm-modal-overlay', overlay);
-  for (const id of IDS) doc.register(id, createStubElement('button', { id }));
+  const { body, overlay } = registerConfirmModal(doc);
   return { doc, body, overlay, confirm: doc.getElementById('confirm-modal-confirm') };
 };
 

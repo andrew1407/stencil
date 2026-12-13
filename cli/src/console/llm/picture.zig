@@ -15,6 +15,7 @@ const session_mod = @import("../session.zig");
 const Session = session_mod.Session;
 const pictures = @import("pictures.zig");
 const header = @import("../../imageHeader/sniff.zig");
+const llm = @import("../../llm.zig");
 
 pub const usage = "picture takes 'open [n]' or 'save [n] [local|server|host]' — e.g. '/picture save 2 server'\n";
 
@@ -55,8 +56,8 @@ pub fn doPicture(session: *Session, io: std.Io, arg: []const u8) !void {
     const st = pictures.still(session.gpa, io, held.items.items[a.n - 1]) catch |e|
         return logo.err("could not take a frame from the clip ({s})\n", .{pictures.whyNoFrame(e)});
     defer if (st.owned) |o| session.gpa.free(o);
-    const pic = stillPicture(held.items.items[a.n - 1], st) orelse
-        return logo.err("could not take a frame from the clip (ffmpeg wrote no image)\n", .{});
+    const pic = stillPicture(held.items.items[a.n - 1], st) catch |e|
+        return logo.err("could not take a frame from the clip ({s})\n", .{if (e == error.TooLarge) "its frame is over the reply picture size" else "ffmpeg wrote no image"});
     if (a.verb == .open) return open(session, pic);
     var nb: [160]u8 = undefined;
     const name = held.name(&nb);
@@ -69,10 +70,12 @@ pub fn doPicture(session: *Session, io: std.Io, arg: []const u8) !void {
     saveRemote(session, client, pic, name, desc) catch |e| logo.err("could not save the picture ({s})\n", .{@errorName(e)});
 }
 
-/// The picture `/picture open` and `save` act on: itself, or a clip's frame measured from its PNG.
-fn stillPicture(p: pictures.Picture, st: pictures.Still) ?pictures.Picture {
+/// The picture `/picture open` and `save` act on: itself, or a clip's frame measured from its PNG
+/// and held to `replyImages.maxSide` and `maxPixels` as a picture is (§6.6: a clip by its frame size).
+fn stillPicture(p: pictures.Picture, st: pictures.Still) error{ NoImage, TooLarge }!pictures.Picture {
     const png = st.owned orelse return p;
-    const size = header.sniff(png) orelse return null;
+    const size = header.sniff(png) orelse return error.NoImage;
+    if (llm.pastReplyImageSize(size.width, size.height)) return error.TooLarge;
     var out = p;
     out.bytes = png;
     out.media_type = st.media_type;
@@ -106,9 +109,6 @@ fn hostClient(session: *Session) ?*server.Client {
 
 fn open(session: *Session, pic: pictures.Picture) !void {
     const fmt: image.Format = if (std.mem.eql(u8, pic.media_type, "image/jpeg")) .jpeg else .png;
-    const img = image.decode(session.gpa, pic.bytes) catch |e|
-        return logo.err("could not open the picture ({s})\n", .{@errorName(e)});
-    const src = session.gpa.dupe(u8, pic.bytes) catch |e| return session_mod.freeImg(session.gpa, img, e);
     const had = session.hasImage();
     var keep_label: ?[]u8 = null;
     defer if (keep_label) |l| session.gpa.free(l);
@@ -118,6 +118,10 @@ fn open(session: *Session, pic: pictures.Picture) !void {
         keep_label = if (session.label) |l| try session.gpa.dupe(u8, l) else null;
         keep_path = if (session.project_path) |p| try session.gpa.dupe(u8, p) else null;
     }
+    // The picture and its source go to loadImage, which frees both when it fails: nothing may fail between.
+    const img = image.decode(session.gpa, pic.bytes) catch |e|
+        return logo.err("could not open the picture ({s})\n", .{@errorName(e)});
+    const src = session.gpa.dupe(u8, pic.bytes) catch |e| return session_mod.freeImg(session.gpa, img, e);
     const temp = had and session.temp;
     try session.loadImage(img, keep_label orelse pic.path, temp, fmt, src);
     if (keep_path) |p| try session.setProjectPath(p);
@@ -161,13 +165,14 @@ fn freeLocal(io: std.Io, dir: std.Io.Dir, name: []const u8, buf: []u8) ?[]const 
 }
 
 fn saveRemote(session: *Session, client: *server.Client, pic: pictures.Picture, name: []const u8, desc: []const u8) !void {
-    const gpa = session.gpa;
     const infos = try client.listProjectInfos();
-    defer server.freeProjectList(gpa, infos);
+    defer server.freeProjectList(session.gpa, infos);
     var sb: [180]u8 = undefined;
     const free = freeRemote(infos, name, &sb) orelse return error.NoFreeName;
     const id = try client.createProject(free, "");
-    defer gpa.free(id);
+    defer session.gpa.free(id);
+    // A failed save takes its new server project back; a host refuses a guest's delete (pair-contract §6).
+    errdefer if (!pair.isPairAddress(client.base)) client.deleteProject(id) catch {};
     try client.uploadFile(id, "original", pic.bytes, pictures.extension(pic.media_type), pic.width, pic.height);
     if (desc.len != 0) try client.updateProjectDescription(id, desc, try client.getProjectVersion(id));
     var b: inert.Buf = undefined;
@@ -209,4 +214,16 @@ test "freeRemote: the destination's own rule, `name`, `name 2`, …" {
     var b: [64]u8 = undefined;
     try testing.expectEqualStrings("cat (generated) 3", freeRemote(&infos, "cat (generated)", &b).?);
     try testing.expectEqualStrings("dog", freeRemote(&infos, "dog", &b).?);
+}
+
+test "a clip's frame over replyImages.maxSide or maxPixels is refused where it is taken" {
+    const clip: pictures.Picture = .{ .path = &.{}, .bytes = &.{}, .media_type = "video/mp4", .width = 0, .height = 0, .clip = true };
+    const head = "\x89PNG\r\n\x1a\n\x00\x00\x00\x0dIHDR";
+    var wide = (head ++ "\x00\x00\x20\x01\x00\x00\x00\x10" ++ "\x08\x06\x00\x00\x00").*; // 8193x16
+    try testing.expectError(error.TooLarge, stillPicture(clip, .{ .bytes = &wide, .media_type = "image/png", .owned = &wide }));
+    var fits = (head ++ "\x00\x00\x20\x00\x00\x00\x00\x10" ++ "\x08\x06\x00\x00\x00").*; // 8192x16
+    const got = try stillPicture(clip, .{ .bytes = &fits, .media_type = "image/png", .owned = &fits });
+    try testing.expectEqual(@as(u32, 8192), got.width);
+    try testing.expect(!got.clip);
+    try testing.expectError(error.NoImage, stillPicture(clip, .{ .bytes = "", .media_type = "image/png", .owned = &.{} }));
 }

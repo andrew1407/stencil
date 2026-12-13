@@ -2,9 +2,9 @@
 // every change heard once, and storage refusing it keeps this session's choice.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { installMemoryStorage } from '../../helpers/memoryStorage.js';
 
-const store = new Map();
-globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) };
+const store = installMemoryStorage()._map;
 const { fsEdgeReveal, setFsEdgeReveal, onFsEdgeReveal, FS_REVEAL_KEY } = await import('../../../js/core/settings/fsReveal.js');
 
 test('on by default; off is stored, on forgets the key; each change is heard once', () => {

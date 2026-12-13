@@ -90,7 +90,7 @@ namespace stencil::net::pair {
       if (req.method == QLatin1String("GET")) return json(200, QJsonObject{{"projects", store.list()}});
       if (req.method != QLatin1String("POST")) return notFound();
       QJsonObject body;
-      if (!parseObject(req.body, body, store.caps().maxJsonDepth)) return badJson();
+      if (!parseObject(req.body, body, store.caps())) return badJson();
       QJsonObject record;
       const QString why = store.create(body, guest, record);
       if (why == QLatin1String("bad")) return badFields();
@@ -114,7 +114,7 @@ namespace stencil::net::pair {
                              : notFound();
       if (req.method != QLatin1String("PUT")) return notFound();
       QJsonObject body, record;
-      if (!parseObject(req.body, body, store.caps().maxJsonDepth)) return badJson();
+      if (!parseObject(req.body, body, store.caps())) return badJson();
       const QString why = store.update(id, body, record, guest);
       if (why == QLatin1String("full")) return full();
       if (why == QLatin1String("bad")) return badFields();

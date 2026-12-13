@@ -4,7 +4,7 @@
 const std = @import("std");
 const config = @import("../config.zig");
 const rtc = @import("rtc.zig");
-const inboxMod = @import("../run/inbox.zig");
+const inboxMod = @import("inbox.zig");
 
 pub const Body = union(enum) {
     /// The other end's link id.

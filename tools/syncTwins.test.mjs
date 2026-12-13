@@ -42,14 +42,20 @@ const functionRows = () => {
   return [...port, index, scan];
 };
 
+// The server's generated copies are the ones a drift test pins with canon.Pin: its argument names the
+// original under common/, and the copy is the file the package embeds under that variable.
 const goCopies = () => {
   const walk = (d) => readdirSync(path.join(ROOT, d), { withFileTypes: true })
-    .flatMap((e) => (e.isDirectory() ? walk(`${d}/${e.name}`) : e.name.endsWith('_test.go') ? [`${d}/${e.name}`] : []));
-  return walk('server').filter((f) => src(f).includes('"common", "config"')).map((f) => {
-    const t = src(f);
-    return { from: [...(/"common"((?:, "[^"]+")+)\)/.exec(t)[1].matchAll(/"([^"]+)"/g))].map((m) => m[1]).join('/').replace(/^/, 'common/'),
-      to: `${path.posix.dirname(f)}/${/(assets\/[\w.]+) differs/.exec(t)[1]}` };
-  });
+    .flatMap((e) => (e.isDirectory() ? walk(`${d}/${e.name}`) : e.name.endsWith('.go') ? [`${d}/${e.name}`] : []));
+  const files = walk('server');
+  return files.filter((f) => f.endsWith('_test.go')).flatMap((f) =>
+    [...src(f).matchAll(/canon\.Pin\(t, "([^"]+)", (\w+)\)/g)].map(([, rel, asset]) => {
+      const dir = path.posix.dirname(f);
+      const embed = files.filter((g) => path.posix.dirname(g) === dir)
+        .map((g) => new RegExp(`//go:embed (\\S+)\\nvar ${asset}\\b`).exec(src(g))).find(Boolean);
+      assert.ok(embed, `${f} pins ${asset}, which no file of its package embeds`);
+      return { from: `common/${rel}`, to: `${dir}/${embed[1]}` };
+    }));
 };
 
 // pystencil's generated copies are the tables build_data.py syncs (FILES), each landing under _data/

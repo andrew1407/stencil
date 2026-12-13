@@ -1,3 +1,4 @@
+using System.Buffers.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Stencil.TelegramBot.Domain.Llm.Wire;
@@ -34,21 +35,15 @@ internal static class ReplyImages
         {
             return null;
         }
-        long decoded = (long)b64.Length / 4 * 3 - (b64.Length - b64.TrimEnd('=').Length);
-        if (decoded > caps.MaxClipBytes)
+        int padding = b64[^1] != '=' ? 0 : b64[^2] != '=' ? 1 : 2;
+        long decoded = (long)b64.Length / 4 * 3 - padding;
+        // Checked in place, and only the head decoded: a clip is megabytes, decoded once where it is kept.
+        if (decoded > caps.MaxClipBytes || !Base64.IsValid(b64))
         {
             return null;
         }
-        byte[] raw;
-        try
-        {
-            raw = Convert.FromBase64String(b64);
-        }
-        catch (FormatException)
-        {
-            return null;
-        }
-        string? sniffed = sniff(raw, caps);
+        byte[] head = Convert.FromBase64String(b64[..16]);
+        string? sniffed = sniff(head, caps);
         if (sniffed is null || (!string.IsNullOrEmpty(declared) && !string.Equals(declared, sniffed, StringComparison.OrdinalIgnoreCase)))
         {
             return null;
@@ -106,7 +101,8 @@ internal static class ReplyImages
     // An MP4 counts only with a listed major brand (an HEIC still or a QuickTime file is not one); a GIF is 87a or 89a.
     private static bool signed(string type, byte[] head, ReplyImageCaps caps) => type switch
     {
-        "video/mp4" => caps.Mp4Brands.Contains(System.Text.Encoding.Latin1.GetString(head, 8, 4), StringComparer.Ordinal),
+        "video/mp4" => head.Length >= 12
+            && caps.Mp4Brands.Contains(System.Text.Encoding.Latin1.GetString(head, 8, 4), StringComparer.Ordinal),
         "image/gif" => head[4] is 0x37 or 0x39,
         _ => true,
     };

@@ -37,7 +37,9 @@ namespace stencil::gui {
       const QString imgDir = fileStore::stateDir() + "/images";
       QDir().mkpath(imgDir);
       path = imgDir + "/" + QString::fromStdString(pr.meta.id) + ".png";
-      if (w.canvas->getOriginalImage().save(path, "PNG")) w.canvas->setImagePath(path);
+      // Quality 70 is zlib level ~3: a few times faster than the default 6 for a slightly larger file — the default stalled
+      // a skin word's scene (user report).
+      if (w.canvas->getOriginalImage().save(path, "PNG", 70)) w.canvas->setImagePath(path);
       else path.clear();  // write failed → keep it in-memory (hasImage=false)
     }
     pr.imagePath = path;

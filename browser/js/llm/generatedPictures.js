@@ -1,7 +1,7 @@
-// A reply's pictures in the chat (llm-chat.md §14): decoded under replyImages.maxSide, the dropped line,
+// A reply's pictures in the chat (llm-chat.md §14): decoded under replyImages.maxSide and maxPixels, the dropped line,
 // the §14.3 names and description, and the §14.2 destinations a picture is saved to. Pure but for
-// measureReplyPicture, the browser's decode.
-import { REPLY_IMAGES, isClipType } from './replyImages.js';
+// measureReplyPicture, the browser's measure.
+import { REPLY_IMAGES, isClipType, pastReplyImageSize } from './replyImages.js';
 import { freeProjectName } from './projectNames.js';
 import { measureReplyClip } from './replyClips.js';
 
@@ -14,23 +14,35 @@ export const droppedPicturesNote = (n) => (n > 0
 
 const bytesOf = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
 
-// The browser's decode: its natural size, the bitmap closed at once; a clip's frame size by playing it (§14.6).
-export const measureReplyPicture = async ({ mediaType, data }) => {
+// A still's natural size off an <img>: the header is read and no pixel decoded until something draws it,
+// where a bitmap decodes the whole picture before `maxSide` can refuse it.
+const measureStill = (blob) => new Promise((resolve, reject) => {
+  const url = URL.createObjectURL(blob);
+  const img = new Image();
+  const settle = (size) => {
+    URL.revokeObjectURL(url);
+    if (size) resolve(size); else reject(new Error('the picture does not decode'));
+  };
+  img.onload = () => settle({ width: img.naturalWidth, height: img.naturalHeight });
+  img.onerror = () => settle(null);
+  img.src = url;
+});
+
+// The browser's measure: a still's natural size; a clip's frame size by playing it (§14.6).
+export const measureReplyPicture = async ({ mediaType, data }, maxSide = REPLY_IMAGES.maxSide) => {
   const blob = new Blob([bytesOf(data)], { type: mediaType });
-  if (isClipType(mediaType)) return measureReplyClip(blob);
-  const bmp = await createImageBitmap(blob);
-  try { return { width: bmp.width, height: bmp.height }; } finally { bmp.close?.(); }
+  return isClipType(mediaType) ? measureReplyClip(blob, maxSide) : measureStill(blob);
 };
 
-// §6.6 images → the bubble's pictures; one that does not decode, or decodes past `maxSide`, is counted instead.
+// §6.6 images → the bubble's pictures; one that does not decode, or decodes past `maxSide` or maxPixels, is counted instead.
 export const settleReplyPictures = async (images = [], measure = measureReplyPicture, maxSide = REPLY_IMAGES.maxSide) => {
   const pictures = [];
   let dropped = 0;
   for (const img of images) {
     let size = null;
-    try { size = await measure(img); } catch { size = null; }
+    try { size = await measure(img, maxSide); } catch { size = null; }
     const { width = 0, height = 0 } = size || {};
-    if (!(width > 0 && height > 0) || width > maxSide || height > maxSide) { dropped += 1; continue; }
+    if (!(width > 0 && height > 0) || pastReplyImageSize(width, height, maxSide)) { dropped += 1; continue; }
     pictures.push({ dataUrl: `data:${img.mediaType};base64,${img.data}`, mediaType: img.mediaType, width, height });
   }
   return { pictures, dropped };

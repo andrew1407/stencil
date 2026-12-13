@@ -1,7 +1,6 @@
-// MainWindow GUI e2e — The destiny and creed words, one row each: typed into the bare window a word dresses the app in
-// its session skin, stores its motion, Particles drawing, accent and face as the user's own and gives each back on off;
-// its paint filter comes and leaves with it, its glyphs are its own, an empty editor gets its picture and word, a second
-// word reopens that project, and the hold opens it only with all four.
+// MainWindow GUI e2e — destiny's and creed's own toolbar art: destiny's worded draw keys light like a selector, and each
+// word's tool glyph plays its hover motion, and creed's dead Reset All wears one whole rim. The words' session rows (dress, store, reopen, hold, still ground) are
+// MainWindow.skinSessions.gui.
 #include "../../MainWindowSkin.gui.hpp"
 #include "skinPrefs.hpp"
 #include "theme.hpp"
@@ -14,42 +13,24 @@
 #include "../../../src/support/creed/config.hpp"
 #include "../../../src/support/creed/frames.hpp"
 #include "../../../src/support/creed/sheet.hpp"
+#include "../../../src/dialogs/settings/SettingsDialog.hpp"
+
+#include <QSet>
+#include <QtMath>
 
 namespace support = stencil::support;
 
 class MainWindowGuiTest : public QObject {
   Q_OBJECT
 
-  struct Session {
-    QString name, word, accent, motion, theme, heldOff, heldOn;
-    int sceneVersion;
-    std::function<bool()> on, frames, moving;
-    std::function<int()> grounds;
-    std::function<QString(bool, const QString&)> sheet;
-    std::function<void(MainWindow&)> toggle;
-  };
-  static Session session(const QString& name) {
-    if (name == QLatin1String("destiny"))
-      return {support::destinyConfig().projectName, "lookofdestiny", "crimson", "fire", "dark", "firework", "lookOfDestiny",
-              support::destinyConfig().sceneVersion, [] { return support::isDestiny(); }, [] { return support::destinyFrames(); },
-              [] { return support::destinyFrames()->isDrifting(); }, [] { return support::destinyFrames()->groundCount(); },
-              support::buildDestinyStylesheet, [](MainWindow& w) { w.parts.theme.toggleDestiny(); }};
-    return {support::creedConfig().projectName, "stencilcreed", "aqua", "water", "light", "waterShow", "stencilCreed",
-            support::creedConfig().sceneVersion, [] { return support::isCreed(); }, [] { return support::creedFrames(); },
-            [] { return support::creedFrames()->isMoving(); }, [] { return support::creedFrames()->groundCount(); },
-            support::buildCreedStylesheet, [](MainWindow& w) { w.parts.theme.toggleCreed(); }};
-  }
   static void rows() {
     QTest::addColumn<QString>("skin");
     QTest::newRow("destiny") << QStringLiteral("destiny");
     QTest::newRow("creed") << QStringLiteral("creed");
   }
-  static void seed(MainWindow& win, const QString& theme, const QString& motion, const QString& drawing, const QString& accent) {
-    win.settings.themeMode = theme;
-    win.settings.motionMode = motion;
-    win.settings.drawingAnimations = drawing;
-    win.settings.accentColor = accent;
-    win.applySettings(win.settings, /*persist=*/true);
+  static void toggle(MainWindow& w, const QString& skin) {
+    if (skin == QLatin1String("destiny")) w.parts.theme.toggleDestiny();
+    else w.parts.theme.toggleCreed();
   }
 
  private slots:
@@ -63,104 +44,6 @@ class MainWindowGuiTest : public QObject {
     if (support::isCreed()) { support::setSkin(support::Skin::DEFAULT); support::applyCreedLook(false); }
     support::clearMotionOverride();
     support::clearForcedDark();
-  }
-
-  void theWordDressesTheWindowStoresItsLookAndGivesItBack_data() { rows(); }
-  void theWordDressesTheWindowStoresItsLookAndGivesItBack() {
-    QFETCH(QString, skin);
-    const Session s = session(skin);
-    MainWindow win(nullptr, /*restoreLast=*/false);
-    QVERIFY(shown(win));
-    seed(win, QStringLiteral("light"), QStringLiteral("neon"), QStringLiteral("neon"), QStringLiteral("grass"));
-    const QByteArray stored = settingsBytes();
-    QVERIFY(!win.canvas->hasImage());
-    type(win, s.word);
-    QVERIFY2(s.on(), "the word turns the skin on");
-    QVERIFY(!stageOf(win)->isOpen());
-    QCOMPARE(win.settings.accentColor, s.accent);
-    QCOMPARE(win.settings.motionMode, s.motion);
-    QCOMPARE(win.settings.drawingAnimations, QString("particles"));
-    QCOMPARE(win.settings.themeMode, s.theme);
-    const bool dark = s.theme == QLatin1String("dark");
-    QCOMPARE(qApp->styleSheet(), s.sheet(dark, s.accent));
-    QVERIFY2(s.frames(), "its paint filter is on");
-    QCOMPARE(win.canvas->getOriginalImage().size(), QSize(1024, 768));
-    QCOMPARE(int(win.canvas->getLines().size()), 7);
-    const auto* pr = win.projectHost.findProject(win.projectHost.activeProjectId.toStdString());
-    QVERIFY(pr);
-    QCOMPARE(QString::fromStdString(pr->meta.name), s.name);
-    QJsonObject scenes;
-    QVERIFY(!stencil::gui::fileStore::loadSkin(&scenes).isEmpty());
-    if (skin == QLatin1String("destiny")) QCOMPARE(stencil::gui::iconMarkup("gear"), support::destinyIconSvg("gear"));
-    QTest::qWait(50);
-    QVERIFY(!win.grab().toImage().isNull());
-
-    type(win, s.word);
-    QVERIFY(!s.on());
-    QVERIFY2(!s.frames(), "the filter leaves with the skin");
-    QCOMPARE(win.settings.accentColor, QString("grass"));
-    QCOMPARE(win.settings.themeMode, QString("light"));
-    QCOMPARE(stencil::gui::iconMarkup("gear"), stencil::gui::lineArtMarkup("gear"));
-    QCOMPARE(qApp->styleSheet(), stencil::gui::buildStylesheet(false, QStringLiteral("grass")));
-    QCOMPARE(settingsBytes(), stored);   // written back exactly as the word found it
-  }
-
-  void aSecondWordReopensTheProjectItsPictureMade_data() { rows(); }
-  void aSecondWordReopensTheProjectItsPictureMade() {
-    QFETCH(QString, skin);
-    const Session s = session(skin);
-    QJsonObject none;
-    stencil::gui::fileStore::saveSkin(QString(), &none);
-    QString made;
-    {
-      MainWindow win(nullptr, /*restoreLast=*/false);
-      QVERIFY(shown(win));
-      s.toggle(win);
-      QVERIFY(s.on());
-      QTRY_VERIFY(!win.projectHost.activeProjectId.isEmpty());
-      made = win.projectHost.activeProjectId;
-      s.toggle(win);
-      QVERIFY(!s.on());
-    }
-    MainWindow again(nullptr, /*restoreLast=*/false);
-    QVERIFY(shown(again));
-    s.toggle(again);
-    QTRY_VERIFY(again.canvas->hasImage());
-    QTRY_COMPARE(again.projectHost.activeProjectId, made);
-    s.toggle(again);
-  }
-
-  void theHoldOpensItOnlyWithAllFour_data() { rows(); }
-  void theHoldOpensItOnlyWithAllFour() {
-    QFETCH(QString, skin);
-    const Session s = session(skin);
-    const QString other = s.theme == QLatin1String("dark") ? QStringLiteral("light") : QStringLiteral("dark");
-    MainWindow win(nullptr, /*restoreLast=*/false);
-    QVERIFY(shown(win));
-    seed(win, other, s.motion, QStringLiteral("particles"), s.accent);
-    QCOMPARE(stageOf(win)->heldShow(), s.heldOff);
-    seed(win, s.theme, s.motion, QStringLiteral("neon"), s.accent);
-    QCOMPARE(stageOf(win)->heldShow(), s.heldOff);
-    seed(win, s.theme, s.motion, QStringLiteral("particles"), s.accent);
-    QCOMPARE(stageOf(win)->heldShow(), s.heldOn);
-    holdLogo(win, win.tools.logoBtn);
-    QVERIFY2(s.on(), "its accent, motion, Particles drawing and face: the skin");
-    s.toggle(win);
-    QVERIFY(!s.on());
-  }
-
-  void reducedMotionStillsTheGround_data() { rows(); }
-  void reducedMotionStillsTheGround() {
-    QFETCH(QString, skin);
-    const Session s = session(skin);
-    MainWindow win(nullptr, /*restoreLast=*/false);
-    QVERIFY(shown(win));
-    s.toggle(win);
-    QVERIFY(s.on());
-    win.update();
-    QTest::qWait(120);
-    QVERIFY2(s.grounds() == 0 && !s.moving(), "STENCIL_NO_ANIM: the ground is painted still, none tracked, its clock asleep");
-    s.toggle(win);
   }
 
   // tiles.css: destiny's worded draw keys light under the pointer exactly as a selector does (user report).
@@ -191,12 +74,11 @@ class MainWindowGuiTest : public QObject {
   void aSkinsToolGlyphPlaysItsHoverMotion_data() { rows(); }
   void aSkinsToolGlyphPlaysItsHoverMotion() {
     QFETCH(QString, skin);
-    const Session s = session(skin);
     const auto motion = withMotion();
     MainWindow win(nullptr, /*restoreLast=*/false);
     QVERIFY(shown(win));
     openLoaded(win);
-    s.toggle(win);
+    toggle(win, skin);
     win.acts.undo->setEnabled(true);
     QToolButton* undo = nullptr;
     for (QToolButton* b : win.findChild<QToolBar*>("mainToolbar")->findChildren<QToolButton*>())
@@ -213,7 +95,35 @@ class MainWindowGuiTest : public QObject {
     undo->setAttribute(Qt::WA_UnderMouse, false);
     QEvent leave(QEvent::Leave);
     QCoreApplication::sendEvent(undo, &leave);
-    s.toggle(win);
+    toggle(win, skin);
+  }
+  // Visuals ▸ Reset All under creed: flush right under Edit… (the footer clears the body's scrollbar gutter and a row's
+  // pad), and its dead rim one colour along each side: a translucent QSS border broke at its corners (user report).
+  void creedsDeadResetAllIsOneWholeRimUnderEdit() {
+    MainWindow win(nullptr, /*restoreLast=*/false);
+    QVERIFY(shown(win));
+    win.parts.theme.toggleCreed();
+    stencil::gui::SettingsDialog settings(win.settings, &win);
+    settings.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&settings));
+    auto* edit = settings.findChild<QPushButton*>("toolbarLookEdit");
+    QPushButton* reset = nullptr;
+    for (QPushButton* b : settings.findChildren<QPushButton*>()) if (b->text() == QLatin1String("Reset All")) reset = b;
+    QVERIFY(edit && reset);
+    const auto rightOf = [&](QWidget* b) { return b->mapTo(&settings, QPoint(b->width(), 0)).x(); };
+    QCOMPARE(rightOf(reset), rightOf(edit));
+    reset->setEnabled(false);   // dead: the face under test (creed's own accent may leave it live)
+    QApplication::processEvents();
+    const QImage im = reset->grab().toImage();
+    const qreal dpr = im.devicePixelRatio();
+    const int inset = qCeil(5 * dpr), mid = im.height() / 2;   // from where the 5px corners meet the sides
+    QSet<QRgb> top, left;
+    for (int x = inset; x < im.width() - inset; ++x) top.insert(im.pixel(x, 0));
+    for (int y = inset; y < im.height() - inset; ++y) left.insert(im.pixel(0, y));
+    QVERIFY2(top.size() == 1 && left.size() == 1, "one colour along the top and down the side");
+    QCOMPARE(QColor(im.pixel(im.width() / 2, 0)).name(), QColor(im.pixel(0, mid)).name());
+    settings.close();
+    win.parts.theme.toggleCreed();
   }
 };
 

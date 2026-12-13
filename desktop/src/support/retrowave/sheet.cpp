@@ -1,7 +1,6 @@
 #include "sheet.hpp"
 
 #include "tokens.hpp"
-#include "../aqua/still.hpp"
 #include "../skin/skinSheet.hpp"
 
 #include <QHash>
@@ -9,13 +8,6 @@
 namespace stencil::support {
 
   using stencil::gui::Palette;
-
-  namespace {
-    const QString& overlayTemplate() {
-      static const QString tpl = stencil::gui::readStylesheet(QStringLiteral("retrowave"));
-      return tpl;
-    }
-  }  // namespace
 
   QString retrowaveOverlay(bool dark, const QString& accentKey) {
     const RetrowaveTokens t = retrowaveTokens(skinAccentOr(accentKey), dark);
@@ -34,13 +26,11 @@ namespace stencil::support {
         {"%RW_ROW%", skinRgba(rwAlpha(t.a, 0.2))}, {"%RW_RULE%", skinRgba(rwAlpha(t.a, 0.55))}, {"%RW_VEIL%", skinRgba(rwAlpha(t.night, 0.55))},
         {"%RW_INK_LINE%", t.inkLine.name()}, {"%RW_TITLE%", (dark ? t.ink : t.inkLine).name()},
         {"%MENU_PAD_R%", QString::number(stencil::gui::MENU_ITEM_RIGHT_PAD_PX)}};
-    return stencil::gui::fillStylesheetTokens(overlayTemplate(), values);
+    return skinOverlay("retrowave", values);
   }
 
   QString buildRetrowaveStylesheet(bool dark, const QString& accentKey) {
-    setSkinAccent(stencil::gui::accentPrimary(accentKey));
-    // The app sheet's hover fills would cover the painted tiles: the overlay states each hover itself.
-    return withoutHover(stencil::gui::buildStylesheet(dark, accentKey)) + retrowaveOverlay(dark, accentKey);
+    return hoverlessSkinStylesheet(dark, accentKey, &retrowaveOverlay);
   }
 
   QColor retrowaveToken(const char* css, bool dark) {

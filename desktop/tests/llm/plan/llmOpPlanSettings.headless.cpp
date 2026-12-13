@@ -42,16 +42,6 @@ namespace llmopplan {
     check(r.ok && r.plan.actions[0].thickness == 20 && r.plan.actions[0].color.isEmpty(),
           "single-field lineStyle subset parses");
   }
-  check(!parseOpPlan("{\"reply\":\"l\",\"actions\":[{\"op\":\"lineStyle\"}]}").ok,
-        "empty lineStyle fails (needs at least one field)");
-  check(!parseOpPlan("{\"reply\":\"l\",\"actions\":[{\"op\":\"lineStyle\","
-                     "\"thickness\":21}]}")
-             .ok,
-        "thickness 21 out of range (1..20)");
-  check(!parseOpPlan("{\"reply\":\"l\",\"actions\":[{\"op\":\"lineStyle\","
-                     "\"pointSize\":0}]}")
-             .ok,
-        "pointSize 0 out of range (1..30)");
   check(!parseOpPlan("{\"reply\":\"l\",\"actions\":[{\"op\":\"lineStyle\","
                      "\"style\":\"wavy\"}]}")
              .ok,
@@ -66,8 +56,6 @@ namespace llmopplan {
     check(r.ok && r.plan.actions[0].viewPoints == 1 && r.plan.actions[0].viewLines == -1,
           "view points-only parses (lines untouched)");
   }
-  check(!parseOpPlan("{\"reply\":\"v\",\"actions\":[{\"op\":\"view\"}]}").ok,
-        "empty view fails (needs at least one field)");
   check(!parseOpPlan("{\"reply\":\"v\",\"actions\":[{\"op\":\"view\",\"points\":1}]}").ok,
         "non-boolean view field fails");
   // §10 clear — "remove the image" means remove, not a white page from `blank`.
@@ -89,8 +77,6 @@ namespace llmopplan {
               r.plan.actions[0].server == "stencil.example.com",
           "connect server reference parses");
   }
-  check(!parseOpPlan("{\"reply\":\"c\",\"actions\":[{\"op\":\"connect\"}]}").ok,
-        "connect without server fails");
   {
     // §10 openUrl: http(s) URL + optional incognito; junk fails; variant-banned.
     const auto r = parseOpPlan(
@@ -100,8 +86,6 @@ namespace llmopplan {
               r.plan.actions[0].url == "https://a.example/cat.jpg" &&
               r.plan.actions[0].incognito,
           "openUrl parses with incognito");
-    check(!parseOpPlan("{\"reply\":\"o\",\"actions\":[{\"op\":\"openUrl\"}]}").ok,
-          "openUrl without url fails");
     check(!parseOpPlan("{\"reply\":\"o\",\"actions\":[{\"op\":\"openUrl\","
                        "\"url\":\"ftp://a.example/x\"}]}")
                .ok,

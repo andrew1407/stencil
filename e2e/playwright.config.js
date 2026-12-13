@@ -13,7 +13,7 @@ export default defineConfig({
   // fixed LLM-stub port, so they must never overlap.
   workers: process.env.E2E_STACK === '1' ? 1 : 8,
   forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 1 : 0,
+  retries: 0,                  // a flaky spec fails CI rather than passing as "flaky"
   reporter: [['list'], ['html', { open: 'never' }]],
   timeout: 60_000,
   globalSetup: './helpers/compose/setup.js',

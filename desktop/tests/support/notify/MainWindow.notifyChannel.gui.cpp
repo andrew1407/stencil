@@ -46,7 +46,6 @@ class MainWindowGuiTest : public QObject {
     QCOMPARE(combo->count(), 2);
     QCOMPARE(combo->currentData().toString(), QString("toast"));
     QCOMPARE(combo->itemData(1).toString(), QString("system"));
-    QVERIFY2(!dlg.findChild<QCheckBox*>(QStringLiteral("notifyChannelCheck")), "a select, never a checkbox");
 
     combo->setCurrentIndex(1);
     QCOMPARE(dlg.result().notifyChannel, QString("system"));

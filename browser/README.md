@@ -136,7 +136,7 @@ plain HTTP/1.1 every module waits its turn on six connections.
   button (Ctrl+Alt+P) shares the open project (tick more under **Host**). Another tab of this
   browser is invited in one click; anywhere else, **Copy invite code**, send it, and paste the
   answer code that comes back into **Let in**. The guest pastes the invite under **Join** and
-  sends its answer back. Both sides show the same six-digit code when nothing sits between them.
+  sends its answer back. Both sides show the same eight-digit code when nothing sits between them.
   It works on one machine and one network; another network needs a STUN address under
   **Advanced**. When the pairing ends, each side keeps the shared projects as its own local projects.
 - **Open in…** — the toolbar button next to Share hands the current session to the desktop

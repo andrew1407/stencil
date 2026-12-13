@@ -14,10 +14,27 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '..');
 const PIN = resolve(HERE, 'pins/css.json');
 
+// A page whose skin-sheets tag (lib/skin/sheets.js) stands among its links wears every skin's sheets there: its own
+// before the tag, then each skin's in the script's table order, then the rest.
+const SKIN_TAG = '<script src="../lib/skin/sheets.js" data-skin-sheets></script>';
+const skinSheets = () => {
+  const src = readFileSync(resolve(ROOT, 'src/lib/skin/sheets.js'), 'utf8');
+  return [...src.matchAll(/(\w+): '([a-z ]+)'/g)].flatMap(([, skin, names]) => names.split(' ').map((n) => `src/lib/${skin}/${n}.css`))
+    .map((name) => ({ name, css: readFileSync(resolve(ROOT, name), 'utf8') }));
+};
+const pageSheets = (entry) => {
+  const html = readFileSync(resolve(ROOT, entry), 'utf8');
+  const own = sheetsOf(resolve(ROOT, entry), ROOT);
+  const at = html.indexOf(SKIN_TAG);
+  if (at < 0) return own;
+  const before = [...html.slice(0, at).matchAll(/<link\b[^>]*rel="stylesheet"|<style\b/g)].length;
+  return [...own.slice(0, before), ...skinSheets(), ...own.slice(before)];
+};
+
 function entryPoints() {   // every document the extension ships, plus injected content-script CSS
   const docs = readdirSync(resolve(ROOT, 'src'), { recursive: true }).filter((f) => f.endsWith('.html'))
     .map((f) => `src/${f}`.replaceAll('\\', '/')).sort()
-    .map((entry) => ({ entry, sheets: sheetsOf(resolve(ROOT, entry), ROOT) }));
+    .map((entry) => ({ entry, sheets: pageSheets(entry) }));
   const { content_scripts: scripts = [] } = JSON.parse(readFileSync(resolve(ROOT, 'manifest.json'), 'utf8'));
   scripts.forEach((cs, i) => docs.push({ entry: `content_scripts[${i}]`,
     sheets: (cs.css ?? []).map((f) => ({ name: f, css: readFileSync(resolve(ROOT, f), 'utf8') })) }));

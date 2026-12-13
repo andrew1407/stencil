@@ -8,14 +8,18 @@ from __future__ import annotations
 import argparse
 import io
 import os
+import socket
 import tempfile
 import unittest
+import urllib.parse
 from unittest import mock
 
+from pystencil import _net
 from pystencil.cli.launch.link import expand_args
 from pystencil.editor import Editor
 
-from tests.helpers.clicase import _MockLlmClient, _StubConn, _wire_repl, require_core
+from tests.helpers.clicase import _MockLlmClient, _StubConn, _wire_repl
+from tests.helpers.nativecase import needs_core
 
 
 class _ProjectConn(_StubConn):
@@ -31,10 +35,7 @@ class _ProjectConn(_StubConn):
 
 
 class LaunchLinkConsoleTests(unittest.TestCase):
-  @classmethod
-  def setUpClass(cls) -> None:
-    require_core()
-
+  @needs_core
   def test_a_blank_link_opens_a_blank_and_says_what_it_left_out(self) -> None:
     repl, out = _wire_repl(_MockLlmClient(""))
     repl.run(io.StringIO("/upload https://app.example/?blank=%23336699&width=90&height=60&theme=dark&llm-api-key=k\n"))
@@ -43,6 +44,7 @@ class LaunchLinkConsoleTests(unittest.TestCase):
     self.assertIn('"llm-api-key" is ignored in the ?query', text)
     self.assertIn("the look and editor settings is not something this console sets", text)
 
+  @needs_core
   def test_a_project_link_connects_first_and_fetches_by_id_or_name(self) -> None:
     conn = _ProjectConn("http://a.example:8090", projects=("Sketch",))
     repl, out = _wire_repl(_MockLlmClient(""), [conn])
@@ -63,25 +65,40 @@ class LaunchLinkConsoleTests(unittest.TestCase):
     self.assertIn("names no server, and this console keeps no local projects", out.getvalue())
     self.assertFalse(repl._editor.has_image())
 
+  def _open_project_file(self, url, address, data=b""):
+    """``/open`` a ``#project=<url>`` link with the real SSRF guard in the path: only the DNS
+    answer and the socket are stubbed. Returns (repl, out, the URLs the opener was asked for)."""
+    dialled = []
+
+    def opener(req, timeout=None):
+      dialled.append(req.full_url)
+      return mock.MagicMock(**{"__enter__.return_value.read.return_value": data})
+
+    infos = [(socket.AF_INET, socket.SOCK_STREAM, 6, "", (address, 0))]
+    repl, out = _wire_repl(_MockLlmClient(""))
+    with mock.patch("socket.getaddrinfo", return_value=infos), \
+         mock.patch.object(_net._OPENER, "open", side_effect=opener):
+      repl.run(io.StringIO("/open https://app.example/#project=%s\n" % urllib.parse.quote(url, safe="")))
+    return repl, out, dialled
+
+  @needs_core
   def test_a_project_file_url_is_fetched_through_the_guard_and_opened(self) -> None:
     with tempfile.TemporaryDirectory() as tmp:
       path = Editor().blank(5, 4, "white").save_project(os.path.join(tmp, "plan.stencil"))
       with open(path, "rb") as fh: data = fh.read()
-    fetched = []
-    def fake_fetch(url): fetched.append(url); return data
-    repl, out = _wire_repl(_MockLlmClient(""))
-    with mock.patch("pystencil.cli.launch.link.__fetch_url", fake_fetch):
-      repl.run(io.StringIO("/open https://app.example/#project=https%3A%2F%2Fcdn.example%2Fplan.stencil\n"))
-    self.assertEqual(fetched, ["https://cdn.example/plan.stencil"])
+    repl, out, dialled = self._open_project_file("https://cdn.example/plan.stencil", "93.184.216.34", data)
+    self.assertEqual(dialled, ["https://cdn.example/plan.stencil"])
     self.assertEqual(repl._editor.image_size, (5, 4))
     self.assertIn("(5x4)", out.getvalue())
 
+  def test_a_project_file_url_on_an_internal_host_is_refused_before_the_dial(self) -> None:
+    repl, out, dialled = self._open_project_file("https://cdn.example/plan.stencil", "169.254.169.254")
+    self.assertEqual(dialled, [])
+    self.assertIn("internal address", out.getvalue())
+    self.assertFalse(repl._editor.has_image())
+
 
 class LaunchLinkAssistantTests(unittest.TestCase):
-  @classmethod
-  def setUpClass(cls) -> None:
-    require_core()
-
   def _keyed(self):
     repl, out = _wire_repl(_MockLlmClient(""))
     repl._llm.set_provider("openai-compat")

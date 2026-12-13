@@ -49,13 +49,14 @@ test {
     _ = @import("host/guests.zig");
     _ = @import("link/link.zig");
     _ = @import("link/endpoint.zig");
+    _ = @import("link/outbox.zig");
     _ = rtc;
     _ = @import("link/handshake.zig");
     _ = @import("link/ice.zig");
     _ = @import("guest/tunnel.zig");
     _ = focus;
     _ = @import("guest/chat.zig");
-    _ = @import("run/inbox.zig");
+    _ = @import("link/inbox.zig");
     _ = pairing;
     _ = @import("run/dispatch.zig");
     _ = @import("run/ops.zig");

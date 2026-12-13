@@ -77,7 +77,8 @@ pub const Chat = struct {
         self.pictures.clear(self.gpa);
     }
 
-    /// `e` as the wire carries it, replacing any entry of its id and its pictures; the transcript keeps its newest.
+    /// `e` as the wire carries it, replacing any entry of its id in its place and its pictures; the transcript
+    /// keeps its newest.
     pub fn keep(self: *Chat, e: Entry) ![]const u8 {
         var nb: config.NameBuf = undefined;
         const by = if (e.role == .user) config.cleanName(&nb, e.by, self.caps.maxNameChars) else "";
@@ -89,7 +90,8 @@ pub const Chat = struct {
         const wire = try self.gpa.alloc(WireRef, refs.len);
         defer self.gpa.free(wire);
         var n: usize = 0;
-        for (e.images[0..refs.len]) |p| if (try self.pictures.add(self.gpa, self.io, self.caps.maxChatImageStore, e.id, p)) |r| {
+        // §6c: a picture past caps.maxChatImageBytes is never held, so no guest is sent one.
+        for (e.images[0..refs.len]) |p| if (p.bytes.len <= self.caps.maxChatImageBytes) if (try self.pictures.add(self.gpa, self.io, self.caps.maxChatImageStore, e.id, p)) |r| {
             refs[n] = r;
             wire[n] = .{ .id = &refs[n].id, .type = r.type.word() };
             n += 1;
@@ -100,12 +102,14 @@ pub const Chat = struct {
         errdefer self.gpa.free(t);
         const b = try self.gpa.dupe(u8, by);
         errdefer self.gpa.free(b);
-        try self.entries.ensureUnusedCapacity(self.gpa, 1);
-        for (self.entries.items, 0..) |k, i| if (k.id == e.id) {
-            free(self.gpa, self.entries.orderedRemove(i));
-            break;
+        const kept: Kept = .{ .id = e.id, .role = e.role, .text = t, .by = b, .json = json };
+        // A replaced entry keeps its place (§6c); a new one is the newest.
+        for (self.entries.items) |*k| if (k.id == e.id) {
+            free(self.gpa, k.*);
+            k.* = kept;
+            return json;
         };
-        self.entries.appendAssumeCapacity(.{ .id = e.id, .role = e.role, .text = t, .by = b, .json = json });
+        try self.entries.append(self.gpa, kept);
         while (self.entries.items.len > self.caps.maxChatEntries) {
             const old = self.entries.orderedRemove(0);
             self.pictures.dropEntry(self.gpa, old.id);

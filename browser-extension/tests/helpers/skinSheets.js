@@ -1,4 +1,4 @@
-// Reading a skin's stylesheets against the browser's, for the destiny and creed css suites: one face's custom
+// Reading a skin's stylesheets against the browser's, for the per-skin css suites: one face's custom
 // properties, the extension's and the browser's page-palette names to leave out, and a selector list split at its
 // own commas.
 import { readFileSync } from 'node:fs';
@@ -25,7 +25,8 @@ export const BROWSER_PAGE = ['--bg-page', '--bg-container', '--bg-controls', '--
   '--text-coord-h3', '--text-sel-label', '--text-shortcut', '--text-key', '--text-empty', '--project-name-fg',
   '--project-name-shadow', '--text-tooltip', '--text-tt-header', '--input-bg', '--input-text', '--success', '--warning',
   '--disabled-bg', '--disabled-text', '--sb-track', '--resizer-grip', '--cell-hot'];
-export const shared = (all, page) => Object.fromEntries(Object.entries(all).filter(([n]) => !page.includes(n)));
+// --sk-* feed the browser's shared tile layer (browser/css/skin/tiles.css), which the extension's pages do not wear.
+export const shared = (all, page) => Object.fromEntries(Object.entries(all).filter(([n]) => !page.includes(n) && !n.startsWith('--sk-')));
 
 // A selector list split at its own commas, never at one inside :is() or :not().
 export const topLevel = (sel) => {

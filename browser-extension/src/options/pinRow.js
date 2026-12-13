@@ -2,7 +2,7 @@ import { setPinned, setPinKeywords, pinKeywords } from '../lib/prefs/pins.js';
 import { leaveThenRemove, scatterGridFor } from '../lib/motion.js';
 import { icon } from '../lib/icons.js';
 import { setTip } from '../lib/tip/tip.js';
-import { hostLabel, liftDust, recoverThumb, pinKey } from './pinsDom.js';
+import { hostLabel, liftDust, recoverThumb, pinKey, openableSource } from './pinsDom.js';
 import { renderPins } from './pins.js';
 
 export const renderPinRow = (pin, serverSources) => {
@@ -82,7 +82,7 @@ export const renderPinRow = (pin, serverSources) => {
   open.className = 'pin-btn';
   setTip(open, 'Open in new tab', { label: true });
   open.innerHTML = icon('external', { size: 15 });
-  open.addEventListener('click', () => { if (pin.source) chrome.tabs.create({ url: pin.source }); });
+  open.addEventListener('click', () => { if (openableSource(pin.source)) chrome.tabs.create({ url: pin.source }); });
   const unpin = document.createElement('button');
   unpin.className = 'pin-btn danger';
   setTip(unpin, 'Unpin', { label: true });

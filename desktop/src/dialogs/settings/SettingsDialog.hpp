@@ -24,6 +24,8 @@ class QWidget;
 // just Close. The same rows as the browser's; the AI-assistant rows are commit/discard
 // and live in AssistantSettingsDialog (the chat dock's gear).
 
+class QScrollArea;
+
 namespace stencil::gui {
 
   struct ModalChrome;
@@ -80,7 +82,7 @@ namespace stencil::gui {
     void applyLive();  // fires onChange with the current result()
     void applyFilter(const QString& query);
     void resetVisuals();   // the browser's VIS_DEFAULTS + the default accent
-    void buildFooter(ModalChrome& chrome);   // the live-apply hint beside Reset All
+    void buildFooter(ModalChrome& chrome, QScrollArea* body);   // the live-apply hint beside Reset All
     // A row Reset All puts back: whether it already holds its default, and how to put it back.
     static constexpr int CTRL_H = 30;   // the browser's ONE control column height (--vs-ctrl-h)
     struct DefaultRow { std::function<bool()> isDefault; std::function<void()> reset; };

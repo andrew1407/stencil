@@ -26,14 +26,18 @@ namespace stencil::support {
 
     // canvas shadowBlur 18, shadowOffsetY 6 in rgba(0,0,0,.45): a Gaussian of sigma 9 under the tile.
     void dropUnder(QPainter& p, const QRectF& r, QSize canvas) {
-      QImage shade(canvas, QImage::Format_ARGB32_Premultiplied);
+      constexpr int REACH = 28;   // past the blur's three 9 px box passes the layer stays clear
+      const QRect cut = r.translated(0, 6).toAlignedRect().adjusted(-REACH, -REACH, REACH, REACH) & QRect(QPoint(), canvas);
+      if (cut.isEmpty()) return;
+      QImage shade(cut.size(), QImage::Format_ARGB32_Premultiplied);
       shade.fill(Qt::transparent);
       {
         QPainter q(&shade);
+        q.translate(-cut.topLeft());
         q.fillRect(r.translated(0, 6), QColor(0, 0, 0, 115));
       }
       rwBlur(shade, 9, false);
-      p.drawImage(0, 0, shade);
+      p.drawImage(cut.topLeft(), shade);
     }
 
     void paintTile(QPainter& p, const FlTileRect& t, const FeelStencilConfig& c, QSize canvas) {

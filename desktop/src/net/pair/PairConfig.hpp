@@ -17,6 +17,7 @@ namespace stencil::net::pair {
     qint64 maxHeadBytes = 0;
     qint64 maxBodyBytes = 0;
     int maxJsonDepth = 0;   // each `[` or `{` outside a string one level, a top-level object 1 (§4)
+    qint64 maxJsonValues = 0;   // each `[`, `{` and `,` outside a string one, by the same scan (§4)
     int maxStreams = 0;
     int maxGuests = 0;
     int maxNameChars = 0;

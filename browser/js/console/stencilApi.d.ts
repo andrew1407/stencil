@@ -113,7 +113,7 @@ export interface Stencil extends StencilSettings, StencilServers {
   /** Turning on needs a blank editor; turning off with work on screen promotes it to a project. */
   incognito: boolean;
   readonly imageSize: Size | undefined;
-  /** Rotated-original px, {x,y,w,h} plus width/height aliases; null before an image loads. */
+  /** Rotated-original px, {x,y,w,h}; null before an image loads. */
   readonly cropRect: (Required<WireCropRect>) | null;
   /** True while the picture is shown mirrored left↔right (stencil.flipImage() toggles it). */
   readonly mirrored: boolean;

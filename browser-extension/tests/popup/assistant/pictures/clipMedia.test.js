@@ -38,6 +38,27 @@ test('a GIF probes to its frame size and the sum of its delays, every frame and 
   assert.deepEqual([dec.open, dec.frames], [0, 0]);
 });
 
+// "GIF89a" + a 9000x10 logical screen: the size is read from the header, before any decoder exists.
+const WIDE_GIF = { mediaType: 'image/gif', data: btoa('GIF89a' + String.fromCharCode(0x28, 0x23, 10, 0)) };
+
+test('a GIF past maxSide is refused before any frame decodes, and one that outlasts its budget is given up', async () => {
+  const wide = decoderRig([40]);
+  let made = 0;
+  const counting = class extends wide.api { constructor(init) { super(init); made++; } };
+  assert.equal(await probeClip(WIDE_GIF, { decoderApi: counting, maxSide: 8192 }), null);
+  assert.equal(made, 0, 'no decoder was built for it');
+  const viaView = { images: [WIDE_GIF] };
+  await preparePictures(viaView, { probe: (c, deps) => probeClip(c, { ...deps, decoderApi: counting }), maxSide: 8192 });
+  assert.deepEqual([viaView.dropped, made], [1, 0], 'the bubble hands its maxSide to the probe');
+
+  const endless = decoderRig(Array.from({ length: 50_000 }, () => 10));
+  let clock = 0;
+  const now = () => { clock += 1; return clock; };
+  assert.equal(await probeClip(GIF, { decoderApi: endless.api, timeoutMs: 100, now }), null);
+  assert.deepEqual([endless.open, endless.frames], [0, 0], 'the decoder and every frame it gave are closed');
+  assert.ok(clock < 200, `stopped at the deadline, after ${clock} ticks`);
+});
+
 test('with no ImageDecoder a GIF does not play here, and preparePictures drops and counts it', async () => {
   assert.equal(await probeClip(GIF, { decoderApi: undefined }), null);
   const result = { images: [GIF, WEBM, { mediaType: 'image/png', data: 'A' }], dropped: 0 };
@@ -68,6 +89,36 @@ test('a video probes by its first decoded frame and gives its object URL back, a
   assert.equal(await bad, null);
   assert.equal(urls.live, 0);
   assert.ok(made.every((v) => v.loads === 1 && !v.attrs.src));
+});
+
+test('a video that never decodes is given up at its timeout, and an endless duration is read by seeking past the end', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const urls = urlRig();
+  const { doc, made } = videoDoc();
+  const silent = probeClip(WEBM, { doc, urlApi: urls.api, timeoutMs: 8000 });
+  t.mock.timers.tick(7999);
+  assert.equal(urls.live, 1, 'still waiting just inside the timeout');
+  t.mock.timers.tick(1);
+  assert.equal(await silent, null);
+
+  const recorded = probeClip(WEBM, { doc, urlApi: urls.api, timeoutMs: 8000 });
+  Object.assign(made[1], { videoWidth: 320, videoHeight: 200, duration: Infinity });
+  made[1].fire('loadeddata');
+  assert.equal(made[1].currentTime, 1e9, 'the seek that makes the browser read the real length');
+  made[1].duration = 3.5;
+  made[1].fire('seeked');
+  assert.deepEqual(await recorded, { width: 320, height: 200, seconds: 3.5 });
+  assert.equal(urls.live, 0);
+  assert.ok(made.every((v) => v.loads === 1 && !v.attrs.src));
+});
+
+test('a GIF whose decode fails part-way does not play here: the decoder and the frames it gave are closed', async () => {
+  const dec = decoderRig([40, 40, 40, 40]);
+  const failing = class extends dec.api {
+    decode(at) { return at.frameIndex === 2 ? Promise.reject(new Error('corrupt frame')) : super.decode(at); }
+  };
+  assert.equal(await probeClip(GIF, { decoderApi: failing }), null);
+  assert.deepEqual([dec.open, dec.frames], [0, 0]);
 });
 
 test('a video clip stands paused, muted and looping, and dispose unloads it, revokes its URL and drops its listeners', () => {
@@ -106,6 +157,30 @@ test('a GIF stands paused, plays onto a canvas; a seek draws its frame, a stale 
   const frame = await m.frame();
   assert.equal(frame.frameIndex, 0);
   frame.close();
+  m.dispose();
+  assert.deepEqual([dec.open, dec.frames], [0, 0]);
+});
+
+test('a playing GIF decodes nothing while its panel is hidden, and picks its frame up when shown again', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const dec = decoderRig([100, 100, 100]);
+  let decodes = 0;
+  const counting = class extends dec.api { decode(at) { decodes++; return super.decode(at); } };
+  const drawn = [];
+  const doc = stubDoc({ hidden: false, createElement: (tag) => stubEl(tag, { getContext: () => ({ drawImage: (img) => drawn.push(img.frameIndex) }) }) });
+  let clock = 0;
+  const m = gifMedia({ ...GIF, width: 32, height: 24, seconds: 0.3, delays: [100, 100, 100] }, { doc, decoderApi: counting, now: () => clock });
+  m.play();
+  doc.hidden = true;
+  const before = decodes;
+  for (const at of [100, 200, 300, 400]) { clock = at; t.mock.timers.tick(100); }
+  assert.equal(decodes, before, 'four frame changes passed unseen');
+  doc.hidden = false;
+  clock = 500;
+  t.mock.timers.tick(100);
+  await Promise.resolve();
+  assert.equal(decodes, before + 1);
+  assert.equal(drawn.at(-1), 2, 'the frame the clock stands on');
   m.dispose();
   assert.deepEqual([dec.open, dec.frames], [0, 0]);
 });

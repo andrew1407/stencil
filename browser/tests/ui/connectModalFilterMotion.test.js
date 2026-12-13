@@ -2,8 +2,9 @@
 // take the light arrival, and a filtered-out row keeps its place in a pending selection.
 import { test } from 'node:test';
 import assert from 'node:assert';
-import { FILTER_ENTERING_CLASS, FILTER_ENTER_MS } from '../../js/ui/motion.js';
-import { conn, openModal, rows, rowUrls, hasClass, find, sleep } from '../helpers/connectModalRig.js';
+import { FILTER_ENTERING_CLASS } from '../../js/ui/motion.js';
+import { conn, openModal, rows, rowUrls, hasClass, find } from '../helpers/connectModalRig.js';
+import { until } from '../helpers/timers.js';
 
 // Both filter directions play the shared light filter effect, and neither is the
 // disconnect's scatter: a filtered-out connection was not removed.
@@ -43,7 +44,7 @@ test('under reduced motion the filter still lands the right set, with no classes
   assert.ok(!hasClass(rows(list)[0], FILTER_ENTERING_CLASS));
 });
 
-test('a row filtered out of view stays in a pending batch selection', async () => {
+test('a row filtered out of view leaves a pending batch selection', async () => {
   const { list, filter } = openModal([conn('http://adm:1', 'admin'), conn('http://plain:2', '')],
     { reduced: false });
   const cb = find(rows(list).find((r) => r.dataset.url === 'http://plain:2'), 'connect-select');
@@ -51,10 +52,10 @@ test('a row filtered out of view stays in a pending batch selection', async () =
   cb.dispatch('change');
   filter.value = 'admin';
   filter.dispatch('change');
-  await sleep(FILTER_ENTER_MS + 80);
+  await until(() => rowUrls(list).length === 1, 'the filter\'s re-render');
   assert.deepEqual(rowUrls(list), ['http://adm:1'], 'the non-admin row is out of view…');
   filter.value = 'all';
   filter.dispatch('change');
   const back = find(rows(list).find((r) => r.dataset.url === 'http://plain:2'), 'connect-select');
-  assert.strictEqual(back.checked, true, '…but never dropped from the batch');
+  assert.strictEqual(back.checked, false, '…so it left the batch: no action reaches a row out of view');
 });

@@ -1,26 +1,25 @@
 // Headless check of the display-synced frame clock (src/support/vsync/): steps joined to the pulse run in
 // the same beat, EARLY before LATE; a finished or orphaned step leaves it and it idles empty; the ticker
-// starts, stops and restarts like a QTimer; Qt's animations advance on it once the driver is installed; and a
-// stepped clock moves one frame a beat.
+// starts, stops and restarts like a QTimer; Qt's animations advance on it once the driver is installed; a
+// stepped clock moves one frame a beat; and a half-rate holder spaces the steps two frames apart.
 #include "../../../src/support/vsync/AnimationDriver.hpp"
 #include "../../../src/support/vsync/FramePulse.hpp"
+#include "../../../src/support/vsync/GroundBeat.hpp"
 
 #include <QApplication>
 #include <QElapsedTimer>
 #include <QThread>
 #include <QVariantAnimation>
+#include <algorithm>
 #include <memory>
 #include <vector>
 
 using namespace stencil::support;
 
 #include "../../support/check.hpp"
+#include "../pump.hpp"
 
-static void pumpUntil(const std::function<bool()>& done, int capMs = 2000) {
-  QElapsedTimer t;
-  t.start();
-  while (!done() && t.elapsed() < capMs) QCoreApplication::processEvents(QEventLoop::AllEvents, 5);
-}
+const stencil::test::Pump pumpUntil{2000, stencil::test::PACE_5MS};
 
 int main(int argc, char** argv) {
   QApplication app(argc, argv);
@@ -120,6 +119,53 @@ int main(int argc, char** argv) {
   check(stepFrames >= 10, "a stepped animation plays a value every frame of its duration");
   FramePulse::setStepped(false);
   check(FramePulse::now() >= atBeat, "back on the wall clock, time never runs backwards");
+
+  // ── Half rate: while a holder lives every other beat steps nothing, so no two steps come closer than two
+  // frames (load only widens the gap); the holder gone, the pulse is back at full rate.
+  {
+    auto holder = std::make_unique<QObject>();
+    pulse.holdHalfRate(holder.get());
+    check(pulse.isHalfRate(), "a live holder holds the pulse to half rate");
+    QObject runner;
+    QElapsedTimer wall;
+    wall.start();
+    qint64 last = -1, closest = 1 << 30;
+    int runs = 0;
+    pulse.join(&runner, [&] {
+      const qint64 at = wall.elapsed();
+      if (last >= 0) closest = std::min(closest, at - last);
+      last = at;
+      return ++runs < 6;
+    });
+    pumpUntil([&] { return pulse.size() == 0; });
+    check(runs == 6 && closest >= 2 * FramePulse::frameMs() - 2, "held to half rate, two steps are two frames apart");
+    holder.reset();
+    check(!pulse.isHalfRate(), "the holder gone, the pulse is back at full rate");
+  }
+
+  // ── A skin's ground beat rests while its only window is minimised, and beats again once it is back.
+  {
+    QObject owner;
+    int due = 0;
+    GroundBeat ground(&owner, {[&] { ++due; return true; }, [](QWidget* g) { return QRegion(g->rect()); }});
+    QWidget window;
+    window.resize(120, 80);
+    window.show();
+    ground.track(&window);
+    pumpUntil([&] { return due >= 2; });
+    check(ground.isMoving() && due >= 2, "a shown ground beats");
+    window.showMinimized();
+    pumpUntil([&] { return !ground.isMoving(); });
+    check(!ground.isMoving() && ground.count() == 1, "minimised, its clock rests and the ground is kept");
+    const int rested = due;
+    pumpUntil([&] { return due > rested; }, 80);
+    check(due == rested, "…stepping nothing meanwhile");
+    window.showNormal();
+    pumpUntil([&] { return due > rested; });
+    check(ground.isMoving() && due > rested, "back, it beats again with no paint to rejoin it");
+    check(GroundBeat::isInForce(), "a look's beat in force: a theme wipe shows its ground live");
+  }
+  check(!GroundBeat::isInForce(), "…and none once the look lets it go");
 
   return failures ? 1 : 0;
 }

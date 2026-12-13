@@ -9,6 +9,8 @@
 
 #include <QToolButton>
 
+#include <optional>
+
 namespace support = stencil::support;
 
 class MainWindowGuiTest : public QObject {
@@ -76,8 +78,8 @@ class MainWindowGuiTest : public QObject {
 
   // The words fade with their drop, both ways: no frame shows more dark than the faces at rest do.
   void theSwapNeverGoesBlack() {
-    const QByteArray held = qgetenv("STENCIL_NO_ANIM");
-    qputenv("STENCIL_NO_ANIM", "");
+    std::optional<decltype(withMotion())> motion;
+    motion.emplace(withMotion());   // on for the swaps; off again for the resting read below
     MainWindow win(nullptr, /*restoreLast=*/false);
     win.resize(1400, 900);
     openLoaded(win);
@@ -99,7 +101,7 @@ class MainWindowGuiTest : public QObject {
       }
       QTRY_VERIFY(!stencil::gui::faceSwapping(btn));
     }
-    qputenv("STENCIL_NO_ANIM", held);
+    motion.reset();
     QVERIFY2(seen > 4, "no swap in flight");
     win.acts.startDraw->trigger();
     QTest::qWait(150);

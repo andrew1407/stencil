@@ -5,7 +5,7 @@
 // its glyph, but never while it is disabled (a dead control must not read as live) or active.
 import test from 'node:test';
 import assert from 'node:assert';
-import { LAYOUT_CSS, COMPONENTS_CSS, extensionThemeCss } from '../../helpers/css.js';
+import { LAYOUT_CSS, extensionThemeCss } from '../../helpers/css.js';
 import { layout as appLayout } from '../../../js/ui/layout.js';
 import { icon } from '../../../js/ui/icons.js';
 
@@ -18,7 +18,6 @@ const button = (id) => {
   return { tag: MARKUP.slice(at, open), inner: MARKUP.slice(open, MARKUP.indexOf('</button>', open)) };
 };
 const layout = LAYOUT_CSS;
-const components = COMPONENTS_CSS;
 const extTheme = extensionThemeCss();
 
 const ringRuleOf = (css) =>
@@ -39,37 +38,6 @@ for (const [name, css] of [['browser', layout], ['extension', extTheme]]) {
       'never on a disabled field, never over the focus ring');
   });
 }
-
-test('browser: what a Settings-row button looks like says what it DOES', () => {
-  // The buttons that act on the spot wear the accent FILL every acting button has; incognito, the one real
-  // TOGGLE beside them, stays a ghost box until it is on. Desktop twin: toolFill / toolGhostBox.
-  const filled = components.match(/#settings-btn, #visuals-btn, #info-btn \{[\s\S]*?\}/)?.[0] || '';
-  assert.match(filled, /background:\s*var\(--accent\)/, 'the dialog-openers are filled');
-  assert.match(filled, /color:\s*var\(--on-accent\)/, '…with the glyph in the accent\'s own ink');
-  const theme = layout.match(/#theme-toggle \{[\s\S]*?\}/)?.[0] || '';
-  assert.match(theme, /background:\s*var\(--accent\)/, 'and so is the theme switch');
-  assert.ok(!/#settings-btn:not\(:disabled\):not\(\.active\)[\s\S]{0,400}color:\s*var\(--accent\)/.test(components),
-    'no accent on an idle GLYPH anywhere — that read as everything being on');
-
-  // Fullscreen is filled either way: its glyph — maximize in, minimize out — is what says
-  // which way the click goes.
-  const fs = components.match(/#fullscreen-toggle \{[\s\S]*?\}/)?.[0] || '';
-  assert.match(fs, /background:\s*var\(--accent\)/, 'fullscreen is filled at rest too');
-  assert.match(fs, /color:\s*var\(--on-accent\)/, '…with the glyph in the accent\'s own ink');
-  // Incognito is the one real TOGGLE left in the row: a ghost until it is on.
-  const ghostHover = components.match(/#incognito-toggle:not\(\.active\):not\(:disabled\):hover \{[^}]*\}/)?.[0] || '';
-  assert.match(ghostHover, /border-color:\s*var\(--accent\)\s*!important/,
-    'its resting border is itself !important, so the hover must be');
-  const inset = components.match(/#chat-btn:not\(\.active\):not\(:disabled\):hover,[\s\S]*?\}/)?.[0] || '';
-  assert.match(inset, /box-shadow:\s*inset 0 0 0 1px var\(--accent\)/,
-    'the two that ring with an inset shadow take the accent there');
-  assert.ok(inset.includes('#voice-chat-btn'));
-  // Fit-to-window ACTS, so it is filled like the rest of them (its ring is an inset
-  // shadow rather than a border: a border would move the row on toggle).
-  const fit = components.match(/#zoom-fit \{[\s\S]*?\}/)?.[0] || '';
-  assert.match(fit, /background:\s*var\(--accent\)/);
-  assert.match(fit, /box-shadow:\s*inset 0 0 0 1px var\(--accent\)/);
-});
 
 test('browser: the DATA section does not borrow the IMAGE section\'s glyphs', () => {
   // Copying or saving the LAYOUT is not copying or saving the image, so the icons differ (user report): the

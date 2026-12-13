@@ -7,15 +7,17 @@ import { installDom, createStubElement } from '../../helpers/dom.js';
 import { currentLogoStage, closeLogoStage } from '../../../js/ui/logo/stage.js';
 import { reloadMotionPrefs, setMotionPrefs } from '../../../js/ui/motion/motionPrefs.js';
 import { webcoreActive } from '../../../js/ui/webcore/toggle.js';
+import { installMemoryStorage } from '../../helpers/memoryStorage.js';
 
 let frames;
+// A skin's module is fetched on its first wear: the switch lands a few tasks on.
+const settled = () => new Promise((done) => setImmediate(done));
 const tick = (n = 3) => { for (let i = 0; i < n; i++) frames.splice(0).forEach((fn) => fn()); };
 
 beforeEach(() => {
   closeLogoStage();
   frames = [];
-  const store = new Map();
-  globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) };
+  installMemoryStorage();
   const notices = createStubElement('stencil-notifications', { notify() {} });
   installDom({ body: createStubElement('body'), getElementById: (id) => (id === 'notify-balloon' ? notices : null),
     querySelector: () => null, querySelectorAll: () => [] });
@@ -43,7 +45,7 @@ test('webcore on stills the cloud of the open show, and off brings back the stor
   assert.ok(stage.cloudLive > 0, 'grains fly as it opens');
 
   e.webcoreMode = true;
-  await Promise.resolve();
+  await settled();
   assert.equal(webcoreActive(), true);
   tick();
   assert.equal(currentLogoStage(), stage, 'the same stage, never reopened');
@@ -53,7 +55,7 @@ test('webcore on stills the cloud of the open show, and off brings back the stor
   assert.match(decodeURIComponent(stage.markSrc), /crispEdges|<rect/, 'drawn in pixels');
 
   e.webcoreMode = false;
-  await Promise.resolve();
+  await settled();
   assert.equal(webcoreActive(), false);
   tick();
   assert.equal(currentLogoStage(), stage, 'still the same stage');

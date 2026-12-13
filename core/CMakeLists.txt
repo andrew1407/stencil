@@ -64,6 +64,7 @@ set(STENCIL_CORE_SOURCES
   state/HistoryStack.cpp
   state/lineMerge.cpp
   state/ProjectsStore.cpp
+  state/nameFold.cpp
   state/zoomPan.cpp
   state/holdDraw.cpp
   script/diagnostics.cpp
@@ -112,6 +113,7 @@ set(STENCIL_CORE_INCLUDE_DIRS
   ${CMAKE_CURRENT_SOURCE_DIR}/page
   ${CMAKE_CURRENT_SOURCE_DIR}/format
   ${CMAKE_CURRENT_SOURCE_DIR}/state
+  ${CMAKE_CURRENT_SOURCE_DIR}/state/generated
   ${CMAKE_CURRENT_SOURCE_DIR}/script
   ${CMAKE_CURRENT_SOURCE_DIR}/script/program
   ${CMAKE_CURRENT_SOURCE_DIR}/json
@@ -175,6 +177,8 @@ if(STENCIL_CORE_BUILD_TESTS AND NOT EMSCRIPTEN)
     tests/state/lineMerge.test.cpp
     tests/state/editorHistory.test.cpp
     tests/state/ProjectsStore.test.cpp
+    tests/state/projectsExpiry.test.cpp
+    tests/state/nameFold.test.cpp
     tests/state/zoomPan.test.cpp
     tests/format/tooltipRows.test.cpp
     tests/format/logoBanner.test.cpp

@@ -12,6 +12,7 @@ from __future__ import annotations
 import importlib.util
 import os
 import re
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -195,6 +196,27 @@ class NativeGateTests(unittest.TestCase):
     self._with_env("1")
     with self.assertRaises(unittest.SkipTest):
       require_core()
+
+  def test_a_build_that_fails_is_an_error_and_only_a_missing_compiler_skips(self):
+    import pystencil.core as core_mod
+
+    def broken():
+      raise RuntimeError("compiling the stencil core failed")
+
+    self._with_env(None)
+    real, cxx, lib = core_mod.get_core, os.environ.get("CXX"), os.environ.pop("STENCIL_CORE_LIB", None)
+    core_mod.get_core = broken
+    try:
+      os.environ["CXX"] = sys.executable  # a compiler that exists: the failure is the build's
+      with self.assertRaises(RuntimeError): require_core()
+      os.environ["CXX"] = "no-such-compiler-on-this-path"
+      with self.assertRaises(unittest.SkipTest): require_core()
+      os.environ["STENCIL_CORE_LIB"] = "/nonexistent/libstencil.so"  # a named library must load
+      with self.assertRaises(RuntimeError): require_core()
+    finally:
+      core_mod.get_core = real
+      for key, value in (("CXX", cxx), ("STENCIL_CORE_LIB", lib)):
+        os.environ.pop(key, None) if value is None else os.environ.__setitem__(key, value)
 
   def test_unset_and_zero_both_mean_run(self):
     for value in (None, "0", ""):

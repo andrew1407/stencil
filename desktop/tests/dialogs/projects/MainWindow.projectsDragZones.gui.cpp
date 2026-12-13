@@ -82,6 +82,22 @@ class MainWindowGuiTest : public QObject {
     QVERIFY(same(hereDarkOver.fill, srgb(0.261647, 0.291765, 0.335059, 0.92)));
   }
 
+  // A release lands only in a painted box: the 16 px gutter and the 10 px gap above Remove act on nothing.
+  void onlyAPaintedZoneTakesTheDrop() {
+    QWidget page;
+    page.resize(1280, 860);
+    Zones zones(&page);
+    zones.setGeometry(page.rect());
+    const auto at = [&](int x, int y) { return zones.zoneAt(page.mapToGlobal(QPoint(x, y))); };
+    QCOMPARE(at(100, 100), Zone::HERE);
+    QCOMPARE(at(1200, 100), Zone::NEW_WINDOW);
+    QCOMPARE(at(640, 800), Zone::REMOVE);
+    QCOMPARE(at(640, 100), Zone::NONE);
+    QCOMPARE(at(640, 606), Zone::NONE);
+    QCOMPARE(at(100, 611), Zone::NONE);
+    QCOMPARE(at(100, 612), Zone::REMOVE);
+  }
+
   void zoneGlyphsStrokeAsTheBrowsers() {
     for (const qreal dpr : {1.0, 2.0}) {
       const double px = folderStroke(dpr);

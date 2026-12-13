@@ -5,9 +5,9 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { setTimeout as delay } from 'node:timers/promises';
 
 import { installVscodeStub, makeDocument, makeVscode } from './helpers/vscodeStub.js';
+import { settled } from './helpers/settled.js';
 
 const POSIX_ONLY = { skip: process.platform === 'win32' ? 'POSIX stub script' : false };
 const TEXT = '@source a.png:\n    @crp 10%\n';
@@ -51,12 +51,14 @@ test('checkOnSave off: nothing is spawned, and the copies answer instead', POSIX
   });
 });
 
-test('checkOnType off: typing schedules no check at all', async () => {
+test('checkOnType off: typing schedules no check at all', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
   const settings = { 'stencil.cliPath': '/nowhere/stencil', 'stencil.checkOnType': false };
   await withHost(settings, async ({ calls, diagnostics }) => {
     diagnostics.register({ subscriptions: [] });
     calls.events.change[0]({ document: makeDocument({ text: TEXT }) });
-    await delay(diagnostics.DEBOUNCE_MS * 2);
+    t.mock.timers.tick(diagnostics.DEBOUNCE_MS * 2);
+    await settled();
     assert.equal(calls.collections[0].entries.size, 0, 'nothing was checked while typing');
   });
 });
@@ -74,14 +76,29 @@ test('typing in another language reads no setting and arms no timer', async () =
   });
 });
 
-test('disposing the context cancels a pending typing check', async () => {
+test('disposing the context cancels a pending typing check', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
   await withHost({ 'stencil.cliPath': '/nowhere/stencil' }, async ({ calls, diagnostics }) => {
     const context = { subscriptions: [] };
     diagnostics.register(context);
     calls.events.change[0]({ document: makeDocument({ text: TEXT }) });
     for (const d of context.subscriptions) d.dispose?.();
-    await delay(diagnostics.DEBOUNCE_MS * 2);
+    t.mock.timers.tick(diagnostics.DEBOUNCE_MS * 2);
+    await settled();
     assert.equal(calls.collections[0].entries.size, 0, 'no check ran after deactivation');
+  });
+});
+
+test('closing a document drops its squiggles and its pending typing check', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  await withHost({ 'stencil.cliPath': '/nowhere/stencil' }, async ({ calls, diagnostics }) => {
+    diagnostics.register({ subscriptions: [] });
+    const document = makeDocument({ text: TEXT, version: 1 });
+    calls.events.change[0]({ document });
+    calls.events.close[0](document);
+    t.mock.timers.tick(diagnostics.DEBOUNCE_MS * 2);
+    await settled();
+    assert.equal(calls.collections[0].entries.size, 0, 'the debounced check was cancelled');
   });
 });
 

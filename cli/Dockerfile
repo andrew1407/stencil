@@ -3,7 +3,7 @@
 # build.zig recompiles core/ from source, so the build context is the REPO ROOT:
 #
 #   docker build -f cli/Dockerfile -t stencil-cli .
-#   docker run --rm -v "$PWD:/work" -w /work stencil-cli -i in.png -r 1 out.png
+#   docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/work" stencil-cli -i in.png -r 1 out.png
 #
 # The Zig arch auto-detects from the build platform (amd64/arm64), so this builds on
 # an x86_64 CI runner and an Apple-Silicon Mac unchanged. Override --build-arg
@@ -17,26 +17,17 @@ ARG ZIG_VERSION=0.17.1
 # BuildKit auto-populates TARGETARCH (amd64/arm64) for the build platform; map it to
 # Zig's arch naming so `docker build` grabs the right toolchain on any host — CI's
 # x86_64 runners and Apple-Silicon arm64 alike, no --build-arg needed. Override ZIG_ARCH
-# to force an arch, or ZIG_URL to point at a ziglang.org/builds/ nightly tarball.
+# to force an arch, or ZIG_URL with ZIG_SHA256 to take a ziglang.org/builds/ nightly tarball.
 ARG TARGETARCH
 ARG ZIG_ARCH=
 ARG ZIG_URL=
+ARG ZIG_SHA256=
 RUN apt-get update \
  && apt-get install -y --no-install-recommends curl xz-utils ca-certificates \
  && rm -rf /var/lib/apt/lists/*
-RUN set -eux; \
-    arch="${ZIG_ARCH}"; \
-    if [ -z "$arch" ]; then \
-      case "${TARGETARCH:-amd64}" in \
-        amd64) arch=x86_64 ;; \
-        arm64) arch=aarch64 ;; \
-        *) echo "unsupported TARGETARCH: ${TARGETARCH}" >&2; exit 1 ;; \
-      esac; \
-    fi; \
-    url="${ZIG_URL:-https://ziglang.org/download/${ZIG_VERSION}/zig-${arch}-linux-${ZIG_VERSION}.tar.xz}"; \
-    curl -fsSL "$url" | tar -xJ -C /opt; \
-    ln -s /opt/zig-*/zig /usr/local/bin/zig; \
-    echo "$arch" > /zig-arch
+# The tarball is checked against its published sha256 (common/docker/installZig.sh).
+COPY common/docker/installZig.sh /installZig.sh
+RUN sh /installZig.sh
 WORKDIR /src
 COPY core/ ./core/
 COPY cli/ ./cli/
@@ -64,16 +55,20 @@ RUN set -eu; \
       done
 
 # ---- Stage 2: a static ffmpeg + ffprobe holding only what video frames need ----
-FROM alpine:3.24 AS ffmpeg
+FROM alpine:3.25 AS ffmpeg
 COPY common/docker/buildFfmpeg.sh /buildFfmpeg.sh
 RUN sh /buildFfmpeg.sh
 
 # ---- Stage 3: runtime -------------------------------------------------------
-FROM alpine:3.24
+FROM alpine:3.25
 RUN apk add --no-cache ca-certificates
 COPY --from=ffmpeg /opt/ffmpeg/bin/ /usr/local/bin/
 # FFmpeg's and dav1d's licences, sources and build flags (LGPL terms), beside the binaries.
 COPY --from=ffmpeg /opt/ffmpeg/share/licenses/ /usr/share/licenses/
 COPY --from=build /licenses/ /usr/share/licenses/
 COPY --from=build /src/cli/zig-out/bin/stencil /usr/local/bin/stencil
+# A non-root user owns the working folder; a host folder mounted there takes --user "$(id -u):$(id -g)".
+RUN adduser -D -H -u 10001 stencil && mkdir /work && chown stencil:stencil /work
+USER 10001
+WORKDIR /work
 ENTRYPOINT ["stencil"]

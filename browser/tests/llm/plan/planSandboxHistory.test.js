@@ -34,7 +34,7 @@ const makeEditor = (w = 8, h = 6) => {
   const tok = (t, cur, len) => (t == null ? cur : /%$/.test(t) ? (parseFloat(t) / 100) * len : parseFloat(t));
   const stencil = {
     get imageSize() { return { width: app.cropRect.width, height: app.cropRect.height }; },
-    get cropRect() { const r = app.cropRect; return { x: r.x, y: r.y, w: r.width, h: r.height, width: r.width, height: r.height }; },
+    get cropRect() { const r = app.cropRect; return { x: r.x, y: r.y, w: r.width, h: r.height }; },
     get lines() { return app.lines; },
     get filter() { return app.filter; }, get filterColor() { return app.filterColor; }, get pageSize() { return app.pageSize; },
     allowFormulas: false, formulaX: '', formulaY: '',

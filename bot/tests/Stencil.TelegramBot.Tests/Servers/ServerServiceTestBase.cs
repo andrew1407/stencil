@@ -13,8 +13,9 @@ namespace Stencil.TelegramBot.Tests.Servers;
 public abstract class ServerServiceTestBase : IDisposable
 {
     protected const long UserId = 555;
-    protected const string ServerA = "http://a:8090";
-    protected const string ServerB = "http://b:8090";
+    // Address literals (TEST-NET-1), so /connect's host vetting never asks a resolver.
+    protected const string ServerA = "http://192.0.2.1:8090";
+    protected const string ServerB = "http://192.0.2.2:8090";
 
     protected readonly string _root;
     protected readonly InMemorySessionStore _store;

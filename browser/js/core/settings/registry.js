@@ -13,9 +13,9 @@ const clamped = (clamp) => (n) => { const v = toInt(n); return v === undefined ?
 
 // A table key in any case ('topleft' → 'topLeft'); anything else throws.
 const tableKey = (keys, what) => {
-  const byLower = Object.fromEntries(keys.map((k) => [k.toLowerCase(), k]));
+  const byLower = new Map(keys.map((k) => [k.toLowerCase(), k]));
   return (v) => {
-    const k = byLower[String(v ?? '').trim().toLowerCase()];
+    const k = byLower.get(String(v ?? '').trim().toLowerCase());
     if (!k) throw new Error(`Unknown ${what}: ${v} (use ${keys.join(' | ')})`);
     return k;
   };

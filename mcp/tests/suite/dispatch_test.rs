@@ -33,20 +33,26 @@ async fn tools_list_reports_every_declared_tool() {
 }
 
 /// Every write is fenced into the server's roots — here the working directory, with no
-/// client roots and no STENCIL_MCP_ROOTS: an absolute path elsewhere is refused unrun.
+/// client roots and no STENCIL_MCP_ROOTS: each writing tool refuses an absolute path elsewhere
+/// unrun. (`stencil_project_file` sits behind the allowlist: `projects_write_test.rs`.)
 #[tokio::test]
-async fn a_stencil_edit_outside_the_roots_is_refused() {
+async fn every_writing_tool_refuses_a_path_outside_the_roots() {
     let h = Harness::new();
-    let outside = "/stencil-mcp-no-such-root/escaped.png";
-    let result = h
-        .call("stencil_edit", json!({ "blank": { "width": 4, "height": 4 }, "output": outside }))
-        .await
-        .expect("a refusal is a tool error");
-
-    assert_eq!(serde_json::to_value(&result).unwrap()["isError"], true);
-    let message = text_of(&result);
-    assert!(message.contains("outside the allowed roots"), "got: {message}");
-    assert!(!std::path::Path::new(outside).exists());
+    let outside = "/stencil-mcp-no-such-root/escaped";
+    let calls = [
+        ("stencil_edit", json!({ "blank": { "width": 4, "height": 4 }, "output": format!("{outside}.png") })),
+        ("stencil_prompt", json!({ "prompt": "tint it", "output_dir": outside })),
+        ("stencil_script", json!({ "script_text": "@save a.png", "output_dir": outside })),
+        ("stencil_script_emit", json!({ "script_text": "@save a.png", "output": format!("{outside}.pystc") })),
+        ("source_site", json!({ "source_site": "https://example.com/", "output": outside })),
+    ];
+    for (tool, arguments) in calls {
+        let result = h.call(tool, arguments).await.expect("a refusal is a tool error");
+        assert_eq!(serde_json::to_value(&result).unwrap()["isError"], true, "{tool}");
+        let message = text_of(&result);
+        assert!(message.contains("outside the allowed roots"), "{tool}: {message}");
+    }
+    assert!(!std::path::Path::new("/stencil-mcp-no-such-root").exists());
 }
 
 /// With no operator allowlist, a model-chosen server URL is refused before anything runs.

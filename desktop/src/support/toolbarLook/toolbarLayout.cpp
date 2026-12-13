@@ -18,6 +18,7 @@ namespace stencil::support {
       const QJsonObject o = QJsonDocument::fromJson(f.readAll()).object();
       c.newSectionTitle = o.value("newSectionTitle").toString(QStringLiteral("New Section"));
       c.titleMaxLength = o.value("titleMaxLength").toInt(40);
+      c.sectionsMax = o.value("sectionsMax").toInt(c.sectionsMax);
       for (const QJsonValue& sv : o.value("sections").toArray()) {
         const QJsonObject so = sv.toObject();
         ToolbarSectionDef s{so.value("id").toString(), so.value("title").toString(), {}};
@@ -82,10 +83,11 @@ namespace stencil::support {
   ToolbarLayout normalizeToolbarLayout(const ToolbarLayout& raw, const QSet<QString>& known) {
     QSet<QString> seenItems, seenSections;
     ToolbarLayout out;
-    for (const ToolbarLayoutSection& s : raw.sections) {
+    // The browser twin's rule (toolbarLayout.json _doc): the first sectionsMax sections, a repeated id dropped whole.
+    for (const ToolbarLayoutSection& s : raw.sections.mid(0, toolbarCanon().sectionsMax)) {
       QString id = s.id.left(64);
       if (id.isEmpty()) id = QStringLiteral("custom");
-      while (seenSections.contains(id)) id += QLatin1Char('_');
+      if (seenSections.contains(id)) continue;
       seenSections.insert(id);
       const ToolbarSectionDef* canon = canonSection(id);
       ToolbarLayoutSection sec{id, cleanTitle(s.title, canon ? canon->title : toolbarCanon().newSectionTitle), s.hidden, {}};
@@ -127,7 +129,10 @@ namespace stencil::support {
     const QJsonDocument doc = QJsonDocument::fromJson(json.toUtf8());
     if (!doc.isObject() || !doc.object().value("sections").isArray()) return defaultToolbarLayout(known);
     ToolbarLayout raw;
-    for (const QJsonValue& sv : doc.object().value("sections").toArray()) {
+    const QJsonArray saved = doc.object().value("sections").toArray();
+    // Counted before the skip, as the browser slices: the first sectionsMax entries, objects or not.
+    for (qsizetype i = 0; i < std::min<qsizetype>(saved.size(), toolbarCanon().sectionsMax); ++i) {
+      const QJsonValue sv = saved.at(i);
       if (!sv.isObject()) continue;
       const QJsonObject so = sv.toObject();
       ToolbarLayoutSection s{so.value("id").toString(), so.value("title").toString(), so.value("hidden").toBool(), {}};

@@ -77,7 +77,7 @@ export const gifMedia = (clip, {
   const tick = () => {
     const t = msNow();
     const i = gifFrameAt(timeline, t);
-    draw(i);
+    if (!doc.hidden) draw(i);   // a hidden panel keeps the clock and decodes nothing
     const next = (i + 1 < timeline.starts.length ? timeline.starts[i + 1] : loopMs) - t;
     timer = setTimeout(tick, Math.max(10, next));
   };

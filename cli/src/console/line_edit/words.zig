@@ -26,6 +26,21 @@ pub fn wordRight(line: []const u8, pos: usize) usize {
     return p;
 }
 
+/// Where the character before `pos` starts: back over UTF-8 continuation bytes, so a step or a
+/// Backspace never leaves half a character in the line.
+pub fn charLeft(line: []const u8, pos: usize) usize {
+    var p = @min(pos, line.len) -| 1;
+    while (p > 0 and line[p] & 0xC0 == 0x80) p -= 1;
+    return p;
+}
+
+/// Where the character after the one at `pos` starts; `line.len` at the end.
+pub fn charRight(line: []const u8, pos: usize) usize {
+    var p = @min(pos + 1, line.len);
+    while (p < line.len and line[p] & 0xC0 == 0x80) p += 1;
+    return p;
+}
+
 // Length of the common case-insensitive prefix of `a` and `b`.
 pub fn commonLen(a: []const u8, b: []const u8) usize {
     const n = @min(a.len, b.len);
@@ -62,4 +77,16 @@ test "wordLeft/wordRight: jump over separator runs then the word" {
     try testing.expectEqual(@as(usize, 8), wordRight(s, 5)); // over " 10"
     try testing.expectEqual(@as(usize, s.len), wordRight(s, 15)); // "end" → end of line
     try testing.expectEqual(@as(usize, s.len), wordRight(s, s.len)); // already at end
+}
+
+test "charLeft / charRight step whole UTF-8 characters" {
+    const line = "a\u{e9}\u{1f34b}z"; // 1 + 2 + 4 + 1 bytes
+    try testing.expectEqual(@as(usize, 1), charRight(line, 0));
+    try testing.expectEqual(@as(usize, 3), charRight(line, 1));
+    try testing.expectEqual(@as(usize, 7), charRight(line, 3));
+    try testing.expectEqual(@as(usize, 8), charRight(line, 8));
+    try testing.expectEqual(@as(usize, 7), charLeft(line, 8));
+    try testing.expectEqual(@as(usize, 3), charLeft(line, 7));
+    try testing.expectEqual(@as(usize, 1), charLeft(line, 3));
+    try testing.expectEqual(@as(usize, 0), charLeft(line, 0));
 }

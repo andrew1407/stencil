@@ -48,11 +48,8 @@ test('the three buttons agree on the project rule in their disabled reasons + to
 });
 
 test('description and keywords modals share the app-modal shell', () => {
-  for (const [name, ids] of [
-    ['description', ['description-overlay', 'description-close', 'description-text', 'description-cancel', 'description-save']],
-    ['keywords', ['keywords-overlay', 'keywords-close', 'keywords-input', 'keywords-add', 'keywords-chips', 'keywords-clear', 'keywords-cancel', 'keywords-save']],
-  ]) {
-    for (const id of ids) assert.equal(count(`id="${id}"`), 1, `${id} appears once`);
+  // Their ids, once each, are in ui-markup.test.js's body list.
+  for (const name of ['description', 'keywords']) {
     const start = markup.indexOf(`id="${name}-overlay"`);
     const end = markup.indexOf('</stencil-', start);
     const m = markup.slice(start, end);

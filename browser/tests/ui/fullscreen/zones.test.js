@@ -4,6 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { installDom, createStubElement } from '../../helpers/dom.js';
+import { installMemoryStorage } from '../../helpers/memoryStorage.js';
 import { createFsPanels } from '../../../js/ui/fullscreen/panels.js';
 import { wireFsZones } from '../../../js/ui/fullscreen/zones.js';
 import { FOLD_DUST_OUT_MS } from '../../../js/ui/motion.js';
@@ -93,14 +94,6 @@ for (const side of ['left', 'bottom']) {
   });
 }
 
-test('a panel away or leaving is never under the pointer: over where it stood, a hover re-formed it', async () => {
-  const { readFileSync } = await import('node:fs');
-  const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
-  assert.match(read('../../../css/components/fullscreen.css'),
-    /#fs-controls-panel:is\(:not\(\.fs-panel-visible\), \.fs-panel-leaving\), #fs-points-panel:is\(:not\(\.fs-panel-visible\), \.fs-panel-leaving\) \{ pointer-events: none; \}/);
-  assert.match(read('../../../css/components/chat/panel.css'), /stencil-chat-panel\.chat-fs-autohide\.fs-panel-leaving \{ pointer-events: none; \}/);
-});
-
 test('a group flies as one block: the same outer box and the edge panel\'s clock for every member', (t) => {
   const { el, chat, flights } = setup(t, 'right', { unpinned: true });
   const list = el('fs-points-panel');
@@ -123,18 +116,10 @@ test('a panel alone flies past its own edge', (t) => {
   assert.equal(flights[0].outer, null);
 });
 
-test('under a drag every fullscreen edge tracks the pointer: an eased right/left/width trailed the handle', async () => {
-  const { readFileSync } = await import('node:fs');
-  const css = readFileSync(new URL('../../../css/components/fullscreen.css', import.meta.url), 'utf8');
-  assert.match(css, /body:is\(:has\(#fs-panel-resizer\.dragging\), :has\(stencil-chat-panel\.chat-gesturing\)\) :is\(#fs-points-panel, #fs-panel-resizer, #fs-controls-panel, #fs-selection-panel, \.canvas-viewport\) \{ transition: none !important; \}/);
-});
-
 test('with the edges turned off no band brings anything in, the chat included', async (t) => {
   const { setFsEdgeReveal } = await import('../../../js/core/settings/fsReveal.js');
-  const store = new Map();
-  const had = globalThis.localStorage;
-  globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) };
-  t.after(() => { setFsEdgeReveal(true); globalThis.localStorage = had; });
+  const storage = installMemoryStorage();
+  t.after(() => { setFsEdgeReveal(true); storage.restore(); });
   const { el, chat, up } = setup(t, 'right', { unpinned: true });
   setFsEdgeReveal(false);
   for (const side of ['top', 'right', 'left', 'bottom']) el(`fs-${side}-trigger`).dispatch('mouseenter');
@@ -154,13 +139,6 @@ test('an unpinned chat floated from its edge keeps its arrival: the zone forgets
   chat.classList.add('chat-dock-float');
   changed();
   assert.ok(chat.classList.contains('surface-forming'), 'the flight out of the old box is not cut');
-});
-
-test('a chat docked, moved or gone eases the fullscreen canvas over, but never under a resize drag', async () => {
-  const { readFileSync } = await import('node:fs');
-  const css = readFileSync(new URL('../../../css/components/fullscreen.css', import.meta.url), 'utf8');
-  const rule = css.slice(css.indexOf('body.fullscreen-mode .canvas-viewport {'));
-  assert.match(rule.slice(0, rule.indexOf('}')), /transition: inset 0\.51s ease/, 'it snapped across while the chat flew');
 });
 
 test('a band over another shown panel is that panel\'s: from inside the strip the right edge brings no list, and back', (t) => {

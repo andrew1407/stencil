@@ -38,7 +38,7 @@ export declare class PairSession {
   /** A host that cannot start leaves, giving back every link, timer and connection it took. */
   host(opts?: { entries?: ShareEntry[]; backing?: HostBacking }): Promise<string>;
   addGuestLink(link: PairLink, opts?: { secret?: string; access?: 'edit' | 'view' | (() => 'edit' | 'view') }): HostGuest | null;
-  share(entry: ShareEntry): ProjectRecord | undefined;
+  share(entry: ShareEntry): ProjectRecord | null | undefined;
   unshare(id: string): boolean;
   /** As host: ends one guest's link (`bye removed`); the pairing goes on. */
   /** A join whose link never arrived: ended with `code` (default linkLost); a live session leaves. */

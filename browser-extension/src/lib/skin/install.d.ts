@@ -18,5 +18,7 @@ export interface SessionSkin {
   /** Listeners the skin holds, released. */
   dispose?: () => void;
 }
+/** Fetches a skin's painter maker once (null for no such skin); a skin stamped before it lands is painted then. */
+export declare const loadSkinPainters: (name: string) => Promise<((doc: Document, win: Window & typeof globalThis) => SessionSkin) | null>;
 /** Watches `doc` for the session; a second install disposes the first. Returns the disposer. */
 export declare const installSkins: (doc?: Document, win?: Window & typeof globalThis) => () => void;

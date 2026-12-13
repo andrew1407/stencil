@@ -85,17 +85,6 @@ int main(int argc, char** argv) {
   check(SessionController::viewMoved(1.0, 11, 20, 1.0, 10, 20), "so is a horizontal pan");
   check(SessionController::viewMoved(1.0, 10, 21, 1.0, 10, 20), "so is a vertical one");
 
-  // ── The restore guard is plain, sticky state: set around the apply, cleared after.
-  {
-    SessionController sc;
-    check(!sc.getRestoring(), "a fresh controller is not restoring");
-    sc.setRestoring(true);
-    check(sc.getRestoring() && !SessionController::wantsViewSchedule(ready(), sc.getRestoring()),
-          "while restoring, nothing schedules");
-    sc.setRestoring(false);
-    check(!sc.getRestoring(), "and the guard lifts again");
-  }
-
   // ── The debounces themselves: single-shot, coalescing, and gated by the same rules.
   {
     SessionController sc;

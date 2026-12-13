@@ -24,7 +24,15 @@ export declare const isGifUrl: (url: unknown) => boolean;
 export declare const gifTimeline: (delaysMs?: number[]) => GifTimeline;
 /** The frame index on screen at `seconds`, clamped to the timeline. */
 export declare const gifFrameAt: (timeline: Partial<GifTimeline> | undefined, seconds?: number) => number;
-/** Throws where the browser has no ImageDecoder, or the bytes are no GIF. */
-export declare const openGif: (blob: Blob, Decoder?: unknown) => Promise<OpenedGif>;
+/** A GIF's logical screen, read off its header; zeros for bytes that are no GIF. */
+export declare const gifScreen: (data: ArrayBuffer) => { width: number; height: number };
+/** What bounds an open: the screen sizes refused before any decode (default: the editor's decoded-pixel cap), and the ms the frame walk may take (default: no limit). */
+export interface GifLimits {
+  tooLarge?: (width: number, height: number) => boolean;
+  budgetMs?: number;
+  now?: () => number;
+}
+/** Throws where the browser has no ImageDecoder, the bytes are no GIF, its screen is past the limit, or the walk outlasts its budget. */
+export declare const openGif: (blob: Blob, Decoder?: unknown, limits?: GifLimits) => Promise<OpenedGif>;
 /** The frame at `seconds` as a PNG File with the GIF's base name. */
 export declare const gifFrameFile: (file: File, seconds?: number, Decoder?: unknown) => Promise<File>;

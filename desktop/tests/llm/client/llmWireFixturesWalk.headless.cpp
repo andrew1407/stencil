@@ -129,7 +129,10 @@ using namespace stencil::llm;
       const QJsonObject settings = c.value("settings").toObject();
       LlmSettings cfg;
       cfg.provider = providerOf(c.value("provider").toString());
-      cfg.baseUrl = settings.value("baseUrl").toString();
+      // unsetBaseUrl: no base URL configured, so the provider's providers.json defaultBaseUrl.
+      cfg.baseUrl = c.value("unsetBaseUrl").toBool()
+                        ? providerCanonEntry(cfg.provider).value(QStringLiteral("defaultBaseUrl")).toString()
+                        : settings.value("baseUrl").toString();
       cfg.serverUrl = settings.value("serverUrl").toString();
       cfg.model = settings.value("model").toString();
       cfg.apiKey = settings.value("apiKey").toString();
@@ -198,14 +201,16 @@ using namespace stencil::llm;
         check(!got.ok && got.failure == failureFromKind(kind),
               qPrintable(QStringLiteral("%1: typed error kind \"%2\"%3")
                              .arg(name, kind, ovv.contains("kind") ? " (override)" : "")));
-        // anthropic: the tag is the only addition, so the reason ENDS the text, never a vetoed detail.
-        const bool carried = cfg.provider == "anthropic" ? got.error.endsWith(fragment)
-                                                         : got.error.contains(fragment);
+        // anthropic: the tag is the only addition, so the reason ENDS the text, never a vetoed detail. A
+        // config error's wording is the surface's own (_schema.md): its kind and a sentence are the contract.
+        const bool carried = kind == "config"            ? !got.error.isEmpty()
+                             : cfg.provider == "anthropic" ? got.error.endsWith(fragment)
+                                                           : got.error.contains(fragment);
         check(carried, qPrintable(QStringLiteral("%1: error carries the message").arg(name)));
         if (!carried) std::printf("       got error: %s\n", qPrintable(got.error));
-        for (int i = 0; i + 8 <= cfg.apiKey.size(); ++i)
-          if (got.error.contains(cfg.apiKey.mid(i, 8)))
-            check(false, qPrintable(QStringLiteral("%1: the error echoes the key").arg(name)));
+        // The key itself (_schema.md): an 8-char run may be the endpoint tag's own host ("lmstudio.test").
+        if (cfg.apiKey.size() >= 8)
+          check(!got.error.contains(cfg.apiKey), qPrintable(QStringLiteral("%1: the error echoes the key").arg(name)));
       }
     }
   }

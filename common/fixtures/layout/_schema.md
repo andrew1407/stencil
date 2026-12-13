@@ -22,3 +22,16 @@ Either kind may carry an optional informational `divergences` map
 (`{ "<surface>": "one-line summary" }`) inventorying measured surface differences on the
 vector. It is pure documentation — walkers ignore it; the surface-specific pinned values
 (own lines/payloads/reject verdicts) live in each surface's local override file.
+
+The caps are not vectors here (a million points is no fixture): every reader holds a layout to
+`common/config/constants.json` `LIMITS`. A document (file, clipboard, message) over
+`layoutBytesMax` bytes is refused unread; under it, a line keeps its first `layoutLinePointsMax`
+points, the line that spends the last of `layoutPointsMax` is cut there and every later one
+dropped, and at most `layoutLinesMax` lines are read — browser `layout.js` (`layoutTooLarge`,
+`sanitizeLines`), core `abi/linesCodec.hpp` (handed to cli and pystencil through
+`stencil_cli_layoutCaps`), desktop `fileStore::linesFromJson` and its upload / paste, and bot
+`Domain/Configuration/LayoutCaps.cs`; mcp hands its layouts to the CLI.
+
+`cropRect` is `{x,y,w,h}` in rotated-original pixels, written in that spelling alone on every
+surface. Projects stored or uploaded before it spell it `{x,y,width,height}`: every reader still takes
+that, the canonical keys winning when both are named, and a rect missing a member is no crop.

@@ -1,7 +1,12 @@
 // Rendering a parsed tip to HTML: the bulleted rows, the aligned term/description table, the
 // keycaps it paints, the Mac glyph forms and the escaping.
 #include "tipContentParts.hpp"
+#include <QAction>
 #include <QLabel>
+#include <QCoreApplication>
+#include <QElapsedTimer>
+#include <memory>
+#include <vector>
 #include "../../../src/support/tip/tipContentParts.hpp"   // keycapCacheSize
 
 void renderCases(const Palette& pal) {
@@ -156,5 +161,34 @@ void renderCases(const Palette& pal) {
     stencil::gui::setPlainToolTip(&l, label);
     check(!l.toolTip().contains("<img") && l.toolTip().contains("&lt;img"), "a plain tip's markup is escaped, never run");
     check(l.property(stencil::gui::PLAIN_TIP_PROPERTY).toString() == label, "…and its text is kept to re-render on a theme swap");
+    QAction a(nullptr);
+    stencil::gui::setPlainToolTip(&a, label);
+    check(!a.toolTip().contains("<img") && a.toolTip().contains("&lt;img") &&
+              a.property(stencil::gui::PLAIN_TIP_PROPERTY).toString() == label,
+          "…and so is an action's, which a menu row reads as html");
+  }
+
+  {  // A theme swap re-inks every stored tip a slice a turn, not in one stall (a skin word froze the skin's motion;
+     // user report), and a repeat of one plain tip in one palette is the same html, rendered once.
+    using stencil::gui::setTooltipPalette;
+    const Palette light = themePalette(false), dark = themePalette(true);
+    setTooltipPalette(light);
+    const QString plain = "Redo\n• Again — the step undone (Ctrl+Shift+Z)";
+    std::vector<std::unique_ptr<QLabel>> labels;
+    for (int i = 0; i < 400; ++i) {
+      labels.push_back(std::make_unique<QLabel>());
+      labels.back()->setProperty(stencil::gui::PLAIN_TIP_PROPERTY, plain + QString::number(i));
+    }
+    check(stencil::gui::enrichedToolTip(plain) == stencil::gui::enrichedToolTip(plain), "one plain tip, one html");
+    setTooltipPalette(dark);
+    const auto stale = [&] {
+      int n = 0;
+      for (size_t i = 0; i < labels.size(); ++i) n += labels[i]->toolTip() != renderTip(plain + QString::number(i), dark);
+      return n;
+    };
+    check(stale() > 0, "the swap itself returns before every tip is rebuilt");
+    QElapsedTimer deadline;
+    for (deadline.start(); stale() > 0 && deadline.elapsed() < 10000;) QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+    check(stale() == 0, "…and every tip is in the new palette once the loop has turned");
   }
 }

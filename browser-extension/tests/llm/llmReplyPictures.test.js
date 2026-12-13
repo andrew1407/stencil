@@ -6,7 +6,7 @@ import {
   copyDestination, downloadFileName, droppedPicturesText, freeProjectName, generatedDescription, generatedName,
   pictureDestinations, pictureFileName, pictureMenuEntries, uniqueGeneratedName, REPLY_PICTURE_MAX_SIDE,
 } from '../../src/llm/replyPictures.js';
-import { REPLY_IMAGES } from '../../src/llm/replyImages.js';
+import { REPLY_IMAGES, replyImageOf } from '../../src/llm/replyImages.js';
 
 test('names follow what the turn was about: a project, an image base name, or nothing', () => {
   assert.equal(generatedName('Kitchen plan'), 'Kitchen plan (generated)');
@@ -91,4 +91,22 @@ test('a provider reply buffers its text cap plus one clip as base64 (llm-provide
   const PROVIDERS = (await import('../../src/config/providers.json', { with: { type: 'json' } })).default;
   assert.equal(MAX_REPLY_BYTES, PROVIDERS.reply.maxBytes + 4 * Math.ceil(REPLY_IMAGES.maxClipBytes / 3));
   assert.equal(MAX_REPLY_BYTES, 40 * 1024 * 1024);
+});
+
+// The base64 check runs over the whole payload: it must hold at the caps, megabytes in.
+const payload = (signature, bytes) => {
+  const buf = Buffer.alloc(bytes);
+  buf.set(signature);
+  return buf.toString('base64');
+};
+
+test('a picture and a clip are judged at their caps, megabytes of base64 in, and dropped one byte past', () => {
+  const png = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], gif = [0x47, 0x49, 0x46, 0x38, 0x39, 0x61];
+  const still = payload(png, REPLY_IMAGES.maxBytes), clip = payload(gif, REPLY_IMAGES.maxClipBytes);
+  assert.equal(replyImageOf('image/png', still)?.data.length, still.length);
+  assert.equal(replyImageOf('image/gif', clip)?.mediaType, 'image/gif');
+  assert.equal(replyImageOf('image/png', payload(png, REPLY_IMAGES.maxBytes + 1)), null);
+  assert.equal(replyImageOf('image/gif', payload(gif, REPLY_IMAGES.maxClipBytes + 1)), null);
+  assert.equal(replyImageOf('image/png', `${still.slice(0, -4)}A=A=`), null, 'padding inside the last quad');
+  assert.equal(replyImageOf('image/png', `${still}A`), null, 'not whole quads');
 });

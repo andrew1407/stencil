@@ -63,6 +63,7 @@ All keys are documented in [`.env.example`](.env.example):
 | `PROJECTS_PAGE_SIZE` | rows in a `GET /projects` that names no `?limit=` (default 100); `0` lists every project |
 | `HELLO_TIMEOUT_SECONDS`, `BUS_SUB_BUFFER` | the hello wait, and the events queued per feed before one drops |
 | `HUB_NOTICE_TIMEOUT_SECONDS`, `BUS_DROP_WARN_INTERVAL_SECONDS` | the deadline on one goodbye frame — the shutdown notice or a token expiry (default 1, at most `SHUTDOWN_TIMEOUT_SECONDS`) — and the shortest gap between two slow-subscriber drop warnings (default 30) |
+| `REVERIFY_INTERVAL_SECONDS`, `REVERIFY_BATCH`, `REVERIFY_PASS_SECONDS` | the revocation backstop: each tick (default 30 s) re-verifies at least this many live sessions against the store (default 64), more when a full pass would otherwise outlast the pass bound (default 600 s) |
 | `WS_PING_SECONDS`, `WS_PONG_TIMEOUT_SECONDS`, `TCP_IDLE_TIMEOUT_SECONDS`, `TCP_WRITE_TIMEOUT_SECONDS` | the live transports' keepalive and deadlines |
 | `HTTP_READ_HEADER_TIMEOUT_SECONDS`, `HTTP_READ_TIMEOUT_SECONDS`, `HTTP_WRITE_TIMEOUT_SECONDS`, `HTTP_IDLE_TIMEOUT_SECONDS`, `SHUTDOWN_TIMEOUT_SECONDS` | the HTTP server's timeouts and the shutdown drain |
 | `TRUSTED_PROXY_CIDRS` | networks whose `X-Forwarded-For` is trusted |
@@ -132,8 +133,8 @@ default) when it names none. A full page adds `nextCursor`, an opaque token to s
 and ends on the page with no `nextCursor`. Every page carries an `ETag`; sending it back as
 `If-None-Match` answers `304` with no body while the page is unchanged, which is what a poller
 wants. List rows never carry `layout`, and neither do the bodies of `POST`/`PUT /projects…`
-nor any `project-event`: only `GET /projects/{id}` returns it. A `layout` may be at most 48 MiB
-(room for the shared 1M-point limit) and an `expiresAt` must be within 0–2^53−1 (what a JSON double holds exactly), else `400`; a
+nor any `project-event`: only `GET /projects/{id}` returns it. A `layout` may be at most
+`LIMITS.layoutBytesMax` bytes (64 MiB, `common/config/constants.json`, the cap every client reads a layout under) and an `expiresAt` must be within 0–2^53−1 (what a JSON double holds exactly), else `400`; a
 `DELETE /projects/{id}` that names no project is `404`. The original image is served
 only by `GET /projects/{id}/files/original`; no project body carries its bytes.
 

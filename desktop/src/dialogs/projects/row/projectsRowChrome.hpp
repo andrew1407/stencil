@@ -20,7 +20,9 @@
 
 class QAbstractButton;
 class QLineEdit;
+class QFont;
 class QPainter;
+class QPalette;
 class QWidget;
 
 namespace stencil::gui {
@@ -106,4 +108,11 @@ namespace stencil::gui {
   // A plain local row's skin mark (browser tiles.css .project-active): creed's and destiny's open bar, retrowave's tube
   // (thicker, full-lit for the open project), Aqua's accent focus ring, webcore's black frame and dots.
   RowEdge paintSkinRowEdge(QPainter& p, const QRect& rect, RowEdge base, bool current, bool plain, const QColor& accent);
+
+  // What a row's paint reads off its item (row/projectRowPaint.cpp): its origin, state, skin and accent.
+  struct RowLook { bool remote, fileOrigin, current, temp, skin; QString paired; QColor accent; };
+  void paintRowBorder(QPainter* p, const QRect& rect, const QPalette& pal, const RowLook& look);
+  void paintRowOrigin(QPainter* p, const RowLook& look, const QString& server, const QFont& metaF, const QRect& line,
+                      const QColor& def);
+  void paintProjectKebab(QPainter* p, const QRect& chip, bool onKebab, bool skin, const QColor& accent, const QColor& text);
 }  // namespace stencil::gui

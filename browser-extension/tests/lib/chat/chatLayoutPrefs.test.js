@@ -3,57 +3,8 @@ import assert from 'node:assert';
 import { assistantSrc } from '../../helpers/sources.js';
 import { readFileSync } from 'node:fs';
 
-// ── "Swap message sides" (lib/chat/layoutPrefs.js) — browser js/ui/chat/layoutPrefs.js
-// parity. Deliberately in-memory, NOT persisted (user report: must not survive a reload
-// or a reopened popup/side panel/DevTools panel) — each test imports the module fresh
-// (a distinct query string) so it starts from a clean module-level variable, the same
-// way a real page open would.
-
-test('chatSide defaults to normal, and round-trips through setChatSide', async () => {
-  const { chatSide, setChatSide, CHAT_SIDE_NORMAL, CHAT_SIDE_SWAPPED } =
-    await import('../../../src/lib/chat/layoutPrefs.js?prefs1');
-  assert.strictEqual(chatSide(), CHAT_SIDE_NORMAL);
-  setChatSide(CHAT_SIDE_SWAPPED);
-  assert.strictEqual(chatSide(), CHAT_SIDE_SWAPPED);
-  setChatSide(CHAT_SIDE_NORMAL);
-  assert.strictEqual(chatSide(), CHAT_SIDE_NORMAL);
-  setChatSide('garbage');
-  assert.strictEqual(chatSide(), CHAT_SIDE_NORMAL);
-});
-
-// The core of the user report: a fresh module instance — what a reopened popup/side
-// panel/DevTools panel actually gets — never inherits a PRIOR instance's swapped side.
-test('the side is per-module-instance — a fresh import never inherits an earlier one\'s swap', async () => {
-  const first = await import('../../../src/lib/chat/layoutPrefs.js?prefs-reopen-a');
-  first.setChatSide(first.CHAT_SIDE_SWAPPED);
-  assert.strictEqual(first.chatSide(), first.CHAT_SIDE_SWAPPED);
-
-  const second = await import('../../../src/lib/chat/layoutPrefs.js?prefs-reopen-b');
-  assert.strictEqual(second.chatSide(), second.CHAT_SIDE_NORMAL,
-    'a fresh instance (a reopened popup/side panel/DevTools panel) starts at the default');
-});
-
-test('toggleChatSide flips — a same-session load agrees', async () => {
-  const { chatSide, toggleChatSide, CHAT_SIDE_NORMAL, CHAT_SIDE_SWAPPED } =
-    await import('../../../src/lib/chat/layoutPrefs.js?prefs3');
-  assert.strictEqual(toggleChatSide(), CHAT_SIDE_SWAPPED);
-  assert.strictEqual(chatSide(), CHAT_SIDE_SWAPPED);
-  assert.strictEqual(toggleChatSide(), CHAT_SIDE_NORMAL);
-  assert.strictEqual(chatSide(), CHAT_SIDE_NORMAL);
-});
-
-test('applyChatSide stamps the class the CSS swap rules key off, only when swapped', async () => {
-  const { applyChatSide, CHAT_SIDE_NORMAL, CHAT_SIDE_SWAPPED, CHAT_SWAPPED_CLASS } =
-    await import('../../../src/lib/chat/layoutPrefs.js?prefs4');
-  assert.strictEqual(CHAT_SWAPPED_CLASS, 'chat-swapped');
-  const classes = new Set();
-  const el = { classList: { toggle: (c, on) => { on ? classes.add(c) : classes.delete(c); } } };
-  applyChatSide(el, CHAT_SIDE_SWAPPED);
-  assert.ok(classes.has('chat-swapped'));
-  applyChatSide(el, CHAT_SIDE_NORMAL);
-  assert.ok(!classes.has('chat-swapped'));
-  assert.doesNotThrow(() => applyChatSide(null, CHAT_SIDE_SWAPPED));
-});
+// "Swap message sides" on the extension's own pages. lib/chat/layoutPrefs.js is a byte-pinned copy
+// (tests/portParity.test.js) whose behaviour browser/tests/ui/chat/chatLayoutPrefs.test.js holds.
 
 // ── The menu item itself: between Clear history and Settings, in all three surfaces ──
 test('"Swap message sides" sits between Clear history and Settings in every host page', () => {

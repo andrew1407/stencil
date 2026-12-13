@@ -73,6 +73,8 @@ namespace stencil::gui {
   QString enrichedToolTip(const QString& plain, const QFont* font = nullptr);
   // A tip whose text is data (a model's label, a file name): never read as html, even when it starts with '<'.
   void setPlainToolTip(QWidget* w, const QString& text);
+  // The same for an action, whose tip a menu row or a tool button reads as html once it opens with a tag.
+  void setPlainToolTip(QAction* a, const QString& text);
 
   // Composed control tooltips — browser utils.js composeControlTitle: heading, " (combo)"
   // and a "— reason" line while disabled, recomposed on every enabled/shortcut change.

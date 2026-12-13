@@ -45,4 +45,6 @@ namespace stencil::model {
     return true;
   }
 
+  long long layoutBytesMax() { return core::abi::MAX_LAYOUT_BYTES; }
+
 }  // namespace stencil::model

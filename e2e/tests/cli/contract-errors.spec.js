@@ -4,12 +4,12 @@
 import { test, expect } from '@playwright/test';
 import path from 'node:path';
 import { existsSync, writeFileSync } from 'node:fs';
-import { runCli, cliAvailable } from '../../helpers/cli/run.js';
+import { runCli, needsCli } from '../../helpers/cli/run.js';
 
 const errorLines = (stderr) => stderr.split(/\r?\n/).map((l) => l.trim()).filter((l) => l.startsWith('error:'));
 
 test.describe('cli contract errors', () => {
-  test.skip(!cliAvailable(), 'build the CLI first: (cd cli && zig build) or set STENCIL_CLI');
+  needsCli(test);
 
   test('a malformed or non-object layout is named in one error line, exit 1, nothing written', async ({}, testInfo) => {
     const dir = testInfo.outputPath();

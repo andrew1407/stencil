@@ -52,19 +52,12 @@ public sealed class DurationParserTests
     [InlineData("banana")]
     [InlineData("5")]           // number without a unit
     [InlineData("0 days")]      // non-positive count
-    [InlineData("-3 days")]     // the minus isn't a digit run → count 3? no: leading '-' ignored, "3" parsed
+    [InlineData("-3 days")]     // a signed count is not that many days
+    [InlineData("1.5 weeks")]   // nor is a fraction its whole part
     [InlineData("custom")]      // handled by the command, not a duration
     [InlineData("99999 days")]  // absurd count
     public void Should_Reject_Junk(string input)
     {
-        // "-3 days" deliberately parses to 3 days (the sign isn't part of the digit run); assert the
-        // rest reject. Keep it explicit so the intent of each case is documented.
-        if (input == "-3 days")
-        {
-            Assert.True(DurationParser.TryParse(input, out ParsedDuration d, out _));
-            Assert.Equal(3, d.Count);
-            return;
-        }
         Assert.False(DurationParser.TryParse(input, out _, out _));
     }
 

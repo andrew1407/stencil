@@ -21,9 +21,9 @@ export const mountDropChoice = (accent = '#7c3aed', mode = 'system') => new Prom
   style.textContent = `
     .card{all:initial;display:block;direction:ltr;}
     .card{background:${cardBg};color:${cardFg};border:1px solid ${accent};border-radius:12px;
-      padding:18px 20px;max-width:340px;font:14px/1.45 system-ui,sans-serif;box-shadow:0 12px 40px rgba(0,0,0,.5);}
+      padding:18px 20px;max-width:480px;font:14px/1.45 system-ui,sans-serif;box-shadow:0 12px 40px rgba(0,0,0,.5);}
     .card p{margin:0 0 12px;font-weight:600;}
-    .btns{display:flex;flex-direction:column;gap:8px;}
+    .btns{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;}
     button{font:600 13px system-ui,sans-serif;padding:8px 12px;border-radius:8px;cursor:pointer;
       border:1px solid ${accent};background:transparent;color:${cardFg};}
     button:hover{background:color-mix(in srgb, ${accent} 25%, transparent);}
@@ -49,7 +49,7 @@ export const mountDropChoice = (accent = '#7c3aed', mode = 'system') => new Prom
   };
   const btns = document.createElement('div');
   btns.className = 'btns';
-  btns.append(mk('Open here (replace the image)', 'replace', true), mk('Open in a new tab', 'newtab'), mk('Cancel', 'cancel'));
+  btns.append(mk('Cancel', 'cancel'), mk('Open in a new tab', 'newtab'), mk('Open here (replace the image)', 'replace', true));
   card.append(msg, btns);
   root.append(style, card);
   host.addEventListener('mousedown', (e) => { if (e.target === host) done('cancel'); });

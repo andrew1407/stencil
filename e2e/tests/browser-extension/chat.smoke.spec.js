@@ -3,10 +3,9 @@
 // profile — `focus` (the injected on-page highlight) and `open` (the `#stencil=` editor
 // hand-off) — with settings in chrome.storage.local `llmSettings` (§5 shape). Editor-internal
 // state is deliberately not asserted: the hand-off URL payload is the headless-safe seam.
-import { setTimeout as sleep } from 'node:timers/promises';
 import { test, expect } from '@playwright/test';
 import { APP_URL, SITE_URL } from '../../helpers/config.js';
-import { launchExtension } from '../../helpers/extension.js';
+import { launchExtension, seedExtension } from '../../helpers/extension.js';
 import { startLlmStub } from '../../helpers/llm-stub.js';
 import { contentText, imageUrls, llmSettings as stubLlmSettings } from '../../helpers/chat.js';
 
@@ -24,16 +23,11 @@ test.describe('extension AI assistant (embedded section)', () => {
   test.beforeAll(async () => {
     stub = await startLlmStub();
     ({ context, background, extId } = await launchExtension());
-    const sw = await background();
     // The §5 `llmSettings` shape, read when the assistant section boots and on storage.onChanged.
-    await sw.evaluate(({ editorUrl, llm }) => new Promise((resolve) =>
-      chrome.storage.sync.set({ editorUrl }, () =>
-        chrome.storage.local.set({ llmSettings: llm }, resolve))),
-    {
-      editorUrl: APP_URL,
-      llm: { ...stubLlmSettings(stub.url + '/v1'), serverToken: '' },
+    await seedExtension(await background(), {
+      sync: { editorUrl: APP_URL },
+      local: { llmSettings: { ...stubLlmSettings(stub.url + '/v1'), serverToken: '' } },
     });
-    await sleep(500);
   });
 
   test.afterAll(async () => {
@@ -48,6 +42,7 @@ test.describe('extension AI assistant (embedded section)', () => {
 
   test('popup Assistant section: focus highlights on the page, open hands off with the filter', async () => {
     test.slow();
+    stub.reset();
     // Host fixture + popup (as an ordinary chrome-extension:// page — Playwright can't
     // pop the real toolbar popup), following the popup.smoke pattern.
     const host = await context.newPage();

@@ -2,35 +2,18 @@
 // stores Transition, Blue and the light face and gives them back, the hold opens it where the browser's row does, the
 // ground rides on <html> (a pale one flagged), every glyph turns bold white on the 24 grid, the sky goes in behind the
 // page and an off puts every one back.
+// The word's look, stored and given back, is one table over the skins: tests/lib/skin/wordLook.test.js.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { loadAccent } from '../../helpers/accentSandbox.js';
 import { heldShow, heldSkin } from '../../../src/lib/skin/hold.js';
-import { installSkins } from '../../../src/lib/skin/install.js';
-import { fakePage } from '../../helpers/aquaPage.js';
+import { installSkins, loadSkinPainters } from '../../../src/lib/skin/install.js';
+import { fakePage, holdWin } from '../../helpers/aquaPage.js';
 import { PLAYSTENCIL, OFF_TOAST, PALE_INK, groundHex, isPale, playStencilFavicon, sparkleAt, sparkleSeeds, strandPoints,
   WAVE } from '../../../src/lib/playstencil/rules.js';
 import { playStencilIconArt, hasPlayStencilIcon } from '../../../src/lib/playstencil/icons.js';
 import { GROUND_VAR, PALE_ATTR } from '../../../src/lib/playstencil/skin.js';
 
-test('the word stores Transition, Blue and light as the user\'s own; off gives back all three', () => {
-  const page = loadAccent({ stored: { stencil_motion: 'fire', stencil_accent: 'grass', stencil_theme: 'dark' } });
-  assert.equal(page.skin.playstencil.set(true), true);
-  assert.equal(page.dataSkin(), 'playstencil');
-  assert.equal(page.store.get('stencil_motion'), PLAYSTENCIL.look.motion.mode);
-  assert.equal(page.store.get('stencil_accent'), PLAYSTENCIL.look.accent);
-  assert.equal(page.dataTheme(), PLAYSTENCIL.look.theme);
-  page.skin.playstencil.set(false);
-  assert.equal(page.dataSkin(), null);
-  assert.equal(page.motion.get(), 'fire');
-  assert.equal(page.store.get('stencil_accent'), 'grass');
-  assert.equal(page.theme.get(), 'dark');
-});
-
-const holdWin = (accent, motion, theme, custom = '') => ({
-  StencilAccent: { get: () => accent }, StencilMotion: { get: () => motion }, StencilSkin: { aqua: { get: () => false } },
-  document: { documentElement: { style: { getPropertyValue: () => custom }, getAttribute: (k) => (k === 'data-theme' ? theme : null) } },
-});
+await loadSkinPainters('playstencil');   // fetched on a skin's first wear; here, before the pages are built
 
 test('the hold opens playstencil on Blue or a custom White under Transition on the light face', () => {
   assert.equal(heldShow(holdWin('blue', 'transition', 'light')), 'playStencil');

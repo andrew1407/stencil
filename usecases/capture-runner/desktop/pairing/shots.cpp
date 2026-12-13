@@ -8,6 +8,7 @@
 #include "pair/PairController.hpp"
 #include "PairLink.hpp"
 
+#include <QScopeGuard>
 #include <QMouseEvent>
 #include <QTest>
 #include <QToolButton>
@@ -90,7 +91,8 @@ namespace {
       done = true;
       if (auto* d = qobject_cast<QDialog*>(dlg)) d->reject(); else if (dlg) dlg->close();
     });
-    QTimer::singleShot(12000, [] { if (QWidget* stuck = QApplication::activeModalWidget()) stuck->close(); });
+    QObject safety;
+    QTimer::singleShot(12000, &safety, [] { if (QWidget* stuck = QApplication::activeModalWidget()) stuck->close(); });
     act->trigger();
     waitUntil([&] { return done; }, 13000);
     pumpFor(200);
@@ -103,6 +105,7 @@ void MainWindowGuiTest::pairShots(MainWindow& win, const ShotSet& shots) {
   MainWindow guest(nullptr, /*restoreLast=*/false);
   win.pairing->h.localName = [] { return QStringLiteral("Studio"); };
   guest.pairing->h.localName = [] { return QStringLiteral("Laptop"); };
+  const auto follow = qScopeGuard([was = PairFollow::readOn()] { PairFollow::writeOn(was); });
   PairFollow::writeOn(true);
   useProject(win, "poster", "Shared poster", scene());
   win.canvas->setLines({});

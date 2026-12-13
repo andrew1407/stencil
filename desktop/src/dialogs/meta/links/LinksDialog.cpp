@@ -18,6 +18,7 @@
 #include <QSlider>
 #include <QSpinBox>
 #include <QVBoxLayout>
+#include "../../../support/sheets/solidBorders.hpp"
 
 namespace stencil::gui {
 
@@ -44,14 +45,65 @@ namespace stencil::gui {
     const QColor txt = palette().color(QPalette::WindowText);
     // Theme muted tone for hint/secondary text (browser --text-muted).
     const QColor muted = palette().color(QPalette::PlaceholderText);
-    const QString mutedCss = support::mutedTextSheet(muted);
 
     // Browser linksModal.js parity: the shared modal shell, not framed group boxes.
     ModalChrome chrome = installModalChrome(this, "link", tr("Image links"));
     QVBoxLayout* layout = chrome.body;
 
-    // Only the links live here (browser linksModal parity). Each row is modalRow, the browser .vs-row
-    // - so spacing 0, the hairline under each row doing the separating.
+    QWidget* linksBox = buildLinksBox(source, resource, txt);
+    layout->addWidget(linksBox);
+    QTimer::singleShot(0, sourceEdit, [e = sourceEdit] { e->setFocus(); });   // linksModal.js focusOnOpen
+
+    // Add image by URL: preview first, then load the previewed pixels
+    auto* addBox = new QWidget(this);
+    addBox->setMinimumWidth(LINKS_FIELD_MIN_W);
+    auto* addCol = new QVBoxLayout(addBox);
+    addCol->setContentsMargins(0, 0, 0, 0);
+    addCol->setSpacing(8);
+    addCol->addWidget(modalSectionLabel(tr("Add image by URL"), this));
+    auto* addForm = new QFormLayout;
+    addForm->setContentsMargins(0, 0, 0, 0);
+    alignModalForm(addForm, /*growFields=*/true);
+    addCol->addLayout(addForm);
+
+    // URL + an inline Preview button (mirrors the browser modal's 👁 Preview).
+    urlEdit = new QLineEdit(this);
+    urlEdit->setPlaceholderText("https://… (image or video)");
+    auto* previewBtn = new QPushButton("Preview", this);
+    makeModalCta(previewBtn, "eye");
+    previewBtn->setToolTip("Fetch and show the image / first video frame");
+    auto* urlRow = new QHBoxLayout;
+    urlRow->addWidget(urlEdit, 1);
+    urlRow->addWidget(previewBtn);
+    addForm->addRow("Image / video URL:", urlRow);
+
+    urlResourceEdit = new QLineEdit(this);
+    urlResourceEdit->setPlaceholderText("(optional — page the image is on)");
+    addForm->addRow("Resource URL:", urlResourceEdit);
+
+    buildPreviewRows(addForm, muted);
+
+    buildQuickCrop(addForm, units);
+    layout->addWidget(addBox);
+
+    wirePreview(previewBtn);
+
+    // With an image loaded, only its links can be edited; with no image, only the
+    // add-by-URL loader is offered. Mirrors the browser modal's two modes.
+    linksBox->setVisible(hasImage);
+    addBox->setVisible(!hasImage);
+    layout->addStretch(1);
+
+    // Footer (browser settings-footer): add-by-URL alone gets one. Neither mode has a Cancel/Save
+    // pair - edits apply when the dialog closes, however dismissed (browser linksModal parity).
+    if (!hasImage)
+      addModalFooter(chrome, tr("Downloads bypass page CORS, so any reachable "
+                                "image/video URL works."));
+  }
+
+  // Only the links live here (browser linksModal parity). Each row is modalRow, the browser .vs-row
+  // - so spacing 0, the hairline under each row doing the separating.
+  QWidget* LinksDialog::buildLinksBox(const QString& source, const QString& resource, const QColor& txt) {
     auto* linksBox = new QWidget(this);
     linksBox->setMinimumWidth(LINKS_FIELD_MIN_W);   // or the compact shape clips the field
     auto* linksCol = new QVBoxLayout(linksBox);
@@ -90,36 +142,11 @@ namespace stencil::gui {
     resourceEdit->setPlaceholderText("(empty)");
     addLinkRow(resourceEdit, tr("Resource"), tr("The web page the image was found on"),
                "Open resource page in the default browser", "Remove resource link");
-    layout->addWidget(linksBox);
-    QTimer::singleShot(0, sourceEdit, [e = sourceEdit] { e->setFocus(); });   // linksModal.js focusOnOpen
+    return linksBox;
+  }
 
-    // Add image by URL: preview first, then load the previewed pixels
-    auto* addBox = new QWidget(this);
-    addBox->setMinimumWidth(LINKS_FIELD_MIN_W);
-    auto* addCol = new QVBoxLayout(addBox);
-    addCol->setContentsMargins(0, 0, 0, 0);
-    addCol->setSpacing(8);
-    addCol->addWidget(modalSectionLabel(tr("Add image by URL"), this));
-    auto* addForm = new QFormLayout;
-    addForm->setContentsMargins(0, 0, 0, 0);
-    alignModalForm(addForm, /*growFields=*/true);
-    addCol->addLayout(addForm);
-
-    // URL + an inline Preview button (mirrors the browser modal's 👁 Preview).
-    urlEdit = new QLineEdit(this);
-    urlEdit->setPlaceholderText("https://… (image or video)");
-    auto* previewBtn = new QPushButton("Preview", this);
-    makeModalCta(previewBtn, "eye");
-    previewBtn->setToolTip("Fetch and show the image / first video frame");
-    auto* urlRow = new QHBoxLayout;
-    urlRow->addWidget(urlEdit, 1);
-    urlRow->addWidget(previewBtn);
-    addForm->addRow("Image / video URL:", urlRow);
-
-    urlResourceEdit = new QLineEdit(this);
-    urlResourceEdit->setPlaceholderText("(optional — page the image is on)");
-    addForm->addRow("Resource URL:", urlResourceEdit);
-
+  void LinksDialog::buildPreviewRows(QFormLayout* addForm, const QColor& muted) {
+    const QString mutedCss = support::mutedTextSheet(muted);
     previewLabel = new QLabel(this);
     previewLabel->setAlignment(Qt::AlignCenter);
     previewLabel->setMinimumHeight(120);
@@ -144,7 +171,7 @@ namespace stencil::gui {
     frame->setRange(0, 0);
     frameH->addWidget(frame);
     frameTotal = new QLabel(frameRow);
-    frameTotal->setStyleSheet(mutedCss);
+    frameTotal->setStyleSheet(stencil::support::solidSheet(mutedCss));
     frameH->addWidget(frameTotal);
     frameV->addLayout(frameH);
     usePreview = new QCheckBox("Use the video's preview image instead of a frame", frameRow);
@@ -154,25 +181,8 @@ namespace stencil::gui {
     addForm->addRow(frameRow);
 
     previewHint = new QLabel(this);
-    previewHint->setStyleSheet(support::mutedHintSheet(muted));
+    previewHint->setStyleSheet(stencil::support::solidSheet(support::mutedHintSheet(muted)));
     previewHint->setWordWrap(true);
     addForm->addRow(previewHint);
-
-    buildQuickCrop(addForm, units);
-    layout->addWidget(addBox);
-
-    wirePreview(previewBtn);
-
-    // With an image loaded, only its links can be edited; with no image, only the
-    // add-by-URL loader is offered. Mirrors the browser modal's two modes.
-    linksBox->setVisible(hasImage);
-    addBox->setVisible(!hasImage);
-    layout->addStretch(1);
-
-    // Footer (browser settings-footer): add-by-URL alone gets one. Neither mode has a Cancel/Save
-    // pair - edits apply when the dialog closes, however dismissed (browser linksModal parity).
-    if (!hasImage)
-      addModalFooter(chrome, tr("Downloads bypass page CORS, so any reachable "
-                                "image/video URL works."));
   }
 }

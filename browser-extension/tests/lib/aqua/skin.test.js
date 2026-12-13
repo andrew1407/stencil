@@ -6,10 +6,12 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { loadAccent } from '../../helpers/accentSandbox.js';
 import { heldSkin, wireSkinHold } from '../../../src/lib/skin/hold.js';
-import { installSkins } from '../../../src/lib/skin/install.js';
+import { installSkins, loadSkinPainters } from '../../../src/lib/skin/install.js';
 import { HOLD_MS } from '../../../src/lib/logo/stageRules.js';
 import { AQUA, gelTokens } from '../../../src/lib/aqua/rules.js';
 import { HEX, fakePage } from '../../helpers/aquaPage.js';
+
+await Promise.all(['aqua', 'webcore'].map(loadSkinPainters));   // fetched on a skin's first wear; here, before the pages are built
 
 const read = (rel) => readFileSync(new URL(rel, import.meta.url), 'utf8');
 

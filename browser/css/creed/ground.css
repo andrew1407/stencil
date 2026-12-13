@@ -56,14 +56,12 @@
 @media (prefers-reduced-motion: reduce) {
     .cr-sky > * { animation: none !important; }
 }
-:root[data-skin="creed"] .container { background: transparent; border-color: transparent; box-shadow: none; }
 :root[data-skin="creed"] :is(.controls-wrapper, .canvas-section > .canvas-viewport, .coordinates-panel:not(.coord-collapsed)) {
     background: var(--cr-glass);
     border: 1px solid var(--cr-frame) !important;
     border-radius: 2px;
     box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.18), var(--cr-shadow);
 }
-:root[data-skin="creed"] .controls { background: transparent; }
 :root[data-skin="creed"] :is(.controls .ctrl-section-label, .tl-sec-title),
 :root[data-skin="creed"] :is(.vs-section, .info-group-title, .ctx-sub-label, .coordinates-panel h3) {
     color: var(--cr-ink);
@@ -100,9 +98,7 @@
 :root[data-skin="creed"] .empty-message { color: var(--cr-muted); font-family: var(--cr-face); letter-spacing: 0.04em; }
 /* The picture in a thin pale rule, outside its box, so no refit. */
 :root[data-skin="creed"] body:not(.canvas-empty) .canvas-container { box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4), 0 0 0 2px var(--cr-rule); }
-:root[data-skin="creed"] .canvas-viewport:is(.canvas-assembling, .canvas-clearing) .canvas-container { box-shadow: none; }
 /* Incognito: the canvas panel's frame turns to a dashed gold, 3 px wide as the app's own dashes. */
-:root[data-skin="creed"] .incognito-frame .ig-edge { display: none; }
 :root[data-skin="creed"] body.incognito-mode .canvas-section > .canvas-viewport {
     border-color: transparent !important;
     outline: 3px dashed var(--cr-gold);
@@ -111,8 +107,6 @@
 :root[data-skin="creed"] .info-incognito { color: var(--cr-gold); font-family: var(--cr-face); }
 
 /* The mark: still at rest, a gold glow breathing round it under the pointer. */
-:root[data-skin="creed"] .app-logo { filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.5)); transition: transform 0.25s ease-out, filter 0.25s ease-out; }
-:root[data-skin="creed"] .app-logo-wrap::before { content: none; }
 /* The mark and the fold stand clear of the panel's frame by the gap between them. */
 :root[data-skin="creed"] .controls-topbar { padding: 8px 8px 0; margin-bottom: 6px; }
 :root[data-skin="creed"] .app-logo-wrap.logo-hover .app-logo {
@@ -139,7 +133,7 @@
 :root[data-skin="creed"] *::-webkit-scrollbar-thumb { background: linear-gradient(90deg, transparent 2px, var(--cr-rule-hi) 2px, var(--cr-rule-hi) 3px, transparent 3px); border-radius: 0; }
 :root[data-skin="creed"] *::-webkit-scrollbar-thumb:horizontal { background: linear-gradient(180deg, transparent 2px, var(--cr-rule-hi) 2px, var(--cr-rule-hi) 3px, transparent 3px); }
 :root[data-skin="creed"] *::-webkit-scrollbar-thumb:hover { background: var(--cr-ink); }
-:root[data-skin="creed"] .coordinates-panel.coord-collapsed { background: none; border: 0 !important; box-shadow: none; overflow: visible; }
+:root[data-skin="creed"] .coordinates-panel.coord-collapsed { background: none; border: 0 !important; box-shadow: none; }
 :root[data-skin="creed"] ::selection { background: var(--cr-gold-deep); color: var(--cr-gold-ink); }
 :root[data-skin="creed"] a { color: var(--cr-gold); }
 :root[data-skin="creed"] .ctrl-section + .ctrl-section::before { background: linear-gradient(transparent, var(--cr-rule-hi), transparent); }
@@ -177,4 +171,5 @@
     background: radial-gradient(circle, rgba(16, 26, 26, 0.92) 55%, rgba(2, 6, 7, 0.96)) !important; outline: none;
 }
 :root[data-skin="creed"] :is(#chat-jump-top, #chat-jump-bottom):hover { border-color: var(--cr-ring-lit) !important; color: var(--cr-gold) !important; }
+:root[data-skin="creed"] :is(#chat-jump-top, #chat-jump-bottom):focus-visible { outline: 1px solid var(--cr-frame); outline-offset: 2px; }   /* the keyboard's ring stays (tiles.css) */
 :root[data-skin="creed"] :is(#chat-jump-top, #chat-jump-bottom) .ic { color: inherit !important; }

@@ -79,6 +79,8 @@ namespace stencil::gui {
       if (r->property("currentAccent").toBool() == now) continue;
       r->setIcon(accentSwatchIcon(QColor(accentPrimary(rowKey)), now, r->property("lit").toBool()));
       r->setProperty("currentAccent", now);
+      r->style()->unpolish(r);   // qss/app/modals.qss washes the current row by this property
+      r->style()->polish(r);
     }
     QPushButton* hovered = nullptr;
     for (QPushButton* r : pop->findChildren<QPushButton*>()) if (r->underMouse()) hovered = r;
@@ -157,6 +159,8 @@ namespace stencil::gui {
   void ThemePainter::openAccentPicker() {
     QDialog dlg(&w);
     dlg.setObjectName(QStringLiteral("accentPopover"));
+    // The browser's .accent-dd-opt hover and selected rows; another skin lights its rows its own way, by [lit].
+    dlg.setProperty("pickRows", support::skin() == support::Skin::DEFAULT);
     // Resting on a row previews it app-wide (no persist); leaving without a pick reverts.
     auto* hover = new AccentHoverFilter(&dlg, &dlg,
         [this](const QString& key) { previewAccent(key); }, [this] { endAccentPreview(); });

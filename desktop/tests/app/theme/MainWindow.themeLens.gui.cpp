@@ -1,4 +1,4 @@
-// MainWindow GUI e2e — The theme lens (app/theme/ThemeLens, ThemePainterLens.cpp; browser twin
+// MainWindow GUI e2e — The theme lens (app/theme/lens/ThemeLens, ThemePainterLens.cpp; browser twin
 // ui/drag/themeLens.js): dragging the switch opens a disc on the other theme, photographed with no
 // event-loop turn between its two restyles and nothing stored, the picture inverted under it; none
 // opens over a wipe in flight or under the webcore skin. The release: MainWindow.themeLensDrop.gui.cpp.

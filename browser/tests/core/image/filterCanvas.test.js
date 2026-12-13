@@ -56,3 +56,14 @@ test('the frame blits the cached copy with no CSS filter on the visible canvas',
   r.drawImageWithFilter(plain.ctx);
   assert.deepEqual(plain.calls, [['drawImage', IMG, 0, 0]], 'unfiltered: the bitmap itself, filter untouched');
 });
+
+// A layout's filter is a peer's or a server's word: one the painter table only inherits is no filter.
+test('a filter name the painter table only inherits paints no copy, and a tint that is no string is black', async () => {
+  const { filteredFill, readFilterInput } = await import('../../../js/core/image/filterCanvas.js');
+  for (const name of ['constructor', 'toString', 'valueOf', 'hasOwnProperty', '__proto__']) {
+    assert.equal(new ImageFilterCanvas().canvasFor(IMG, name, null), null, name);
+    assert.equal(filteredFill('#ffffff', name, null), '#ffffff', name);
+  }
+  for (const tint of [5, {}, ['#ff0000']]) assert.deepEqual(readFilterInput(IMG, 'custom', tint).rgb, { r: 0, g: 0, b: 0 }, JSON.stringify(tint));
+  assert.deepEqual(readFilterInput(IMG, 'custom', '#ff8000').rgb, { r: 255, g: 128, b: 0 });
+});

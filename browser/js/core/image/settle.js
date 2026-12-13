@@ -1,6 +1,6 @@
 import { setVal, notify } from '../../utils.js';
 import { normalizePageSize } from '../settings/units.js';
-import { validateLayout } from '../layout.js';
+import { validateLayout, normalizeCropRect } from '../layout.js';
 import { normalizeHex } from '../settings/accents.js';
 import { playCanvasArrival } from '../../ui/motion/control/canvasFx.js';
 import { requireConnection, createRemoteProject } from '../remote/link.js';
@@ -92,10 +92,9 @@ export const settleLoadedImage = async (app, file, opts, plan) => {
   }
 // Before the crop: defaultCropRect uses the aspect.
   if ((opts.remoteId || opts.adoptLayout) && remoteLayout) app.remoteSync.adoptServerPageFormat(remoteLayout);
-  if (remoteLayout && remoteLayout.cropRect) {
-    app.cropRect = app.imageModel.roundRect(remoteLayout.cropRect);
-  } else if (opts.crop) {
-    app.cropRect = app.imageModel.roundRect(opts.crop);
+  const remoteCrop = normalizeCropRect(remoteLayout?.cropRect);   // null unless four finite numbers: no NaN crop from a peer
+  if (remoteCrop || opts.crop) {
+    app.cropRect = app.imageModel.roundRect(remoteCrop || opts.crop);
   } else if (opts.noCrop) {
     const { width: iw, height: ih } = app.imageModel.rotatedOriginalDims();
     app.cropRect = app.imageModel.roundRect({ x: 0, y: 0, width: iw, height: ih }, iw, ih);

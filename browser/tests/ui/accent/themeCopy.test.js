@@ -12,7 +12,7 @@ import { node, walk, byId, SheetStandIn, pageDoc } from '../../helpers/lensDomRi
 globalThis.CSSStyleSheet = SheetStandIn;
 globalThis.getComputedStyle = (el) => el.computed ?? {};
 const {
-  COPY_CLASS, PICTURE_FILTER, MAX_COPY_PX, NO_COPY_ATTR, rerootCss, pageSheets, readPageCss, cutInheritance, animatedProps,
+  COPY_CLASS, PICTURE_FILTER, MAX_COPY_PX, MAX_SHEET_BYTES, NO_COPY_ATTR, rerootCss, pageSheets, readPageCss, cutInheritance, animatedProps,
   copyPixels, buildPageCopy,
 } = await import('../../../js/ui/accent/themeCopy.js');
 const { COPY_ATTR } = await import('../../../js/ui/base.js');
@@ -51,7 +51,7 @@ test('a sheet copies as written once its text is read; the CSSOM\'s text stands 
   const styled = sheet([LOSSY], { ownerNode: { textContent: ':root { --b: #ddd }' } });
   const gone = sheet([LOSSY], { href: 'http://h/css/gone.css' });
   const asWritten = '.k { border: 1px solid var(--b); border-bottom-width: 2px; }';
-  globalThis.fetch = async (url) => (url === linked.href ? { ok: true, text: async () => asWritten } : { ok: false, status: 404 });
+  globalThis.fetch = async (url) => (url === linked.href ? new Response(asWritten) : { ok: false, status: 404 });
   const doc = pageDoc({ sheets: [linked, styled, gone] });
   const before = pageSheets(doc);
   assert.deepEqual(before.map((c) => c.text), [LOSSY, `.${COPY_CLASS} { --b: #ddd }`, LOSSY], 'a <style> is its own text');
@@ -60,6 +60,23 @@ test('a sheet copies as written once its text is read; the CSSOM\'s text stands 
   assert.notEqual(after, before, 'the read rebuilds the copies');
   assert.deepEqual(after.map((c) => c.text), [asWritten, `.${COPY_CLASS} { --b: #ddd }`, LOSSY],
     'a sheet that could not be read keeps the CSSOM\'s text');
+});
+
+test('a sheet is read under a byte cap: a reply past it is dropped, and the CSSOM\'s text stands in', async () => {
+  const fits = sheet([LOSSY], { href: 'http://h/css/fits.css' });
+  const huge = sheet([LOSSY], { href: 'http://h/css/huge.css' });
+  const body = (bytes) => `.k{}${' '.repeat(bytes - 4)}`;
+  let cancelled = 0;
+  globalThis.fetch = async (url) => {
+    const res = new Response(body(MAX_SHEET_BYTES + (url === huge.href ? 1 : 0)));
+    const getReader = res.body.getReader.bind(res.body);
+    res.body.getReader = () => { const r = getReader(); const cancel = r.cancel.bind(r); r.cancel = () => { cancelled += 1; return cancel(); }; return r; };
+    return res;
+  };
+  const doc = pageDoc({ sheets: [fits, huge] });
+  await readPageCss(doc);
+  assert.deepEqual(pageSheets(doc).map((c) => c.text.trim()), ['.k{}', LOSSY]);
+  assert.equal(cancelled, 1, 'the oversize read stops at the cap');
 });
 
 test('the copy\'s root inherits nothing from the page: the host resets every custom property it hands down', () => {
@@ -114,7 +131,8 @@ const page = () => {
   const toggle = node('button', { id: 'theme-toggle', attrs: { onclick: 'x()' } });
   const field = node('input', { id: 'name', attrs: { autofocus: '', onfocus: 'y()' } });
   const video = node('video', { attrs: { src: 'blob:v', autoplay: '', preload: 'auto' }, kids: [node('source', { attrs: { src: 'v.mp4' } })] });
-  const region = node('stencil-toolbar', { kids: [toggle, field, video, dust, node('script')] });
+  const inert = ['script', 'noscript', 'template', 'iframe', 'object', 'embed', 'track'].map((tag) => node(tag));
+  const region = node('stencil-toolbar', { kids: [toggle, field, video, dust, ...inert] });
   const kids = [node('div', { id: 'root', kids: [region, viewport] }), node('script'), node('div', { attrs: { role: 'tooltip' } }),
     node('div', { attrs: { 'data-drag-ghost': '' } }), node('div', { attrs: { [NO_COPY_ATTR]: '' } })];
   const doc = pageDoc({ kids, html: { lang: 'en', 'data-theme': 'dark', 'data-accent': 'pink', 'data-modal-backdrop': '', style: '--accent: #123456' },
@@ -146,7 +164,8 @@ test('nothing in the copy can act: handlers, autofocus, scripts and media loads 
   const { doc } = page();
   const { html } = buildPageCopy(doc, { theme: 'light' });
   const nodes = walk(html);
-  assert.ok(!nodes.some((n) => n.tagName === 'SCRIPT' || n.tagName === 'SOURCE'));
+  const dropped = ['SCRIPT', 'NOSCRIPT', 'TEMPLATE', 'IFRAME', 'OBJECT', 'EMBED', 'SOURCE', 'TRACK'];
+  assert.deepEqual(nodes.map((n) => n.tagName).filter((tag) => dropped.includes(tag)), [], 'nothing that runs, loads or frames');
   assert.ok(!nodes.some((n) => n.getAttributeNames().some((a) => /^on/.test(a) || a === 'autofocus')));
   const video = nodes.find((n) => n.tagName === 'VIDEO');
   assert.deepEqual([video.hasAttribute('src'), video.hasAttribute('autoplay'), video.getAttribute('preload')],

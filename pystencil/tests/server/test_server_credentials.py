@@ -5,14 +5,16 @@ from __future__ import annotations
 import unittest
 
 from pystencil.server import ServerError, credential_filter_matches, parse_credential_filter
-from tests.server.test_server_auth import CredentialRetentionTest
+from tests.server import test_server_auth
+
 
 class CredentialKindTest(unittest.TestCase):
   """`credential_kind`: admin once the credential has PROVEN it can mint a
   session token, session once the probe accepted it directly, none when
   nothing was supplied (browser connectionManager credentialKind parity)."""
 
-  _stubbed = CredentialRetentionTest._stubbed
+  # Through the module: importing the class itself would have discovery collect it here again.
+  _stubbed = test_server_auth.CredentialRetentionTest._stubbed
 
   def test_admin_credential_is_recorded_at_connect(self) -> None:
     def handler(bearer, method, path):

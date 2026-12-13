@@ -127,9 +127,10 @@ void stencil_cli_rasterizeLine(uint8_t* buf, int w, int h,
                                const char* style, int locked, const char* fillColor,
                                const char* pointColor);
 
-/* The layout caps, LIMITS.layoutLinesMax / layoutLinePointsMax / layoutPointsMax of
- * common/config/constants.json: lines kept, points per line, points over all lines. */
-void stencil_cli_layoutCaps(int* lines, int* linePoints, int* points);
+/* The layout caps, LIMITS.layoutLinesMax / layoutLinePointsMax / layoutPointsMax / layoutBytesMax
+ * of common/config/constants.json: lines kept, points per line, points over all lines, and the
+ * bytes a layout document may hold before it is refused unread. */
+void stencil_cli_layoutCaps(int* lines, int* linePoints, int* points, int* bytes);
 
 /* The undo caps, LIMITS.historyMax / historyPointsMax: steps kept, points over the kept steps. */
 void stencil_cli_historyCaps(int* steps, int* points);

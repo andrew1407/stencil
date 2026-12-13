@@ -35,6 +35,8 @@ export interface SourceTabChoice {
   label: string;
 }
 
+/** `v` when it is an inline image of a showable length, else ''. */
+export declare function inlineThumbnail(v: unknown): string;
 export declare function isEditorTab(url: string, editorUrl: string): boolean;
 export declare function editorRow(tab: unknown, state: unknown, opts?: { currentTabId?: number | null }): EditorRow;
 export declare function matchEditors(rows: EditorRow[], query: string, opts?: { regex?: boolean }): EditorRow[];

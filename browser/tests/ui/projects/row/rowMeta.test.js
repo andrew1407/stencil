@@ -24,8 +24,18 @@ test('a dated project counts its days down, and a lapsed one is EXPIRED', () => 
   assert.equal(expiryLabel({ expiresAt: Date.now() - 1000 }).text, 'EXPIRED');
 });
 
-test('the row menu re-lists the projects once an expiration is saved', async () => {
-  const { readFileSync } = await import('node:fs');
-  const src = readFileSync(new URL('../../../../js/ui/projects/row/actions.js', import.meta.url), 'utf8');
-  assert.match(src, /stencil-expiration-modal'\)\?\.openFor\(meta\.id, \{ from: at, backTo: menuBtn, onSaved: render \}\)/);
+test('the row menu\'s Set expiration opens the window for that row, and a save there re-lists the projects', async (t) => {
+  const { mountProjectsModal } = await import('../../../helpers/projectsModalRig.js');
+  const metas = [{ id: 'a', name: 'Trip', updatedAt: 2 }, { id: 'b', name: 'Plan', updatedAt: 1 }];
+  const m = await mountProjectsModal(t, { metas, mode: 'none' });
+  const opened = [];
+  m.doc.querySelector = (sel) => (sel === 'stencil-expiration-modal' ? { openFor: (id, anchors) => opened.push([id, anchors]) } : null);
+  m.change('projects-filter', 'all');
+  const row = m.rows().find((r) => r.dataset.id === 'b');
+  row._menuItems().find((it) => it?.label === 'Set expiration').onClick('at the item');
+  const [[id, { from, onSaved }]] = opened;
+  assert.deepEqual([id, from], ['b', 'at the item']);
+  metas.push({ id: 'c', name: 'Saved meanwhile', updatedAt: 3 });
+  onSaved();
+  assert.ok(m.rows().some((r) => r.dataset.id === 'c'), 'the list is drawn again from the store');
 });

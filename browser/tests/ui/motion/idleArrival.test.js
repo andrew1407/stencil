@@ -3,7 +3,8 @@
 // it, and None plays nothing.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { installDom, createStubElement, setClassList } from '../../helpers/dom.js';
+import { paintRecorder } from '../../helpers/recordingCtx.js';
 import { installMemoryStorage } from '../../helpers/memoryStorage.js';
 
 installMemoryStorage();
@@ -13,7 +14,7 @@ const { arriveIdleCard } = await import('../../../js/ui/motion/control/idleArriv
 const card = () => {
   const classes = new Set();
   return { classes, offsetWidth: 0, querySelector: () => null, addEventListener() {},
-    classList: { add: (...c) => c.forEach((x) => classes.add(x)), remove: (...c) => c.forEach((x) => classes.delete(x)) } };
+    classList: setClassList(classes) };
 };
 
 test('each motion mode brings the card in its own way', () => {
@@ -32,7 +33,24 @@ test('with motion off it simply appears', () => {
   assert.deepEqual([...wrap.classes], []);
 });
 
-test('under Neon the card is traced in by revealNeon before any fallback', () => {
-  const src = readFileSync(new URL('../../../js/ui/motion/control/idleArrival.js', import.meta.url), 'utf8');
-  assert.match(src, /neonMotion\(\) && onTop && neonReveal\(card, true/);
+// A page Neon can paint its light on: the light's canvas lands in the body, and the card wears no fallback flight.
+test('under Neon the card is traced in by its own light before any fallback; an open window over it takes the fallback', () => {
+  const frames = [];
+  const doc = installDom({}, { requestAnimationFrame: (fn) => frames.push(fn), cancelAnimationFrame() {},
+    getComputedStyle: () => ({ getPropertyValue: () => '', borderRadius: '8px' }) });
+  doc.createElement = (tag) => createStubElement(tag, tag === 'canvas' ? { getContext: () => paintRecorder() } : {});
+  let open = [];
+  doc.querySelectorAll = (sel) => (sel === '.app-modal-overlay.modal-open' ? open : []);
+  try {
+    setMotionPrefs({ mode: 'neon' });
+    const button = createStubElement('button', { getBoundingClientRect: () => ({ left: 10, top: 10, width: 120, height: 80, right: 130, bottom: 90 }),
+      animate: () => ({ cancel() {}, finished: Promise.resolve() }), isConnected: true });
+    const wrap = Object.assign(card(), { querySelector: (sel) => (sel === '.idle-create-btn' ? button : null) });
+    arriveIdleCard(wrap);
+    assert.deepEqual([[...wrap.classes], doc.body.children.length], [[], 1], 'the light plays, and no flight class goes on');
+    open = [{ contains: () => false }];
+    const covered = Object.assign(card(), { querySelector: (sel) => (sel === '.idle-create-btn' ? button : null) });
+    arriveIdleCard(covered);
+    assert.deepEqual([...covered.classes], ['idle-arriving-neon'], 'under an open window the card arrives in the page alone');
+  } finally { doc.restore(); }
 });

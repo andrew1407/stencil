@@ -86,104 +86,109 @@ namespace stencil::gui {
     }
     // Title-bar press starts the drag POLL (never consumed - Qt's own dock drag runs on the same
     // press). Poll-based because the native floating-window drag swallows the move/release events.
-    if (obj == chrome.titleBar) {
-      /* Browser parity (ui/chat/dock.js): the compact popover's bar DRAGS like any other, and
-       * the drag adopts the layout — titleDragStarted clears the compact flag, so what moves
-       * is a float the user chose, not a popover still pinned to its icon. Only the
-       * double-click float/dock toggle stays swallowed: the browser's header has none. */
-      if (compactPopover && event->type() == QEvent::MouseButtonDblClick) return true;
-      // Test seam installed (offscreen, no real cursor) → the poll path.
-      if (dragPosProbe) {
-        if (event->type() == QEvent::MouseButtonPress &&
-            static_cast<QMouseEvent*>(event)->button() == Qt::LeftButton)
-          startDragPoll();
-        return QDockWidget::eventFilter(obj, event);
-      }
-      // Drive the drag ourselves and CONSUME the events so Qt never starts its own move: Qt's
-      // floating-dock drag becomes a window-server move on macOS, which swallows the release.
-      switch (event->type()) {
-        case QEvent::MouseButtonPress: {
-          auto* me = static_cast<QMouseEvent*>(event);
-          if (me->button() != Qt::LeftButton) break;
-          manualDrag = true;
-          manualDragging = false;
-          chrome.titleBar->setCursor(Qt::OpenHandCursor);   // drag ended — back to "grab me"
-          dragStartCursor = me->globalPosition().toPoint();
-          // Explicit grab: once the cursor leaves the bar the moves would be delivered to whatever is
-          // underneath, and the drag (and its zones) would never start.
-          chrome.titleBar->grabMouse();
-          return true;
-        }
-        case QEvent::MouseMove: {
-          if (!manualDrag) break;
-          const QPoint g = static_cast<QMouseEvent*>(event)->globalPosition().toPoint();
-          if (!manualDragging) {
-            if ((g - dragStartCursor).manhattanLength() < QApplication::startDragDistance())
-              return true;
-            manualDragging = true;
-            chrome.titleBar->setCursor(Qt::ClosedHandCursor);
-            setNativeDockingSuppressed(true);
-            if (!isFloating()) {
-              // Tear off under the cursor, at the compact float default —
-              // the browser's undock-at-the-pointer behaviour.
-              setFloating(true);
-              resize(FLOATING_SIZE);
-              manualGrabOffset = QPoint(qMin(FLOATING_SIZE.width() / 2, 140), 12);
-            } else {
-              manualGrabOffset = g - frameGeometry().topLeft();
-            }
-            dragActive = true;
-            emit titleDragStarted();
-          }
-          move(g - manualGrabOffset);
-          emit titleDragMoved(g);
-          return true;
-        }
-        case QEvent::MouseButtonRelease: {
-          if (!manualDrag) break;
-          const QPoint g = static_cast<QMouseEvent*>(event)->globalPosition().toPoint();
-          const bool dragged = manualDragging;
-          manualDrag = manualDragging = false;
-          chrome.titleBar->setCursor(Qt::OpenHandCursor);   // drag ended — back to "grab me"
-          chrome.titleBar->releaseMouse();
-          setNativeDockingSuppressed(false);   // dock AFTER the restore
-          if (dragged) {
-            dragActive = false;
-            emit titleDragFinished(g);
-          }
-          return true;
-        }
-        default:
-          break;
-      }
+    if (obj == chrome.titleBar) return filterTitleBar(obj, event);
+    if (obj == input && event->type() == QEvent::KeyPress) return filterInputKey(obj, event);
+    return QDockWidget::eventFilter(obj, event);
+  }
+
+  bool ChatDock::filterTitleBar(QObject* obj, QEvent* event) {
+    /* Browser parity (ui/chat/dock.js): the compact popover's bar DRAGS like any other, and
+     * the drag adopts the layout — titleDragStarted clears the compact flag, so what moves
+     * is a float the user chose, not a popover still pinned to its icon. Only the
+     * double-click float/dock toggle stays swallowed: the browser's header has none. */
+    if (compactPopover && event->type() == QEvent::MouseButtonDblClick) return true;
+    // Test seam installed (offscreen, no real cursor) → the poll path.
+    if (dragPosProbe) {
+      if (event->type() == QEvent::MouseButtonPress &&
+          static_cast<QMouseEvent*>(event)->button() == Qt::LeftButton)
+        startDragPoll();
       return QDockWidget::eventFilter(obj, event);
     }
-    if (obj == input && event->type() == QEvent::KeyPress) {
-      auto* ke = static_cast<QKeyEvent*>(event);
-      // Paste: an image on the clipboard (or image/video file URLs) becomes an
-      // attachment; plain text falls through to the normal paste.
-      if (ke->matches(QKeySequence::Paste)) {
-        if (attachFromMimeData(QGuiApplication::clipboard()->mimeData())) return true;
-        return QDockWidget::eventFilter(obj, event);
-      }
-      // Word delete, spelled out rather than left to the platform's standard-key table: Qt's mapping
-      // for it varies by platform (here it arrived as a plain Backspace and ate one character).
-      if ((ke->key() == Qt::Key_Backspace || ke->key() == Qt::Key_Delete) &&
-          (ke->modifiers() & (Qt::AltModifier | Qt::ControlModifier))) {
-        const auto toward = ke->key() == Qt::Key_Backspace ? QTextCursor::PreviousWord
-                                                           : QTextCursor::NextWord;
-        QTextCursor c = input->textCursor();
-        if (!c.hasSelection()) c.movePosition(toward, QTextCursor::KeepAnchor);
-        c.removeSelectedText();
-        input->setTextCursor(c);
+    // Drive the drag ourselves and CONSUME the events so Qt never starts its own move: Qt's
+    // floating-dock drag becomes a window-server move on macOS, which swallows the release.
+    switch (event->type()) {
+      case QEvent::MouseButtonPress: {
+        auto* me = static_cast<QMouseEvent*>(event);
+        if (me->button() != Qt::LeftButton) break;
+        manualDrag = true;
+        manualDragging = false;
+        chrome.titleBar->setCursor(Qt::OpenHandCursor);   // drag ended — back to "grab me"
+        dragStartCursor = me->globalPosition().toPoint();
+        // Explicit grab: once the cursor leaves the bar the moves would be delivered to whatever is
+        // underneath, and the drag (and its zones) would never start.
+        chrome.titleBar->grabMouse();
         return true;
       }
-      // Enter sends; Shift+Enter inserts a newline (browser textarea convention).
-      if ((ke->key() == Qt::Key_Return || ke->key() == Qt::Key_Enter) &&
-          !(ke->modifiers() & Qt::ShiftModifier)) {
-        submit();
+      case QEvent::MouseMove: {
+        if (!manualDrag) break;
+        const QPoint g = static_cast<QMouseEvent*>(event)->globalPosition().toPoint();
+        if (!manualDragging) {
+          if ((g - dragStartCursor).manhattanLength() < QApplication::startDragDistance())
+            return true;
+          manualDragging = true;
+          chrome.titleBar->setCursor(Qt::ClosedHandCursor);
+          setNativeDockingSuppressed(true);
+          if (!isFloating()) {
+            // Tear off under the cursor, at the compact float default —
+            // the browser's undock-at-the-pointer behaviour.
+            setFloating(true);
+            resize(FLOATING_SIZE);
+            manualGrabOffset = QPoint(qMin(FLOATING_SIZE.width() / 2, 140), 12);
+          } else {
+            manualGrabOffset = g - frameGeometry().topLeft();
+          }
+          dragActive = true;
+          emit titleDragStarted();
+        }
+        move(g - manualGrabOffset);
+        emit titleDragMoved(g);
         return true;
       }
+      case QEvent::MouseButtonRelease: {
+        if (!manualDrag) break;
+        const QPoint g = static_cast<QMouseEvent*>(event)->globalPosition().toPoint();
+        const bool dragged = manualDragging;
+        manualDrag = manualDragging = false;
+        chrome.titleBar->setCursor(Qt::OpenHandCursor);   // drag ended — back to "grab me"
+        chrome.titleBar->releaseMouse();
+        setNativeDockingSuppressed(false);   // dock AFTER the restore
+        if (dragged) {
+          dragActive = false;
+          emit titleDragFinished(g);
+        }
+        return true;
+      }
+      default:
+        break;
+    }
+    return QDockWidget::eventFilter(obj, event);
+  }
+
+  bool ChatDock::filterInputKey(QObject* obj, QEvent* event) {
+    auto* ke = static_cast<QKeyEvent*>(event);
+    // Paste: an image on the clipboard (or image/video file URLs) becomes an
+    // attachment; plain text falls through to the normal paste.
+    if (ke->matches(QKeySequence::Paste)) {
+      if (attachFromMimeData(QGuiApplication::clipboard()->mimeData())) return true;
+      return QDockWidget::eventFilter(obj, event);
+    }
+    // Word delete, spelled out rather than left to the platform's standard-key table: Qt's mapping
+    // for it varies by platform (here it arrived as a plain Backspace and ate one character).
+    if ((ke->key() == Qt::Key_Backspace || ke->key() == Qt::Key_Delete) &&
+        (ke->modifiers() & (Qt::AltModifier | Qt::ControlModifier))) {
+      const auto toward = ke->key() == Qt::Key_Backspace ? QTextCursor::PreviousWord
+                                                         : QTextCursor::NextWord;
+      QTextCursor c = input->textCursor();
+      if (!c.hasSelection()) c.movePosition(toward, QTextCursor::KeepAnchor);
+      c.removeSelectedText();
+      input->setTextCursor(c);
+      return true;
+    }
+    // Enter sends; Shift+Enter inserts a newline (browser textarea convention).
+    if ((ke->key() == Qt::Key_Return || ke->key() == Qt::Key_Enter) &&
+        !(ke->modifiers() & Qt::ShiftModifier)) {
+      submit();
+      return true;
     }
     return QDockWidget::eventFilter(obj, event);
   }

@@ -26,8 +26,14 @@ class _ProjectApi:
     page: dict = dict()
     for _ in range(_MAX_LIST_PAGES):
       r = self._request("GET", "/projects", **page)
-      out.extend((r or {}).get("projects", []) or [])
-      cursor = (r or {}).get("nextCursor")
+      # An empty list may arrive as null (a Go nil slice); any other shape is refused.
+      r = dict() if r is None else r
+      listed = r.get("projects") if isinstance(r, dict) else 0
+      listed = list() if listed is None else listed
+      if not isinstance(listed, list) or not all(isinstance(p, dict) for p in listed):
+        raise ServerError("badResponse", "the server's project list is not a list of records")
+      out.extend(listed)
+      cursor = r.get("nextCursor")
       if not isinstance(cursor, str) or not cursor: return out
       if cursor in seen:
         raise ServerError("badResponse", "the server handed back the same page cursor twice")
@@ -59,7 +65,10 @@ class _ProjectApi:
     """POST /projects → the created ProjectRecord; `expiresAt` is epoch ms, and a None value is
     dropped so the server applies its default."""
     body = {k: v for k, v in kw.items() if v is not None}
-    return self._request("POST", "/projects", body=body)
+    rec = self._request("POST", "/projects", body=body)
+    if not isinstance(rec, dict) or not isinstance(rec.get("id"), str) or not rec["id"]:
+      raise ServerError("badResponse", "the server's reply names no project")
+    return rec
 
   def update_project(
     self,

@@ -151,7 +151,7 @@ public sealed class EditCommands
     // 21/2, 5in, 148mm; any other number double.Parse took before is still cm.
     private static bool tryParseDimCm(string arg, out double cm) =>
         LengthNumber.TryParseCm(arg, out cm)
-        || double.TryParse(arg, NumberStyles.Float, CultureInfo.InvariantCulture, out cm);
+        || (double.TryParse(arg, NumberStyles.Float, CultureInfo.InvariantCulture, out cm) && double.IsFinite(cm));
 
     public async Task CropAsync(long userId, long chatId, BotCommand cmd, CancellationToken ct)
     {
@@ -206,6 +206,13 @@ public sealed class EditCommands
     public async Task FilterAsync(long userId, long chatId, BotCommand cmd, CancellationToken ct)
     {
         if (cmd.ArgumentText.Length == 0)
+        {
+            await _bot.SendMessage(chatId, Replies.FilterVariants(), replyMarkup: Keyboards.FilterSubmenu(), cancellationToken: ct);
+            return;
+        }
+        // The CLI refuses any other value at render time, after it was stored: checked first.
+        if (!(cmd.ArgumentText.ToLowerInvariant() is "bw" or "sepia" or "invert" or "contour" or "none"
+            || ColorSpec.IsValid(cmd.ArgumentText)))
         {
             await _bot.SendMessage(chatId, Replies.FilterVariants(), replyMarkup: Keyboards.FilterSubmenu(), cancellationToken: ct);
             return;

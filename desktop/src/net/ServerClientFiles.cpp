@@ -1,4 +1,5 @@
 #include "ServerClient.hpp"
+#include "projectExpiry.hpp"
 
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -34,7 +35,7 @@ namespace stencil::net {
                    meta.blankColor = p.value("blankColor").toString();
                    for (const QJsonValue& kv : p.value("keywords").toArray())
                      if (!kv.toString().isEmpty()) meta.keywords << kv.toString();
-                   meta.expiresAt = static_cast<qint64>(p.value("expiresAt").toDouble());
+                   meta.expiresAt = model::expiryStampOf(p.value("expiresAt"));
                    meta.hasImage = p.value("hasImage").toBool();
                    meta.imageW = p.value("imageW").toInt();
                    meta.imageH = p.value("imageH").toInt();

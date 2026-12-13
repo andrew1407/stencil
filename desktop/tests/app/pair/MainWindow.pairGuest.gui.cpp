@@ -18,19 +18,16 @@ using stencil::net::ServerClient;
 using namespace stencil::gui;
 namespace pair = stencil::net::pair;
 
+using stencil::guitest::PairPlan;
+
 class MainWindowGuiTest : public QObject {
   Q_OBJECT
 
   // `host` shares its open local project; `guest` joins it over a loopback link.
+  static bool pairOver(MainWindow& host, MainWindow& guest, const stencil::guitest::PairPlan& plan, QString* sharedId = nullptr);
   static QString pairUp(MainWindow& host, MainWindow& guest) {
-    PairFollow::writeOn(true);
-    host.loadImageWithLayout(QImage::fromData(stencil::guitest::pngOf(Qt::white)), stencil::guitest::layoutOf({}));
-    host.projectHost.createLocalProject(QStringLiteral("shared %1").arg(QDateTime::currentMSecsSinceEpoch()), false);
-    const QString id = host.projectHost.activeProjectId;
-    // an editor guest, as an edit invite makes it
-    if (!linkPair(*host.pairing, *guest.pairing, QStringLiteral("edit"), QStringLiteral("gui-secret")))
-      return QString();
-    return id;
+    QString id;   // an editor guest, as an edit invite makes it; joined is up
+    return pairOver(host, guest, {"edit", "gui-secret", "shared", PairPlan::JOINED, /*show=*/false}, &id) ? id : QString();
   }
 
   // The row menu's labels, read while it is up, then closed.
@@ -211,6 +208,8 @@ class MainWindowGuiTest : public QObject {
     host.pairing->leave();
   }
 };
+
+#include "../../MainWindowPairUp.gui.hpp"
 
 STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.pairGuest.gui.moc"

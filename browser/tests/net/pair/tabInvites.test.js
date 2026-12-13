@@ -8,8 +8,9 @@ import { FakeRTCPeerConnection } from '../../helpers/fakeRtc.js';
 import { PairController } from '../../../js/net/pair/controller.js';
 import { ConnectionManager } from '../../../js/net/connectionManager.js';
 import { TabRelay } from '../../../js/net/pair/rtc/tabs.js';
+import { until } from '../../helpers/timers.js';
+import { STORE } from '../../helpers/pairRig.js';
 
-const STORE = { get: () => null, getMeta: () => null, upsert: () => {}, list: () => [] };
 const hostRig = () => {
   const host = new PairController({ connections: new ConnectionManager(), activeProjectId: null, storage: { store: STORE } },
     { RTCPeerConnectionImpl: FakeRTCPeerConnection, name: () => 'Host' });
@@ -64,7 +65,7 @@ test('offers from tabs that never withdrew are held up to caps.maxGuests, the ol
   b.onOffer((o) => offers.push(o));
   const raw = new BroadcastChannel('stencil_pair');
   for (let i = 0; i < PAIR.caps.maxGuests + 3; i++) raw.postMessage({ t: 'offer', from: `gone${i}`, to: b.id, code: 'C' });
-  await new Promise((r) => setTimeout(r, 30));
+  await until(() => offers.length === PAIR.caps.maxGuests + 3, 'every offer arrived');
   assert.deepEqual(offers.map((o) => o.signal.aborted), offers.map((_, i) => i < 3));
   raw.close(); b.close();
 });
@@ -80,7 +81,7 @@ test('a tab\'s name crosses the relay cut by code points, and one longer than ca
   a.onOffer((o) => offers.push(o));
   raw.postMessage({ t: 'offer', from: 'x', to: a.id, code: 'C', name: '\u{1F600}'.repeat(PAIR.caps.maxNameChars) });
   raw.postMessage({ t: 'offer', from: 'y', to: a.id, code: 'C', name: '\u{1F600}'.repeat(PAIR.caps.maxNameChars + 1) });
-  await new Promise((r) => setTimeout(r, 30));
+  await until(() => offers.length === 2, 'both offers arrived');
   assert.deepEqual(offers.map((o) => o.name.length), [PAIR.caps.maxNameChars * 2, 0]);
   raw.close(); a.close(); b.close();
 });
@@ -91,7 +92,6 @@ test('an answer past the code cap rejects the invite at once, not at its timeout
   const raw = new BroadcastChannel('stencil_pair');
   t.after(() => { a.close(); b.close(); raw.close(); });
   b.onOffer(() => raw.postMessage({ t: 'answer', to: a.id, from: b.id, code: 'x'.repeat(PAIR.code.maxCodeChars + 1) }));
-  const started = Date.now();
-  await assert.rejects(a.invite(b.id, { code: 'ONE' }, 1500), (e) => e.code === 'badCode');
-  assert.ok(Date.now() - started < 1000, 'settled by the answer, not the clock');
+  // The timeout's own rejection carries no code, so `badCode` alone says the answer settled it, not the clock.
+  await assert.rejects(a.invite(b.id, { code: 'ONE' }, 60_000), (e) => e.code === 'badCode');
 });

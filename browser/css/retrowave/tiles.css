@@ -66,7 +66,6 @@
     --rw-c: color-mix(in srgb, var(--rw-muted) 55%, transparent);
     background: transparent;
     box-shadow: none;
-    text-shadow: none;
     opacity: 0.75;
 }
 :root[data-skin="retrowave"] :is(button, .btn-icon):disabled .ic { filter: none; }
@@ -96,7 +95,6 @@
     box-shadow: 0 0 0 1px var(--rw-a), 0 0 calc(14px * var(--rw-glow-k) * var(--rw-surge)) var(--rw-a),
                 inset 0 0 10px color-mix(in srgb, var(--rw-a) 30%, transparent);
 }
-:root[data-skin="retrowave"] #project-name-input:is(:read-only, :disabled) { background: transparent; border-color: transparent; }
 :root[data-skin="retrowave"] :is(input[type="checkbox"], input[type="radio"], input[type="range"]) { accent-color: var(--rw-c); }
 :root[data-skin="retrowave"] input[type="color"] { border: 1.5px solid var(--rw-c); border-radius: 6px; background: var(--rw-tile); }
 :root[data-skin="retrowave"] .ctrl-section + .ctrl-section::before {
@@ -118,8 +116,8 @@
     gap: 8px; padding-bottom: 10px; border-bottom-color: color-mix(in srgb, var(--rw-a) 35%, transparent);
 }
 :root[data-skin="retrowave"] .oi-tab {
-    background: transparent; border: 1.5px solid transparent; border-radius: 10px; margin-bottom: 0;
-    color: var(--rw-a); box-shadow: none; transition: color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+    border: 1.5px solid transparent; border-radius: 10px; margin-bottom: 0;
+    color: var(--rw-a); transition: color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
     text-shadow: 0 0 calc(6px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--rw-a) 70%, transparent);
 }
 :root[data-skin="retrowave"] .oi-tab .ic {

@@ -5,22 +5,15 @@
 // an export the shape file omits is an undocumented contract.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { filesUnder } from './helpers/moduleSource.js';
 
 const JS = fileURLToPath(new URL('../js', import.meta.url));
 const read = (p) => readFileSync(p, 'utf8');
 
-const walk = (dir, ext = '.d.ts', out = []) => {
-  for (const e of readdirSync(dir, { withFileTypes: true })) {
-    const p = path.join(dir, e.name);
-    if (e.isDirectory()) { if (e.name !== 'wasm') walk(p, ext, out); }
-    else if (e.name.endsWith(ext)) out.push(p);
-  }
-  return out;
-};
-const FILES = walk(JS).sort();
+const FILES = filesUnder(JS, { ext: '.d.ts' }).sort();
 const rel = (p) => path.relative(JS, p);
 
 // Names listed in an `export { a, b as c }` clause; `type` re-exports emit nothing.
@@ -60,37 +53,44 @@ test('every shape file stands beside a module, or declares types only', () => {
   assert.deepEqual(orphans, [], 'these .d.ts declare values for a module that is gone');
 });
 
-for (const file of FILES) {
-  const name = rel(file);
-  const src = read(file);
-  const js = file.replace(/\.d\.ts$/, '.js');
-  if (!existsSync(js)) continue;
-  const declared = declaredValues(src);
+// One walker per check: each runs over every shape file and names every offender, so a
+// failure still says which file and which claim, without one test per file per check.
+const SHAPES = FILES.filter((file) => existsSync(file.replace(/\.d\.ts$/, '.js')))
+  .map((file) => ({ file, name: rel(file), src: read(file), js: file.replace(/\.d\.ts$/, '.js') }));
 
-  test(`${name}: declares real shapes and ships no behaviour`, () => {
-    assert.ok(declaredTypes(src).length + declared.size, `${name} declares nothing — it documents nothing`);
-    assert.ok(!/^export (?:declare )?(?:const|let|var) \w+\s*=/m.test(src), `${name} assigns a value — a .d.ts only declares`);
-    assert.ok(!/\bany\b/.test(src.replace(/\/\/.*|\/\*[\s\S]*?\*\//g, '')), `${name} uses any — name the shape`);
-  });
+test('every shape file declares real shapes and ships no behaviour', () => {
+  const problems = SHAPES.flatMap(({ name, src }) => [
+    declaredTypes(src).length + declaredValues(src).size ? null : `${name} declares nothing — it documents nothing`,
+    /^export (?:declare )?(?:const|let|var) \w+\s*=/m.test(src) ? `${name} assigns a value — a .d.ts only declares` : null,
+    /\bany\b/.test(src.replace(/\/\/.*|\/\*[\s\S]*?\*\//g, '')) ? `${name} uses any — name the shape` : null,
+  ]).filter(Boolean);
+  assert.ok(SHAPES.length > 0, 'no shape file found under js/');
+  assert.deepEqual(problems, []);
+});
 
-  test(`${name}: declares exactly what the module exports`, () => {
-    const actual = moduleExports(read(js));
-    assert.ok(!/^export \*/m.test(read(js)), `${name}: a barrel with export * cannot be checked — drop the shape file`);
-    const stale = sorted(declared).filter((n) => !actual.has(n));
-    const missing = sorted(actual).filter((n) => !declared.has(n));
-    assert.deepEqual(stale, [], `${name} declares exports the module no longer has`);
-    assert.deepEqual(missing, [], `${name} omits exports the module has`);
+test('every shape file declares exactly what its module exports', () => {
+  const problems = SHAPES.flatMap(({ name, src, js }) => {
+    const code = read(js);
+    if (/^export \*/m.test(code)) return [`${name}: a barrel with export * cannot be checked — drop the shape file`];
+    const declared = declaredValues(src);
+    const actual = moduleExports(code);
+    return [
+      ...sorted(declared).filter((n) => !actual.has(n)).map((n) => `${name} declares ${n}, which the module no longer exports`),
+      ...sorted(actual).filter((n) => !declared.has(n)).map((n) => `${name} omits ${n}, which the module exports`),
+    ];
   });
+  assert.deepEqual(problems, []);
+});
 
-  test(`${name}: every type it imports resolves to a shape file`, () => {
-    for (const m of src.matchAll(/^import type .*? from '([^']+)'/gm)) {
-      const spec = m[1];
-      assert.match(spec, /^\.{1,2}\//, `${name}: "${spec}" is not a relative import`);
-      const target = path.resolve(path.dirname(file), spec.replace(/\.js$/, '') + '.d.ts');
-      assert.ok(existsSync(target), `${name}: "${spec}" has no shape file`);
-    }
-  });
-}
+test('every type a shape file imports resolves to a shape file', () => {
+  const problems = SHAPES.flatMap(({ file, name, src }) => [...src.matchAll(/^import type .*? from '([^']+)'/gm)].flatMap((m) => {
+    const spec = m[1];
+    if (!/^\.{1,2}\//.test(spec)) return [`${name}: "${spec}" is not a relative import`];
+    const target = path.resolve(path.dirname(file), spec.replace(/\.js$/, '') + '.d.ts');
+    return existsSync(target) ? [] : [`${name}: "${spec}" has no shape file`];
+  }));
+  assert.deepEqual(problems, []);
+});
 
 // Rule 5 — every public module has a sibling .d.ts. Out of scope: a module that exports
 // nothing documents nothing, and a barrel with `export *` may not have one (above), so
@@ -120,7 +120,7 @@ const NO_SHAPE_YET = [
 ];
 
 test('every exporting module has a sibling shape file, or is on the frozen list', () => {
-  const bare = walk(JS, '.js')
+  const bare = filesUnder(JS)
     .filter((f) => !existsSync(f.replace(/\.js$/, '.d.ts')))
     .map((f) => ({ rel: rel(f), src: read(f) }))
     .filter(({ src }) => /^export\b/m.test(src) && !/^export \*/m.test(src))

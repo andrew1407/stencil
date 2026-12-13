@@ -14,6 +14,14 @@ namespace stencil::gui {
     // Native = the platform's own bar (macOS, Unity/GNOME appmenu). The opt-out exists because Qt's export
     // leaves an EMPTY in-window bar on some GNOME setups; Windows ignores the flag.
     w.menuBar()->setNativeMenuBar(hooks.settings->nativeMenuBar);
+    buildFileEditMenus();
+    buildDataMenu();
+    buildViewMenu();
+    buildProjectHelpMenus();
+    noteMenuRows();
+  }
+
+  void MenuBuilder::buildFileEditMenus() {
     // Mnemonics avoid the Alt+letter hotkeys (Alt+F fullscreen, Alt+P points, Alt+L lines, …).
     auto* file = w.menuBar()->addMenu("F&ile");
     file->addAction(hooks.acts->open);
@@ -50,7 +58,9 @@ namespace stencil::gui {
     edit->addAction(hooks.acts->clearAll);
     edit->addAction(hooks.acts->deselect);
     support::revealMenuBarMenu(*edit, *w.menuBar());
+  }
 
+  void MenuBuilder::buildDataMenu() {
     // Data menu (browser toolbar.js Image/Layout cluster).
     auto* data = w.menuBar()->addMenu("&Data");
     data->addAction(hooks.acts->console);
@@ -78,7 +88,9 @@ namespace stencil::gui {
     support::revealSubmenu(*dlImgMenu, *data, *dlImgMenu->menuAction());
     data->addAction(hooks.acts->pasteImage);
     support::revealMenuBarMenu(*data, *w.menuBar());
+  }
 
+  void MenuBuilder::buildViewMenu() {
     auto* view = w.menuBar()->addMenu("&View");
     view->addAction(hooks.acts->zoomIn);
     view->addAction(hooks.acts->zoomOut);
@@ -123,7 +135,9 @@ namespace stencil::gui {
     view->addAction(hooks.acts->incognito);
     view->addAction(hooks.acts->settings);
     support::revealMenuBarMenu(*view, *w.menuBar());
+  }
 
+  void MenuBuilder::buildProjectHelpMenus() {
     auto* project = w.menuBar()->addMenu("P&roject");
     project->addAction(hooks.acts->projects);
     project->addActions({hooks.acts->connect, hooks.acts->pair});
@@ -150,7 +164,9 @@ namespace stencil::gui {
     help->addAction(hooks.acts->info);
     help->addAction(hooks.acts->shortcuts);
     support::revealMenuBarMenu(*help, *w.menuBar());
+  }
 
+  void MenuBuilder::noteMenuRows() {
     // Remember WHICH ROW a menu command came from, so its dialog grows out of that row when the toolbar icon is hidden.
     // Recorded on HOVER: Qt hides the menu before triggered(), so there is no popup left to ask then. Keyboard navigation emits hovered() too.
     for (QMenu* m : w.menuBar()->findChildren<QMenu*>()) {

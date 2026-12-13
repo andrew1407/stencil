@@ -36,6 +36,7 @@ pub fn expandOptions(a: std.mem.Allocator, opts: *options.Options) !bool {
     if (!looksLikeLaunchUri(input)) return false;
     const q = (try uri.parse(a, input)) orelse return false;
     const picture = q.picture orelse return false;
+    if (opts.no_launch_links) return error.LaunchLinksOff;
     // The link is one source; `--blank` or `--source-site` beside it is the parser's DuplicateSource.
     if (opts.blank != null or opts.source_site != null) return error.DuplicateSource;
     switch (picture) {
@@ -147,5 +148,18 @@ test "expandOptions: a picture URL with grammar-looking parameters but no pictur
     try testing.expect(!try expandOptions(arena.allocator(), &o));
     try testing.expectEqualStrings("https://cdn.example/a.png?width=800&name=big", o.input.?);
     var plain = options.Options{ .input = "photo.png" };
+    try testing.expect(!try expandOptions(arena.allocator(), &plain));
+}
+
+test "--no-launch-links refuses a launch link naming a picture and leaves a plain picture URL alone" {
+    var arena = std.heap.ArenaAllocator.init(testing.allocator);
+    defer arena.deinit();
+    const parse = @import("parse.zig").parse;
+    const argv = [_][:0]const u8{ "--no-launch-links", "-i", "https://app.example/#server=http://h:8090&id=p_1", "out.png" };
+    var o = try parse(&argv);
+    try testing.expect(o.no_launch_links);
+    try testing.expectError(error.LaunchLinksOff, expandOptions(arena.allocator(), &o));
+    try testing.expect(o.server == null);
+    var plain = options.Options{ .input = "https://cdn.example/a.png?width=800", .no_launch_links = true };
     try testing.expect(!try expandOptions(arena.allocator(), &plain));
 }

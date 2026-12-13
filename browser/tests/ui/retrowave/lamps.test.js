@@ -3,8 +3,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { fileURLToPath } from 'node:url';
-import { inventory, sheetsOf } from '../../../../tools/repo/cssInventory.mjs';
+import { inventory } from '../../../../tools/repo/cssInventory.mjs';
+import { appSheets } from '../../helpers/css.js';
 
 const { startLamps, litSelector, FLICKER_CLASS, FLICKER_NAMES, FLICKER_MS, WAIT_MS, MAX_LIT, FRAME_SHARE } = await import('../../../js/ui/retrowave/lamps.js');
 const { FRAME_SELECTOR, OPEN_WINDOW_SELECTOR, LAMP_PAGE } = await import('../../../js/ui/retrowave/lampFrames.js');
@@ -152,8 +152,7 @@ test('the tubes are every rule the retrowave sheets light by --rw-on, nested or 
 });
 
 test('the shipped sheets light every frame the picks favour, and nothing a tile rule leaves out', () => {
-  const root = fileURLToPath(new URL('../../../', import.meta.url));
-  const { rules } = inventory(sheetsOf(`${root}index.html`, root).filter((s) => s.name.startsWith('css/retrowave/')));
+  const { rules } = inventory(appSheets().filter((s) => s.name.startsWith('css/retrowave/')));
   const sheet = { cssRules: Object.entries(rules).filter(([key]) => key.startsWith('|')).map(([key, decls]) => ({
     selectorText: key.slice(1), style: { cssText: Object.entries(decls).map(([k, v]) => `${k}: ${v};`).join(' ') } })) };
   const tubes = litSelector([sheet]);

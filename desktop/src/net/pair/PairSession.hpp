@@ -53,7 +53,8 @@ namespace stencil::net::pair {
     bool removeGuest(int id);
     // As host, sets what guest `id` may do (§6b) and tells it; false for no such guest or word.
     bool setGuestAccess(int id, const QString& access);
-    void share(const PairEntry& entry);
+    // False only when the host refused the record, over caps.maxRecordBytes (§6).
+    bool share(const PairEntry& entry);
     bool unshare(const QString& id);
     // As host, where the guests' editors are led (§6a); nullopt stops leading.
     void focus(const std::optional<PairFocus>& f);

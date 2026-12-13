@@ -7,7 +7,7 @@ const logo = @import("../../src/app/logo.zig");
 const pair = @import("../../src/pair/pair.zig");
 const image = @import("../../src/media/image.zig");
 const boundary = @import("../../src/console/handlers/pair/boundary.zig");
-const Link = @import("../../src/pair/link/link.zig").Link;
+const pairRig = @import("../pair/rig.zig");
 const Capture = @import("console_harness.zig").Capture;
 const testing = std.testing;
 
@@ -19,18 +19,14 @@ pub const Rig = struct {
     pub fn start(self: *Rig, io: std.Io) !void {
         const a = testing.allocator;
         try self.host.startHosting();
-        const hid = try self.share();
+        try self.share();
         const guest = try pair.Pairing.create(a, io, "Guest Box", .{});
         self.session.pair.pairing = guest;
-        guest.lock();
-        const gid = guest.newId();
-        guest.unlock();
-        try self.host.admitLink(.{ .id = hid, .body = .{ .loopback = gid }, .inbox = &guest.inbox }, "s3cret");
-        try guest.joinLink(.{ .id = gid, .body = .{ .loopback = hid }, .inbox = &self.host.inbox }, "s3cret");
+        try pairRig.linkUp(self.host, guest);
     }
 
-    /// Shares `p1` and leads to it; returns the host's end of the link to come.
-    fn share(self: *Rig) !u32 {
+    /// Shares `p1` and leads to it.
+    fn share(self: *Rig) !void {
         self.host.lock();
         defer self.host.unlock();
         const store = &self.host.host.?.store;
@@ -38,17 +34,15 @@ pub const Rig = struct {
         var px: [4 * 3 * 4]u8 = @splat(200);
         try store.setFile(store.get("p1").?, "original", try image.encode(testing.allocator, .{ .width = 4, .height = 3, .pixels = &px }, .png), "png");
         try self.host.host.?.setFocus(true, "p1", "Shared");
-        return self.host.newId();
     }
 
     /// Runs the prompt boundary until `done` holds, five seconds at most.
     pub fn until(self: *Rig, io: std.Io, done: *const fn (*console.Session) bool) !void {
-        const t0 = std.Io.Clock.now(.awake, io).toMilliseconds();
+        const d = pairRig.Deadline.start(io, 5000);
         while (true) {
             _ = boundary.poll(&self.session, io);
             if (done(&self.session)) return;
-            if (std.Io.Clock.now(.awake, io).toMilliseconds() - t0 > 5000) return error.Timeout;
-            try io.sleep(.fromMilliseconds(10), .awake);
+            try d.tick();
         }
     }
 };
@@ -149,7 +143,7 @@ test "pair guest: its join names its access, and the host's change to it is said
     try testing.expect(std.mem.indexOf(u8, cap.text(), "joined \"Host Mac\" as a viewer — its projects are read-only here") != null);
 
     cap.buf.clearRetainingCapacity();
-    try testing.expect(r.host.guestAccess(1, .edit));
+    try testing.expect(r.host.guestAccess(pairRig.code, .edit) != null);
     try r.until(io, madeEditor);
     try testing.expect(std.mem.indexOf(u8, cap.text(), "\"Host Mac\" made you an editor\n") != null);
     cap.buf.clearRetainingCapacity();
@@ -176,12 +170,13 @@ test "pair guest: a guest the host removes is told why, and '/pair remove' ends 
     try r.start(io);
     try r.until(io, joinedSeen);
     cap.buf.clearRetainingCapacity();
-    try testing.expect(!r.host.removeGuest(2));
-    try testing.expect(r.host.removeGuest(1));
+    try testing.expect(r.host.removeGuest("87654321") == null);
+    try testing.expect(r.host.removeGuest(pairRig.code) != null);
     try r.until(io, over);
     try testing.expect(std.mem.indexOf(u8, cap.text(), "pairing ended (the host removed you)") != null);
 
-    // The same host as a console: its '/pair remove' names the guest, once, and a wrong number is refused.
+    // The same host as a console: its '/pair remove' names the guest by its verification code, once, and
+    // a code no guest has, or a row number, is refused.
     var host = console.Session{ .gpa = a };
     defer host.deinit();
     const guest = try pair.Pairing.create(a, io, "Guest Box", .{});
@@ -189,32 +184,29 @@ test "pair guest: a guest the host removes is told why, and '/pair remove' ends 
     _ = try console.handle(&host, io, "/blank 40 30 white");
     _ = try console.handle(&host, io, "/pair host");
     const hp = host.pair.pairing.?;
-    hp.lock();
-    const hid = hp.newId();
-    hp.unlock();
-    guest.lock();
-    const gid = guest.newId();
-    guest.unlock();
-    try hp.admitLink(.{ .id = hid, .body = .{ .loopback = gid }, .inbox = &guest.inbox }, "s3cret");
-    try guest.joinLink(.{ .id = gid, .body = .{ .loopback = hid }, .inbox = &hp.inbox }, "s3cret");
-    const t0 = std.Io.Clock.now(.awake, io).toMilliseconds();
+    try pairRig.linkUp(hp, guest);
+    const arrived = pairRig.Deadline.start(io, 5000);
     while (hp.status().guests().len != 1) {
         _ = boundary.poll(&host, io);
-        if (std.Io.Clock.now(.awake, io).toMilliseconds() - t0 > 5000) return error.Timeout;
-        try io.sleep(.fromMilliseconds(10), .awake);
+        try arrived.tick();
     }
     _ = boundary.poll(&host, io);
     cap.buf.clearRetainingCapacity();
-    _ = try console.handle(&host, io, "/pair remove 2");
-    try testing.expect(std.mem.indexOf(u8, cap.text(), "no guest 2") != null);
+    _ = try console.handle(&host, io, "/pair access 12345678 edit");
+    try testing.expectEqualStrings("\"Guest Box\" (verification 12345678) is now an editor\n", cap.text());
+    cap.buf.clearRetainingCapacity();
+    _ = try console.handle(&host, io, "/pair remove 87654321");
+    try testing.expect(std.mem.indexOf(u8, cap.text(), "no one guest has verification 87654321") != null);
     cap.buf.clearRetainingCapacity();
     _ = try console.handle(&host, io, "/pair remove 1");
+    try testing.expect(std.mem.indexOf(u8, cap.text(), "usage: /pair") != null);
+    cap.buf.clearRetainingCapacity();
+    _ = try console.handle(&host, io, "/pair remove 12345678");
     try testing.expectEqualStrings("removed \"Guest Box\" — 0 paired now\n", cap.text());
-    const t1 = std.Io.Clock.now(.awake, io).toMilliseconds();
+    const removed = pairRig.Deadline.start(io, 5000);
     while (guest.status().state != .ended) {
         _ = boundary.poll(&host, io);
-        if (std.Io.Clock.now(.awake, io).toMilliseconds() - t1 > 5000) return error.Timeout;
-        try io.sleep(.fromMilliseconds(10), .awake);
+        try removed.tick();
     }
     try testing.expectEqual(pair.config.Close.removed, guest.status().end_code);
     for (0..10) |_| _ = boundary.poll(&host, io);

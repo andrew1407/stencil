@@ -11,12 +11,12 @@ export declare const clearWay: (app: DrawingApp | null, doc?: Document) => void;
 /** Run the show and post the notice. Gated to the bare window unless `replace` clears the way. */
 export declare const activateShow: (name: string, app: DrawingApp, origin?: StagePoint | null,
   opts?: { replace?: boolean; scene?: boolean }) => boolean | Promise<boolean>;
-/** The session skins by effect, keyed by each session's own name. */
-export declare const SKIN_SESSIONS: Readonly<Record<string, import('../skin/session.js').SkinSession>>;
 /** The `<name>Mode` switch: on activates (the skin alone for webcore), off closes; idempotent. */
 export declare const setShow: (name: string, app: DrawingApp, on: boolean) => void;
 /** Re-wears the skin stored at the last close in the user's own motion and accent; whether one went on. */
 export declare const restoreSkin: (app: DrawingApp, doc?: Document) => Promise<boolean>;
+/** Fetches the stored skin's module and sheets, so the boot's restore wears it in its own task; null for none. */
+export declare const preloadStoredSkin: (doc?: Document) => Promise<import('../skin/session.js').SkinSession | null>;
 /** The show the mark's hold opens right now, or null. */
 export declare const heldShow: (app: DrawingApp | null) => string | null;
 /** The mark's hold, as a drag of the mark sees it. */

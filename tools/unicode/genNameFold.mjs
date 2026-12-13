@@ -1,0 +1,161 @@
+// Writes the tables behind core/state/nameFold.cpp — the core's copy of the browser's duplicate-name
+// fold, `String(name).trim().toLowerCase()` — read off this Node's own String.prototype.toLowerCase,
+// String.prototype.trim and the \p{Cased} / \p{Case_Ignorable} classes (the Final_Sigma context):
+//   core/state/generated/nameFoldTables.hpp  the lower-case runs, both classes, the trim set
+//   common/fixtures/text/nameFold.json        names and their browser fold, walked by core and browser
+// Before writing, the fold is re-run in JS over those tables and must equal toLowerCase on every vector.
+// Usage: node tools/unicode/genNameFold.mjs [--check]   (--check: exit 1 if either file is stale)
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+const HEADER = path.join(ROOT, 'core', 'state', 'generated', 'nameFoldTables.hpp');
+const VECTORS = path.join(ROOT, 'common', 'fixtures', 'text', 'nameFold.json');
+const SIGMA = 0x3a3, FINAL = 0x3c2, MEDIAL = 0x3c3;
+
+const codePoints = function* () {
+  for (let cp = 0; cp <= 0x10ffff; cp++) if (cp < 0xd800 || cp > 0xdfff) yield cp;
+};
+const ch = (cp) => String.fromCodePoint(cp);
+
+// Runs of code points sharing one delta, every one (stride 1) or every other (stride 2).
+const lowerRuns = () => {
+  const runs = [];
+  let special = null;
+  for (const cp of codePoints()) {
+    if (cp === SIGMA) continue;   // context-dependent: the fold's own rule
+    const low = [...ch(cp).toLowerCase()].map((c) => c.codePointAt(0));
+    if (low.length === 1 && low[0] === cp) continue;
+    if (low.length !== 1) { special = { cp, to: low }; continue; }
+    const delta = low[0] - cp, r = runs[runs.length - 1];
+    const step = r ? cp - r.last : 0;
+    if (r && r.delta === delta && (r.n === 1 ? step <= 2 : step === r.stride)) {
+      if (r.n === 1) r.stride = step;
+      r.last = cp; r.n++;
+      continue;
+    }
+    runs.push({ first: cp, last: cp, delta, stride: 1, n: 1 });
+  }
+  return { runs, special };
+};
+
+const rangesOf = (test) => {
+  const out = [];
+  for (const cp of codePoints()) {
+    if (!test(cp)) continue;
+    const r = out[out.length - 1];
+    if (r && (r[1] === cp - 1 || (r[1] === 0xd7ff && cp === 0xe000))) r[1] = cp;
+    else out.push([cp, cp]);
+  }
+  return out;
+};
+
+const tables = () => {
+  const { runs, special } = lowerRuns();
+  if (!special || special.cp !== 0x130) throw new Error('expected U+0130 as the one multi-code-point lower case');
+  return {
+    runs, special,
+    cased: rangesOf((cp) => /^\p{Cased}$/u.test(ch(cp))),
+    ignorable: rangesOf((cp) => /^\p{Case_Ignorable}$/u.test(ch(cp))),
+    spaces: [...codePoints()].filter((cp) => ch(cp).trim() === ''),
+  };
+};
+
+// The fold over the tables, as core/state/nameFold.cpp runs it.
+const foldWith = (t) => {
+  const inRanges = (rs, cp) => rs.some(([a, b]) => cp >= a && cp <= b);
+  const lower = (cp) => {
+    if (cp === t.special.cp) return t.special.to;
+    const r = t.runs.find((x) => cp >= x.first && cp <= x.last && (cp - x.first) % x.stride === 0);
+    return [r ? cp + r.delta : cp];
+  };
+  const space = new Set(t.spaces);
+  return (s) => {
+    const cps = [...s].map((c) => c.codePointAt(0));
+    let a = 0, b = cps.length;
+    while (a < b && space.has(cps[a])) a++;
+    while (b > a && space.has(cps[b - 1])) b--;
+    const w = cps.slice(a, b), out = [];
+    const cased = (i) => i >= 0 && i < w.length && inRanges(t.cased, w[i]);
+    const skip = (i, step) => { while (i >= 0 && i < w.length && inRanges(t.ignorable, w[i])) i += step; return i; };
+    w.forEach((cp, i) => {
+      if (cp === SIGMA) out.push(cased(skip(i - 1, -1)) && !cased(skip(i + 1, 1)) ? FINAL : MEDIAL);
+      else out.push(...lower(cp));
+    });
+    return String.fromCodePoint(...out);
+  };
+};
+
+const vectorNames = (t) => {
+  const S = ch(SIGMA), ends = (rs) => rs.flatMap(([a, b]) => (a === b ? [a] : [a, b]));
+  const mapped = t.runs.flatMap((r) => [r.first, r.last]).concat(t.special.cp);
+  return [
+    'Photo', '  Photo  ', 'PHOTO', 'Ünïcödé Ñame', 'İstanbul', 'ΟΔΟΣ', 'ΟΔΟΣ.', 'ΟΔΟΣ ΑΣ Σ', 'Σ', 'ΑΣΑ', 'ΆΣ',
+    'ΑΣ́', 'ΑΣ́Β', "Α'Σ", 'ΑΣ\'Β', 'aΣ', '1Σ', 'ΣΑ', 'Привет МИР', 'ՀԱՅ', 'ᲒᲔᲝᲠᲒᲘ', 'Ꭰ Ꮳ', '𐐀𐐨',
+    ' Name　', '﻿Name ', '​Name', 'ǅungla ǈ ǋ', 'ΐ', 'Ⅻ ⓐⒶ', 'ＡＢＣ', '',
+    mapped.map(ch).join(' '),
+    ends(t.cased).map((cp) => ch(cp) + S).join(' '),
+    ends(t.ignorable).map((cp) => `A${ch(cp)}${S} A${S}${ch(cp)} A${S}${ch(cp)}B`).join(' '),
+    t.spaces.map(ch).join('') + 'X' + t.spaces.map(ch).join(''),
+  ];
+};
+
+const hex = (n) => `0x${n.toString(16).toUpperCase()}`;
+const rows = (items, perLine) => {
+  const lines = [];
+  for (let i = 0; i < items.length; i += perLine) lines.push(`    ${items.slice(i, i + perLine).join(', ')},`);
+  return lines.join('\n');
+};
+
+const renderHeader = (t) => `// GENERATED by tools/unicode/genNameFold.mjs from Unicode ${process.versions.unicode} — do not edit.
+// The browser's String.prototype.toLowerCase / trim as tables, for core/state/nameFold.cpp.
+#pragma once
+#include <cstdint>
+
+namespace stencil::core::nameFoldTables {
+
+  // first..last, every \`stride\`-th code point lowers to itself + delta.
+  struct LowerRun { std::uint32_t first, last; std::int32_t delta; std::uint32_t stride; };
+  struct Range { std::uint32_t first, last; };
+
+  constexpr LowerRun LOWER[] = {
+${rows(t.runs.map((r) => `{${hex(r.first)}, ${hex(r.last)}, ${r.delta}, ${r.stride}}`), 4)}
+  };
+  // The one code point whose lower case is two: ${hex(t.special.cp)} -> ${t.special.to.map(hex).join(' ')}.
+  constexpr std::uint32_t SPECIAL = ${hex(t.special.cp)};
+  constexpr std::uint32_t SPECIAL_LOWER[] = {${t.special.to.map(hex).join(', ')}};
+  // \\p{Cased} and \\p{Case_Ignorable}: the context that lowers a capital sigma to its final form.
+  constexpr Range CASED[] = {
+${rows(t.cased.map(([a, b]) => `{${hex(a)}, ${hex(b)}}`), 6)}
+  };
+  constexpr Range CASE_IGNORABLE[] = {
+${rows(t.ignorable.map(([a, b]) => `{${hex(a)}, ${hex(b)}}`), 6)}
+  };
+  // What String.prototype.trim strips.
+  constexpr std::uint32_t SPACES[] = {
+${rows(t.spaces.map(hex), 10)}
+  };
+
+}  // namespace stencil::core::nameFoldTables
+`;
+
+const renderVectors = (names) => JSON.stringify({
+  _comment: 'Names and the browser\'s String(name).trim().toLowerCase() of each, GENERATED by tools/unicode/genNameFold.mjs — do not edit. Walked by core/tests/state/nameFold.test.cpp (core/state/nameFold.cpp) and browser/tests/core/project/meta/nameFold.test.js (the browser itself, on its own runtime).',
+  cases: names.map((name) => ({ name, fold: name.trim().toLowerCase() })),
+}, null, 1) + '\n';
+
+const t = tables();
+const names = vectorNames(t);
+const fold = foldWith(t);
+for (const n of names) if (fold(n) !== n.trim().toLowerCase()) throw new Error(`the table fold disagrees on ${JSON.stringify(n)}`);
+
+const out = [[HEADER, renderHeader(t)], [VECTORS, renderVectors(names)]];
+if (process.argv.includes('--check')) {
+  const stale = out.filter(([file, text]) => { try { return readFileSync(file, 'utf8') !== text; } catch { return true; } });
+  for (const [file] of stale) console.log(`stale: ${path.relative(ROOT, file)}`);
+  console.log(`genNameFold: ${stale.length} stale`);
+  process.exit(stale.length ? 1 : 0);
+}
+for (const [file, text] of out) { mkdirSync(path.dirname(file), { recursive: true }); writeFileSync(file, text); }
+console.log(`genNameFold: ${t.runs.length} runs, ${t.cased.length} cased, ${t.ignorable.length} ignorable, ${names.length} vectors`);

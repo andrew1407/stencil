@@ -1,0 +1,15 @@
+/* The tile layer the tiled skins share (each session declaring `tiles` stamps data-skin-tiles beside data-skin): one
+   rule per element they all dress alike, each skin's own values its --sk-* tokens (css/<skin>/tokens.css). Weighed as
+   :root[data-skin="…"] is, and linked before every skin's sheets, so a skin's own later rule still wins. */
+:root[data-skin-tiles]:where([data-skin]) .container { background: transparent; border-color: transparent; box-shadow: none; }
+:root[data-skin-tiles]:where([data-skin]) .controls { background: var(--sk-controls); }
+:root[data-skin-tiles]:where([data-skin]) .canvas-viewport:is(.canvas-assembling, .canvas-clearing) .canvas-container { box-shadow: none; }
+:root[data-skin-tiles]:where([data-skin]) .incognito-frame .ig-edge { display: none; }
+:root[data-skin-tiles]:where([data-skin]) .app-logo { filter: var(--sk-logo-filter); transition: var(--sk-logo-transition); }
+:root[data-skin-tiles]:where([data-skin]) .app-logo-wrap::before { content: none; }
+:root[data-skin-tiles]:where([data-skin]) #project-name-input:is(:read-only, :disabled) { background: transparent; border-color: transparent; }
+:root[data-skin-tiles]:where([data-skin]) .app-modal-overlay:not(.modal-popover),
+:root[data-skin-tiles]:where([data-skin]) #chat-backdrop { background: var(--sk-scrim); }
+:root[data-skin-tiles]:where([data-skin]) .coordinates-panel.coord-collapsed { overflow: visible; }
+:root[data-skin-tiles]:where([data-skin]) :is(button, select, input, textarea, .btn-icon):disabled { text-shadow: none; }
+:root[data-skin-tiles]:where([data-skin]) .oi-tab { background: transparent; box-shadow: none; }

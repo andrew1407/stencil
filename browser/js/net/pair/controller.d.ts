@@ -66,6 +66,7 @@ export declare class PairController {
   /** The name this device pairs as. */
   displayName(): string;
   host(opts?: { ids?: string[] }): Promise<PairState>;
+  /** Rejects, sharing nothing, for a project whose record is over caps.maxRecordBytes. */
   share(id: string): Promise<void>;
   unshare(id: string): void;
   projectOpened(id: string | null): void;

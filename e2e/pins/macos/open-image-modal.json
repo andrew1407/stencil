@@ -715,7 +715,7 @@
         "font-family": "Arial",
         "padding": "8px 10px",
         "gap": "6px",
-        "width": "106.2px",
+        "width": "142px",
         "height": "32px",
         "text-align": "center",
         "align-items": "center",
@@ -725,7 +725,7 @@
     {
       "path": ":root/div[1]/div[3]/button[3]/svg[1]",
       "tag": "svg",
-      "classes": "ic ic-image",
+      "classes": "ic ic-external",
       "style": {
         "display": "block",
         "color": "rgb(154, 160, 168)",
@@ -747,11 +747,11 @@
         "border-color": "rgb(154, 160, 168)",
         "font-size": "14px",
         "font-family": "Arial",
-        "width": "66.2px",
+        "width": "102px",
         "height": "16px",
         "text-align": "center"
       },
-      "text": "Open here"
+      "text": "Open in new tab"
     },
     {
       "path": ":root/div[1]/div[3]/button[4]",
@@ -768,7 +768,7 @@
         "font-family": "Arial",
         "padding": "8px 10px",
         "gap": "6px",
-        "width": "142px",
+        "width": "106.2px",
         "height": "32px",
         "text-align": "center",
         "align-items": "center",
@@ -778,7 +778,7 @@
     {
       "path": ":root/div[1]/div[3]/button[4]/svg[1]",
       "tag": "svg",
-      "classes": "ic ic-external",
+      "classes": "ic ic-image",
       "style": {
         "display": "block",
         "color": "rgb(154, 160, 168)",
@@ -800,11 +800,11 @@
         "border-color": "rgb(154, 160, 168)",
         "font-size": "14px",
         "font-family": "Arial",
-        "width": "102px",
+        "width": "66.2px",
         "height": "16px",
         "text-align": "center"
       },
-      "text": "Open in new tab"
+      "text": "Open here"
     }
   ]
 }

@@ -127,3 +127,11 @@ test('framed, a server picture is left out too; a plain picture link says nothin
     assert.deepEqual(texts(), []);
   });
 });
+
+test('a link applies its connections before its assistant settings (launch-uri §2)', async () => {
+  fresh();
+  const { app, stencil } = boot('?llm-provider=ollama&llm-url=http://localhost:11434&connect=https://srv.example', '', asking(true));
+  await applyLaunchQuery({ app, stencil });
+  assert.deepEqual(app.calls.filter(([kind]) => kind === 'confirm').map(([, , title]) => title),
+    ['Connect to server', 'Change the assistant']);
+});

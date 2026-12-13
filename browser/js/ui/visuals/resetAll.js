@@ -1,6 +1,6 @@
 // Visuals ▸ Reset All: its question, what it puts back, and whether it would change anything at all.
 // Desktop twin: dialogs/settings/SettingsDialogState.cpp (atDefaults) and SettingsDialogDrawRows.cpp (askResetVisuals).
-import { defaultAccent, defaultMotionMode, defaultDrawing } from '../skin/defaults.js';
+import { defaultAccent, defaultMotionMode, defaultDrawing, defaultThemeMode } from '../skin/defaults.js';
 import { motionPrefs, motionOverridden, MOTION_EVENT, DEFAULT_MULTI_WINDOW, DEFAULT_MOTION_SPEED, DEFAULT_CONSOLE_SPEED } from '../motion/motionPrefs.js';
 import { subscribe, EVENTS } from '../../eventBus/appBus.js';
 import { onToolbarLayout } from '../../core/settings/toolbarLayout.js';
@@ -14,7 +14,7 @@ export const motionDefaults = () => [['drawing', defaultDrawing()], ['multiWindo
 export const atDefaults = (app, defaults, rows) => {
   const held = motionPrefs();
   return Object.entries(defaults).every(([k, v]) => String(app[k]).toLowerCase() === String(v).toLowerCase())
-    && !app.customAccent && app.accent === defaultAccent()
+    && !app.customAccent && app.accent === defaultAccent() && app.accents?.themeMode === defaultThemeMode()
     && !motionOverridden() && motionDefaults().every(([k, v]) => held[k] === v)
     && rows.every((row) => row.isDefault());
 };
@@ -22,7 +22,7 @@ export const atDefaults = (app, defaults, rows) => {
 export const wireResetState = (overlay, btn, isAtDefaults) => {
   const sync = () => { btn.disabled = isAtDefaults(); };
   for (const type of ['input', 'change']) overlay.addEventListener(type, () => queueMicrotask(sync));
-  for (const event of [EVENTS.accentChanged, MOTION_EVENT]) subscribe(event, sync);
+  for (const event of [EVENTS.accentChanged, EVENTS.themeChanged, MOTION_EVENT]) subscribe(event, sync);
   onToolbarLayout(sync);
   return sync;
 };

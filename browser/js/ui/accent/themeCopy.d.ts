@@ -7,6 +7,8 @@ export declare const COPY_CLASS: string;
 export declare const PICTURE_FILTER: string;
 /** A canvas larger than this many pixels is copied down to it. */
 export declare const MAX_COPY_PX: number;
+/** The most bytes one linked sheet is read to; a longer reply is dropped and the CSSOM's text stands in. */
+export declare const MAX_SHEET_BYTES: number;
 /** Marks an element no copy takes (whatever the copy is shown through). */
 export declare const NO_COPY_ATTR: string;
 /** What no copy holds, at any depth: a drag ghost, tooltips and dust-cloud layers (and every

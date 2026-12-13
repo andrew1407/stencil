@@ -89,4 +89,17 @@ public class StencilProjectFileTests
         string doc = StencilProjectFile.Build(new StencilProject { ImageBytes = _imageBytes, ImageExt = ext });
         Assert.Contains($"\"data:{mime};base64,", doc, StringComparison.Ordinal);
     }
+
+    /// <summary>The one stem every file the bot sends is named by: an export of the layout, of the project, of a generated picture.</summary>
+    [Theory]
+    [InlineData("Poster (generated)", "Poster__generated")]
+    [InlineData("../../etc/passwd", "etc_passwd")]
+    [InlineData("кот-1_a", "кот-1_a")]
+    [InlineData("   ", "layout")]
+    [InlineData("///", "layout")]
+    [InlineData(null, "layout")]
+    public void Should_Name_A_File_By_The_Letters_Digits_Dashes_And_Underscores_Of_A_Label(string? label, string stem)
+    {
+        Assert.Equal(stem, StencilProjectFile.FileStem(label, "layout"));
+    }
 }

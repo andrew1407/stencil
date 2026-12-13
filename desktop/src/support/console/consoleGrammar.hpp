@@ -18,7 +18,16 @@ namespace stencil::support {
   ParsedConsoleLine parseConsoleLine(const QString& line);
   // Words split on whitespace and commas.
   QStringList splitConsoleWords(const QString& arg);
-  // A line that types a key (`/llm key <value>`) is echoed masked and recalled bare (cli llm/key.zig).
+  // `/connect` words: each URL starts a target and one following token word attaches to it (a word
+  // reads as a URL with a scheme, a dot or a port, or as localhost). Browser grammar.js parseConnectArgs.
+  struct ConnectTarget {
+    QString url, token;
+    bool tokenSet = false;
+  };
+  QVector<ConnectTarget> parseConnectArgs(const QString& arg);
+  // A line that types a secret is echoed masked and recalled without it (cli llm/key.zig): `/llm key
+  // <value>` as `/llm key ••••••••` and bare `/llm key`; `/connect <url> <token>` with each token as
+  // `••••••••` and recalled as its URLs alone. Any other line is itself.
   bool consoleTypesKey(const QString& line);
   QString consoleEchoText(const QString& line);
   QString consoleHistoryText(const QString& line);

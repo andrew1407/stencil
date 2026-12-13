@@ -123,3 +123,45 @@ test('a pin is bounded: an oversized source is refused, a long name is cut, a ki
   assert.equal(pins[0].name.length, 256);
   assert.equal(pins[0].kind, 'image');
 });
+
+const cropEntries = (stub) => Object.entries(stub.peekSession()).filter(([k]) => k.startsWith('stencil-crop:')).map(([, v]) => v);
+
+test('a crop source is an http(s) URL or an inline image, bounded: nothing else reaches the session store', async () => {
+  const { stub, opened } = rig();
+  const h = await handlers();
+  for (const url of [{ a: 1 }, ['https://cdn.example/a.png'], 42, 'file:///etc/passwd', 'javascript:alert(1)',
+    'chrome://settings', `https://cdn.example/${'x'.repeat(9000)}.png`, 'data:text/html;base64,AA']) {
+    h[MSG.PAGE_CROP]({ url }, sender);
+  }
+  h[MSG.PAGE_CROP]({ dataUrl: `data:image/png;base64,${'A'.repeat(2_000_000)}` }, sender);
+  h[MSG.PAGE_CROP]({ url: `data:image/png;base64,${'A'.repeat(2_000_000)}` }, sender);
+  await settle();
+  assert.deepEqual(cropEntries(stub), []);
+  assert.deepEqual(opened, []);
+});
+
+test('a crop keeps its URL and drops a source too long to be one', async () => {
+  const { stub } = rig();
+  const h = await handlers();
+  h[MSG.PAGE_CROP]({ url: 'https://cdn.example/a.png', source: `https://cdn.example/${'s'.repeat(9000)}` }, sender);
+  await settle();
+  const [entry] = cropEntries(stub);
+  assert.equal(entry.src, 'https://cdn.example/a.png');
+  assert.equal(entry.source, '');
+  assert.equal(entry.resource, PAGE);
+});
+
+test('a pin\'s source is a media address: a page cannot store another scheme, and can still unpin one', async () => {
+  const { stub } = rig();
+  const h = await handlers();
+  for (const url of ['javascript:alert(1)', 'chrome://settings/', 'file:///etc/passwd', 'data:text/html,<b>x</b>', 'chrome-extension://ext/x.html'])
+    h[MSG.PAGE_PIN]({ url, pin: true }, sender);
+  for (const url of ['https://cdn.example/a.png', 'data:image/png;base64,AAAA', 'blob:https://site.example/1'])
+    h[MSG.PAGE_PIN]({ url, pin: true }, sender);
+  await settle();
+  const sources = () => (stub.peek()[PINS_KEY] || []).map((p) => p.source).sort();
+  assert.deepEqual(sources(), ['blob:https://site.example/1', 'data:image/png;base64,AAAA', 'https://cdn.example/a.png']);
+  h[MSG.PAGE_PIN]({ url: 'blob:https://site.example/1', pin: false }, sender);
+  await settle();
+  assert.equal(sources().length, 2);
+});

@@ -81,4 +81,5 @@ The `e2e` job in `.github/workflows/ci.yml` builds the CLI and the desktop's pai
 installs Chromium, brings up `db redis server` with compose, and runs `xvfb-run -a npm test`
 with `E2E_STACK=1` — the full run — and with `E2E_REQUIRE_PINS=1` and `E2E_REQUIRE_PAIRING=1`,
 so a UI state without its common pin, or a `pairing` project without its apps, fails rather
-than skips. The Playwright HTML report is uploaded as an artifact on failure.
+than skips. `E2E_REQUIRE_CLI=1` and `E2E_REQUIRE_LLM=1` do the same for the `cli` specs without
+the binary and the LLM specs on a server without the LLM env. The Playwright HTML report is uploaded as an artifact on failure.

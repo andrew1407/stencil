@@ -12,15 +12,13 @@ const Error = errors.Error;
 const p1 = "p_seed1_a";
 const p2 = "p_seed2_b";
 const missing = "p_gone9_z";
-const llm = "the /llm client is common/fixtures/llm/providerWire/server.json";
-
 const walked = [_][]const u8{
-    "token-mint",         "session",            "session-refused", "token-refused",       "list",
-    "list-paged",         "get",                "get-blank",       "get-missing",         "create-from-file",
-    "update-layout",      "update-name",        "update-conflict", "update-missing",      "update-color",
-    "update-color-clear", "update-description", "update-keywords", "update-expiry",       "update-blank-color",
-    "file-get",           "file-get-result",    "file-get-chat",   "file-get-missing",    "file-put-original",
-    "file-put-result",    "file-put-chat",      "file-delete",     "file-delete-refused",
+    "token-mint",        "session",            "session-refused", "token-refused",      "list",                "list-paged",
+    "get",               "get-blank",          "get-missing",     "create-from-file",   "update-layout",       "update-name",
+    "update-conflict",   "update-missing",     "update-color",    "update-color-clear", "update-description",  "update-keywords",
+    "update-expiry",     "update-blank-color", "file-get",        "file-get-result",    "file-get-chat",       "file-get-missing",
+    "file-put-original", "file-put-result",    "file-put-chat",   "file-delete",        "file-delete-refused", "delete",
+    "delete-missing",
 };
 const not_made = [_][2][]const u8{
     .{ "token-mint-invite", "the cli mints no invites" },
@@ -29,13 +27,9 @@ const not_made = [_][2][]const u8{
     .{ "create", "a project is created from its file, its size uploaded with it" },
     .{ "create-from-page", "a project is created from its file, its size uploaded with it" },
     .{ "update", "a layout push leaves the name alone (update-layout)" },
-    .{ "delete", "the cli deletes no projects" },
-    .{ "delete-missing", "the cli deletes no projects" },
-    .{ "llm-info", llm },
-    .{ "llm-chat", llm },
-    .{ "llm-chat-foreign-prompt", llm },
-    .{ "llm-off", llm },
 };
+/// Not made here: the /llm client is common/fixtures/llm/providerWire/server.json.
+const llm_cases = [_][]const u8{ "llm-info", "llm-chat", "llm-chat-foreign-prompt", "llm-off" };
 
 const Fixture = struct {
     w: fx.Walk,
@@ -62,6 +56,7 @@ test "server corpus: every case is walked or named as not made" {
         var placed = false;
         for (walked) |n| placed = placed or std.mem.eql(u8, n, name);
         for (not_made) |n| placed = placed or std.mem.eql(u8, n[0], name);
+        for (llm_cases) |n| placed = placed or std.mem.eql(u8, n, name);
         if (!placed) std.debug.print("server corpus: case {s} is neither walked nor named\n", .{name});
         try testing.expect(placed);
     }
@@ -226,5 +221,9 @@ test "server corpus: files download whole, upload with their query, and delete" 
     try done();
     try walk(&f, &.{"file-delete-refused"});
     try testing.expectError(Error.HttpFailed, c.deleteFile(p1, "original"));
+    try done();
+    try walk(&f, &.{ "delete", "delete-missing" });
+    try c.deleteProject(p1);
+    try testing.expectError(Error.NotFound, c.deleteProject(missing));
     try done();
 }

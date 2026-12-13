@@ -3,7 +3,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createStubElement, installDom } from '../helpers/dom.js';
-import { COMPONENTS_CSS } from '../helpers/css.js';
 
 const doc = installDom({}, {
   location: { hash: '', pathname: '/app', search: '' }, history: { replaceState: () => {} },
@@ -165,12 +164,7 @@ test('a drag or hold in progress (any kind) never offers the tooltip a hover —
 });
 
 test('the on-canvas overlays never eat the pointer', async () => {
-  const css = COMPONENTS_CSS;
-  const frame = css.slice(css.indexOf('.incognito-frame {'), css.indexOf('}', css.indexOf('.incognito-frame {')));
-  assert.match(frame, /pointer-events: none/, 'the incognito frame is pointer-transparent');
-  // pointer-events inherits, so the four dashed edges inside it must not re-enable it.
-  const edge = css.slice(css.indexOf('.ig-edge {'), css.indexOf('}', css.indexOf('.ig-edge {')));
-  assert.ok(!/pointer-events/.test(edge), 'the edges inherit the frame\'s transparency');
+  // The frame and its edges are pointer-transparent: tests/ui/cssContracts/core.test.js.
   // The comparison has no overlay element to eat anything — the split is rendered
   // into the canvas itself, and its divider is a cursor + a pointer handler.
   const { StencilMainContent } = await import('../../js/ui/panel/mainContent.js');

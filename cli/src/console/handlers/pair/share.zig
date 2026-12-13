@@ -30,7 +30,8 @@ pub fn connectOwn(session: *Session, io: std.Io, p: *pair.Pairing) !void {
     _ = try connectTo(session, io, st.address());
 }
 
-fn onHost(session: *const Session, address: []const u8) bool {
+/// Whether the session's project is one of the host at `address`.
+pub fn onHost(session: *const Session, address: []const u8) bool {
     return session.remote_url != null and std.mem.eql(u8, session.remote_url.?, address);
 }
 
@@ -39,31 +40,53 @@ pub fn markOf(session: *const Session) u64 {
     return if (session.original == null) 0 else session.original_gen;
 }
 
-/// The open picture as `id`'s stored original, then the layout over it (§6a: in place).
-fn putPicture(session: *Session, client: *server.Client, id: []const u8) !void {
+fn upload(session: *Session, client: *server.Client, id: []const u8) !void {
     const original = session.original orelse return;
     const bytes = try image.encode(session.gpa, original, .png);
     defer session.gpa.free(bytes);
     try client.uploadFile(id, "original", bytes, "png", original.width, original.height);
-    session.remote_version = try client.getProjectVersion(id);
+}
+
+/// The shared project holds the open picture at `version`: the layout over it follows (§6a: in place).
+fn held(session: *Session, version: i64) void {
+    session.remote_version = version;
     session.pair.shared_mark = markOf(session);
     remoteEvents.pushResult(session);
 }
 
-/// The open picture as a new host project, and the session switched to sync with it.
-fn shareOpen(session: *Session, client: *server.Client) !void {
+/// The picture the session just loaded is its host project's own stored one: nothing new to share.
+pub fn loadedShared(session: *Session) void {
+    if (onHost(session, session.pair.address())) session.pair.shared_mark = markOf(session);
+}
+
+/// The open picture as a new host project, and the session switched to sync with it; one whose
+/// picture did not arrive is unshared again, the session left on what it held.
+fn shareOpen(session: *Session, p: *pair.Pairing, client: *server.Client) !void {
     const name = session.label orelse "Untitled";
     const id = try client.createProject(name, "");
     defer session.gpa.free(id);
+    errdefer {
+        p.lock();
+        if (p.host) |h| _ = h.store.unshare(id);
+        p.unlock();
+    }
+    try upload(session, client, id);
+    const version = try client.getProjectVersion(id);
     try session.setRemote(client.base, id);
     session.sync = true;
-    try putPicture(session, client, id);
+    held(session, version);
     session.openEvents(client);
     logo.print(msg.pair_shared, .{name});
 }
 
+fn putPicture(session: *Session, client: *server.Client, id: []const u8) !void {
+    try upload(session, client, id);
+    held(session, try client.getProjectVersion(id));
+}
+
 /// As host: shares what the editor shows (while leading) and leads the guests to it, or to an
-/// empty editor; a host that stops leading sends nothing more.
+/// empty editor; a host that stops leading sends nothing more. A share that failed waits for
+/// another picture or a `/pair lead`, never the next boundary.
 pub fn lead(session: *Session, p: *pair.Pairing) void {
     const st = p.status();
     if (st.state != .hosting) return;
@@ -73,12 +96,16 @@ pub fn lead(session: *Session, p: *pair.Pairing) void {
     }
     const address = st.address();
     const client = session.findServer(address) orelse return;
+    const mark = markOf(session);
+    if (mark != 0 and mark == session.pair.failed_mark) return;
     const shared = session.hasImage() and onHost(session, address);
-    const put = if (!session.hasImage()) {} else if (!shared) shareOpen(session, client) else if (markOf(session) != session.pair.shared_mark) putPicture(session, client, session.remote_id.?);
+    const put = if (!session.hasImage()) {} else if (!shared) shareOpen(session, p, client) else if (mark != session.pair.shared_mark) putPicture(session, client, session.remote_id.?);
     put catch |e| {
+        session.pair.failed_mark = mark;
         logo.err(msg.pair_failed, .{@errorName(e)});
         return;
     };
+    session.pair.failed_mark = 0;
     const id: ?[]const u8 = if (session.hasImage() and onHost(session, address)) session.remote_id.? else null;
     if (session.pair.leadChanged(id)) p.setFocus(true, id, session.label orelse "");
 }

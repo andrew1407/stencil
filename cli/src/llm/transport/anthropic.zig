@@ -3,6 +3,7 @@
 //! unrecognised failure quotes the upstream's sanitized text, and never any run of the key.
 const std = @import("std");
 const sanitize = @import("../../safety/sanitize.zig");
+const detail = @import("detail.zig");
 const json = @import("../wire/json.zig");
 
 const member = json.member;
@@ -53,7 +54,7 @@ pub fn message(gpa: std.mem.Allocator, status: u16, body: []const u8, key: []con
     const kind = classify(status, err_type, text);
     if (kind != .unknown) return reason(kind);
     var dbuf: sanitize.DetailBuf = undefined;
-    const said = sanitize.sanitizeDetail(text, &dbuf);
+    const said = detail.withoutKey(gpa, text, key, &dbuf);
     const keep = said.len != 0 and !showsKeyRun(said, key);
     return std.fmt.bufPrint(out, "{s} (HTTP {d}){s}{s}", .{ reason(.unknown), status, if (keep) ": " else "", if (keep) said else "" }) catch reason(.unknown);
 }

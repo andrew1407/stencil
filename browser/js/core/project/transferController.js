@@ -1,6 +1,8 @@
 import { PROJECT_ACTION } from '../../worker/messages.js';
 import { buildOpenProjectUrl, buildExternalLaunchUrl } from '../launch/deepLink.js';
+import { launchUrlFor } from '../launch/handoff.js';
 import { requireConnection } from '../remote/link.js';
+import { isPairAddress } from '../connection/urlRules.js';
 import * as metaOps from './meta/projectMetaOps.js';
 import * as xfer from './serverTransfer.js';
 import { copyProject } from './copy/copyProject.js';
@@ -60,15 +62,19 @@ export class ProjectTransferController {
   }
 
   // A SERVER project in a new tab via the server-launch fragment (applyExternalLaunch consumes it).
+  // False when nothing opened: a pair address names this tab's link alone and never rides a URL.
   openRemoteProjectInNewTab(meta, win = null) {
-    if (!meta || !meta.serverUrl || meta.id == null) { if (win) win.close(); return; }
+    if (!meta || !meta.serverUrl || meta.id == null || isPairAddress(meta.serverUrl)) { if (win) win.close(); return false; }
     const base = location.origin + location.pathname;
     openInNewTab(buildExternalLaunchUrl(base, { server: { url: meta.serverUrl, id: meta.id, version: meta.version || 0 } }), win);
+    return true;
   }
 
   // Any `#stencil=` hand-off (an unsaved incognito copy's bytes) in a NEW tab.
   openLaunchInNewTab(payload, win = null) {
-    openInNewTab(buildExternalLaunchUrl(location.origin + location.pathname, payload), win);
+    const url = launchUrlFor(location.origin + location.pathname, payload);
+    if (!url) { win?.close(); throw new Error('the image is too large to open in a new tab'); }
+    openInNewTab(url, win);
   }
 
   // Load a remote project into the editor, linking the session for live co-edit. A local
@@ -130,6 +136,7 @@ export class ProjectTransferController {
 
   removeProject(id) {
     this.host.pairing?.unshare(String(id));   // a host's shared project leaves its guests too (pair §7)
+    this.host.pairing?.links?.forget(id);   // a guest's link to its host dies with the local project
     if (id === this.host.activeProjectId) {
       this.storage.store.remove(id);
       this.storage.newTemporary();

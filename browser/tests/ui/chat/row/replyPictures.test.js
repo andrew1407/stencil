@@ -5,7 +5,6 @@ import { test } from 'node:test';
 import assert from 'node:assert';
 import { descendants, makeEl, stubDom } from '../../../helpers/chatTranscriptRig.js';
 import { byClass, clickItem, itemLabels, makeEl as menuEl, menuOn, wiredRow } from '../../../helpers/chatRowMenuRig.js';
-import { COMPONENTS_CSS } from '../../../helpers/css.js';
 
 const PICS = [
   { dataUrl: 'data:image/png;base64,AAAA', mediaType: 'image/png', width: 40, height: 30 },
@@ -87,10 +86,4 @@ test('with a live server each save entry is a submenu trigger, no action of its 
   assert.deepStrictEqual(pictures.calls, []);
 });
 
-test('every skin: the buttons are the CTA pills, the picture fits the bubble', () => {
-  const css = COMPONENTS_CSS;
-  assert.ok(css.includes('.chat-config-cta, .chat-reconnect-cta, .chat-picture-cta {'));
-  const img = css.slice(css.indexOf('.chat-reply-picture-img {'), css.indexOf('}', css.indexOf('.chat-reply-picture-img {')));
-  assert.ok(img.includes('max-width: 100%') && img.includes('height: auto') && img.includes('var(--border-main)'));
-  assert.ok(!/#[0-9a-f]{3,6}\b/i.test(img), 'theme vars only, so light and dark both follow');
-});
+// Every skin: the buttons are the CTA pills and the picture fits the bubble — tests/ui/cssContracts/chat-transcript.test.js.

@@ -109,7 +109,6 @@ test('createChatStore is best-effort: no backend and throwing backends degrade s
 
 test('createIdbBackend degrades to null without IndexedDB (Node)', () => {
   assert.strictEqual(createIdbBackend(null), null);
-  assert.strictEqual(createIdbBackend(undefined ?? null), null);
 });
 
 // §12.1: the document is a CONVERSATION, never the machinery. It is shared across surfaces, so the filter runs

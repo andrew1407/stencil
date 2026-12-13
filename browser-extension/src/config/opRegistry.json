@@ -2454,7 +2454,7 @@
         "extension"
       ],
       "baseline": "extension",
-      "bullet": "- {\"op\":\"filter\",\"search\":\"cat\",\"regex\":false,\"kinds\":[\"images\",\"css\",\"video\",\"posters\",\n  \"meta\"],\"formats\":[\"PNG\",\"JPG\"],\"minWidth\":200,\"maxWidth\":0,\"minHeight\":0,\"maxHeight\":0,\n  \"markOpened\":true,\"openedFirst\":true,\"showPinned\":true}\n  — set the panel's own filters, i.e. what the list shows. Every field is optional; send\n  only the ones you are changing. \"kinds\" replaces the \"elements to include\" tick-boxes,\n  \"formats\" the format pills ([\"*\"] selects every format, [] clears them all), and a size\n  bound of 0 clears that bound. The booleans drive the three list toggles: \"markOpened\"\n  badges already-opened images, \"openedFirst\" sorts them first, \"showPinned\" floats pinned\n  images to the top. Use this when the user asks to show, hide, narrow, search\n  or filter the listing — never to answer a question about the images yourself.",
+      "bullet": "- {\"op\":\"filter\",\"search\":\"cat\",\"kinds\":[\"images\",\"css\",\"video\",\"posters\",\n  \"meta\"],\"formats\":[\"PNG\",\"JPG\"],\"minWidth\":200,\"maxWidth\":0,\"minHeight\":0,\"maxHeight\":0,\n  \"markOpened\":true,\"openedFirst\":true,\"showPinned\":true}\n  — set the panel's own filters, i.e. what the list shows. Every field is optional; send\n  only the ones you are changing. \"kinds\" replaces the \"elements to include\" tick-boxes,\n  \"formats\" the format pills ([\"*\"] selects every format, [] clears them all), and a size\n  bound of 0 clears that bound. The booleans drive the three list toggles: \"markOpened\"\n  badges already-opened images, \"openedFirst\" sorts them first, \"showPinned\" floats pinned\n  images to the top. Use this when the user asks to show, hide, narrow, search\n  or filter the listing — never to answer a question about the images yourself.",
       "flags": {
         "panelSettings": true
       },
@@ -2464,7 +2464,11 @@
           "maxChars": 200
         },
         "regex": {
-          "type": "boolean"
+          "type": "boolean",
+          "enum": [
+            false
+          ],
+          "note": "a plan may turn regex search off, never on: a model-written pattern would run unbounded over every page name"
         },
         "kinds": {
           "type": "array",

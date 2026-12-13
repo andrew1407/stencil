@@ -85,6 +85,21 @@ int main(int argc, char** argv) {
     check(consoleEchoText("/crop x1=1") == "/crop x1=1" && consoleHistoryText("/crop x1=1") == "/crop x1=1", "any other line is itself");
   }
 
+  std::printf("a typed connect token:\n");
+  {
+    const QVector<ConnectTarget> t = parseConnectArgs("https://a.example tok1, b.example:8090 localhost tok2");
+    check(t.size() == 3 && t[0].token == "tok1" && !t[1].tokenSet && t[2].url == "localhost" && t[2].token == "tok2",
+          "each URL starts a target and one following word is its token");
+    const QString line = "/connect https://a.example s3cret b.example:8090 other c.example";
+    check(consoleEchoText(line) == QString::fromUtf8("/connect https://a.example •••••••• b.example:8090 •••••••• c.example"),
+          "each token is echoed masked, the URLs plain");
+    check(consoleHistoryText(line) == "/connect https://a.example b.example:8090 c.example",
+          "recalled without the tokens: it connects on the saved credentials");
+    check(consoleEchoText("/connect https://a.example") == "/connect https://a.example" &&
+              consoleHistoryText("connect a.example") == "connect a.example",
+          "a connect with no token is itself");
+  }
+
   std::printf(failures ? "\nFAILED (%d)\n" : "\nOK\n", failures);
   return failures ? 1 : 0;
 }

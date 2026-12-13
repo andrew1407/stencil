@@ -112,7 +112,11 @@ TEST_CASE("markers: the size clamps at MAX_STROKE_THICKNESS, as a stroke's does"
 TEST_CASE("markers: a marker that cannot reach the image is skipped, however many there are") {
   std::vector<Point> far(200000, Point{-50000.0, 3.0});
   const Buf blank(16 * 16 * 4, 30);
-  CHECK(drawn(16, 16, markerLine(far, 30000.0)) == blank);
+  Buf buf = blank;
+  const Rgba fill{255, 0, 0, 255};
+  // No work at all: a marker out of reach is dropped before the row pass, not scanned by it.
+  CHECK(markers::drawMarkers(buf.data(), 16, 16, far, 30000.0, fill, markers::ringFor(fill)) == 0);
+  CHECK(buf == blank);
   // One just inside reach still paints its rim.
   CHECK(drawn(16, 16, markerLine({{-3.0, 8.0}}, 3.2)) != blank);
 }

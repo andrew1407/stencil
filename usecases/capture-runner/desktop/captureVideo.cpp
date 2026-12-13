@@ -47,7 +47,8 @@ void MainWindowGuiTest::grabVideoDialog(MainWindow& win, const QString& name,
     done = true;
     dlg->reject();
   });
-  QTimer::singleShot(30000, [] { if (QWidget* stuck = QApplication::activeModalWidget()) stuck->close(); });
+  QObject safety;
+  QTimer::singleShot(30000, &safety, [] { if (QWidget* stuck = QApplication::activeModalWidget()) stuck->close(); });
   win.parts.sourceOpener.openImage();
   waitUntil([&] { return done; }, 32000);
   pumpFor(200);

@@ -24,6 +24,7 @@ class QLineEdit;
 class QTimer;
 class QVariantAnimation;
 class QPushButton;
+class QMouseEvent;
 
 namespace stencil::net {
   class ConnectionManager;
@@ -117,6 +118,7 @@ namespace stencil::gui {
     void buildBatchBar(QVBoxLayout* layout);
     void buildProjectList();
     void wireRowGestures();
+    void dropHeldRow(QListWidgetItem* it);
     void buildFooter(struct ModalChrome& chrome);
     void startRemotePolling();
     void refresh();
@@ -124,8 +126,7 @@ namespace stencil::gui {
     void buildSortedRows(const core::ProjectsStore& store);
     void addLocalProjectRow(const Project& pr, const core::ProjectsStore& store);
     void addServerProjectRow(const stencil::net::ServerProject& sp);
-    QString projectRowTooltip(int w, int h, const QString& description,
-                              const QString& origin) const;
+    QString projectRowTooltip(int w, int h, const QString& description, const QString& origin) const;
     void refreshRemote();
     QPixmap remoteThumb(const stencil::net::ServerProject& sp);
     // Asynchronous, each swapping the row icon in on arrival; `key` is the listing.remoteThumbs cache key.
@@ -145,8 +146,16 @@ namespace stencil::gui {
     QVariantAnimation* hoverFade();
     // The REAL cursor, not an event's claim: our own preview window sliding under the pointer fires spurious Leaves.
     bool pointerOverPreviewedIcon() const;
+    void onViewportMove(QMouseEvent* me);   // the kebab hover, the sliding tip, the row cursor, the thumb preview
+    void showHoverPreview(QListWidgetItem* it, const QPixmap& src, const QPoint& globalCursor);   // an appearance
     // `heldFrom` pops it up for a dragged row, its dust out of that point, and hands it over.
     QMenu* showRowMenu(QListWidgetItem* it, const QPoint& globalPos, const QPoint* heldFrom = nullptr);
+    // Its items, the open project's or a server row's set; `removeAct`/`dangerColor` name the danger row.
+    void addRowMenuActions(QMenu& menu, QListWidgetItem* it, const QRect& kebabGlobal, QAction*& removeAct, QColor& dangerColor);
+    // Its Description, Keywords and Expiration editors (row/ProjectsRowEdits.cpp), stacked over this window.
+    void editRowDescription(const QString& id, const QString& server, const QRect& kebabGlobal);
+    void editRowKeywords(const QString& id, const QString& server, const QRect& kebabGlobal);
+    void editRowExpiration(const QString& id, const QString& server, const QRect& kebabGlobal);
     void openSelected();
     void openSelectedInNewWindow();
     // Browser parity: a single click confirms then opens HERE, a double click opens at once, Ctrl/⌘
@@ -194,37 +203,28 @@ namespace stencil::gui {
     ProjectsHoverParts hover;
     ProjectsPressParts press;
     ProjectsListingParts listing;
-    // The open menu's "⋯" chip in global coords — where a window raised from that menu flies back to.
-    bool openInLocalOk = false;
-    bool openInServerOk = false;
+    bool openInLocalOk = false, openInServerOk = false;
     std::vector<Project> projects;
     long long now = 0;
     stencil::net::ConnectionManager* connections = nullptr;
     QString activeProjectId;
     QVBoxLayout* barSlot = nullptr;
-    bool built = false;
-    bool temporary = false;
-    bool incognito = false;
+    bool built = false, building = false;
+    bool temporary = false, incognito = false;
     QHash<QString, QPixmap> thumbs;
     QVector<stencil::net::ServerProject> remote;
     // -1 = none. Only its OWN hover styles the chip.
     void setKebabHover(int row);
     QListWidget* list = nullptr;
     QPushButton* clearAllBtn = nullptr;
-    QComboBox* filter = nullptr;
+    QComboBox *filter = nullptr, *sortCombo = nullptr, *searchModeCombo = nullptr;
     ListFilterFade* filterFade = nullptr;
     ProjectDragZones* dragZones = nullptr;
-    QComboBox* sortCombo = nullptr;
-    QComboBox* searchModeCombo = nullptr;
     QLineEdit* search = nullptr;
     QPushButton* selectAllBtn = nullptr;
-    bool building = false;
     QWidget* renameBox = nullptr;
     bool confirmOpen = true;
     Action action = Action::NONE;
-    QString selectedId;
-    QString selectedServerUrl;
-    QString newName;
-    QString selectedColor;
+    QString selectedId, selectedServerUrl, newName, selectedColor;
   };
 }

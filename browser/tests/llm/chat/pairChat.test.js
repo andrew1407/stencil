@@ -8,7 +8,7 @@ import { appendChatRow, chatLog, clearChatLog, runLoggedChatTurn, sharedChatCont
   updateChatRow } from '../../../js/llm/chat/session.js';
 import { wirePairChat, viewerOwnNote } from '../../../js/llm/chat/pairChat.js';
 import { guestOpsNote, viewerGuestNote } from '../../../js/llm/chat/pairTurns.js';
-import { fakePairCtl, pairChatApp } from '../../helpers/pairChatRig.js';
+import { fakePairCtl, pairChatApp, until } from '../../helpers/pairChatRig.js';
 import PAIR from '../../../../common/config/pair.json' with { type: 'json' };
 import { assistantLock, reportOwnProbe, sharedAssistant, sharedProbe } from '../../../js/llm/chat/hostAssistant.js';
 import { gearStatusRows } from '../../../js/ui/chat/geometry.js';
@@ -17,13 +17,13 @@ import { createAssistantApi } from '../../../js/console/api/assistantApi.js';
 
 const fakeCtl = fakePairCtl;
 const fresh = (send) => pairChatApp({ send: send || (async (text) => ({ reply: `re: ${text}`, warnings: [], results: [] })) });
-const tick = () => new Promise((r) => setTimeout(r, 5));
 const OK = async () => ({ ok: true });
 
-test('as host, sharing sends the transcript, then each change; a clear restarts every guest\'s', async () => {
+test('as host, sharing sends the transcript, then each change; a clear restarts every guest\'s', async (t) => {
   const { app } = fresh();
   const ctl = fakeCtl({ role: 'host', status: 'hosting' });
   const off = wirePairChat(app, ctl, { probe: OK });
+  t.after(off);
   appendChatRow({ role: 'user', text: 'before' });
   assert.deepEqual(ctl.shared, [], 'nothing leaves before the host shares');
   ctl.set({ chatShare: true });
@@ -39,34 +39,35 @@ test('as host, sharing sends the transcript, then each change; a clear restarts 
   assert.deepEqual(ctl.shared.at(-1), [], 'a clear restarts every guest\'s transcript empty');
   ctl.set({ chatShare: false });
   assert.equal(ctl.shared.at(-1), null, 'stopping says so');
-  off();
 });
 
-test('as host, guests\' messages are answered in turn, by name; a viewer\'s refuses every edit', async () => {
+test('as host, guests\' messages are answered in turn, by name; a viewer\'s refuses every edit', async (t) => {
   const { app, asked } = fresh();
   const ctl = fakeCtl({ role: 'host', status: 'hosting', chatShare: true,
     peers: [{ id: 'g2', name: 'Ann', access: 'edit' }, { id: 'g3', name: 'Bob', access: 'view' }] });
   const off = wirePairChat(app, ctl, { probe: OK });
+  t.after(off);
   ctl.set({});
-  ctl.emit('chatPost', { guest: { id: 'g2', name: 'Ann', access: 'edit' }, text: 'draw a line' });
-  ctl.emit('chatPost', { guest: { id: 'g3', name: 'Bob', access: 'view' }, text: 'crop it' });
-  for (let i = 0; i < 50 && asked.length < 2; i++) await tick();
-  await tick();
+  let freed = 0;
+  const done = () => { freed += 1; };
+  ctl.emit('chatPost', { guest: { id: 'g2', name: 'Ann', access: 'edit' }, text: 'draw a line', done });
+  ctl.emit('chatPost', { guest: { id: 'g3', name: 'Bob', access: 'view' }, text: 'crop it', done });
+  assert.ok(await until(() => asked.length === 2 && freed === 2), 'both answered');
   assert.deepEqual(asked.map((a) => a.text), ['draw a line', 'crop it'], 'one at a time, in order');
   assert.deepEqual(asked.map((a) => a.refuseEdits.peer), [true, true]);
   assert.deepEqual(asked[0].refuseEdits.judge(), { ops: PAIR.chat.guestOps, note: guestOpsNote('Ann') }, 'an editor\'s request edits the picture, no more');
   assert.deepEqual(asked[1].refuseEdits.judge(), { ops: [], note: viewerGuestNote('Bob') });
   const users = chatLog().filter((r) => r.role === 'user');
   assert.deepEqual(users.map((r) => r.by), ['Ann', 'Bob'], 'each message is its sender\'s');
-  off();
 });
 
-test('as guest, the host\'s transcript replaces its own, held from saving; sends go to the host; its own comes back', async () => {
+test('as guest, the host\'s transcript replaces its own, held from saving; sends go to the host; its own comes back', async (t) => {
   const { app, asked } = fresh();
   const held = [];
   app.chatPersistence = { hold: (on) => { held.push(on); return false; }, projectOpened: () => assert.fail('the same project needs no reload') };
   const ctl = fakeCtl({ role: 'guest', status: 'joined' });
   const off = wirePairChat(app, ctl, { probe: OK });
+  t.after(off);
   appendChatRow({ role: 'user', text: 'mine' });
   ctl.emit('chat', { on: true });
   assert.deepEqual(chatLog(), [], 'its own rows leave');
@@ -88,13 +89,13 @@ test('as guest, the host\'s transcript replaces its own, held from saving; sends
   assert.deepEqual(held, [true, false]);
   await runLoggedChatTurn(sharedChatController(app), 'local again', {});
   assert.equal(asked.length, 1, 'its own assistant answers again');
-  off();
 });
 
-test('as guest, the pairing ending puts its own transcript back', () => {
+test('as guest, the pairing ending puts its own transcript back', (t) => {
   const { app } = fresh();
   const ctl = fakeCtl({ role: 'guest', status: 'joined' });
   const off = wirePairChat(app, ctl, { probe: OK });
+  t.after(off);
   appendChatRow({ role: 'assistant', text: 'kept' });
   ctl.emit('chat', { on: true });
   ctl.emit('chat', { entry: { id: 1, role: 'user', text: 'host', by: 'Studio', pending: false } });
@@ -102,30 +103,30 @@ test('as guest, the pairing ending puts its own transcript back', () => {
   ctl.set({ status: 'ended' });
   assert.deepEqual(chatLog().map((r) => r.text), ['kept']);
   assert.equal(assistantLock(), '', 'its own settings are free again');
-  off();
 });
 
-test('a viewer guest\'s own assistant turn changes nothing and says why', async () => {
+test('a viewer guest\'s own assistant turn changes nothing and says why', async (t) => {
   const { app, asked } = fresh();
   const ctl = fakeCtl({ role: 'guest', status: 'joined', peerName: 'Studio' });
   const off = wirePairChat(app, ctl, { probe: OK });
+  t.after(off);
   ctl.viewingNow = true;
   await runLoggedChatTurn(sharedChatController(app), 'make it red', {});
   assert.equal(asked[0].refuseEdits, viewerOwnNote('Studio'));
   ctl.viewingNow = false;
   await runLoggedChatTurn(sharedChatController(app), 'make it red', {});
   assert.equal(asked[1].refuseEdits, '', 'an editor\'s may edit');
-  off();
 });
 
-test('as host, whether its assistant answers reaches the guests while it shares, and only then', async () => {
+test('as host, whether its assistant answers reaches the guests while it shares, and only then', async (t) => {
   const { app } = fresh();
   const ctl = fakeCtl({ role: 'host', status: 'hosting' });
   const off = wirePairChat(app, ctl, { probe: OK });
+  t.after(off);
   reportOwnProbe({ ok: true });
   assert.deepEqual(ctl.statuses, [], 'nothing before it shares');
   ctl.set({ chatShare: true });
-  await tick();
+  assert.ok(await until(() => ctl.statuses.length === 2), 'the check as sharing starts answered');
   const setUp = loadLlmSettings().provider !== 'none';
   assert.deepEqual(ctl.statuses, [setUp, true], 'whether one is set up, before the transcript; then a check');
   reportOwnProbe({ ok: false });
@@ -133,13 +134,13 @@ test('as host, whether its assistant answers reaches the guests while it shares,
   ctl.set({ chatShare: false });
   reportOwnProbe({ ok: true });
   assert.deepEqual(ctl.statuses, [setUp, true, false]);
-  off();
 });
 
-test('as guest, the host\'s assistant stands in for its own: its status, and its own settings locked until it ends', () => {
+test('as guest, the host\'s assistant stands in for its own: its status, and its own settings locked until it ends', (t) => {
   const { app } = fresh();
   const ctl = fakeCtl({ role: 'guest', status: 'joined', peerName: 'Studio' });
   const off = wirePairChat(app, ctl, { probe: OK });
+  t.after(off);
   const { api } = createAssistantApi({ app, guard: (x) => x });
   assert.equal(assistantLock(), '');
   ctl.emit('chat', { on: true });
@@ -159,13 +160,13 @@ test('as guest, the host\'s assistant stands in for its own: its status, and its
   ctl.emit('chat', { on: true });
   ctl.set({ status: 'ended' });
   assert.equal(assistantLock(), '', 'and when the pairing ends');
-  off();
 });
 
-test('as guest, a restarted transcript keeps its own set aside and what it knows of the host\'s assistant', () => {
+test('as guest, a restarted transcript keeps its own set aside and what it knows of the host\'s assistant', (t) => {
   const { app } = fresh();
   const ctl = fakeCtl({ role: 'guest', status: 'joined', peerName: 'Studio' });
   const off = wirePairChat(app, ctl, { probe: OK });
+  t.after(off);
   ctl.emit('chat', { ready: true });
   assert.equal(sharedAssistant(), null, 'a status before the host shares is dropped');
   appendChatRow({ role: 'user', text: 'mine' });
@@ -177,29 +178,29 @@ test('as guest, a restarted transcript keeps its own set aside and what it knows
   assert.equal(sharedAssistant().ok, true, 'no false "waiting" between the restart and its status');
   ctl.emit('chat', { on: false });
   assert.deepEqual(chatLog().map((r) => r.text), ['mine'], 'its own, set aside once, comes back');
-  off();
 });
 
-test('as host, sharing stopped with guests\' messages waiting answers no more of them', async () => {
+test('as host, sharing stopped with guests\' messages waiting answers no more of them', async (t) => {
   let release;
   const gate = new Promise((r) => { release = r; });
   const { app, asked } = fresh(async () => { await gate; return { reply: 'ok', warnings: [], results: [] }; });
   const ctl = fakeCtl({ role: 'host', status: 'hosting', chatShare: true, peers: [{ id: 'g2', name: 'Ann', access: 'edit' }] });
   const off = wirePairChat(app, ctl, { probe: OK });
+  t.after(off);
   ctl.set({});
   let freed = 0;
   const post = (text) => ctl.emit('chatPost', { guest: { id: 'g2', name: 'Ann', access: 'edit' }, text, done: () => { freed += 1; } });
   post('first');
   post('second');
-  await tick();
+  assert.ok(await until(() => asked.length === 1), 'the first is being answered');
   ctl.set({ chatShare: false });
   assert.equal(freed, 1, 'the waiting one gives its place back at once');
   release();
-  for (let i = 0; i < 20; i++) await tick();
-  assert.deepEqual(asked.map((a) => a.text), ['first'], 'the one running finishes; the waiting one is not asked');
-  assert.equal(freed, 2);
+  assert.ok(await until(() => freed === 2), 'the one running finishes');
+  assert.deepEqual(asked.map((a) => a.text), ['first'], 'the waiting one is not asked');
+  // Messages are answered in the order they came: one still waiting would be asked before the next.
   ctl.set({ chatShare: true });
-  for (let i = 0; i < 10; i++) await tick();
-  assert.equal(asked.length, 1, 'and a later sharing never answers what waited before');
-  off();
+  post('third');
+  assert.ok(await until(() => freed === 3));
+  assert.deepEqual(asked.map((a) => a.text), ['first', 'third'], 'and a later sharing never answers what waited before');
 });

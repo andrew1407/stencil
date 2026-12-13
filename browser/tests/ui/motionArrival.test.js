@@ -7,7 +7,6 @@ import {
   dustDelay, dustEase, dustGrid, dustVisibleBox, pinDustStage, ghostIn, ghostOut, tileNoise,
   DUST_CELL_PX, DUST_MAX_PARTICLES, playCanvasArrival, wipeDurationMs, ROW_ARRIVE_DELAY_MS,
 } from '../../js/ui/motion.js';
-import { ANIMATIONS_CSS } from '../helpers/css.js';
 import { box, el } from '../helpers/motionRig.js';
 
 // ── Arriving: dropped content plays in out of the drop point ────────────────
@@ -53,18 +52,6 @@ test('arriveFrom never throws on a missing element or a half-formed point', () =
     arriveFrom(el(), { x: NaN, y: 2 });
     arriveFrom(el(), {});
   });
-});
-
-test('animations.css: the arriving canvas glows only — the flight is the inline FLIP', () => {
-  const css = ANIMATIONS_CSS;
-  const arriving = css.slice(css.indexOf('.canvas-container.drop-arriving {'));
-  const rule = arriving.slice(0, arriving.indexOf('}'));
-  assert.match(rule, /animation: canvasLandGlow/, 'the accent pulse still plays');
-  assert.ok(!/canvasLand /.test(rule),
-    'canvasLand animates transform too and would win over the FLIP, snapping the flight away');
-  const lift = css.slice(css.indexOf('.canvas-container.arrive-active {'));
-  assert.match(lift.slice(0, lift.indexOf('}')), /z-index/,
-    'the shrunken start must paint above the page it grows out of');
 });
 
 // ghostIn is ghostOut rewound: the same grid, per-mote noise and sweep, opposite direction.
@@ -172,6 +159,5 @@ test('a mode that flies nothing waits for nothing — the removal beat collapses
   globalThis.matchMedia = () => ({ matches: true });
   try {
     assert.equal(wipeDurationMs(), 0, 'nothing flies, so there is no ash to outlive');
-    assert.equal(Math.min(ROW_ARRIVE_DELAY_MS, wipeDurationMs()), 0, 'and the row goes at once');
   } finally { globalThis.matchMedia = prior; }
 });

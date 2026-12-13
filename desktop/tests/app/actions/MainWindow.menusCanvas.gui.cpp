@@ -82,8 +82,7 @@ class MainWindowGuiTest : public QObject {
     QVERIFY(row.isValid());
     // Hover the row the way a user does, then let the menu close and the action fire.
     QTest::mouseMove(owner, row.center());
-    QTest::qWait(30);
-    QVERIFY2(win.parts.popover.state.menuRowAction == act, "the hovered row was not recorded");
+    QTRY_VERIFY2(win.parts.popover.state.menuRowAction == act, "the hovered row was not recorded");
     const QRect rowGlobal(owner->mapToGlobal(row.topLeft()), row.size());
     QCOMPARE(win.parts.popover.state.menuRowRect, rowGlobal);
     // Qt hides the menu and THEN activates the action, in the same pass of the event loop, so the record
@@ -94,8 +93,7 @@ class MainWindowGuiTest : public QObject {
     win.parts.popover.state.dialogAnchorRect = (win.parts.popover.state.menuRowAction == act) ? win.parts.popover.state.menuRowRect : QRect();
     QCOMPARE(win.parts.popover.state.dialogAnchorRect, rowGlobal);
     // …and the record does not linger: the next run from an icon/shortcut is not the menu's.
-    QTest::qWait(30);
-    QVERIFY2(!win.parts.popover.state.menuRowAction, "the hovered row outlived its menu");
+    QTRY_VERIFY2(!win.parts.popover.state.menuRowAction, "the hovered row outlived its menu");
   }
 };
 

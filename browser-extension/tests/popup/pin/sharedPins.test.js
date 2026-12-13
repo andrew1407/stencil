@@ -65,6 +65,13 @@ test('a row whose server is gone hides its thumbnail rather than throwing', asyn
   assert.equal(thumb.style.visibility, 'hidden');
 });
 
+test('a server address reaches the filter as text, never as markup', () => {
+  state.serverHosts = ['"><img src=x onerror=alert(1)>'];
+  shared.syncServerFilterUI();
+  assert.equal(rig.byId('f-server-store').innerHTML, '<option value="all">Any server</option>'
+    + '<option value="&quot;&gt;&lt;img src=x onerror=alert(1)&gt;">&quot;&gt;&lt;img src=x onerror=alert(1)&gt;</option>');
+});
+
 test('with no connections the server filter hides', () => {
   state.serverHosts = [];
   shared.syncServerFilterUI();

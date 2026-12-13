@@ -1,7 +1,6 @@
 #include "sheet.hpp"
 
 #include "inks.hpp"
-#include "../aqua/still.hpp"
 #include "../retrowave/tokens.hpp"
 #include "../skin/SkinTraits.hpp"
 #include "../skin/skinSheet.hpp"
@@ -15,11 +14,6 @@ namespace stencil::support {
   using stencil::gui::Palette;
 
   namespace {
-    const QString& overlayTemplate() {
-      static const QString tpl = stencil::gui::readStylesheet(QStringLiteral("destiny"));
-      return tpl;
-    }
-
     // tokens.css --ds-slot-fill / -hot / -burn: radial-gradient(circle at 50% 42%, …), its far corner at 0.77 of a side.
     QString slotGradient(const QColor& a, double at, const QColor& b, const QColor& c) {
       return QStringLiteral("qradialgradient(cx:0.5, cy:0.42, radius:0.77, fx:0.5, fy:0.42, stop:0 %1, stop:%2 %3, stop:1 %4)")
@@ -55,12 +49,11 @@ namespace stencil::support {
         {"%DS_BAR%", barGradient(t)}, {"%DS_SELECTION%", t.slot.name()},
         {"%DS_SUB_ARROW%", subMenuArrowPath(t.ink)}, {"%MENU_PAD_R%", QString::number(CTX_ROW_RIGHT_PAD_PX)},
         {"%DS_HEAD%", head()}};
-    return stencil::gui::fillStylesheetTokens(overlayTemplate(), values);
+    return skinOverlay("destiny", values);
   }
 
   QString buildDestinyStylesheet(bool dark, const QString& accentKey) {
-    setSkinAccent(stencil::gui::accentPrimary(accentKey));
-    return withoutHover(stencil::gui::buildStylesheet(dark, accentKey)) + destinyOverlay(dark, accentKey);
+    return hoverlessSkinStylesheet(dark, accentKey, &destinyOverlay);
   }
 
   QColor destinyToken(const char* css, bool dark) {

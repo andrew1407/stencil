@@ -39,6 +39,7 @@ namespace stencil::gui {
   struct WindowOverlays;
   struct WindowParts;
 
+  // The callbacks default to empty so projectSeam() can brace-bind the references alone and assign them after.
   struct ProjectWindow {
     QWidget* window;   // the parent of every dialog a flow opens, and the context of its callbacks
     CanvasWidget*& canvas;
@@ -62,25 +63,25 @@ namespace stencil::gui {
     std::unique_ptr<StencilFileSync>& stencilSync;
     std::unique_ptr<PairController>& pairing;
 
-    std::function<void()> refreshActions, warnInsecureConnections, updateStatusIdle,
-        saveSessionNow, playImageArrival, persistSettings, newBlankImage, fitToWindow;
-    std::function<QString()> pageSizeValue;
+    std::function<void()> refreshActions{}, warnInsecureConnections{}, updateStatusIdle{},
+        saveSessionNow{}, playImageArrival{}, persistSettings{}, newBlankImage{}, fitToWindow{};
+    std::function<QString()> pageSizeValue{};
     // True, and said as a toast, while the editor takes no edit: a viewer guest's on its host's project (pair §6b).
-    std::function<bool()> viewerRefused;
-    std::function<fileStore::LayoutMeta()> currentLayoutMeta;
-    std::function<double()> unitFactor;   // display units per cm
-    std::function<double()> fitScale;     // the zoom that fits the picture in the viewport now
-    std::function<stencil::net::ConnectionManager*()> ensureConnections;
-    std::function<QWidget*(QAction*)> buttonForAction;
-    std::function<void(const Settings&, bool)> applySettings;
+    std::function<bool()> viewerRefused{};
+    std::function<fileStore::LayoutMeta()> currentLayoutMeta{};
+    std::function<double()> unitFactor{};   // display units per cm
+    std::function<double()> fitScale{};     // the zoom that fits the picture in the viewport now
+    std::function<stencil::net::ConnectionManager*()> ensureConnections{};
+    std::function<QWidget*(QAction*)> buttonForAction{};
+    std::function<void(const Settings&, bool)> applySettings{};
 
-    std::function<int(QDialog&, QAction*)> execMaybePopoverFn;
-    std::function<void(double, bool)> setZoomFn;
-    std::function<void(const QColor&, bool)> applyTintColorFn;
-    std::function<void(const QString&, bool)> applyImageFilterFn;
-    std::function<void(const QImage&, const QJsonObject&, const QByteArray&, const QString&)> loadImageWithLayoutFn;
+    std::function<int(QDialog&, QAction*)> execMaybePopoverFn{};
+    std::function<void(double, bool)> setZoomFn{};
+    std::function<void(const QColor&, bool)> applyTintColorFn{};
+    std::function<void(const QString&, bool)> applyImageFilterFn{};
+    std::function<void(const QImage&, const QJsonObject&, const QByteArray&, const QString&)> loadImageWithLayoutFn{};
     std::function<void(std::function<QImage()>, std::function<void(const QImage&)>, std::function<void()>)>
-        decodeForCanvasFn;
+        decodeForCanvasFn{};
 
     // The window's own defaults, kept at the call (MainWindow.hpp declares the same ones).
     int execMaybePopover(QDialog& dlg, QAction* opener = nullptr) const { return execMaybePopoverFn(dlg, opener); }

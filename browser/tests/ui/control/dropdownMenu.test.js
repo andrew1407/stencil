@@ -163,12 +163,10 @@ test('an open menu follows its trigger when the page moves under it', async () =
   assert.equal(menu.style.left, '40px', 'the list came with it');
 
   hideMenu(menu);
-  const before = queue.length;
   tick(2);
   at = { ...at, left: 500 };
   tick(2);
   assert.equal(menu.style.left, '', 'a closed menu is not tracked (or re-placed) any more');
-  assert.ok(before >= 0);
   assert.equal(listeners.length, 0);
   delete globalThis.requestAnimationFrame;
   delete globalThis.cancelAnimationFrame;

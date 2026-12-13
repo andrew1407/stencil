@@ -5,6 +5,7 @@
 #include "Notifications.hpp"
 #include "naturalPage.hpp"
 #include "fileBytes.hpp"
+#include "MediaLoader.hpp"   // decodeCappedFile
 #include "OpenImageDialog.hpp"
 #include "CanvasWidget.hpp"
 #include "IncognitoOverlay.hpp"
@@ -25,25 +26,25 @@ namespace stencil::gui {
   void SourceOpener::loadLocalImageReset(const QString& path, std::function<void(bool)> done) {
     const QString ext = QFileInfo(path).suffix().toLower();
     auto bytes = std::make_shared<QByteArray>();
+    auto tooLarge = std::make_shared<bool>(false);
     hooks.decodeForCanvas(
-        [path, ext, bytes] {
+        [path, ext, bytes, tooLarge] {
           if (!ext.isEmpty()) readFileBytes(path, *bytes);
-          return QImage(path);
+          return decodeCappedFile(path, tooLarge.get());   // the shared decode cap, as every other open
         },
-        [this, path, ext, bytes, done](const QImage& decoded) {
+        [this, path, ext, bytes, tooLarge, done](const QImage& decoded) {
           const core::PageSize page = naturalPageCm(hooks.pageSizeValue(),
                                                     hooks.settings->customPageWidth,
                                                     hooks.settings->customPageHeight);
           hooks.canvas()->setPageCm(page.width, page.height);
           if (!hooks.canvas()->loadImage(path, decoded)) {
-            hooks.notify()->error("Failed to load image");
+            hooks.notify()->error(*tooLarge ? imageTooLargeMessage() : QStringLiteral("Failed to load image"));
+            hooks.projectHost->docSource.pendingServerTarget.clear();   // or a later load is filed there unasked
             if (done) done(false);
             return;
           }
           hooks.projectHost->docSource.setBytes(*bytes, ext);   // untouched file bytes ⇒ a lossless .stencil bundle
-          hooks.projectHost->docSource.currentSource.clear();  // a local file has no source/resource provenance
-          hooks.projectHost->docSource.currentResource.clear();
-          hooks.projectHost->docSource.blankColor.clear();     // a loaded image is not a blank project
+          hooks.projectHost->docSource.setOrigin({}, {});   // a local file has no provenance, and is no blank
           hooks.refreshActions();
           if (done) done(true);
         },
@@ -104,7 +105,7 @@ namespace stencil::gui {
       if (outcome == OpenImageDialog::Outcome::NEW_WINDOW) {
         // The fresh window re-resolves the same source and applies the same page-aspect crop.
         openSourceInNewWindow(src, dlg.getFrame(), dlg.getIncognito(), /*fallbacks=*/{},
-                              /*hasPreview=*/true, dlg.cropToPage(), dlg.getCropAlbum(),
+                              /*strict=*/false, /*hasPreview=*/true, dlg.cropToPage(), dlg.getCropAlbum(),
                               dlg.getCropPageSize(), dlg.cropRect());
         return;
       }
@@ -144,15 +145,15 @@ namespace stencil::gui {
 
   // "Open here" for a URL / local video: openImageHere's reset, but loaded via the async MediaLoader path.
   void SourceOpener::openSourceHere(const QString& src, int frame, bool incognito,
-                                  const QStringList& fallbacks) {
+                                  const QStringList& fallbacks, bool strict) {
     freshEditorIn(incognito);
-    openImageSource(src, frame, fallbacks, strictSources);  // async; failure is reported by MediaLoader
+    openImageSource(src, frame, fallbacks, strict || strictSources);  // async; failure is reported by MediaLoader
   }
 
   // "Open in new window" for a URL / local video: the source and quick-crop ride the launch options;
   // MediaLoader validates + reports in that window.
   void SourceOpener::openSourceInNewWindow(const QString& src, int frame, bool incognito,
-                                         const QStringList& fallbacks, bool hasPreview,
+                                         const QStringList& fallbacks, bool strict, bool hasPreview,
                                          bool cropToPage, bool cropAlbum,
                                          const QString& cropPage,
                                          const core::CropRect& cropRect) {
@@ -162,6 +163,7 @@ namespace stencil::gui {
     LaunchOptions opts;
     opts.src = src;
     opts.srcFallbacks = fallbacks;
+    opts.srcFromLink = strict;   // a page's choice in this window stays one in the next
     opts.frame = frame;
     opts.incognito = incognito;
     // crop OFF ⇒ the whole frame (skip the default page-aspect auto-crop), matching "Open here".
@@ -197,4 +199,17 @@ namespace stencil::gui {
   }
 
   void SourceOpener::openImage() { openImageDialog(/*startBlank=*/false); }
+  void SourceOpener::settleArrival(const QString& fill, const QString& source, const QString& resource) {
+    hooks.projectHost->docSource.setOrigin(source, resource, fill);
+    if (!fill.isEmpty()) {
+      hooks.canvas()->setBlankPage(true);   // compare views keep a blank's fill + tint (a load cleared it)
+    }
+    hooks.refreshActions();
+    // The Blank swatch just showed: its toolbar row may wrap, so the view settles before the fit and the dust measure it.
+    if (!fill.isEmpty())
+      for (int i = 0; i < 2; ++i) QCoreApplication::sendPostedEvents(nullptr, QEvent::LayoutRequest);
+    hooks.fitToWindow();   // BEFORE the dust measures it (browser settle.js), or a wide page's cloud fills the viewport
+    hooks.playImageArrival();   // a new picture assembles, a blank like any other
+  }
+
 }  // namespace stencil::gui

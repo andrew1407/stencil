@@ -101,7 +101,7 @@ fn chatRoute(gpa: std.mem.Allocator, guest: Guest, req: Request) !Response {
     // Busy is answered before a byte of the body is parsed or decoded (up to 64 MiB of base64).
     if (c.waiting() >= c.caps.maxChatPending or c.waitingFrom(guest.link) >= c.caps.maxChatPendingPerGuest)
         return fail(gpa, 429, "rateLimited", "the host is still answering earlier messages");
-    var body = bodyObject(gpa, req.body, c.caps.maxJsonDepth) orelse return fail(gpa, 400, "badRequest", "invalid JSON body");
+    var body = bodyObject(gpa, req.body, c.caps) orelse return fail(gpa, 400, "badRequest", "invalid JSON body");
     defer body.deinit();
     const said = body.value.object.get("text") orelse return fail(gpa, 400, "badRequest", "a message's text is a string");
     if (said != .string) return fail(gpa, 400, "badRequest", "a message's text is a string");
@@ -125,14 +125,14 @@ fn chatRoute(gpa: std.mem.Allocator, guest: Guest, req: Request) !Response {
 fn pictureRoute(gpa: std.mem.Allocator, guest: Guest, id: []const u8) !Response {
     const c = guest.chat orelse return notFound(gpa);
     if (!c.on or !config.isChatImageId(id)) return notFound(gpa);
-    const p = c.pictures.get(id) orelse return notFound(gpa);
-    return .{ .status = 200, .content_type = p.type.word(), .nosniff = true, .body = try gpa.dupe(u8, p.bytes) };
+    const p = c.pictures.share(id) orelse return notFound(gpa);
+    return .{ .status = 200, .content_type = p.type.word(), .nosniff = true, .body = p.blob.bytes, .blob = p.blob };
 }
 
-/// A request body as a JSON object, numbers kept as written; null when it is not one or nests
-/// deeper than `max_depth` (`caps.maxJsonDepth`, judged before it is parsed).
-pub fn bodyObject(gpa: std.mem.Allocator, body: []const u8, max_depth: usize) ?std.json.Parsed(std.json.Value) {
-    if (!depth.within(body, max_depth)) return null;
+/// A request body as a JSON object, numbers kept as written; null when it is not one or is past
+/// `caps.maxJsonDepth` or `caps.maxJsonValues` (judged before it is parsed).
+pub fn bodyObject(gpa: std.mem.Allocator, body: []const u8, caps: config.Caps) ?std.json.Parsed(std.json.Value) {
+    if (!depth.within(body, caps)) return null;
     const mended = if (depth.hasLoneSurrogate(body)) gpa.dupe(u8, body) catch return null else null;
     defer if (mended) |m| gpa.free(m);
     if (mended) |m| depth.mendSurrogates(m);
@@ -158,7 +158,7 @@ fn projectsRoute(gpa: std.mem.Allocator, store: *Store, req: Request, guest: boo
         return .{ .status = 200, .content_type = "application/json", .body = try out.toOwnedSlice() };
     }
     if (!std.mem.eql(u8, req.method, "POST")) return notFound(gpa);
-    var body = bodyObject(gpa, req.body, store.caps.maxJsonDepth) orelse return fail(gpa, 400, "badRequest", "invalid JSON body");
+    var body = bodyObject(gpa, req.body, store.caps) orelse return fail(gpa, 400, "badRequest", "invalid JSON body");
     defer body.deinit();
     const r = writes.create(store, body.value.object, guest) catch |e| return switch (e) {
         error.OutOfMemory => e,
@@ -198,7 +198,7 @@ fn projectRoute(gpa: std.mem.Allocator, store: *Store, id: []const u8, req: Requ
         return fail(gpa, 403, "forbidden", "a paired guest cannot delete the host's project");
     }
     if (!std.mem.eql(u8, m, "PUT")) return notFound(gpa);
-    var body = bodyObject(gpa, req.body, store.caps.maxJsonDepth) orelse return fail(gpa, 400, "badRequest", "invalid JSON body");
+    var body = bodyObject(gpa, req.body, store.caps) orelse return fail(gpa, 400, "badRequest", "invalid JSON body");
     defer body.deinit();
     const r = writes.update(store, id, body.value.object, guest) catch |e| return switch (e) {
         error.notFound => notFound(gpa),

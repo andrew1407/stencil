@@ -8,16 +8,13 @@ import { ConnectionManager } from '../../../js/net/connectionManager.js';
 import { loopbackPair } from '../../../js/net/pair/link.js';
 import { PairSession } from '../../../js/net/pair/session.js';
 import { PairGuest } from '../../../js/net/pair/tunnel.js';
+import { SECRET } from '../../helpers/pairRig.js';
+import { until } from '../../helpers/timers.js';
 
-const SECRET = 'AAECAwQFBgcICQoLDA0ODw';
 const ENTRY = {
   record: { ...RECORD, id: 'p1', name: 'Shared', createdAt: 1, updatedAt: 2, version: 0 },
   layout: { lines: [] },
   files: { original: { ext: 'png', bytes: new Uint8Array([1]) } },
-};
-const until = async (ok, ms = 4000) => {
-  const end = Date.now() + ms;
-  while (!ok()) { if (Date.now() > end) throw new Error('timed out'); await new Promise((r) => setTimeout(r, 10)); }
 };
 const refused = async (call) => {
   try { await call(); } catch (e) { return e.status ?? e.code ?? e.message; }

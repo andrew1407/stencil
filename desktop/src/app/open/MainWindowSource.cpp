@@ -70,14 +70,17 @@ namespace stencil::gui {
       QTimer::singleShot(0, this, [this, c] { projectHost.flows.connectLaunch(c.url, c.token); });
 
     // Taken before any load starts, so a linked script can tell when that picture has landed.
-    const qint64 pictureBefore = canvas->getOriginalImage().cacheKey();
+    const ScriptHost::LinkedPictureWait pictureBefore{canvas->getOriginalImage().cacheKey(),
+                                                      projectHost.docSource.loadFailures};
     const bool picture = !opts.project.isEmpty() || !opts.projectFileUrl.isEmpty() ||
                          !opts.serverProjectId.isEmpty() || !opts.src.isEmpty() || !opts.file.isEmpty();
 
     // Priority: --project > a link's .stencil URL > stencil:// server reference > --src > positional file.
     if (!opts.project.isEmpty()) {
-      if (!projectHost.flows.openProjectByName(opts.project))
+      if (!projectHost.flows.openProjectByName(opts.project)) {
         notify->error(QString("No project named \"%1\"").arg(opts.project));
+        ++projectHost.docSource.loadFailures;
+      }
     } else if (!opts.projectFileUrl.isEmpty()) {
       parts.sourceOpener.openProjectUrl(opts.projectFileUrl, opts.incognito);
     } else if (!opts.serverUrl.isEmpty() && !opts.serverProjectId.isEmpty()) {
@@ -114,7 +117,7 @@ namespace stencil::gui {
       notify->error(QString("The script in the link was longer than %1 characters, so it was left out")
                         .arg(launchScriptMaxChars()));
     if (!opts.script.isEmpty())
-      parts.scriptHost.adoptLinkedScript(opts.script, picture ? std::optional<qint64>(pictureBefore) : std::nullopt);
+      parts.scriptHost.adoptLinkedScript(opts.script, picture ? std::optional(pictureBefore) : std::nullopt);
   }
 
   // A stencil:// deep link on a RUNNING app (macOS QFileOpenEvent url).

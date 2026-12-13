@@ -19,15 +19,15 @@ export declare const frameOf: (type: FrameType, stream: number, fin: boolean, le
 export declare const encodeFrame: (frame: { type: FrameType; stream?: number; fin?: boolean; payload?: Uint8Array }) => Uint8Array;
 export declare const decodeFrame: (bytes: Uint8Array | ArrayBuffer, caps?: Caps) => Frame;
 /** Whether JSON bytes nest deeper than `max` (each `[` or `{` outside a string one level). */
-export declare const jsonTooDeep: (bytes: Uint8Array, max?: number) => boolean;
+export declare const jsonOverCaps: (bytes: Uint8Array, caps?: { maxJsonDepth: number; maxJsonValues: number }) => boolean;
 /** A peer's UTF-8 JSON as an object, or null: not UTF-8, not JSON, not an object, or nested past `maxDepth`. */
-export declare const parseJsonObject: (bytes: Uint8Array, maxDepth?: number) => Record<string, unknown> | null;
+export declare const parseJsonObject: (bytes: Uint8Array, caps?: { maxJsonDepth: number; maxJsonValues: number }) => Record<string, unknown> | null;
 /** The pieces end to end, in one new buffer. */
 export declare const concat: (parts: Uint8Array[], total?: number) => Uint8Array;
 export declare class Reassembler {
   /** `wanted(head)`: false drops that request's body unbuffered; `hold(delta, held)` hears what unfinished laned
    * messages hold and throws to refuse (default: past `caps.maxGuestBytes`, `bodyTooLarge`). */
-  constructor(opts: { role: 'host' | 'guest'; caps?: Partial<Caps>; awaiting?: (stream: number) => boolean; admitted?: () => boolean; progress?: (stream: number) => void; wanted?: (head: RequestHead) => boolean; hold?: (delta: number, held: number) => void });
+  constructor(opts: { role: 'host' | 'guest'; caps?: Partial<Caps>; awaiting?: (stream: number) => boolean; admitted?: () => boolean; progress?: (stream: number) => void; wanted?: (head: RequestHead) => boolean; hold?: (delta: number, held: number) => void; bodyCap?: (stream: number) => number });
   forget(stream: number): void;
   /** Cancelled streams whose FIN has not arrived. */
   readonly dropping: number;

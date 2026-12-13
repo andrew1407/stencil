@@ -75,6 +75,11 @@ export class StencilLinksModal extends StencilElement {
           notify('No link to open', 'fail');
           return;
         }
+        // The field holds a server's or a project file's text: only a web address opens.
+        if (!/^https?:\/\//i.test(url)) {
+          notify('Only an http(s) link opens', 'fail');
+          return;
+        }
         window.open(url, '_blank', 'noopener');
       });
       clearBtn.addEventListener('click', () => {

@@ -3,6 +3,7 @@ package hub
 import (
 	"context"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -47,16 +48,38 @@ func TestHelloWithClientFieldsIsServed(t *testing.T) {
 	awaitFeed(t, h, c)
 }
 
-// A connection outlives nothing its token does: at the session's expiry the peer is told why and hung up.
-func TestConnectionEndsWhenItsTokenExpires(t *testing.T) {
-	h := newTestHub(t)
-	st := h.resolver.(*testutil.MemStore)
-	addr := startTCP(t, h)
-	expires := clock.NowMs() + 300
-	if _, err := st.CreateSession(context.Background(), auth.HashToken("short"), "t", 0, expires); err != nil {
+// expiringResolver stamps each session it resolves to expire `in` from the lookup, so a hello always
+// lands before the expiry however late the machine runs it.
+type expiringResolver struct {
+	*testutil.MemStore
+	in      time.Duration
+	expires atomic.Int64 // epoch ms of the last stamp
+}
+
+func (r *expiringResolver) ResolveToken(ctx context.Context, hash []byte) (auth.Session, error) {
+	sess, err := r.MemStore.ResolveToken(ctx, hash)
+	if err == nil {
+		sess.ExpiresAt = clock.NowMs() + r.in.Milliseconds()
+		r.expires.Store(sess.ExpiresAt)
+	}
+	return sess, err
+}
+
+func newExpiringHub(t *testing.T, token string, in time.Duration) (*Hub, *expiringResolver) {
+	t.Helper()
+	res := &expiringResolver{MemStore: testutil.NewMemStore(), in: in}
+	if _, err := res.CreateSession(context.Background(), auth.HashToken(token), "t", 0, 0); err != nil {
 		t.Fatal(err)
 	}
-	c, err := testutil.DialTCP(addr)
+	h := New(context.Background(), eventbus.NewInProc(), res)
+	t.Cleanup(h.Close)
+	return h, res
+}
+
+// A connection outlives nothing its token does: at the session's expiry the peer is told why and hung up.
+func TestConnectionEndsWhenItsTokenExpires(t *testing.T) {
+	h, res := newExpiringHub(t, "short", 200*time.Millisecond)
+	c, err := testutil.DialTCP(startTCP(t, h))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -66,7 +89,7 @@ func TestConnectionEndsWhenItsTokenExpires(t *testing.T) {
 	if got.Code != protocol.CodeUnauthorized || got.Message != tokenExpiredNotice.Message {
 		t.Fatalf("last frame %+v, want %s", got, protocol.CodeUnauthorized)
 	}
-	if now := clock.NowMs(); now < expires {
+	if now, expires := clock.NowMs(), res.expires.Load(); now < expires {
 		t.Fatalf("hung up %d ms before the token expired", expires-now)
 	}
 	expectClosed(t, c, "token expiry")

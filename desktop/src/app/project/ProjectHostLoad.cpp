@@ -25,6 +25,8 @@ namespace stencil::gui {
                                          std::function<void(bool)> landed) {
     const Project* found = findProject(id.toStdString());
     if (!found) return false;
+    // llm-contract §7: a project the user opens mid-turn stops that turn; a plan's own openProject runs on.
+    if (!w.chatSession->planRunning) w.chatSession->onChatStop();
     const QString path = found->imagePath;
     // A failed decode keeps the old picture under the project's lines, as a failed read always has.
     w.decodeForCanvas(

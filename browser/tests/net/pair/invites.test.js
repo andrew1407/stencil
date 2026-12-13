@@ -8,15 +8,10 @@ import { FakeRTCPeerConnection } from '../../helpers/fakeRtc.js';
 import { answerInvite } from '../../../js/net/pair/rtc/invite.js';
 import { PairController } from '../../../js/net/pair/controller.js';
 import { ConnectionManager } from '../../../js/net/connectionManager.js';
+import { STORE, pairController as controller } from '../../helpers/pairRig.js';
+import { flush, timerLedger, until } from '../../helpers/timers.js';
 
 const RTC = { RTCPeerConnectionImpl: FakeRTCPeerConnection };
-const STORE = { get: () => null, getMeta: () => null, upsert: () => {}, list: () => [] };   // nothing shared
-const controller = (name) => new PairController({ connections: new ConnectionManager(), activeProjectId: null, storage: { store: STORE } },
-  { ...RTC, name: () => name });
-const until = async (ok, ms = 2000) => {
-  for (const end = Date.now() + ms; !ok() && Date.now() < end;) await new Promise((r) => setTimeout(r, 5));
-  assert.ok(ok(), 'timed out');
-};
 
 test('two guests each keep their own verification code, beside their own name', async (t) => {
   const host = controller('Host');
@@ -63,18 +58,20 @@ test('an invite left unanswered expires after inviteTtl and frees its place', as
   await assert.rejects(inv.accept('anything'), 'an expired invite takes no answer');
 });
 
-test('a cancelled answer gives up at once: its link settles and its open timer goes', async () => {
+test('a cancelled answer gives up at once: its link settles and its open timer goes', async (t) => {
   const host = controller('Host');
-  try {
-    const inv = await host.invite();
-    const answer = await answerInvite(inv.code, { name: 'Ann', ...RTC });
-    answer.cancel();
-    const settled = await Promise.race([answer.link.then(() => 'opened', () => 'rejected'),
-      new Promise((r) => setTimeout(() => r('still waiting'), 200))]);
-    assert.equal(settled, 'rejected', 'not left waiting out timing.helloTimeoutMs');
-  } finally { host.dispose(); }
+  t.after(() => host.dispose());
+  const inv = await host.invite();
+  const ledger = timerLedger(t);
+  const answer = await answerInvite(inv.code, { name: 'Ann', ...RTC });
+  let settled = 'still waiting';
+  answer.link.then(() => { settled = 'opened'; }, () => { settled = 'rejected'; });
+  answer.cancel();
+  // Promise jobs alone, no clock: a link left to its helloTimeoutMs timer is still waiting here.
+  await flush();
+  assert.equal(settled, 'rejected', 'not left waiting out timing.helloTimeoutMs');
+  assert.ok(!ledger.held.includes(PAIR.timing.helloTimeoutMs), `the open timer is cleared (held: ${ledger.held.join(', ')})`);
 });
-
 
 test('two invites at once host one pairing, and a dispose leaves no connection behind', async () => {
   const connections = new ConnectionManager();

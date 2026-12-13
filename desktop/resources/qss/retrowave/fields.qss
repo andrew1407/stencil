@@ -25,7 +25,6 @@
       QCheckBox#formulaPill:checked { color: %RW_INK%; background: transparent; border: 2px solid transparent; }
       /* The code editor's text is a layer inside its frame, never a field of its own (browser textarea:not(.script-input)):
          a field's rim on it drew a second border inside the frame on focus (user report). */
-      QPlainTextEdit#scriptText, QPlainTextEdit#scriptMenuText, QPlainTextEdit#scriptText:focus, QPlainTextEdit#scriptMenuText:focus,
-      QPlainTextEdit#scriptText:hover, QPlainTextEdit#scriptMenuText:hover {
+      %SCRIPT_FIELDS% {
         background: transparent; border: 1px solid transparent; font-family: Menlo, Consolas, "DejaVu Sans Mono", monospace;
       }

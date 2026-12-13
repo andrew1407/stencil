@@ -2,30 +2,19 @@
 // stores Transition, Grass and the light face and gives them back, the hold opens it where the browser's row does, the
 // tile colour and its ink ride on <html>, every glyph turns a flat pictogram on the 24 grid, the light goes in behind
 // the page and an off puts every one back.
+// The word's look, stored and given back, is one table over the skins: tests/lib/skin/wordLook.test.js.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadAccent } from '../../helpers/accentSandbox.js';
 import { heldShow, heldSkin } from '../../../src/lib/skin/hold.js';
-import { installSkins } from '../../../src/lib/skin/install.js';
-import { fakePage } from '../../helpers/aquaPage.js';
+import { installSkins, loadSkinPainters } from '../../../src/lib/skin/install.js';
+import { fakePage, holdWin } from '../../helpers/aquaPage.js';
 import { FEELSTENCIL, OFF_TOAST, tileHex, tileInk, feelStencilFavicon } from '../../../src/lib/feelstencil/rules.js';
 import { feelStencilIconArt, hasFeelStencilIcon } from '../../../src/lib/feelstencil/icons.js';
 import { TILE_VAR, ON_TILE_VAR, ON_TILE_SHADOW_VAR } from '../../../src/lib/feelstencil/skin.js';
 import { ON_ACCENT_DARK } from '../../../src/lib/accent/ink.js';
 
-test('the word stores Transition, Grass and light as the user\'s own; off gives back all three', () => {
-  const page = loadAccent({ stored: { stencil_motion: 'fire', stencil_accent: 'crimson', stencil_theme: 'dark' } });
-  assert.equal(page.skin.feelstencil.set(true), true);
-  assert.equal(page.dataSkin(), 'feelstencil');
-  assert.equal(page.store.get('stencil_motion'), FEELSTENCIL.look.motion.mode);
-  assert.equal(page.store.get('stencil_accent'), FEELSTENCIL.look.accent);
-  assert.equal(page.dataTheme(), FEELSTENCIL.look.theme);
-  page.skin.feelstencil.set(false);
-  assert.equal(page.dataSkin(), null);
-  assert.equal(page.motion.get(), 'fire');
-  assert.equal(page.store.get('stencil_accent'), 'crimson');
-  assert.equal(page.theme.get(), 'dark');
-});
+await loadSkinPainters('feelstencil');   // fetched on a skin's first wear; here, before the pages are built
 
 test('one skin at a time: playstencil on gives feelstencil\'s look back first', () => {
   const page = loadAccent({ stored: { stencil_theme: 'dark', stencil_motion: 'slide', stencil_accent: 'crimson' } });
@@ -36,11 +25,6 @@ test('one skin at a time: playstencil on gives feelstencil\'s look back first', 
   page.skin.playstencil.set(false);
   assert.equal(page.motion.get(), 'slide');
   assert.equal(page.store.get('stencil_accent'), 'crimson');
-});
-
-const holdWin = (accent, motion, theme) => ({
-  StencilAccent: { get: () => accent }, StencilMotion: { get: () => motion }, StencilSkin: { aqua: { get: () => false } },
-  document: { documentElement: { style: { getPropertyValue: () => '' }, getAttribute: (k) => (k === 'data-theme' ? theme : null) } },
 });
 
 test('the hold opens feelstencil on Grass alone under Transition on the light face', () => {

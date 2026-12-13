@@ -4,6 +4,7 @@
 #include "SharedState.hpp"
 #include "ProjectFlows.hpp"
 #include <QScrollArea>
+#include <utility>
 #include "displayName.hpp"
 #include "CanvasWidget.hpp"
 #include "Notifications.hpp"
@@ -76,8 +77,9 @@ namespace stencil::gui {
       return clearCanvasPicture(reduced);
     }
     const qint64 shown = w.canvas->getImage().cacheKey();
+    // Each caller takes the closure out before it runs (runPendingClear): one that cleared its own
+    // std::function would read its captures after they were destroyed.
     pendingClear = [this, shown](bool now) {
-      pendingClear = nullptr;
       if (w.canvas->hasImage() && w.canvas->getImage().cacheKey() == shown && host.activeProjectId.isEmpty())
         clearCanvasPicture(now);
     };
@@ -85,12 +87,14 @@ namespace stencil::gui {
     w.refreshActions();
     // A selection back before the bar has gone still clears, undusted under the bar: the project is gone, and the
     // browser's cancelled barOut lands its clear too.
-    w.parts.dockChrome.whenSelectedLineSettled(w.canvas, [this] { if (pendingClear) pendingClear(false); },
-                                               [this] { if (pendingClear) pendingClear(true); });
+    w.parts.dockChrome.whenSelectedLineSettled(w.canvas, [this] { runPendingClear(false); },
+                                               [this] { runPendingClear(true); });
   }
 
-  void ProjectFlows::flushPendingClear() {
-    if (pendingClear) pendingClear(true);
+  void ProjectFlows::flushPendingClear() { runPendingClear(true); }
+
+  void ProjectFlows::runPendingClear(bool now) {
+    if (auto run = std::exchange(pendingClear, nullptr)) run(now);
   }
 
   void ProjectFlows::clearCanvasPicture(bool reduced) {

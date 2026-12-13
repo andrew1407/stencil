@@ -115,3 +115,17 @@ stencil_headless_test(stencil_llmexecutor_headless
     ${STENCIL_IDLECARD_SOURCES} ${STENCIL_THEME_SOURCES} resources/app.qrc
   DEFS "STENCIL_FIXTURES_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}/../common/samples\""
   LIBS stencil_core Qt6::Widgets)
+
+# The shared §10 user-echo vectors through the real executor: openUrl, openFile and the save destination.
+stencil_headless_test(stencil_userechofixtures_headless
+  SOURCES ${STENCIL_DUSTKIT_SOURCES}
+    src/support/genie/SurfaceCover.cpp
+    src/support/genie/stripPaint.cpp
+    src/support/genie/GenieGhost.cpp src/support/genie/neonPaint.cpp
+    ${STENCIL_DISINTEGRATE_SOURCES}
+    tests/llm/plan/executor/userEchoFixtures.headless.cpp
+    ${STENCIL_OPPLAN_SOURCES} ${STENCIL_OPREGISTRY_SOURCES}
+    ${STENCIL_OPSCHEMA_SOURCES} ${STENCIL_PLANEXECUTOR_SOURCES} ${STENCIL_CANVAS_SOURCES}
+    ${STENCIL_IDLECARD_SOURCES} ${STENCIL_THEME_SOURCES} resources/app.qrc
+  DEFS ${STENCIL_FIXTURE_WALKER_DEFS}
+  LIBS stencil_core Qt6::Widgets)

@@ -64,11 +64,11 @@ export class PairEndpoint {
   #closed = false;
 
   // `hold` and `backlogCap` are §4's: what unfinished inbound messages may hold, what waiting outbound ones may.
-  constructor(link, { role, caps, timing = {}, awaiting, admitted, progress, wanted, hold, backlogCap = Infinity, onMessage, onClose }) {
+  constructor(link, { role, caps, timing = {}, awaiting, admitted, progress, wanted, hold, bodyCap, backlogCap = Infinity, onMessage, onClose }) {
     this.#link = link;
     this.role = role;
     this.#timing = { ...TIMING, ...timing };
-    this.#rx = new Reassembler({ role, caps, awaiting, admitted, progress, wanted, hold });
+    this.#rx = new Reassembler({ role, caps, awaiting, admitted, progress, wanted, hold, bodyCap });
     this.#backlogCap = backlogCap;
     this.#onMessage = onMessage;
     this.#onClose = onClose;

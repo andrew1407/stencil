@@ -2,11 +2,14 @@
 // (core/export/gifFrames.js), an MP4 or WebM through a <video> that must reach its first frame. A clip the
 // browser cannot play rejects, and is dropped and counted like a picture that does not decode.
 import { openGif } from '../core/export/gifFrames.js';
+import { REPLY_IMAGES, pastReplyImageSize } from './replyImages.js';
 
 const CLIP_DECODE_TIMEOUT_MS = 8000;
 
-export const measureGif = async (blob, open = openGif) => {
-  const gif = await open(blob);
+// A GIF whose screen is past `maxSide` or maxPixels rejects before any frame is decoded, and one still being read at
+// the clip timeout rejects too.
+export const measureGif = async (blob, maxSide = REPLY_IMAGES.maxSide, open = openGif) => {
+  const gif = await open(blob, undefined, { tooLarge: (w, h) => pastReplyImageSize(w, h, maxSide), budgetMs: CLIP_DECODE_TIMEOUT_MS });
   try { return { width: gif.width, height: gif.height }; } finally { gif.close(); }
 };
 
@@ -30,4 +33,5 @@ export const measureVideo = (blob) => new Promise((resolve, reject) => {
   v.src = url;
 });
 
-export const measureReplyClip = (blob) => (blob.type === 'image/gif' ? measureGif(blob) : measureVideo(blob));
+export const measureReplyClip = (blob, maxSide = REPLY_IMAGES.maxSide) =>
+  (blob.type === 'image/gif' ? measureGif(blob, maxSide) : measureVideo(blob));

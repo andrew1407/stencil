@@ -55,7 +55,7 @@ namespace stencil::core {
         h = mix(h, std::hash<std::string>{}(*s));
       h = mix(mix(mix(h, bitsOf(l.thickness)), bitsOf(l.pointSize)), l.locked ? 1 : 0);
       for (const Point& p : l.points) h = mix(mix(h, bitsOf(p.x)), bitsOf(p.y));
-      return {&l, {}, static_cast<std::size_t>(h)};
+      return {&l, {}, static_cast<std::size_t>(spreadHash(h))};
     }
 
     struct KeyedHash {

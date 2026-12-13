@@ -177,6 +177,102 @@
     }
   },
   {
+    "name": "openai 401 echoing the configured key back: the key never reaches the error text",
+    "comment": "the configured key is 8+ characters, so every walker's key-echo check runs on it (a shorter key skips that check)",
+    "provider": "openai",
+    "settings": {
+      "baseUrl": "http://lmstudio.test:1234/v1",
+      "model": "qwen2-vl",
+      "apiKey": "Lm5tudioLocalKey0123456789"
+    },
+    "chat": {
+      "system": "You are the Stencil image-editing assistant. Answer with a v1 op-plan.",
+      "messages": [
+        {
+          "role": "user",
+          "text": "hi"
+        }
+      ]
+    },
+    "expectUrl": "http://lmstudio.test:1234/v1/chat/completions",
+    "expectAuthorization": "Bearer Lm5tudioLocalKey0123456789",
+    "expectBody": {
+      "model": "qwen2-vl",
+      "stream": false,
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are the Stencil image-editing assistant. Answer with a v1 op-plan."
+        },
+        {
+          "role": "user",
+          "content": "hi"
+        }
+      ]
+    },
+    "errorResponse": {
+      "status": 401,
+      "body": {
+        "error": {
+          "message": "Incorrect API key provided: Lm5tudioLocalKey0123456789. You can find your key at the dashboard."
+        }
+      }
+    },
+    "expectError": {
+      "kind": "http",
+      "message": "Incorrect API key provided: [redacted]. You can find your key at the dashboard.",
+      "status": 401
+    }
+  },
+  {
+    "name": "openai 401 echoing a short configured key that is not token-shaped: the key itself is redacted",
+    "comment": "lmstudio-local matches none of the sanitizer's token shapes; every surface drops the configured key itself before sanitizing",
+    "provider": "openai",
+    "settings": {
+      "baseUrl": "http://lmstudio.test:1234/v1",
+      "model": "qwen2-vl",
+      "apiKey": "lmstudio-local"
+    },
+    "chat": {
+      "system": "You are the Stencil image-editing assistant. Answer with a v1 op-plan.",
+      "messages": [
+        {
+          "role": "user",
+          "text": "hi"
+        }
+      ]
+    },
+    "expectUrl": "http://lmstudio.test:1234/v1/chat/completions",
+    "expectAuthorization": "Bearer lmstudio-local",
+    "expectBody": {
+      "model": "qwen2-vl",
+      "stream": false,
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are the Stencil image-editing assistant. Answer with a v1 op-plan."
+        },
+        {
+          "role": "user",
+          "content": "hi"
+        }
+      ]
+    },
+    "errorResponse": {
+      "status": 401,
+      "body": {
+        "error": {
+          "message": "Incorrect API key provided: lmstudio-local. You can find your key at the dashboard."
+        }
+      }
+    },
+    "expectError": {
+      "kind": "http",
+      "message": "Incorrect API key provided: [redacted]. You can find your key at the dashboard.",
+      "status": 401
+    }
+  },
+  {
     "name": "non-JSON error body falls back to \"HTTP <status>\"",
     "divergences": {
       "mcp": "own phrasing of the same fallback seam: 'the LLM endpoint answered HTTP 500'",

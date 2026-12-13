@@ -1,5 +1,6 @@
 // MainWindow GUI e2e — Visuals ▸ Top menu look: a saved layout moves the real toolbar widgets (items across
-// sections, a new section, exclusions), an untouched one leaves the row as built, and a reset puts it back.
+// sections, a new section, exclusions), an untouched one leaves the row as built, and a reset puts it back;
+// a corrupt saved layout repairs to every item exactly once.
 // Browser twins: tests/core/settings/toolbarLayout.test.js, tests/ui/toolbar/toolbarArrange.test.js.
 #include "../../MainWindow.gui.hpp"
 #include "../../../src/dialogs/toolbarLook/ToolbarLookDialog.hpp"
@@ -56,6 +57,46 @@ class MainWindowGuiTest : public QObject {
     for (auto& s : locked.sections)
       for (auto& it : s.items) if (it.id == "visuals") { it.hidden = true; s.hidden = true; }
     QCOMPARE(sp::normalizeToolbarLayout(locked), d);
+  }
+
+  // A saved layout is whatever the settings file holds: any shape repairs to every item exactly once.
+  void aCorruptSavedLayoutRepairsToEveryItemOnce() {
+    const auto whole = [](const sp::ToolbarLayout& l) {
+      QStringList ids;
+      QSet<QString> sectionIds;
+      for (const auto& s : l.sections) {
+        if (s.items.isEmpty() || sectionIds.contains(s.id) || s.title.size() > sp::toolbarCanon().titleMaxLength) return false;
+        sectionIds.insert(s.id);
+        for (const auto& it : s.items) ids << it.id;
+      }
+      return ids.size() == sp::desktopToolbarItems().size() && QSet<QString>(ids.begin(), ids.end()) == sp::desktopToolbarItems();
+    };
+    for (const char* json : {"", "[]", "null", "{\"sections\":\"x\"}", "{\"sections\":{}}", "{\"sections\":[1,\"a\",null]}"})
+      QVERIFY2(sp::isDefaultToolbarLayout(sp::parseToolbarLayout(QString::fromLatin1(json))), json);
+    const QString title(500, QLatin1Char('t'));
+    const QString messy = QStringLiteral(
+        "{\"sections\":[{\"id\":\"page\",\"title\":\"%1\",\"items\":[\"formula\",\"formula\",\"nope\",7,{\"id\":3}]},"
+        "{\"id\":\"page\",\"items\":[\"formula\",\"voiceChat\",\"chat\"]},{\"id\":\"\",\"items\":\"x\"},"
+        "{\"id\":7,\"title\":[],\"hidden\":\"yes\",\"items\":[{\"id\":\"visuals\",\"hidden\":true}]}]}").arg(title);
+    const sp::ToolbarLayout repaired = sp::parseToolbarLayout(messy);
+    QVERIFY2(whole(repaired), "duplicates, unknown ids, wrong types and a long title repair to every item once");
+    for (const auto& s : repaired.sections)
+      for (const auto& it : s.items)
+        if (sp::isLockedToolbarItem(it.id)) QVERIFY2(!it.hidden && !s.hidden, "the locked item stays shown");
+    QCOMPARE(sp::parseToolbarLayout(sp::toolbarLayoutJson(repaired)), repaired);
+  }
+
+  // The browser's rule (toolbarLayout.json _doc): a repeated section id goes whole, only sectionsMax entries are read.
+  void aRepeatedSectionGoesWholeAndTheCapBindsLikeTheBrowser() {
+    const sp::ToolbarLayout dup = sp::parseToolbarLayout(QStringLiteral(
+        "{\"sections\":[{\"id\":\"mine\",\"items\":[\"undo\"]},{\"id\":\"mine\",\"items\":[\"redo\"]}]}"));
+    QCOMPARE(dup.sections.first().id, QStringLiteral("mine"));
+    QCOMPARE(dup.sections.first().items.size(), 1);
+    QVERIFY(sp::toolbarCanon().sectionsMax >= sp::desktopToolbarItems().size());
+    QString flood;
+    for (int i = 0; i < sp::toolbarCanon().sectionsMax; ++i) flood += QStringLiteral("{\"id\":\"s%1\",\"items\":[]},").arg(i);
+    const sp::ToolbarLayout late = sp::parseToolbarLayout(QStringLiteral("{\"sections\":[%1{\"id\":\"late\",\"items\":[\"undo\"]}]}").arg(flood));
+    for (const auto& s : late.sections) QVERIFY2(s.id != QStringLiteral("late"), "the section past the cap is not read");
   }
 
   void everyItemHasItsWidgets() {

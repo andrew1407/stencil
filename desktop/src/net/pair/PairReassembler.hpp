@@ -46,6 +46,8 @@ namespace stencil::net::pair {
     // What the unfinished requests (a host) or responses (a guest) hold moved by `delta` bytes to `held`
     // (the u32, the head and the body kept); a close code refuses it. Unset: past caps.maxGuestBytes, bodyTooLarge.
     std::function<QString(qint64 delta, qint64 held)> hold;
+    // A guest's (§4): the most the response body on `stream` may hold, under caps.maxBodyBytes; unset, that cap.
+    std::function<qint64(quint32 stream)> bodyCap;
     // Cancelled streams whose FIN has not come: each still holds one of the host's `maxStreams`.
     int droppingCount() const { return int(dropping.size()); }
 
@@ -56,6 +58,7 @@ namespace stencil::net::pair {
       qint64 headLen = -1;
       bool headSeen = false;
       bool kept = true;
+      qint64 cap = 0;         // the most its body may hold
     };
     using Key = QPair<int, quint32>;
 

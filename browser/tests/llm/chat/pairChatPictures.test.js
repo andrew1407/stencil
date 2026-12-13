@@ -13,7 +13,8 @@ import { createChatPersistence } from '../../../js/llm/chat/persistence.js';
 import { createChatController } from '../../../js/llm/chat/controller.js';
 import { bytesToBase64 } from '../../../js/net/pair/chat.js';
 import { makeStore } from '../../helpers/chatStoreRig.js';
-import { fakePairCtl, keepPictures, pairChatApp, tick, until as waitFor } from '../../helpers/pairChatRig.js';
+import { fakePairCtl, keepPictures, pairChatApp, until as waitFor } from '../../helpers/pairChatRig.js';
+import { mockClock, runOut } from '../../helpers/timers.js';
 
 const until = async (ok) => assert.ok(await waitFor(ok), 'timed out');
 
@@ -34,8 +35,9 @@ const toasts = [];
 globalThis.document = { getElementById: (id) => (id === 'notify-balloon' ? { notify: (msg) => toasts.push(msg) } : null) };
 afterEach(() => { toasts.length = 0; });
 
-test('as host, a row\'s pictures are registered once and ride its entry by id; a stop forgets them', () => {
+test('as host, a row\'s pictures are registered once and ride its entry by id; a stop forgets them', (t) => {
   const { ctl, off } = rig({ role: 'host', status: 'hosting', chatShare: false });
+  t.after(off);
   const user = appendChatRow({ role: 'user', text: 'see', attachments: [{ name: 'a.png', kind: 'image', dataUrl: PNG_URL }] });
   ctl.set({ chatShare: true });
   assert.deepEqual(ctl.shared.at(-1)[0].images, [{ id: 'pic00001', type: 'image/png' }]);
@@ -49,12 +51,12 @@ test('as host, a row\'s pictures are registered once and ride its entry by id; a
   ctl.set({ chatShare: false });
   ctl.set({ chatShare: true });
   assert.equal(ctl.registered.length, 4, 'sharing again registers afresh: a stop dropped every picture');
-  off();
 });
 
-test('as host, a guest\'s pictures are its turn\'s attachments and its row\'s, the host\'s staged ones stay staged', async () => {
+test('as host, a guest\'s pictures are its turn\'s attachments and its row\'s, the host\'s staged ones stay staged', async (t) => {
   const staged = [{ name: 'mine.png', kind: 'image', use: 'analyze', dataUrl: JPEG_URL }];
   const { ctl, asked, off } = rig({ role: 'host', status: 'hosting', chatShare: true, peers: [{ id: 'g2', name: 'Ann', access: 'edit' }] }, { attachments: staged });
+  t.after(off);
   ctl.set({});
   await new Promise((done) => ctl.emit('chatPost', { guest: { id: 'g2', name: 'Ann' }, text: '', images: [{ type: 'image/png', bytes: PNG }], done }));
   assert.equal(asked.length, 1);
@@ -66,7 +68,6 @@ test('as host, a guest\'s pictures are its turn\'s attachments and its row\'s, t
   assert.match(entry.images[0].id, /^pic/);
   assert.deepEqual(ctl.registered[0].bytes, PNG, 'the host holds the bytes the guest sent');
   assert.deepEqual(staged.map((a) => a.name), ['mine.png']);
-  off();
 });
 
 test('a peer turn shows the model the guest\'s pictures, never the host\'s staged ones, which stay', async () => {
@@ -83,7 +84,7 @@ test('a peer turn shows the model the guest\'s pictures, never the host\'s stage
   assert.deepEqual(controller.attachments.map((a) => a.name), ['host.png']);
 });
 
-test('as host, nothing of the shared chat is saved — not while it shares, nor after it stops', async () => {
+test('as host, nothing of the shared chat is saved — not while it shares, nor after it stops', async (t) => {
   resetChatLog();
   const store = makeStore();
   const app = { storage: { activeId: 'p1' }, activeProjectId: 'p1' };
@@ -92,6 +93,7 @@ test('as host, nothing of the shared chat is saved — not while it shares, nor 
   sharedChatController(app, { create: () => ({ busy: false, attachments: [], clearConversation() {}, seedHistory() {} }) });
   const ctl = fakeCtl({ role: 'host', status: 'hosting', chatShare: false });
   const off = wirePairChat(app, ctl, { probe: async () => ({ ok: true }) });
+  t.after(off);
   appendChatRow({ role: 'user', text: 'mine, before' });
   await app.chatPersistence.flush();
   assert.equal(store.calls.save.length, 1);
@@ -105,15 +107,16 @@ test('as host, nothing of the shared chat is saved — not while it shares, nor 
   await app.chatPersistence.flush();
   const saved = store._map.get('p1').messages.map((m) => m.text);
   assert.deepEqual(saved, ['mine, before', 'mine, after'], 'what the shared chat added is never saved');
-  off();
 });
 
-test('as guest, pictures are read as data: URLs in order, a gone one an empty place saying so; no object URL is made', async () => {
+test('as guest, pictures are read as data: URLs in order, a gone one an empty place saying so; no object URL is made', async (t) => {
   const made = [];
   const realCreate = URL.createObjectURL;
   URL.createObjectURL = (b) => { made.push(b); return 'blob:x'; };
+  mockClock(t);
   try {
     const { ctl, off } = rig({ role: 'guest', status: 'joined' });
+    t.after(off);
     let release;
     const slow = new Promise((r) => { release = r; });
     ctl.chatPicture = async (id) => {
@@ -127,8 +130,9 @@ test('as guest, pictures are read as data: URLs in order, a gone one an empty pl
     ctl.emit('chat', { entry: { id: 2, role: 'assistant', text: 'two', by: '', pending: false } });
     ctl.emit('chat', { entry: { id: 3, role: 'assistant', text: 'three', by: '', pending: false,
       images: [{ id: 'jpeg0001', type: 'image/jpeg' }, { id: 'gone0001', type: 'image/png' }, { id: 'liar0001', type: 'image/png' }] } });
-    await tick();
-    assert.deepEqual(chatLog(), [], 'an entry waits for the one before it');
+    await runOut(t);
+    assert.deepEqual(chatLog(), [], 'an entry waits for the one before it, however long');
+    t.mock.timers.reset();
     release();
     await until(() => chatLog().length === 3);
     assert.deepEqual(chatLog().map((r) => r.text), ['one', 'two', 'three']);
@@ -138,12 +142,12 @@ test('as guest, pictures are read as data: URLs in order, a gone one an empty pl
     ctl.emit('chat', { on: false });
     assert.deepEqual(chatLog(), []);
     assert.equal(made.length, 0, 'object URLs stay at their baseline: none to revoke');
-    off();
   } finally { URL.createObjectURL = realCreate; }
 });
 
-test('as guest, the staged pictures go with the message and leave once the host took them; a video or GIF is refused here', async () => {
+test('as guest, the staged pictures go with the message and leave once the host took them; a video or GIF is refused here', async (t) => {
   const { ctl, ctrl, off } = rig({ role: 'guest', status: 'joined' });
+  t.after(off);
   ctl.emit('chat', { on: true });
   ctrl.attachments.push({ name: 'a.png', kind: 'image', use: 'analyze', dataUrl: PNG_URL });
   const res = await runLoggedChatTurn(ctrl, 'look', {});
@@ -160,7 +164,6 @@ test('as guest, the staged pictures go with the message and leave once the host 
     ctrl.attachments.length = 0;
   }
   assert.equal(ctl.posted.length, 1, 'nothing refused reached the host');
-  off();
 });
 
 test('a guest reads a host\'s picture under caps.maxChatImageBytes: a larger one shows unread, never held', async () => {

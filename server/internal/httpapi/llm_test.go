@@ -7,8 +7,6 @@ import (
 	"strings"
 	"testing"
 
-	"stencil/server/internal/eventbus"
-	"stencil/server/internal/filestore"
 	"stencil/server/internal/protocol"
 	"stencil/server/internal/testutil"
 )
@@ -16,12 +14,7 @@ import (
 // llmAPI wires the API with an optional fake LLM (nil = disabled).
 func llmAPI(t *testing.T, l LLM) *API {
 	t.Helper()
-	fs, err := filestore.New(t.TempDir())
-	if err != nil {
-		t.Fatal(err)
-	}
-	st := testutil.NewMemStore()
-	return New(Deps{Projects: st, Sessions: st, Files: fs, Bus: eventbus.NewInProc(), LLM: l, AdminToken: testAdmin})
+	return apiWith(t, Deps{LLM: l})
 }
 
 func TestLLMRoutesRequireAuth(t *testing.T) {
@@ -56,17 +49,6 @@ func TestLLMDisabled(t *testing.T) {
 	json.Unmarshal(rec.Body.Bytes(), &errResp)
 	if errResp.Code != protocol.CodeLlmDisabled {
 		t.Fatalf("disabled chat code %q, want %q", errResp.Code, protocol.CodeLlmDisabled)
-	}
-}
-
-func TestLLMInfoEnabled(t *testing.T) {
-	api := llmAPI(t, &testutil.EchoLLM{})
-	tok := issueToken(t, api, "")
-	rec := do(t, api, http.MethodGet, "/llm/info", tok, nil)
-	var info protocol.LlmInfoResponse
-	json.Unmarshal(rec.Body.Bytes(), &info)
-	if !info.Enabled || info.Model != "claude-test" {
-		t.Fatalf("enabled info wrong: %+v", info)
 	}
 }
 

@@ -2,9 +2,9 @@
 // repaired against it, the moves keep every item exactly once, and the default is stored as no key.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { installMemoryStorage } from '../../helpers/memoryStorage.js';
 
-const store = new Map();
-globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) };
+const store = installMemoryStorage()._map;
 const L = await import('../../../js/core/settings/toolbarLayout.js');
 
 const ids = (layout) => layout.sections.flatMap((s) => s.items.map((it) => it.id));
@@ -31,6 +31,22 @@ test('repair: unknown and repeated ids go, a missing item returns home, an empty
   assert.equal(sec(fixed, 'empty'), undefined);
   assert.equal(new Set(ids(fixed)).size, ids(L.defaultToolbarLayout()).length, 'every item exactly once');
   assert.ok(sec(fixed, 'edit').items.some((it) => it.id === 'flip'), 'flip went back to Edit');
+});
+
+test('a repeated section id drops that section whole; sections past sectionsMax are not read', () => {
+  const dup = L.normalizeToolbarLayout({ sections: [
+    { id: 'mine', title: 'Mine', items: ['undo'] },
+    { id: 'mine', title: 'Again', items: ['redo'] },
+  ] });
+  assert.equal(dup.sections.filter((s) => s.id === 'mine').length, 1);
+  assert.deepEqual(sec(dup, 'mine').items.map((it) => it.id), ['undo']);
+  assert.notEqual(sec(dup, 'mine').items.some((it) => it.id === 'redo'), true, 'the repeat\'s items went home');
+  assert.ok(L.TOOLBAR_CANON.sectionsMax >= ids(L.defaultToolbarLayout()).length, 'every item can have its own section');
+  const flood = Array.from({ length: L.TOOLBAR_CANON.sectionsMax }, (_, i) => ({ id: `s${i}`, items: [] }));
+  const late = L.normalizeToolbarLayout({ sections: [...flood, { id: 'late', title: 'Late', items: ['undo'] }] });
+  assert.equal(sec(late, 'late'), undefined, 'the section past the cap is not read');
+  const many = L.normalizeToolbarLayout({ sections: Array.from({ length: 100000 }, () => ({ id: 'x', items: ['undo'] })) });
+  assert.equal(many.sections.filter((s) => s.id === 'x').length, 1);
 });
 
 test('the item that opens the editor can never be left out, nor its section', () => {

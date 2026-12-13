@@ -1,5 +1,5 @@
-// DockChrome's placement half: the canvas inset, the side panel's floating re-open chevron and Transition's
-// card picture riding the panel's slide. Browser twins: mainContent.js, panel/coordFold.js.
+// DockChrome's placement half: the side panel's show/hide slide, the canvas inset, the panel's floating re-open
+// chevron and Transition's card picture riding the slide. Browser twins: mainContent.js, panel/coordFold.js.
 #include "MainWindow.hpp"
 #include "DockChrome.hpp"
 #include "mainWindowShared.hpp"
@@ -11,11 +11,106 @@
 #include "SelectionPanel.hpp"
 #include "iconInline.hpp"
 #include "../../support/skin/SkinLookStrategy.hpp"
+#include "../../support/modal/hoverResync.hpp"
+#include "../../support/genie/GenieGhost.hpp"   // support::genie::flightEase
+#include "../../support/motion/DisintegrateOverlay.hpp"
+#include "NarrowLayout.hpp"
+#include "PanelSlide.hpp"
+#include "PaintedTheme.hpp"
+#include "ToolbarControls.hpp"
+#include "FullscreenMode.hpp"
 
 #include <QLayout>
+#include <QPalette>
 #include <QScrollArea>
 
+#include <algorithm>
+#include <cmath>
+
 namespace stencil::gui {
+
+  // QMainWindow overrides a dock's maximumWidth during layout, so pin min == max
+  // (setFixedWidth) each frame and release the constraint at the end.
+  void DockChrome::slidePanel(bool show, bool animate) {
+    SelectionPanel* selPanel = hooks.selPanel();
+    if (!selPanel) return;
+    support::dropHoversInside(show ? static_cast<QWidget*>(hooks.tools->panelReopenBtn) : selPanel);   // it slides from a still pointer
+    support::holdHoversOff(selPanel, !show);   // on its way out, nothing in it lights again till it hides
+    if (hooks.narrow() && hooks.narrow()->foldStacked(show, animate)) return;   // stacked under the canvas, it folds up instead
+    if (support::motionReduced()) animate = false;   // `none`: no fold, no slide
+    const bool settled = !hooks.panelSlide->anim;   // a width read mid-slide is not one the user chose
+    if (hooks.panelSlide->anim) { hooks.panelSlide->anim->stop(); hooks.panelSlide->anim->deleteLater(); hooks.panelSlide->anim = nullptr; }
+    releasePanelVeil();   // an interrupted flight must never leave the panel invisible
+    if (!show && settled && selPanel->isVisible() && selPanel->width() > 120)
+      hooks.panelSlide->restoreWidth = selPanel->width();
+    const int full = hooks.panelSlide->restoreWidth > 120 ? hooks.panelSlide->restoreWidth : hooks.panelSlide->DEFAULT_WIDTH;
+    // The two chevrons read as one toggle, turned here so Alt+X and the View menu turn it too.
+    const PanelFoldClocks& clocks = panelFoldClocks();
+    const int spinMs = animate ? (show ? clocks.panelInMs : clocks.panelOutMs) : 0;
+    if (show) spinIcon(hooks.tools->panelReopenBtn, "chevron-left", support::skinTraits().hasNeonGlyphs ? hooks.painted->iconColor : w.palette().color(QPalette::WindowText), PANEL_TOGGLE_GLYPH, 0, 180, spinMs);
+    else selPanel->spinCollapseChevron(0, 180, spinMs);
+    auto finish = [this, show, full, selPanel] {
+      releasePanelVeil();
+      selPanel->setMinimumWidth(hooks.panelSlide->MIN_WIDTH);
+      selPanel->setMaximumWidth(QWIDGETSIZE_MAX);
+      if (show) hooks.editor()->resizeDocks({selPanel}, {full}, Qt::Horizontal);   // the layout's own record, or it drifts a pixel a cycle
+      else selPanel->hide();
+      hooks.panelSlide->anim = nullptr;
+      positionPanelGrip();
+      updatePanelReopenButton();
+    };
+    const int slideMs = show ? clocks.panelInMs : clocks.panelOutMs;
+    int from, to;
+    QPointer<gui::DisintegrateOverlay> dustFx;
+    bool poured = false;   // Sliding: the picture pours from the chevron while the width slides
+    if (show) {
+      // Fullscreen: it comes in over the picture, which it wears until its motes or its picture land.
+      fsBefore = hooks.fullscreen->state.active && animate ? w.grab() : QPixmap();
+      selPanel->show();
+      // Photographed at the OPEN width; the slide starts from 1px, not 0 - at exactly zero Qt treats
+      // the split's anchor pane as vacated and drops the panel out of the layout tree.
+      if (animate) poured = pourPanel(true, full, slideMs);
+      if (animate && !poured) dustFx = panelSurfaceFlight(/*gather=*/true, clocks.dustInMs, full);
+      selPanel->setFixedWidth(1);
+      from = 1; to = full;
+    }
+    else {
+      from = selPanel->width() > 0 ? selPanel->width() : full;
+      if (animate) poured = pourPanel(false, full, slideMs);
+      if (animate && !poured) dustFx = panelSurfaceFlight(/*gather=*/false, clocks.dustOutMs, from);
+      to = 0;
+    }
+    if (animate && !poured && !dustFx) slidePanelCard(show, full, from);
+    fsBefore = QPixmap();
+    if (!animate) { selPanel->setFixedWidth(to); finish(); return; }
+    if (hooks.fullscreen->state.active && dustFx && !show) selPanel->hide();   // its motes are its leaving: the picture under it shows at once
+    // Fullscreen, poured: the space opens at once under the ground-coloured cover and shuts as the picture
+    // lands, so the canvas beside it is never re-laid per frame.
+    if (hooks.fullscreen->state.active && (poured || dustFx)) { from = to = show ? full : from; selPanel->setFixedWidth(from); }
+    // The canvas' right inset rides the width, so the canvas lands on the reopen chevron's band rather
+    // than running past it and snapping back: shut, the inset stands in for the separator and the sliver.
+    const bool right = hooks.editor()->dockWidgetArea(selPanel) != Qt::LeftDockWidgetArea;
+    const int shut = show ? from : to;
+    const int shutInset = hooks.fullscreen->state.active ? CENTRAL_SIDE_MARGIN
+                                    : CANVAS_RIGHT_MARGIN_COLLAPSED - (right ? DOCK_SEPARATOR_PX + shut : 0);
+    const auto insetAt = [shut, full, shutInset](int v) {
+      const double open = std::clamp(double(v - shut) / std::max(1, full - shut), 0.0, 1.0);
+      return int(std::lround(shutInset + (CENTRAL_SIDE_MARGIN - shutInset) * open));
+    };
+    const support::genie::SpaceClock space = support::genie::spaceClock(show || !poured, slideMs);
+    hooks.panelSlide->anim = startExtentSlide(
+        &w, from, to, space.ms,
+        pinAndRaiseDust([this, insetAt, selPanel](int v) {
+          selPanel->setFixedWidth(v); rideCardSlide(v);
+          setCanvasRightInset(insetAt(v));
+        }, dustFx),
+        finish, poured ? support::genie::flightEase(show) : panelSlideEase(), space.delayMs);
+    // The start pose, laid out now: the first tick is a frame away, and the grab left the canvas at the open width.
+    setCanvasRightInset(insetAt(from));
+    if (hooks.centralLayout()) hooks.centralLayout()->activate();
+    if (QLayout* l = hooks.editor()->layout()) l->activate();
+    positionPanelGrip();
+  }
 
   void DockChrome::positionPanelReopenButton() {
     if (!hooks.tools->panelReopenBtn) return;

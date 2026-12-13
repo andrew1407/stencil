@@ -16,6 +16,7 @@
 #include <QToolButton>
 #include <QVBoxLayout>
 #include <algorithm>
+#include "../../support/sheets/solidBorders.hpp"
 
 namespace stencil::gui {
 
@@ -77,7 +78,7 @@ namespace stencil::gui {
     title->setTextFormat(Qt::PlainText);
     title->setAttribute(Qt::WA_TransparentForMouseEvents);
     const double pt = look.px * 72.0 / title->logicalDpiY();
-    title->setStyleSheet(look.heavy ? support::viceSectionLabelSheet(pt) : support::sectionLabelSheet(pt, look.weight));
+    title->setStyleSheet(stencil::support::solidSheet(look.heavy ? support::viceSectionLabelSheet(pt) : support::sectionLabelSheet(pt, look.weight)));
     QFont caps = title->font();
     caps.setLetterSpacing(QFont::AbsoluteSpacing, look.spacing);
     caps.setCapitalization(look.lower ? QFont::AllLowercase : QFont::MixedCase);

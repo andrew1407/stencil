@@ -12,8 +12,9 @@ export declare const renderChatLog: (
   transcript: HTMLElement, log: readonly ChatRow[],
   hooks?: {
     onConfigure?: () => void;
-    onAskSubmit?: (answer: string, row: ChatRow) => void;
-    onRetry?: (text: string) => void;
+    /** `from.card`: the answer is the picked options' labels, never text the user typed (§10 echo guard). */
+    onAskSubmit?: (answer: string, row: ChatRow, from: { card: boolean }) => void;
+    onRetry?: (text: string, from: { card: boolean }) => void;
     onReconnect?: (serverUrl: string) => void;
     /** A reply picture's Open & replace and Save a copy (llm-chat §14.1). */
     pictures?: ReplyPictureActions | null;

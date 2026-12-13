@@ -95,6 +95,33 @@ test('adoptPeerMeta: a peer\'s colour, description and keywords reach the store 
   assert.deepEqual(writes.slice(3), [['color', ''], ['description', ''], ['keywords', []]], 'an omitted field is an empty one');
 });
 
+test('adoptPeerMeta: a colour that is no hex is none, a spelling of the stored one is no change, a name that is no text is ignored', () => {
+  const meta = { name: 'n', color: '#ff8800', description: '', keywords: [] };
+  const writes = [];
+  const app = {
+    activeProjectId: 'p1', imageBaseName: 'n',
+    storage: { store: {
+      getMeta: () => meta, rename: (id, v) => { writes.push(['name', v]); meta.name = v; },
+      setColor: (id, v) => { writes.push(['color', v]); meta.color = v; },
+      setDescription: () => {}, setKeywords: () => {},
+    } },
+    updateProjectTitle: () => {},
+  };
+  const pull = new RemotePull(app);
+  pull.adoptPeerMeta({ name: 'n', color: '#FF8800' });
+  pull.adoptPeerMeta({ name: 'n', color: 'f80' });
+  assert.deepEqual(writes, [], 'the same colour, spelled another way');
+  for (const color of ['red;background:url(//x)', { toString: () => '#000000' }, 7, ['#000000'], '#12345']) {
+    meta.color = '#ff8800';
+    writes.length = 0;
+    pull.adoptPeerMeta({ name: 'n', color });
+    assert.deepEqual(writes, [['color', '']], String(color));
+  }
+  writes.length = 0;
+  for (const name of [{ a: 1 }, 7, ['x'], true]) pull.adoptPeerMeta({ name, color: '' });
+  assert.deepEqual([writes, app.imageBaseName], [[], 'n']);
+});
+
 // The store trims a description and normalises keywords (projectsStore.js): judged as it keeps them, a peer's
 // project that differs only in that spelling is adopted once, not re-written and re-broadcast on every pull.
 test('adoptPeerMeta: a peer\'s untrimmed description and unnormalised keywords are adopted once', () => {

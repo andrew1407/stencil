@@ -120,6 +120,11 @@
     --sb-thumb-hover:   var(--ds-glow);
     --sb-thumb-active:  var(--ds-frame);
     --resizer-grip:     var(--ds-lit);
+    /* the shared tile layer's (css/skin/tiles.css) */
+    --sk-controls: transparent;
+    --sk-logo-filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.8));
+    --sk-logo-transition: transform 0.25s ease-out, filter 0.25s ease-out;
+    --sk-scrim: var(--ds-scrim);
 }
 
 /* The light face: the same skill tree by day, a pale neutral ground and panels, dark words, the

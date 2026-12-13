@@ -3,7 +3,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert';
 import { matchesConnFilter } from '../../../js/ui/connect/modal.js';
-import { COMPONENTS_CSS } from '../../helpers/css.js';
 import { conn, openModal, rows, rowUrls, hasClass, find, markup, count } from '../../helpers/connectModalRig.js';
 
 // A connection whose stored credential can mint session tokens (credentialKind 'admin')
@@ -87,6 +86,21 @@ test('Select all takes the filtered view; Deselect all clears the lot', () => {
   assert.ok(rows(list).every((r) => !hasClass(r, 'connect-selected')));
 });
 
+test('a filter that hides a selected row drops it from the selection', () => {
+  const { doc, list, filter } = openModal([conn('http://adm:1', 'admin'), conn('http://plain:2', '')]);
+  const count = doc.getElementById('connect-batch-count');
+  doc.getElementById('connect-select-all').dispatch('click');
+  assert.strictEqual(count.textContent, '2 selected');
+  filter.value = 'admin';
+  filter.dispatch('change');
+  assert.strictEqual(count.textContent, '1 selected', 'a batch action never reaches a row out of view');
+  filter.value = 'all';
+  filter.dispatch('change');
+  const plain = rows(list).find((r) => r.dataset.url === 'http://plain:2');
+  assert.ok(!hasClass(plain, 'connect-selected') && !find(plain, 'connect-select').checked, 'it comes back unselected');
+  assert.strictEqual(count.textContent, '1 selected');
+});
+
 test('a selection is one visit\u2019s: reopening the modal starts unchecked', () => {
   const { doc, list, modal } = openModal([conn('http://adm:1', 'admin'), conn('http://plain:2', '')]);
   const cb = find(rows(list)[0], 'connect-select');
@@ -161,11 +175,12 @@ test('with nothing connected the plain empty state is kept', () => {
   assert.strictEqual(empty.textContent, 'No servers connected.');
 });
 
-test('components.css: the admin row reuses the server-projects gold', () => {
-  const css = COMPONENTS_CSS;
-  assert.match(css, /\.connect-row\.connect-admin \{[^}]*border-color: var\(--remote-gold\)/,
-    'the same custom property .project-row.project-remote uses');
-  assert.match(css, /\.connect-admin-badge \{[^}]*color: var\(--remote-gold\)/);
-  // Declared before the transient row states, so selected/expired still win the border.
-  assert.ok(css.indexOf('.connect-row.connect-admin') < css.indexOf('.connect-row.connect-expired'));
+// A saved address can come from a launch link or an invite: the row prints it and its status as text.
+test('a hostile address and status are escaped in the row label', () => {
+  const url = 'http://h/<img src=x onerror=alert(1)>';
+  const { list } = openModal([{ ...conn(url, ''), status: '"><b>' }]);
+  const label = find(rows(list)[0], 'connect-url');
+  assert.doesNotMatch(label.innerHTML, /<img|<b>/, 'no element is made from the address or the status');
+  assert.ok(label.innerHTML.includes('<span>http://h/&lt;img src=x onerror=alert(1)&gt;</span>'));
+  assert.ok(label.innerHTML.includes('conn-status-&quot;&gt;&lt;b&gt;"'));
 });

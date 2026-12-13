@@ -188,13 +188,12 @@ export class StencilExpirationModal extends StencilElement {
     els.cancel.addEventListener('click', () => close());
     els.save.addEventListener('click', () => {
       if (targetId == null) return;
-      const saved = app.projectTransfer.setProjectExpiration(targetId, {
-        expiresAt: keep ? 0 : expiresAt,
-        refreshPeriod: period,
-        autoRefresh: auto,
-      });
-      if (saved) onSaved?.(saved);
+      const saved = app.projectTransfer.setProjectExpiration(targetId,
+        { expiresAt: keep ? 0 : expiresAt, refreshPeriod: period, autoRefresh: auto });
       close();
+      // The project went (another tab removed it) while the window stood open: nothing was stored.
+      if (!saved) { notify('Could not set the expiration — the project is no longer here', 'fail'); return; }
+      onSaved?.(saved);
       notify(keep ? 'Project kept forever' : `Expires ${fmtDay(expiresAt)}`, 'ok');
     });
 

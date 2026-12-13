@@ -51,6 +51,7 @@ public static class ProvidersAsset
         caps.GetProperty("maxCount").GetInt32(),
         caps.GetProperty("maxBytes").GetInt64(),
         caps.GetProperty("maxSide").GetInt32(),
+        caps.GetProperty("maxPixels").GetInt64(),
         strings(caps, "mediaTypes"),
         caps.GetProperty("maxClipBytes").GetInt64(),
         strings(caps, "clipTypes"),

@@ -45,6 +45,9 @@ export declare const makeFsPanel: (deps: {
   holds?: () => boolean;
 }) => FsPanel;
 
+/** The class a panel wears for its whole exit, poured or dusted. */
+export declare const LEAVING_CLASS: string;
+
 /** The points list's gather clock; the stylesheet's handle fade rides the same number. */
 export declare const POINTS_DUST_IN_MS: number;
 

@@ -15,6 +15,8 @@
 using namespace stencil::gui;
 namespace pair = stencil::net::pair;
 
+using stencil::guitest::PairPlan;
+
 class MainWindowGuiTest : public QObject {
   Q_OBJECT
 
@@ -30,16 +32,10 @@ class MainWindowGuiTest : public QObject {
   }
 
   // `host` shares its open local project (a white picture); `guest` joins as an editor and follows it.
+  static bool pairOver(MainWindow& host, MainWindow& guest, const stencil::guitest::PairPlan& plan, QString* sharedId = nullptr);
   static QString pairUp(MainWindow& host, MainWindow& guest) {
-    PairFollow::writeOn(true);
-    host.show();
-    guest.show();
-    host.loadImageWithLayout(QImage::fromData(stencil::guitest::pngOf(Qt::white)), stencil::guitest::layoutOf({}));
-    host.projectHost.createLocalProject(QStringLiteral("shared %1").arg(QDateTime::currentMSecsSinceEpoch()), false);
-    const QString id = host.projectHost.activeProjectId;
-    if (!linkPair(*host.pairing, *guest.pairing, QStringLiteral("edit"), QStringLiteral("untick-secret")))
-      return QString();
-    return waitFor([&] { return guest.remote.session->getLink().id == id && guest.canvas->hasImage(); }) ? id : QString();
+    QString id;
+    return pairOver(host, guest, {"edit", "untick-secret", "shared", PairPlan::LINKED_IMAGE}, &id) ? id : QString();
   }
 
   // Opens the host's Pairing window and, inside it, ticks or unticks project `id`'s row; false when the
@@ -47,7 +43,9 @@ class MainWindowGuiTest : public QObject {
   static bool tickInWindow(MainWindow& host, const QString& id, bool on) {
     bool isKept = false;
     QTimer::singleShot(WINDOW_UP_MS, &host, [&] {
-      auto* dlg = qobject_cast<PairDialog*>(QApplication::activeModalWidget());
+      PairDialog* dlg = nullptr;
+      for (int i = 0; i < 300 && !dlg; ++i)   // a window slow to open is waited for, never left open
+        if (!(dlg = qobject_cast<PairDialog*>(QApplication::activeModalWidget()))) QTest::qWait(10);
       auto* list = dlg ? dlg->findChild<QListWidget*>(QStringLiteral("pairShareList")) : nullptr;
       for (int i = 0; list && i < list->count(); ++i) {
         QListWidgetItem* item = list->item(i);
@@ -58,7 +56,7 @@ class MainWindowGuiTest : public QObject {
       }
       if (dlg) dlg->reject();
     });
-    host.openPairDialog();
+    host.parts.pair.openDialog();
     return isKept;
   }
 
@@ -118,6 +116,8 @@ class MainWindowGuiTest : public QObject {
   void aGuestsOwnProjectUntickedFollowingLeadsBack() { untickGuestsOwn(true); }
   void aGuestsOwnProjectUntickedNotFollowingStays() { untickGuestsOwn(false); }
 };
+
+#include "../../MainWindowPairUp.gui.hpp"
 
 STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.pairUntick.gui.moc"

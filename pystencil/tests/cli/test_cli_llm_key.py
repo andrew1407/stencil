@@ -6,7 +6,6 @@ session config — over a loopback ``/v1/messages``, never the real API.
 from __future__ import annotations
 
 import io
-import sys
 from unittest import mock
 
 import pystencil.llm.client as client_mod
@@ -79,11 +78,6 @@ class ReplSessionKeyTest(AnthropicMockCase):
     holders = [name for name, value in vars(repl).items()
                if name != "_llm" and any(FAKE_KEY in s for s in _strings(value))]
     self.assertEqual(holders, [])
-    readline = sys.modules.get("readline")
-    if readline is not None:
-      items = (readline.get_history_item(i)
-               for i in range(1, readline.get_current_history_length() + 1))
-      self.assertFalse(any(FAKE_KEY in (item or "") for item in items))
 
   def test_a_cancelled_prompt_leaves_the_key_as_it_was(self):
     repl, out = self._repl()

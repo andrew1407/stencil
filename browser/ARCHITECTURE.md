@@ -57,7 +57,7 @@ feed a ui area subscribes to (`core/app/changes.js`) and the app's view seam (`V
 | Path | Holds | Rule |
 |---|---|---|
 | `index.html` | the single `<script type="module">` entry and the CSS link order | the link order **is** the cascade; the CSP meta is identical to the `nginx.conf` header |
-| `css/` | `theme.css`, then `layout/`, `components/`, `animations/`, then `skin/` (what every session skin shares) and last `webcore/`, `aqua/`, `retrowave/`, `vice/`, `destiny/`, `creed/`, `playstencil/` and `feelstencil/`, the skins | one file per section; tokens come from `common/config/themeTokens.json`, `common/config/webcore.json` and `common/config/aqua.json`; retrowave's neon, vice's pink and destiny's glow are lit from `--accent`, creed's sea, playstencil's ground and feelstencil's tiles from its hue |
+| `css/` | `theme.css`, then `layout/`, `components/`, `animations/`, then `skin/` (what every session skin shares, and `tiles.css`, the rules the tiled skins dress alike over their own `--sk-*` tokens) and last, linked on a skin's first wear, `webcore/`, `aqua/`, `retrowave/`, `vice/`, `destiny/`, `creed/`, `playstencil/` and `feelstencil/`, the skins | one file per section; tokens come from `common/config/themeTokens.json`, `common/config/webcore.json` and `common/config/aqua.json`; retrowave's neon, vice's pink and destiny's glow are lit from `--accent`, creed's sea, playstencil's ground and feelstencil's tiles from its hue |
 | `js/config/` | the operator's `openInConfig` and its example; the tables only the browser reads | `openInConfig.json` is operator config, fetched beside its module and never committed; a table moves to `common/config/` once a second surface reads it |
 | `../common/` | the shared tables (`config/`), corpora (`fixtures/`), the logo (`icons/`) | served next to `browser/`; imported by relative path, never a root URL, so a subpath deploy works |
 | `js/utils.js` + `js/utils/` | DOM, geometry, color, hotkey helpers, the shared resize listener and per-frame coalescer (`frameSync.js`) | one import point; imports no `ui/` |
@@ -163,7 +163,7 @@ classDiagram
 | `PairSession` | One pairing (`net/pair/session.js`): as host the `PairHostStore` of shared records, its responder and the host's own loopback guest; as guest the tunnel; its connection lives in the `ConnectionManager` under `https://<linkId>.pair.invalid` | Made by `PairController` per pairing, ended by `leave()` or the link's close | `PairLink`, `ServerConnection`, `RemoteLink` |
 | `PairLink` | A reliable, ordered, message-preserving pipe carrying one frame per message (`net/pair/link.js`): loopback or WebRTC data channel (`rtc/link.js`) | Owned by the endpoint over it; closed with a close code | `PairSession` |
 | `Stencil` | The frozen `window.stencil` facade (`console/stencilApi.js`): settings, `Line` / `Point` / `Project` handles, `chat`, `llm` | `createStencil(app, consolePorts)` once at boot | Wraps `DrawingApp`; the executor's only target |
-| `ConsoleInterpreter` | One typed console line to its handler (`console/shell/interpreter.js`): echo, parse, the secret words in CLI mode, the table lookup, the run, the history and the Tab completions | One per console window and one per CLI stage, for as long as it is up | `Stencil`, the `commands.json` table, the host that prints |
+| `ConsoleInterpreter` | One typed console line to its handler (`console/shell/interpreter.js`): echo, parse, the secret words in CLI mode, the table lookup, the run, the history (a typed key or connection token echoed masked and recalled without it) and the Tab completions | One per console window and one per CLI stage, for as long as it is up | `Stencil`, the `commands.json` table, the host that prints |
 | `OpPlan` | A validated model reply (`llm/plan/parser.js`) | Returned by `parseOpPlan` for one turn | `PlanAction`, `PlanVariant`, `PlanAsk` |
 | `ScriptBuffer` | The one `.stc` the page is editing (`ui/script/buffer.js`): the text plus every view of it | Module state for the session; never persisted | `wireScriptEditor` (`ui/script/editor.js`) |
 | `ChatController` | The client-side conversation: replayed history, queued `Attachment`s, the send loop (`llm/chat/controller.js`); its transcript is the `ChatRow` log in `llm/chat/session.js` | One memoized per app via `sharedChatController` | `OpPlan`, `Stencil`, `LlmClient` |
@@ -368,7 +368,9 @@ classDiagram
   (`ui/webcore/toggle.js`, `ui/aqua/toggle.js`, `ui/retrowave/toggle.js`, `ui/vice/toggle.js`, `ui/destiny/toggle.js`, `ui/creed/toggle.js`, `ui/playstencil/toggle.js`, `ui/feelstencil/toggle.js`) that `ui/skin/session.js` runs: the stamp, the
   look its word stores as the user's (`ui/skin/adopt.js`, given back by an off in the same session),
   the accent and theme watches, the favicon art and the scene (`ui/skin/scene.js`) are the session's,
-  the art alone the skin's; the skin on at the last close (`ui/skin/stored.js`) is re-worn at boot. A row may name a `theme` and a `drawing` as well as a motion mode:
+  the art alone the skin's; the skin on at the last close (`ui/skin/stored.js`) is re-worn at boot. A skin's module and
+  its sheets (`config/skinSheets.json`) are fetched on its first wear (`ui/skin/load.js`) and the stamp waits for them;
+  `prePaintTheme.js`, standing after `index.html`'s own sheets, links the stored skin's render-blocking. A row may name a `theme` and a `drawing` as well as a motion mode:
   the aqua hold needs the light face, the retrowave hold Violet, Neon, Neon drawing and the dark face, the vice hold the same on Pink
   (the browser's alone for now: the desktop skips its row, the extension has no switch for it), the destiny hold Crimson,
   Fire motion, Particles drawing and the dark face, the creed hold Blue, Water motion, Particles drawing and the light face,
@@ -401,7 +403,8 @@ classDiagram
   that line the toolbar's style as one history step, and on a control it resets it through the
   double-click reset's default table (`ui/drag/logoTargets.js`). The theme switch dragged opens a preview-only lens over a page copy in the other
   theme; the theme itself changes only on a click.
-- **Single-file build.** `vite.config.js` carries its rules inline (no plugins);
+- **Single-file build.** `vite.config.js` carries its rules inline (no plugins) and links every
+  skin's sheets where the pre-paint script stands;
   `tools/assertSelfContained.js` re-reads the output, and `tests/singleFileBuild.test.js`
   fails `npm test` if a loader outruns `tools/singleFilePatterns.js`.
 - **Module preload.** `index.html` carries a generated `<link rel="modulepreload">` block, the
@@ -553,9 +556,9 @@ The console suites run the interpreter over the same partial app, so a `/command
 facade call are proved to land on one path, and the CLI-mode suites prove the gate refuses
 exactly the listed members and that an edit made inside the stage survives leaving it.
 The structural lints assert the design as ratchets: the import direction and the `window.stencil`
-name, the retired pass-through calls on the app, every `.d.ts` against its module, and each config table against
-its consumer. An edit runs only its control areas, each flush matching a full sweep. The CSS pin holds every declaration `index.html`
-loads, the markup pin the body ids of `layout()`; the fixture walkers run the shared corpora
+name, the retired pass-through calls on the app, every `.d.ts` against its module, the one script painter both
+editors import (`tests/scriptPainter.test.js`), and each config table against its consumer. An edit runs only its control areas, each flush matching a full sweep. The CSS pin holds every declaration `index.html`
+loads (`tests/ui/cssContracts/` the ones a re-pin may never drop, as one table over the same inventory), the markup pin the body ids of `layout()`; the fixture walkers run the shared corpora
 through the real modules; `tests/net/serverCorpus.test.js` holds `ServerConnection` and its feed to the server wire corpus `common/fixtures/server/`. The pairing suites (`tests/net/pair/`) walk `common/fixtures/pair/`, run
 two editors' real `RemoteSyncController`s through a loopback pairing, and drive the WebRTC body over
 in-process fakes (`tests/helpers/fakeRtc.js`), counting timers, listeners and

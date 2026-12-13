@@ -299,5 +299,27 @@
       "kind": "badReply",
       "message": "malformed server response (no text)"
     }
+  },
+  {
+    "name": "no server URL resolved: nothing is sent, a typed config error",
+    "provider": "server",
+    "settings": {
+      "serverUrl": ""
+    },
+    "token": "sess-token-1",
+    "chat": {
+      "system": "You are the Stencil image-editing assistant. Answer with a v1 op-plan.",
+      "messages": [
+        {
+          "role": "user",
+          "text": "crop 10% off the left"
+        }
+      ]
+    },
+    "expectNoRequest": true,
+    "expectError": {
+      "kind": "config",
+      "message": "No Stencil server configured for the assistant"
+    }
   }
 ]

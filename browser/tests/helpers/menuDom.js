@@ -79,6 +79,9 @@ export const installMenuDom = () => {
       set id(v) { attr.set('id', v); byId.set(v, el); },
       get parentNode() { return el.parentElement; },
       get childNodes() { return el.children; },
+      get firstElementChild() { return el.children[0] ?? null; },
+      get lastElementChild() { return el.children.at(-1) ?? null; },
+      get options() { return el.children.filter((c) => c.tagName === 'OPTION'); },
       get className() { return [...cls].join(' '); },
       set className(v) { cls.clear(); String(v).split(/\s+/).filter(Boolean).forEach((k) => cls.add(k)); },
       get textContent() { return el.text + el.children.map((c) => c.textContent).join(''); },
@@ -114,6 +117,8 @@ export const installMenuDom = () => {
       },
       removeChild: (c) => { el.children.splice(el.children.indexOf(c), 1); c.parentElement = null; return c; },
       remove: () => el.parentElement?.removeChild(el),
+      replaceWith: (next) => { el.parentElement?.insertBefore(next, el); el.remove(); },
+      replaceChildren: (...next) => { el.textContent = ''; next.forEach((c) => el.appendChild(c)); },
       insertAdjacentHTML: (pos, markup) => {
         const nodes = parse(markup);
         if (pos === 'beforebegin') nodes.forEach((n) => el.parentElement.insertBefore(n, el));

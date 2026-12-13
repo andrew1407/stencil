@@ -28,6 +28,28 @@ test('extension pages declare a CSP, and it grants no script escape', () => {
   for (const s of ['https:', 'wss:']) assert.ok(directives['connect-src'].includes(s), `connect-src ${s}`);
 });
 
+// What the extension may do and where its scripts run, whole: a widened grant, a new key or a
+// loosened directive changes this file's expectation in the same change, where a review sees it.
+test('the grants, the content script and the CSP are exactly these', () => {
+  assert.deepEqual(MANIFEST.permissions,
+    ['activeTab', 'scripting', 'downloads', 'contextMenus', 'storage', 'tabs', 'sidePanel', 'offscreen', 'clipboardWrite']);
+  assert.deepEqual(MANIFEST.host_permissions, ['<all_urls>']);
+  assert.deepEqual(MANIFEST.content_scripts, [{
+    matches: ['<all_urls>'], run_at: 'document_idle', all_frames: true,
+    js: ['src/content/orphan.js', 'src/content/pageKit/kit.js', 'src/content/ctxResolve.js', 'src/content/ctxTarget.js'],
+  }]);
+  assert.deepEqual(MANIFEST.content_security_policy, { extension_pages: "script-src 'self'; object-src 'none'; base-uri 'none'; "
+    + "style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: http:; media-src 'self' data: blob: https: http:; "
+    + "font-src 'self' data:; connect-src 'self' data: blob: https: http: wss: ws:" });
+  assert.deepEqual(MANIFEST.background, { service_worker: 'src/background/background.js', type: 'module' });
+  assert.deepEqual(war.map((e) => e.matches), [['<all_urls>']]);
+  // No key that widens reach: optional grants, outside callers, a sandbox, a remote update or sign-in.
+  assert.deepEqual(Object.keys(MANIFEST).sort(), ['action', 'background', 'content_scripts', 'content_security_policy',
+    'description', 'devtools_page', 'host_permissions', 'icons', 'manifest_version', 'name', 'options_page', 'permissions',
+    'side_panel', 'version', 'web_accessible_resources']);
+  assert.equal(MANIFEST.manifest_version, 3);
+});
+
 // The only page a web page ever loads from this extension is the quick-crop modal; its own
 // subresources load from the chrome-extension:// document, so they need no entry.
 test('web_accessible_resources exposes only the in-page crop modal', () => {

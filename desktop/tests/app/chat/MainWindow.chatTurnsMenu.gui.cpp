@@ -66,25 +66,25 @@ class MainWindowGuiTest : public QObject {
 
     // (b) mid-close: the dock is still visible for the length of its slide, but
     // the menu must not pop into a surface that is about to be hidden.
-    const QByteArray noAnim = qgetenv("STENCIL_NO_ANIM");
-    qunsetenv("STENCIL_NO_ANIM");
-    win.acts.chat->setChecked(false);
-    QVERIFY2(dock->isVisible(), "the close should still be animating");
     {
-      bool popped = false;
-      QTimer::singleShot(0, [&popped] {
-        if (auto* m = qobject_cast<QMenu*>(QApplication::activePopupWidget())) {
-          popped = true;
-          m->close();
-        }
-      });
-      const QPoint p = body->rect().center();
-      QContextMenuEvent ev(QContextMenuEvent::Mouse, p, body->mapToGlobal(p));
-      QApplication::sendEvent(body, &ev);
-      QTest::qWait(40);
-      QVERIFY2(!popped, "the menu popped out of a chat that was closing");
+      const auto motion = withMotion();
+      win.acts.chat->setChecked(false);
+      QVERIFY2(dock->isVisible(), "the close should still be animating");
+      {
+        bool popped = false;
+        QTimer::singleShot(0, [&popped] {
+          if (auto* m = qobject_cast<QMenu*>(QApplication::activePopupWidget())) {
+            popped = true;
+            m->close();
+          }
+        });
+        const QPoint p = body->rect().center();
+        QContextMenuEvent ev(QContextMenuEvent::Mouse, p, body->mapToGlobal(p));
+        QApplication::sendEvent(body, &ev);
+        QTest::qWait(40);
+        QVERIFY2(!popped, "the menu popped out of a chat that was closing");
+      }
     }
-    if (!noAnim.isEmpty()) qputenv("STENCIL_NO_ANIM", noAnim);
     QTRY_VERIFY(!dock->isVisible());
     win.acts.chat->setChecked(true);
     QTRY_VERIFY(dock->isVisible());

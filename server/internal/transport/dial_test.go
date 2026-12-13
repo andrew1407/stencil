@@ -17,8 +17,8 @@ func dialTCP(addr string) (Conn, error) {
 	return NewTCP(c), nil
 }
 
-func dialWS(ctx context.Context, url string) (Conn, error) {
-	c, _, err := websocket.Dial(ctx, url, nil)
+func dialWS(ctx context.Context, url string, opts *websocket.DialOptions) (Conn, error) {
+	c, _, err := websocket.Dial(ctx, url, opts)
 	if err != nil {
 		return nil, err
 	}

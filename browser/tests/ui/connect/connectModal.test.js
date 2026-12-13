@@ -3,7 +3,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert';
 import { createListHold, emptyStateVisible, materialize } from '../../../js/ui/motion.js';
-import { canRefreshList } from '../../../js/core/project/openGesture.js';
 import { rows, markup, count } from '../../helpers/connectModalRig.js';
 
 // The connections list is runtime-built: nothing render() decides — rows, the
@@ -23,20 +22,6 @@ test('#connect-list is empty/comment-only in static markup', () => {
   assert.strictEqual(count('No servers connected'), 0,
     'the empty state is render()’s call — it must never pre-exist the first render');
 });
-
-// The out-of-band re-render (stencil:connections-changed) is gated on the same helper the
-// projects modal uses: never mid-drag, never while a wipe holds.
-
-test('connections refresh gate: canRefreshList holds off renders mid-wipe', () => {
-  assert.strictEqual(canRefreshList({ open: true, dragging: false, removing: false }), true);
-  assert.strictEqual(canRefreshList({ open: true, removing: true }), false,
-    'a removal in flight defers the re-render to the settle');
-  assert.strictEqual(canRefreshList({ open: true, dragging: true }), false);
-  assert.strictEqual(canRefreshList({ open: false }), false, 'a closed modal never re-renders');
-});
-
-// createListHold: one hold per playing leave/materialize; the settle waits out the FULL
-// wipe (wipeDurationMs, not the 220ms collapse) and runs the deferred render once.
 
 const stubTimers = () => {
   const queue = [];
@@ -106,26 +91,4 @@ test('emptyStateVisible: never during a wipe, only once truly settled', () => {
   assert.strictEqual(emptyStateVisible(3, false), false);
   assert.strictEqual(emptyStateVisible(3, true), false);
   assert.strictEqual(emptyStateVisible(0), true, 'holding defaults to false');
-});
-
-test('the removal timeline never shows the empty state early', async () => {
-  // The confirmDisconnect sequence, replayed over the hold: begin → leave (collapse)
-  // → disconnect → settle. At every step before the settle the placeholder is gated.
-  const t = stubTimers();
-  let placeholderShown = false;
-  let connections = 1;
-  const hold = createListHold({
-    settle: () => { placeholderShown = emptyStateVisible(connections, hold.holding); },
-    wait: () => 900,
-    setTimer: t.setTimer,
-  });
-  const settle = hold.begin();                       // removal begins, height pinned
-  assert.strictEqual(emptyStateVisible(connections, hold.holding), false);
-  connections = 0;                                   // disconnect landed mid-wipe
-  assert.strictEqual(emptyStateVisible(connections, hold.holding), false,
-    'zero rows but dust still falling → no placeholder yet');
-  const p = settle();
-  t.run();
-  await p;
-  assert.strictEqual(placeholderShown, true, 'the settle render finally shows it');
 });

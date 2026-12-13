@@ -27,6 +27,14 @@ export const matchHotkey = (e, hkStr) => {
   const norm = normalizeKey(e.code, e.key);
   return norm.toLowerCase() === h.key.toLowerCase();
 };
+// One binding whatever order its modifiers are listed in or how its key is cased: a captured combo lists
+// Ctrl, Alt, Shift, Meta, a platformized default keeps the config's order. Two missing bindings are the same.
+export const sameCombo = (a, b) => {
+  const x = parseHotkey(a), y = parseHotkey(b);
+  if (!x || !y) return !x && !y;
+  return x.ctrl === y.ctrl && x.alt === y.alt && x.shift === y.shift && x.meta === y.meta
+    && x.key.toLowerCase() === y.key.toLowerCase();
+};
 // Canonical combo from a KeyboardEvent; null for a bare modifier press.
 export const comboFromEvent = e => {
   if (['Control', 'Shift', 'Alt', 'Meta'].includes(e.key)) return null;

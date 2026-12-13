@@ -99,6 +99,46 @@ mod tests {
         assert_eq!(decode("Zm9=").unwrap(), b"fo");
     }
 
+    /// Every string of up to five characters over the alphabet's edges, `=` and strays, then
+    /// pairs of the four-character ones: decoding never panics, accepts exactly the canonical
+    /// shape, and what it accepts encodes back to text that decodes the same.
+    #[test]
+    fn every_short_input_is_refused_or_round_trips() {
+        const CHARS: &[u8] = b"AZaz09+/=-\n ";
+        let canonical = |text: &[u8]| {
+            let data = |c: &u8| value(*c).is_some();
+            let Some((body, last)) = text.split_last_chunk::<4>() else { return text.is_empty() };
+            let padded = match last {
+                [a, b, b'=', b'='] => data(a) && data(b),
+                [a, b, c, b'='] => data(a) && data(b) && data(c),
+                _ => last.iter().all(data),
+            };
+            text.len() % 4 == 0 && body.iter().all(data) && padded
+        };
+        let mut inputs: Vec<Vec<u8>> = vec![Vec::new()];
+        for longest in 0..5 {
+            let grown: Vec<Vec<u8>> = inputs
+                .iter()
+                .filter(|input| input.len() == longest)
+                .flat_map(|input| CHARS.iter().map(move |c| [input.as_slice(), &[*c][..]].concat()))
+                .collect();
+            inputs.extend(grown);
+        }
+        let quads: Vec<Vec<u8>> = inputs.iter().filter(|i| i.len() == 4).step_by(97).cloned().collect();
+        inputs.extend(quads.iter().flat_map(|a| quads.iter().map(move |b| [a.as_slice(), b].concat())));
+        assert!(inputs.iter().filter(|input| canonical(input)).count() > 1000, "the sweep reaches valid text");
+        for input in &inputs {
+            let shown = String::from_utf8_lossy(input);
+            match decode(input) {
+                Ok(bytes) => {
+                    assert!(canonical(input), "{shown:?} was accepted");
+                    assert_eq!(decode(encode(&bytes)).unwrap(), bytes, "{shown:?}");
+                }
+                Err(DecodeError) => assert!(!canonical(input), "{shown:?} was refused"),
+            }
+        }
+    }
+
     #[test]
     fn malformed_input_is_refused() {
         for bad in ["Zg", "Zg=", "Z===", "====", "Zg==Zg==", "Zm9v\n", "Zm-v", "Zm_v", "Zm 9v", "=Zm9"] {

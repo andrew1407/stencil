@@ -6,26 +6,20 @@ is absent, since this suite never builds the CLI.
 from __future__ import annotations
 
 import subprocess
-import sys
 import tempfile
 import unittest
 from pathlib import Path
 
-from tests import _PKG_ROOT
-from tests.helpers.nativecase import require_stb
+from tests.helpers.nativecase import CLI_BINARY, require_cli, require_stb
 from tests.image.test_jpeg import FIXTURE, SMOOTH_SIZE, jpeg_header, smooth
 
 from pystencil import codecs
-
-_CLI = Path(_PKG_ROOT).parent / "cli" / "zig-out" / "bin" / (
-  "stencil.exe" if sys.platform == "win32" else "stencil")
 
 
 class CliJpegParityTests(unittest.TestCase):
   @classmethod
   def setUpClass(cls):
-    if not _CLI.is_file():
-      raise unittest.SkipTest("the CLI is not built at %s" % _CLI)
+    require_cli()
     require_stb()
 
   def setUp(self):
@@ -36,7 +30,7 @@ class CliJpegParityTests(unittest.TestCase):
   def _cli(self, source: bytes, source_name: str, out_name: str) -> bytes:
     """Run ``stencil -i <source> <out>`` in the temp dir and return the file it wrote."""
     (self.dir / source_name).write_bytes(source)
-    proc = subprocess.run([str(_CLI), "-i", source_name, out_name], cwd=str(self.dir),
+    proc = subprocess.run([str(CLI_BINARY), "-i", source_name, out_name], cwd=str(self.dir),
                           stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=120)
     self.assertEqual(proc.returncode, 0, proc.stderr)
     self.assertIn("wrote %s" % out_name, proc.stderr)

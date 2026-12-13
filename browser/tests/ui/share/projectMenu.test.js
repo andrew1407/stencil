@@ -89,6 +89,6 @@ test('with no share sheet a link is copied, and a picture without file sharing i
   await shareLink('https://app.example/?source=x');
   await shareImage(Promise.resolve(new Blob(['png'], { type: 'image/png' })), 'a.png');
   assert.deepEqual(writes.map(([type]) => type), ['text/plain', 'image/png']);
-  assert.ok(notices.every(([, type]) => type === 'ok'));
+  assert.ok(notices.length > 0 && notices.every(([, type]) => type === 'ok'), 'each copy is said, and none as a failure');
   await copyWithNotice('x').catch(() => {});
 });

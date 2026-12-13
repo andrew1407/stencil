@@ -44,25 +44,43 @@ namespace stencil::gui {
     layout->setSpacing(POPUP_PADDING);
 
     // Browser .accent-dd-search-row hairline. A short list has no search row.
-    if (searchable) {
-      auto* searchRow = new QWidget(frame);
-      searchRow->setObjectName("searchComboSearchRow");
-      searchRow->setAttribute(Qt::WA_StyledBackground);
-      auto* searchLayout = new QVBoxLayout(searchRow);
-      searchLayout->setContentsMargins(POPUP_PADDING, POPUP_PADDING,
-                                       POPUP_PADDING, POPUP_PADDING * 2);
-      search = new QLineEdit(searchRow);
-      search->setObjectName("searchComboSearch");
-      search->setPlaceholderText(tr("Search…"));
-      search->setClearButtonEnabled(true);
-      search->installEventFilter(this);
-      searchLayout->addWidget(search);
-      layout->addWidget(searchRow);
-    }
+    if (searchable) layout->addWidget(buildSearchRow(frame));
 
     proxy = new LabelValueFilterProxy(this);
     proxy->setSourceModel(model());
 
+    buildList(frame);
+    layout->addWidget(list, 1);
+
+    noMatch = new QLabel(tr("No matching format."), frame);
+    noMatch->setObjectName("searchComboNoMatch");
+    noMatch->hide();
+    layout->addWidget(noMatch);
+
+    if (search)
+      connect(search, &QLineEdit::textChanged, this,
+              [this](const QString& text) { applyFilter(text); });
+    connect(list, &QListView::clicked, this,
+            [this](const QModelIndex& idx) { choose(idx.row()); });
+  }
+
+  QWidget* SearchComboBox::buildSearchRow(QWidget* frame) {
+    auto* searchRow = new QWidget(frame);
+    searchRow->setObjectName("searchComboSearchRow");
+    searchRow->setAttribute(Qt::WA_StyledBackground);
+    auto* searchLayout = new QVBoxLayout(searchRow);
+    searchLayout->setContentsMargins(POPUP_PADDING, POPUP_PADDING,
+                                     POPUP_PADDING, POPUP_PADDING * 2);
+    search = new QLineEdit(searchRow);
+    search->setObjectName("searchComboSearch");
+    search->setPlaceholderText(tr("Search…"));
+    search->setClearButtonEnabled(true);
+    search->installEventFilter(this);
+    searchLayout->addWidget(search);
+    return searchRow;
+  }
+
+  void SearchComboBox::buildList(QWidget* frame) {
     list = new QListView(frame);
     list->setObjectName("searchComboList");
     // No scroll-area MINIMUM: QAbstractScrollArea's ~66px minimumSizeHint outranked
@@ -94,18 +112,6 @@ namespace stencil::gui {
       previewTimer.start();   // fires once the pointer settles on the row
     });
     list->viewport()->installEventFilter(this);
-    layout->addWidget(list, 1);
-
-    noMatch = new QLabel(tr("No matching format."), frame);
-    noMatch->setObjectName("searchComboNoMatch");
-    noMatch->hide();
-    layout->addWidget(noMatch);
-
-    if (search)
-      connect(search, &QLineEdit::textChanged, this,
-              [this](const QString& text) { applyFilter(text); });
-    connect(list, &QListView::clicked, this,
-            [this](const QModelIndex& idx) { choose(idx.row()); });
   }
 
   // Browser applySearch().

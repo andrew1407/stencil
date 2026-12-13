@@ -14,6 +14,7 @@
 #include <QVector>
 #include <Qt>
 
+class QAction;
 class QLabel;
 class QListWidgetItem;
 class QMenu;

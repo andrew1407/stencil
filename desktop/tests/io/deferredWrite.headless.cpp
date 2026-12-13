@@ -13,6 +13,7 @@
 #include <memory>
 
 #include "../support/check.hpp"
+#include "../support/pump.hpp"
 
 namespace dw = stencil::gui::deferredWrite;
 
@@ -23,12 +24,7 @@ namespace {
   }
 
   // Turns the loop until `cond` holds or 3 s pass.
-  template <class F>
-  bool pumpUntil(F cond) {
-    QDeadlineTimer deadline(3000);
-    while (!cond() && !deadline.hasExpired()) QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
-    return cond();
-  }
+  const stencil::test::Pump pumpUntil{3000, stencil::test::PACE_10MS};
 }  // namespace
 
 int main(int argc, char** argv) {

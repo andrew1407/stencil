@@ -11,9 +11,6 @@
 #include "../../../src/support/aqua/table.hpp"
 #include "../../../src/support/aqua/sheet.hpp"
 
-#include "ExpirationDialog.hpp"
-
-#include <QDateTime>
 #include <QFile>
 
 using stencil::gui::LogoStage;
@@ -56,7 +53,7 @@ class MainWindowGuiTest : public QObject {
     QVERIFY2(support::isAqua(), "the word turns the skin on");
     QVERIFY(!stageOf(win)->isOpen());
     QCOMPARE(win.settings.accentColor, QString("blue"));   // the word sets Blue…
-    QCOMPARE(qApp->styleSheet(), support::buildAquaStylesheet(false, QStringLiteral("blue")));
+    QCOMPARE(qApp->styleSheet(), stencil::support::solidSheet(support::buildAquaStylesheet(false, QStringLiteral("blue"))));
     QCOMPARE(stencil::gui::themePalette(false).accent.name(), QString("#2563eb"));
     QCOMPARE(support::motionMode(), support::MotionMode::SLIDE);   // …and Sliding,
     QVERIFY2(settingsBytes().contains("\"slide\""), "stored as the user's own, so a relaunch keeps them");
@@ -71,7 +68,7 @@ class MainWindowGuiTest : public QObject {
     type(win, QStringLiteral("somefruitcompany"));
     QVERIFY(!support::isAqua());
     QCOMPARE(win.settings.accentColor, QString("violet"));   // an off in the same process gives it back
-    QCOMPARE(qApp->styleSheet(), stencil::gui::buildStylesheet(false, QStringLiteral("violet")));
+    QCOMPARE(qApp->styleSheet(), stencil::support::solidSheet(stencil::gui::buildStylesheet(false, QStringLiteral("violet"))));
     QCOMPARE(support::motionMode(), support::MotionMode::WATER);
     QCOMPARE(settingsBytes(), stored);   // written back exactly as the word found it
   }
@@ -103,11 +100,11 @@ class MainWindowGuiTest : public QObject {
     seed(win, QStringLiteral("light"), QStringLiteral("grass"));
     type(win, QStringLiteral("somefruitcompany"));
     QVERIFY(support::isAqua());
-    QCOMPARE(qApp->styleSheet(), support::buildAquaStylesheet(false, QStringLiteral("blue")));
+    QCOMPARE(qApp->styleSheet(), stencil::support::solidSheet(support::buildAquaStylesheet(false, QStringLiteral("blue"))));
     win.parts.theme.commitAccent(QStringLiteral("violet"));
     QCOMPARE(win.settings.accentColor, QString("violet"));
     QVERIFY2(settingsBytes().contains("\"violet\""), "the pick is written as any pick is");
-    QCOMPARE(qApp->styleSheet(), support::buildAquaStylesheet(false, QStringLiteral("violet")));
+    QCOMPARE(qApp->styleSheet(), stencil::support::solidSheet(support::buildAquaStylesheet(false, QStringLiteral("violet"))));
     QVERIFY(qApp->styleSheet().contains("#aa7ff3"));   // violet's gel top
     QCOMPARE(support::skinDropGlow().ring.name(), QString("#7c3aed"));
     bool opened = false, marked = false;
@@ -131,7 +128,7 @@ class MainWindowGuiTest : public QObject {
     QVERIFY(support::isAqua());
     win.parts.theme.toggleAqua();
     QCOMPARE(win.settings.accentColor, QString("violet"));   // the user's pick stands
-    QCOMPARE(qApp->styleSheet(), stencil::gui::buildStylesheet(false, QStringLiteral("violet")));
+    QCOMPARE(qApp->styleSheet(), stencil::support::solidSheet(stencil::gui::buildStylesheet(false, QStringLiteral("violet"))));
   }
 
   void theTwoSkinsSwapAndWebcoreGivesMotionBack() {
@@ -168,28 +165,8 @@ class MainWindowGuiTest : public QObject {
     win.parts.theme.toggleAqua();
     QVERIFY(!support::isAqua());
   }
-
-  // Opt-in pictures for comparing the skin with the browser's (STENCIL_GUI_SHOTS=<dir>).
-  void picturesForTheBrowserComparison() {
-    const QString dir = QString::fromLocal8Bit(qgetenv("STENCIL_GUI_SHOTS"));
-    if (dir.isEmpty()) QSKIP("STENCIL_GUI_SHOTS unset");
-    MainWindow win(nullptr, /*restoreLast=*/false);
-    QVERIFY(shown(win));
-    seed(win, QStringLiteral("light"));
-    type(win, QStringLiteral("somefruitcompany"));
-    QTest::qWait(900);
-    win.grab().save(dir + "/aqua-light.png");
-    const qint64 now = QDateTime::currentMSecsSinceEpoch();
-    stencil::gui::ExpirationDialog dlg(QStringLiteral("somefruitcompany"), now + 7LL * 86400000, QString(), false, now, &win);
-    dlg.show();
-    QTest::qWait(900);
-    dlg.grab().save(dir + "/aqua-expiry.png");
-    dlg.close();
-    win.parts.theme.toggleTheme();
-    QTest::qWait(900);
-    win.grab().save(dir + "/aqua-dark.png");
-  }
 };
 
 STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.aqua.gui.moc"
+#include "../../../src/support/sheets/solidBorders.hpp"   // the applied sheet is the skin's made whole

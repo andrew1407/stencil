@@ -32,6 +32,7 @@ namespace stencil::net::pair {
       // `backlogCap` bytes of queued, unsent messages (0: unbounded) the peer reads too slowly and closes `idle`.
       std::function<bool(const QJsonObject& head)> wanted = {};
       std::function<QString(qint64 delta, qint64 held)> hold = {};
+      std::function<qint64(quint32 stream)> bodyCap = {};   // a guest's, PairReassembler's
       qint64 backlogCap = 0;
     };
     // Asked before each frame of a message: true ends its stream with one empty FIN frame instead.

@@ -4,6 +4,7 @@
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { recordingCtx, argsOf } from '../../helpers/recordingCtx.js';
+import { layeredStage } from '../../helpers/drawStageRig.js';
 
 let made;
 class RecordingOffscreen {
@@ -18,18 +19,13 @@ const { Renderer } = await import('../../../js/core/draw/renderer.js');
 const RESTING = { active: false, pointsOf: (l) => l.points, scaleAt: () => 1, paintUnder() {}, paintOver() {} };
 const stage = () => {
   const app = {
-    image: null, imageFilter: 'none', canvas: { width: 20, height: 10 }, scale: 1,
+    image: { width: 20, height: 10 }, imageFilter: 'none', canvas: { width: 20, height: 10 }, scale: 1,
     lines: [{ points: [{ x: 2, y: 2 }, { x: 8, y: 6 }], color: '#ff0000', thickness: 2, style: 'solid' }],
     showLines: true, showPoints: true, pointSize: 3, strokeFx: { ...RESTING }, selectedLines: [], selectedLineIdx: -1,
     coordLineIdx: -1, compareMode: 'none', selGlowColor: '#00f', hoverRingColor: '#0f0', focusRingColor: '#f0f',
   };
-  app.ctx = recordingCtx(app.canvas).ctx;
-  const overlay = { width: 0, height: 0 };
-  const top = recordingCtx(overlay);
-  overlay.getContext = () => top.ctx;
-  const r = new Renderer(app);
-  r.useOverlay(overlay);
-  app.image = { width: 20, height: 10 };   // after attaching, so no frame is requested before the test's own
+  // Attached before the picture, so no frame is requested before the test's own.
+  const { r, top } = layeredStage(Renderer, app);
   const frame = () => { top.calls.length = 0; r.redraw(); return top.calls; };
   return { app, frame };
 };

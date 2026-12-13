@@ -13,6 +13,7 @@
 #include <QPalette>
 #include <QPushButton>
 #include <QSize>
+#include "../../support/sheets/solidBorders.hpp"
 
 namespace stencil::gui {
 
@@ -88,12 +89,18 @@ namespace stencil::gui {
       if (it->data(Qt::UserRole).isNull()) return true;
       return kindMatches(mode, it->data(Qt::UserRole).toBool());
     };
+    // A row the filter hides leaves the selection (browser list.js): a batch action never reaches a
+    // server the user cannot see. Its box is unticked, so it shows unselected when the filter returns it.
     int rows = 0, shown = 0;
     for (int i = 0; i < list->count(); ++i) {
       QListWidgetItem* it = list->item(i);
       if (it->data(Qt::UserRole).isNull()) continue;
       ++rows;
-      if (wanted(it)) ++shown;
+      if (wanted(it)) { ++shown; continue; }
+      const QString url = it->data(ROW_URL_ROLE).toString();
+      QWidget* w = list->itemWidget(it);
+      if (auto* cb = w ? w->findChild<QCheckBox*>(QStringLiteral("connRowSelect")) : nullptr) cb->setChecked(false);
+      selected.remove(url);
     }
     if (auto* fade = getFilterFade()) fade->apply(wanted);
     updateBatchBar();
@@ -110,7 +117,7 @@ namespace stencil::gui {
   // The projects list's card look (theme.cpp QListWidget::item) plus admin gold and expired amber
   // (browser .connect-expired). Set once; it cascades.
   void ConnectDialog::restyleRows() {
-    if (list) list->setStyleSheet(rowStyleSheet());
+    if (list) list->setStyleSheet(stencil::support::solidSheet(rowStyleSheet()));
   }
 
   QString ConnectDialog::rowStyleSheet() const {

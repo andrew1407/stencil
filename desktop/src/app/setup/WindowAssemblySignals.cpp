@@ -7,8 +7,6 @@
 #include "CanvasWidget.hpp"
 #include "Notifications.hpp"
 #include "RemoteSyncController.hpp"
-#include "SelectionPanel.hpp"
-#include "SelectedLineBar.hpp"
 #include "mainWindowShared.hpp"
 #include "zoomPan.hpp"
 #include "../../support/control/reveal/controlReveal.hpp"   // a group of fields comes and goes as sand
@@ -29,7 +27,8 @@
 
 namespace stencil::gui {
 
-  void WindowAssembly::wireSignals() {
+  // The canvas's own signals: dock sync, hover, edits, the idle card, pan and every zoom gesture.
+  void WindowAssembly::wireCanvasSignals() {
     // Dock visibility → toggle sync + provider probe.
     QObject::connect(w.chatDock, &QDockWidget::visibilityChanged, &w, [this](bool visible) {
       if (visible) { w.parts.chatDockHost.chatClosing = false; w.chatDock->setClosing(false); }
@@ -103,6 +102,10 @@ namespace stencil::gui {
                        w.setZoom(z.scale);
                        w.parts.view.scrollTo(qRound(z.scrollLeft), qRound(z.scrollTop));
                      });
+  }
+
+  void WindowAssembly::wireSignals() {
+    wireCanvasSignals();
     QObject::connect(w.zoom, &QComboBox::currentTextChanged, &w, [this](const QString& t) {
       // syncCombo=false: don't re-write the field being read; a picked "50%" row settles as "50".
       const QString s = QString(t).remove('%').trimmed();
@@ -165,56 +168,7 @@ namespace stencil::gui {
     QObject::connect(w.tools.formulaY, &QLineEdit::textChanged, &w, onFormulaEdited);
     QObject::connect(w.tools.formulaX, &QLineEdit::editingFinished, &w, [this] { w.parts.view.validateAndApplyFormulas(); });
     QObject::connect(w.tools.formulaY, &QLineEdit::editingFinished, &w, [this] { w.parts.view.validateAndApplyFormulas(); });
-    QObject::connect(w.selPanel, &SelectionPanel::pointActivated, &w,
-                     [this](int i) { w.canvas->selectPoint(i); });
-    QObject::connect(w.selPanel, &SelectionPanel::pointDeleteRequested, &w,
-                     [this](int i) { w.canvas->deletePoint(i); });
-    QObject::connect(w.selPanel, &SelectionPanel::pointCoordChanged, &w,
-                     [this](int i, int axis, double v) { w.canvas->setPointCoord(i, axis, v); });
-
-    // Hover cross-highlight, both directions (browser parity); never scrolls a list.
-    QObject::connect(w.selPanel, &SelectionPanel::pointRowHovered, &w,
-                     [this](int i) { w.canvas->setListHoverPoint(i); });
-    QObject::connect(w.selPanel, &SelectionPanel::lineRowHovered, &w,
-                     [this](int i) { w.canvas->setListHoverLine(i); });
-    QObject::connect(w.canvas, &CanvasWidget::canvasHoverChanged, &w,
-                     [this](int lineIdx, int ptIdx, int overLineIdx) {
-                       const bool onPanelLine = ptIdx >= 0 && lineIdx == w.canvas->panelLineIdx();
-                       w.selPanel->setCanvasHover(onPanelLine ? ptIdx : -1, overLineIdx);
-                     });
-
-    // "Selected Line:" bar → canvas mutators — drawingApp.js:181-195; no Delete here (browser parity).
-    QObject::connect(w.selectedLineBar, &SelectedLineBar::lineColorChanged, &w,
-                     [this](const QString& v, bool preview) { w.canvas->setSelectedLineColor(v, preview); });
-    QObject::connect(w.selectedLineBar, &SelectedLineBar::linePointColorChanged, &w,
-                     [this](const QString& v, bool preview) { w.canvas->setSelectedLinePointColor(v, preview); });
-    QObject::connect(w.selectedLineBar, &SelectedLineBar::lineThicknessChanged, &w,
-                     [this](int t) { w.canvas->setSelectedLineThickness(t); });
-    QObject::connect(w.selectedLineBar, &SelectedLineBar::linePointSizeChanged, &w,
-                     [this](int m) { w.canvas->setSelectedLinePointSize(m); });
-    QObject::connect(w.selectedLineBar, &SelectedLineBar::lineStyleChanged, &w,
-                     [this](const QString& s) { w.canvas->setSelectedLineStyle(s); });
-    QObject::connect(w.selectedLineBar, &SelectedLineBar::lineFillChanged, &w,
-                     [this](const QString& v, bool preview) { w.canvas->setSelectedLineFill(v, preview); });
-    QObject::connect(w.selectedLineBar, &SelectedLineBar::unchainRequested, &w,
-                     [this] { w.canvas->unchainSelectedLine(); });
-    QObject::connect(w.selectedLineBar, &SelectedLineBar::deselectRequested, &w,
-                     [this] { w.canvas->deselect(); });
-    QObject::connect(w.canvas, &CanvasWidget::statusMessage, &w,
-                     [this](const QString& text) { w.notify->success(text); });
-    // Through acts.panel (View menu, Alt+X); folded under the canvas, the same chevron unfolds it.
-    QObject::connect(w.selPanel, &SelectionPanel::collapseRequested, &w,
-                     [this] { if (w.acts.panel) w.acts.panel->setChecked(w.narrow && w.narrow->panelFolded()); });
-    w.selPanel->setToggleHint(w.keys.value("togglePointsList", "Alt+X"));   // shortcut in the chevron tooltip
-
-    // Lines tab → index-keyed selection (Ctrl/⌘+Shift toggles multi-select) and removal.
-    QObject::connect(w.selPanel, &SelectionPanel::lineListActivated, &w,
-                     [this](int idx, bool multi) {
-                       if (multi) w.canvas->toggleLineSelectionByIndex(idx);
-                       else w.canvas->selectLineByIndex(idx);
-                     });
-    QObject::connect(w.selPanel, &SelectionPanel::lineListRemoveRequested, &w,
-                     [this](int idx) { w.canvas->removeLineByIndex(idx); });
+    wirePanelSignals();
     wireLineRows();
     // What a double-click or a logo drop puts each toolbar control back to (support/control/dblReset.hpp).
     const Settings d;

@@ -38,9 +38,11 @@ export const editLineName = (app, cell, idx) => {
     if (!(commit && renameLine(app, idx, typedName(line, idx, input.value)))) paintNameCell(cell, app.lines[idx], idx);
   };
   input.addEventListener('blur', () => finish(true));
-  // The field owns its keys: Backspace and Delete edit it, and no row or canvas hotkey fires.
+  // The field owns its keys: Backspace and Delete edit it, and no row or canvas hotkey fires. Enter that
+  // confirms an IME candidate belongs to the composition.
   input.addEventListener('keydown', (e) => {
     e.stopPropagation();
+    if (e.isComposing) return;
     if (e.key === 'Enter') { e.preventDefault(); finish(true); }
     else if (e.key === 'Escape') { e.preventDefault(); finish(false); }
   });

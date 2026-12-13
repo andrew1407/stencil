@@ -149,6 +149,7 @@ func hubOptions(cfg config.Config) []hub.Option {
 		hub.WithMaxConnsPerIP(cfg.Live.MaxConnsPerIP),
 		hub.WithMaxConns(cfg.Live.MaxConns),
 		hub.WithTuning(hub.Tuning{OpTimeout: cfg.OpTimeout, HelloTimeout: cfg.Live.HelloTimeout,
-			NoticeTimeout: cfg.Live.NoticeTimeout, FeedBuffer: cfg.Live.BusSubBuffer}),
+			NoticeTimeout: cfg.Live.NoticeTimeout, FeedBuffer: cfg.Live.BusSubBuffer,
+			ReverifyEvery: cfg.Live.ReverifyEvery, ReverifyBatch: cfg.Live.ReverifyBatch, ReverifyPass: cfg.Live.ReverifyPass}),
 	}
 }

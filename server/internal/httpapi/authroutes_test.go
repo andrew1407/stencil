@@ -43,13 +43,7 @@ func TestAdminTokenGatesIssuance(t *testing.T) {
 // With AuthOpen (AUTH_OPEN=1) issuance succeeds with no bearer at all, the admin bearer keeps working,
 // and everything else stays token-gated. The default stays closed — see TestAdminTokenGatesIssuance.
 func TestOpenAuthIssuance(t *testing.T) {
-	fs, err := filestore.New(t.TempDir())
-	if err != nil {
-		t.Fatal(err)
-	}
-	st := testutil.NewMemStore()
-	api := New(Deps{Projects: st, Sessions: st, Files: fs, Bus: eventbus.NewInProc(),
-		AdminToken: testAdmin, AuthOpen: true})
+	api := apiWith(t, Deps{AuthOpen: true})
 
 	// No bearer at all -> 200 with a real session token.
 	rec := do(t, api, http.MethodPost, "/auth/token", "", nil)
@@ -77,13 +71,7 @@ func TestOpenAuthIssuance(t *testing.T) {
 // TestOpenAuthStillRateLimited: the per-IP issuance limiter applies to open
 // issuance too.
 func TestOpenAuthStillRateLimited(t *testing.T) {
-	fs, err := filestore.New(t.TempDir())
-	if err != nil {
-		t.Fatal(err)
-	}
-	st := testutil.NewMemStore()
-	api := New(Deps{Projects: st, Sessions: st, Files: fs, Bus: eventbus.NewInProc(),
-		AuthOpen: true, AuthRatePerMin: 2})
+	api := apiWith(t, Deps{AuthOpen: true, AuthRatePerMin: 2})
 
 	issue := func() *httptest.ResponseRecorder {
 		req := httptest.NewRequest(http.MethodPost, "/auth/token", nil)
@@ -105,12 +93,8 @@ func TestOpenAuthStillRateLimited(t *testing.T) {
 // Fail-closed: an API wired with NO admin token refuses issuance outright (config.Load generates a
 // per-boot token, so a real server never runs in this state).
 func TestEmptyAdminTokenClosesIssuance(t *testing.T) {
-	fs, err := filestore.New(t.TempDir())
-	if err != nil {
-		t.Fatal(err)
-	}
 	st := testutil.NewMemStore()
-	api := New(Deps{Projects: st, Sessions: st, Files: fs, Bus: eventbus.NewInProc()})
+	api := New(Deps{Projects: st, Sessions: st, Files: quotaStore(t, filestore.Quotas{}), Bus: eventbus.NewInProc()})
 	rec := do(t, api, http.MethodPost, "/auth/token", "", nil)
 	if rec.Code != http.StatusUnauthorized {
 		t.Fatalf("issuance with no admin token configured should 401, got %d", rec.Code)

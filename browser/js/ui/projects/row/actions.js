@@ -10,8 +10,9 @@ import { copyMenuItem, afterRowCopy } from './copyItem.js';
 import { copyMenuItems } from '../../share/projectMenu.js';
 import { hostRowItems } from '../../pair/guest/rowItems.js';
 import { serverUrls, targetUrls, targetLabel } from '../../pair/guest/target.js';
+import { HOST_OWNS, hostOwned } from '../../../net/pair/links.js';
 import { hostReadOnly, viewerRefuses } from '../../../core/app/viewerLock.js';
-import { confirmCloseProject } from '../closeProject.js';
+import { confirmCloseProject, removeProjectMessage } from '../closeProject.js';
 
 // A local row's server entries: real servers only, a pairing is the host's own entries.
 const serverItems = (app, linked, move, copy) => (serverUrls(app).length && !linked
@@ -67,10 +68,8 @@ export function attachRowActions(deps) {
   };
   const removeRow = async () => {
     if (openElsewhere()) { notify('Open in another tab — close it there first', 'fail'); return; }
-    const note = serverLinked
-      ? `Remove the local copy of "${shortName(meta.name || 'Untitled')}"? It stays on the server ${meta.address}.`
-      : `Remove project "${shortName(meta.name || 'Untitled')}"? This cannot be undone.`;
-    if (!(await app.confirm(note, { title: 'Remove project', danger: true, confirmIcon: 'trash', closeAnchor: menuBtn }))) return;
+    if (hostOwned(app, meta.id, isActive)) { notify(HOST_OWNS, 'fail'); return; }
+    if (!(await app.confirm(removeProjectMessage(meta, serverLinked), { title: 'Remove project', danger: true, confirmIcon: 'trash', closeAnchor: menuBtn }))) return;
     // The row collapses away, then render() rebuilds without it; the pinned temp row takes a top active one's slot.
     const el = rowById(meta.id), inPlace = takesTopSlot(el, isActive), settle = beginRemoval({ inPlace });
     const revive = retireKey(localKey(meta.id));

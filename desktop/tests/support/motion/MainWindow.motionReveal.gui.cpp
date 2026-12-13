@@ -21,9 +21,7 @@ class MainWindowGuiTest : public QObject {
     for (QToolButton* b : win.findChildren<QToolButton*>())
       if (b->isVisible() && b->property("toolSection").isValid()) { icon = b; break; }
     QVERIFY2(icon, "no visible toolbar icon to anchor on");
-    const QByteArray noAnim = qgetenv("STENCIL_NO_ANIM");
-    qunsetenv("STENCIL_NO_ANIM");
-    const auto restoreAnim = qScopeGuard([&] { if (!noAnim.isEmpty()) qputenv("STENCIL_NO_ANIM", noAnim); });
+    const auto motion = withMotion();
     // exec() blocks, so a 0-timer drives the modal: the watcher catches the flight's origin the instant
     // it starts (QColorDialog is past the dust size ceiling, so this is the ghost).
     RevealOriginWatcher watcher;
@@ -103,9 +101,7 @@ class MainWindowGuiTest : public QObject {
     win.show();
     QVERIFY(QTest::qWaitForWindowExposed(&win));
     settleLayout(&win, 150);
-    const QByteArray noAnim = qgetenv("STENCIL_NO_ANIM");
-    qunsetenv("STENCIL_NO_ANIM");
-    const auto restoreAnim = qScopeGuard([&] { if (!noAnim.isEmpty()) qputenv("STENCIL_NO_ANIM", noAnim); });
+    const auto motion = withMotion();
 
     // The watcher catches the flight's origin the instant it starts, whichever mechanism plays it: a
     // ghost's geometry is what a QPropertyAnimation is tweening, so reading it after Show is mid-flight.

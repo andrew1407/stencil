@@ -1,6 +1,7 @@
 #include "controlSwap.hpp"
 #include "../../theme/faceSwap.hpp"
 #include "checkNeon.hpp"
+#include "../../sheets/solidBorders.hpp"
 
 namespace stencil::gui {
 
@@ -132,16 +133,16 @@ namespace stencil::gui {
       cb->setProperty(VALUE_SWAP_SHEET_PROPERTY, cb->styleSheet());
       cb->setProperty(VALUE_SWAP_PROPERTY, true);
       const QString p = QString::fromLatin1(VALUE_SWAP_PROPERTY);
-      cb->setStyleSheet(cb->property(VALUE_SWAP_SHEET_PROPERTY).toString()
+      cb->setStyleSheet(stencil::support::solidSheet(cb->property(VALUE_SWAP_SHEET_PROPERTY).toString()
                         + QStringLiteral("QComboBox[%1=\"true\"],QComboBox[%1=\"true\"]:hover,"
                                          "QComboBox[%1=\"true\"]:focus,"
                                          "QComboBox[%1=\"true\"]:on,"
                                          "QComboBox[%1=\"true\"] QLineEdit"
                                          "{color:rgba(0,0,0,0);}")
-                              .arg(p));
+                              .arg(p)));
     } else {
       cb->setProperty(VALUE_SWAP_PROPERTY, false);
-      cb->setStyleSheet(cb->property(VALUE_SWAP_SHEET_PROPERTY).toString());
+      cb->setStyleSheet(stencil::support::solidSheet(cb->property(VALUE_SWAP_SHEET_PROPERTY).toString()));
     }
     // Qt matches property selectors at POLISH time.
     repolish(cb);

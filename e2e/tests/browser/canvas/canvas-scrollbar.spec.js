@@ -2,16 +2,17 @@
 // scroll, thin grey pills at rest, and only the bar under the real pointer swells to the
 // accent — the other stays grey — then both fade after the idle spell.
 import { test, expect } from '@playwright/test';
-import { gotoApp } from '../../../helpers/boot.js';
+import { gotoApp, stillScroll } from '../../../helpers/boot.js';
 
 test('only the hovered bar takes the accent, and the bars fade when idle', async ({ page }) => {
+  await page.clock.install();   // the idle spell is a timer: runFor below fires it if it was armed
   await gotoApp(page);
   await page.evaluate(async () => {
     await window.stencil.blank('#ffffff', { size: { width: 1600, height: 1200 } });
     window.stencil.zoomLevel = 200;
   });
   await expect.poll(() => page.evaluate(() => window.stencil.zoomLevel)).toBe(200);
-  await page.waitForTimeout(400);
+  await stillScroll(page, '#canvas-viewport');
   const viewport = page.locator('#canvas-viewport');
   const barY = page.locator('.canvas-sb-y');
   const barX = page.locator('.canvas-sb-x');
@@ -41,8 +42,8 @@ test('only the hovered bar takes the accent, and the bars fade when idle', async
   await expect.poll(() => thumbColor(barY)).toBe(accent);
   await expect.poll(() => thumbWidth(barY)).toBe('9px');
   expect(await thumbColor(barX)).toBe(grey);
-  // …and it never fades while the pointer rests on it.
-  await page.waitForTimeout(1200);
+  // …and it never fades while the pointer rests on it: every timer due past the idle spell has fired.
+  await page.clock.runFor(1200);
   await expect(barY).toHaveClass(/canvas-sb-on/);
 
   // Off the bar: grey again, thin again, and both fade after the idle spell.
@@ -55,14 +56,14 @@ test('only the hovered bar takes the accent, and the bars fade when idle', async
 
   // The viewport keeps its pinned height across zooms — the bars never count as
   // content under it (pan.js sums the viewport's following siblings).
+  // Each zoom is waited on through the content it lays out: the viewport's scroll extent.
   const heightAt200 = await viewport.evaluate((el) => el.getBoundingClientRect().height);
+  const extentAt200 = await viewport.evaluate((el) => el.scrollHeight);
   await page.evaluate(() => { window.stencil.zoomLevel = 50; });
-  await expect.poll(() => page.evaluate(() => window.stencil.zoomLevel)).toBe(50);
-  await page.waitForTimeout(300);
+  await expect.poll(() => viewport.evaluate((el) => el.scrollHeight)).toBeLessThan(extentAt200);
   expect(Math.abs((await viewport.evaluate((el) => el.getBoundingClientRect().height)) - heightAt200)).toBeLessThan(2);
   await page.evaluate(() => { window.stencil.zoomLevel = 200; });
-  await expect.poll(() => page.evaluate(() => window.stencil.zoomLevel)).toBe(200);
-  await page.waitForTimeout(300);
+  await expect.poll(() => viewport.evaluate((el) => el.scrollHeight)).toBe(extentAt200);
 
   // Dragging the vertical thumb scrolls the viewport.
   await viewport.evaluate((el) => { el.scrollTop = 0; });

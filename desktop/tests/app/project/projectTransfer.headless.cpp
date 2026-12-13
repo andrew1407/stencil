@@ -1,5 +1,5 @@
-// Headless check for ProjectTransferController (src/app/projectTransferController): it builds local
-// projects, exercises copyLocalProjectToServer + moveLocalProjectToServer, and asserts over REST that
+// Headless check for ProjectTransferController (src/app/projectTransferController): copyLocalProjectToServer +
+// moveLocalProjectToServer (and, on the stand-in, the server-to-local move), asserting over REST that
 // each landed with its layout and colour — COPY leaving the local one in place, MOVE removing it.
 // Runs against STENCIL_TEST_SERVER (default http://localhost:8090) when one answers, else against
 // the in-process stand-in (tests/support/mockRest.hpp). Built only when Qt is present.
@@ -198,6 +198,21 @@ int main(int argc, char** argv) {
     for (const auto& p : list) kept = kept || QString::fromStdString(p.meta.id) == keptId;
     check(kept, "move: a refused layout PUT keeps the local project");
     mock.putStatus = 0;
+    // Server to local: the picture and lines land as a local project, then the server's copy is deleted.
+    stencil::test::MockProject& sp = mock.projects[QStringLiteral("srvmove")];
+    sp.name = QStringLiteral("e2e-from-server");
+    stencil::core::Line ln;
+    ln.points = {{1, 1}, {9, 4}};
+    sp.layout = stencil::gui::fileStore::buildLayoutJson(20, 10, {ln}, "none", "#ff0000", stencil::core::CropRect{0, 0, 20, 10});
+    if (QFile png(imgPath); png.open(QIODevice::ReadOnly)) sp.original = png.readAll();
+    xfer.moveServerProjectToLocal(serverUrl, QStringLiteral("srvmove"));
+    const auto local = [&]() -> const Project* {
+      for (const auto& p : list) if (p.meta.name == "e2e-from-server") return &p;
+      return nullptr;
+    };
+    check(waitFor([&] { return local() && !mock.projects.contains(QStringLiteral("srvmove")); }) &&
+              local()->lines.size() == 1 && QFile::exists(local()->imagePath),
+          "server move: the project is local with its lines and picture, and gone from the server");
   }
 
   // ── cleanup: delete the server projects we created + the temp file ──

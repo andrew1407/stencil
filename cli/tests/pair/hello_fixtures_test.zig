@@ -5,13 +5,14 @@
 const std = @import("std");
 const frame = @import("../../src/pair/wire/frame.zig");
 const hostMod = @import("../../src/pair/host/host.zig");
-const inboxMod = @import("../../src/pair/run/inbox.zig");
+const inboxMod = @import("../../src/pair/link/inbox.zig");
 const tunnelMod = @import("../../src/pair/guest/tunnel.zig");
 const config = @import("../../src/pair/config.zig");
 const fx = @import("../fixture_corpus.zig");
+const rig = @import("rig.zig");
 const testing = std.testing;
 
-const other = "{\"v\":1,\"name\":\"Other\",\"clientId\":\"c0\",\"secret\":\"s\"}";
+const other = rig.helloJson("Other", "c0", "s");
 
 fn say(g: *hostMod.Guest, json: []const u8, buf: []u8) void {
     g.ep.receive(frame.encodeInto(buf, .{ .type = .hello, .payload = json }), 1);

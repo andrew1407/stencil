@@ -47,9 +47,14 @@ pub fn poll(session: *Session, io: std.Io) bool {
 }
 
 /// As guest, the welcome came: the tunnel becomes a server connection. Until a client holds the
-/// address this runs again at each boundary, its failure said once.
+/// address this runs again at a boundary once its back-off has passed — `retry.firstMs` after the
+/// first failure, doubling to `retry.maxMs` (§5) — its failure said once.
 fn arrived(session: *Session, io: std.Io, st: *const pair.Status) bool {
+    const s = &session.pair;
+    if (std.Io.Clock.now(.awake, io).toMilliseconds() < s.retry_at) return false;
     _ = share.connectTo(session, io, st.address()) catch |e| {
+        s.retry_ms = if (s.retry_ms == 0) pair.config.retry_first_ms else @min(2 * s.retry_ms, pair.config.retry_max_ms);
+        s.retry_at = std.Io.Clock.now(.awake, io).toMilliseconds() + s.retry_ms;
         if (session.pair.connect_failed) return false;
         session.pair.connect_failed = true;
         logo.err(msg.pair_failed, .{@errorName(e)});
@@ -92,7 +97,7 @@ fn ended(session: *Session, code: pair.config.Close) void {
     const address = session.pair.address();
     var cleared = false;
     if (address.len != 0) {
-        if (session.remote_url != null and std.mem.eql(u8, session.remote_url.?, address)) {
+        if (share.onHost(session, address)) {
             cleared = session.pair.joined_seen and session.hasImage();
             if (cleared) session.clearAll();
             session.clearRemote();
@@ -123,7 +128,7 @@ fn reason(code: pair.config.Close, here: bool) []const u8 {
     };
 }
 
-fn roleOf(a: pair.config.Access) []const u8 {
+pub fn roleOf(a: pair.config.Access) []const u8 {
     return if (a == .view) "a viewer" else "an editor";
 }
 
@@ -138,7 +143,7 @@ fn follow(session: *Session, st: *const pair.Status) bool {
     const address = st.address();
     var f = pair.exchange.takeFocus(session.gpa, address) orelse return false;
     defer f.deinit(session.gpa);
-    const on_host = session.remote_url != null and std.mem.eql(u8, session.remote_url.?, address);
+    const on_host = share.onHost(session, address);
     const first = !session.pair.asked;
     session.pair.asked = true;
     const id = f.project_id orelse {

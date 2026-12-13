@@ -111,9 +111,7 @@ namespace stencil::net::pair {
     return role == Role::HOST && isActive() && pairHost && pairHost->setAccess(id, access);
   }
 
-  void PairSession::share(const PairEntry& entry) {
-    if (hostStore) hostStore->share(entry);
-  }
+  bool PairSession::share(const PairEntry& entry) { return !hostStore || !hostStore->share(entry).isEmpty(); }
 
   bool PairSession::unshare(const QString& id) { return hostStore && hostStore->unshare(id); }
 

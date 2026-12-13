@@ -1,5 +1,6 @@
 const std = @import("std");
 const pair_build = @import("build/pair.zig");
+const stb_build = @import("build/stb.zig");
 
 // Source list for the shared C++ core — the CLI recompiles it rather than linking core's CMake
 // static library. Held to STENCIL_CORE_SOURCES in ../core/CMakeLists.txt by tools/repo/coreLists.mjs.
@@ -30,6 +31,7 @@ const core_sources = [_][]const u8{
     "state/HistoryStack.cpp",
     "state/lineMerge.cpp",
     "state/ProjectsStore.cpp",
+    "state/nameFold.cpp",
     "state/zoomPan.cpp",
     "state/holdDraw.cpp",
     "script/diagnostics.cpp",
@@ -77,6 +79,7 @@ const core_include_dirs = [_][]const u8{
     "../core/page",
     "../core/format",
     "../core/state",
+    "../core/state/generated",
     "../core/script",
     "../core/script/program",
     "../core/json",
@@ -125,7 +128,7 @@ fn wireNative(b: *std.Build, mod: *std.Build.Module, stb: *std.Build.Dependency,
     if (pair) |libs| pair_build.link(mod, libs);
     // stb's DECODER (untrusted input) keeps UBSan on; regex_shim owns the POSIX regex_t for
     // the --source-name filter (Zig can't embed the opaque translated regex_t by value).
-    const max_side = imageMaxSideFlag(b);
+    const max_side = stb_build.imageMaxSideFlag(b);
     mod.addCSourceFiles(.{
         .root = b.path("src"),
         .files = &.{ "media/stb_read_impl.c", "scrape/regex_shim.c" },
@@ -140,17 +143,12 @@ fn wireNative(b: *std.Build, mod: *std.Build.Module, stb: *std.Build.Dependency,
     });
 }
 
-/// stb's STBI_MAX_DIMENSIONS as a define: common/config/constants.json LIMITS.imageMaxSide, the
-/// cap media/decodeGuard.zig reads at compile time too.
-fn imageMaxSideFlag(b: *std.Build) []const u8 {
-    const rel = b.pathJoin(&.{ b.root.sub_path, "../common/config/constants.json" });
-    const text = b.root.root_dir.handle.readFileAlloc(b.graph.io, rel, b.graph.arena, .limited(1 << 20)) catch
-        @panic("cannot read ../common/config/constants.json");
-    const needle = "\"imageMaxSide\": ";
-    const at = (std.mem.indexOf(u8, text, needle) orelse @panic("constants.json: no LIMITS.imageMaxSide")) + needle.len;
-    var end = at;
-    while (end < text.len and std.ascii.isDigit(text[end])) end += 1;
-    return b.fmt("-DSTBI_MAX_DIMENSIONS={s}", .{text[at..end]});
+/// The panic probe: main.zig's panic handler in a process tests/console/panic_pty_test.zig runs on a pty.
+fn addPanicProbe(b: *std.Build, target: std.Build.ResolvedTarget, optimize: std.builtin.OptimizeMode, stb: *std.Build.Dependency, test_options: *std.Build.Step.Options) void {
+    const probe_mod = b.createModule(.{ .root_source_file = b.path("probe_root.zig"), .target = target, .optimize = optimize });
+    wireNative(b, probe_mod, stb, null);
+    const probe = b.addExecutable(.{ .name = "stencil-panic-probe", .root_module = probe_mod });
+    test_options.addOptionPath("panic_probe", probe.getEmittedBin());
 }
 
 pub fn build(b: *std.Build) void {
@@ -199,6 +197,7 @@ pub fn build(b: *std.Build) void {
     const clipboard_live = b.option(bool, "clipboard-live", "Also run the live system-clipboard tests") orelse false;
     const test_options = b.addOptions();
     test_options.addOption(bool, "clipboard_live", clipboard_live);
+    if (target.result.os.tag != .windows) addPanicProbe(b, target, optimize, stb, test_options);
     test_mod.addOptions("test_options", test_options);
 
     const unit_tests = b.addTest(.{ .root_module = test_mod });
@@ -208,7 +207,7 @@ pub fn build(b: *std.Build) void {
     test_step.dependOn(&run_tests.step);
 
     // `zig fmt --check` over every Zig file; `test` depends on it, so CI fails on an unformatted one.
-    const fmt = b.addFmt(.{ .paths = b.pathList(&.{ "build.zig", "build", "test_root.zig", "bench_root.zig", "src", "tests" }), .check = true });
+    const fmt = b.addFmt(.{ .paths = b.pathList(&.{ "build.zig", "build", "test_root.zig", "bench_root.zig", "probe_root.zig", "src", "tests" }), .check = true });
     const fmt_step = b.step("fmt", "Check that every Zig file is zig fmt clean (fix with `zig fmt .`)");
     fmt_step.dependOn(&fmt.step);
     test_step.dependOn(&fmt.step);

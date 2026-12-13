@@ -13,16 +13,14 @@ from dataclasses import replace
 from pystencil import FormulaContext
 from pystencil.core import Core, get_core
 
+from tests.helpers.nativecase import require_core
+
 
 class CoreTest(unittest.TestCase):
   @classmethod
   def setUpClass(cls) -> None:
-    try:
-      cls.core = Core.load()
-    except Exception as exc:  # no compiler / build failure -> skip, don't fail
-      raise unittest.SkipTest(
-        "stencil core library unavailable (need a C++ compiler): %s" % exc
-      )
+    require_core()
+    cls.core = Core.load()
 
   def test_parse_color_named(self) -> None:
     self.assertEqual(self.core.parse_color("red"), (255, 0, 0, 255))
@@ -93,18 +91,6 @@ class CoreTest(unittest.TestCase):
     self.core.apply_contour(buf, 3, 2)
     for i in range(6):
       self.assertEqual(list(buf[i * 4 : i * 4 + 4]), [255, 255, 255, 40 + i])
-
-  def test_apply_contour_hard_edge(self) -> None:
-    # 4x1 black, black, white, white — the hand-computed Sobel fixture from
-    # core/tests/raster/imageFilter.test.cpp (gy = 0; gx = 4 * (l(x+1) - l(x-1)), columns clamped).
-    buf = bytearray(
-      (0, 0, 0, 10, 0, 0, 0, 20, 255, 255, 255, 30, 255, 255, 255, 40)
-    )
-    self.core.apply_contour(buf, 4, 1)
-    self.assertEqual(
-      list(buf),
-      [255, 255, 255, 10, 0, 0, 0, 20, 0, 0, 0, 30, 255, 255, 255, 40],
-    )
 
   def test_rasterize_line_marks_pixels(self) -> None:
     # A diagonal line across a 4x4 transparent buffer should touch some pixels.

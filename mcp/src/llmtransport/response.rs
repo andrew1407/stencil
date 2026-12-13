@@ -81,7 +81,10 @@ pub(super) fn read_response(
     } else {
         read_to_eof(rest, stream)?
     };
-    Ok((status, String::from_utf8_lossy(&body).into_owned()))
+    // The body is moved into the text, not copied, unless it has to be repaired.
+    let text = String::from_utf8(body)
+        .unwrap_or_else(|e| String::from_utf8_lossy(e.as_bytes()).into_owned());
+    Ok((status, text))
 }
 
 /// Decode a `Transfer-Encoding: chunked` body: hex-size line, chunk bytes, CRLF, until the
@@ -182,7 +185,7 @@ fn fill(stream: &mut Reader, buf: &mut Vec<u8>) -> Result<usize, LlmError> {
         }
         _ => {}
     }
-    let mut block = [0u8; 4096];
+    let mut block = [0u8; 64 * 1024];
     let n = stream
         .stream
         .read(&mut block)

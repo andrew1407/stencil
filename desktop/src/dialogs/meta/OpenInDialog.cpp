@@ -12,6 +12,7 @@
 #include <QLabel>
 #include <QPushButton>
 #include <QVBoxLayout>
+#include "../../support/sheets/solidBorders.hpp"
 
 namespace stencil::gui {
 
@@ -43,7 +44,7 @@ namespace stencil::gui {
                       "(no server involved)."),
         this);
     status->setWordWrap(true);
-    status->setStyleSheet(mutedCss);
+    status->setStyleSheet(stencil::support::solidSheet(mutedCss));
     rows->addWidget(projectLbl, 0, 0, Qt::AlignTop);
     rows->addWidget(status, 0, 1);
     rows->setRowMinimumHeight(1, 8);
@@ -61,43 +62,7 @@ namespace stencil::gui {
 
     // Fallback row (browser #open-in-fallback-row): shown when a Telegram start payload cannot fit
     // in 64 chars - the two bot commands as selectable code, and a copy chip. Hidden until then.
-    fallbackRow = new QWidget(this);
-    {
-      auto* wrap = new QVBoxLayout(fallbackRow);
-      wrap->setContentsMargins(0, 0, 0, 0);
-      wrap->setSpacing(0);
-      wrap->addSpacing(8);
-      wrap->addWidget(modalDivider(fallbackRow));
-      wrap->addSpacing(8);
-      auto* h = new QHBoxLayout;
-      h->setContentsMargins(0, 0, 0, 0);
-      h->setSpacing(16);
-      auto* lbl = new QLabel(tr("In the bot"), fallbackRow);
-      h->addWidget(lbl, 0, Qt::AlignTop);
-      auto* cmdRow = new QHBoxLayout;
-      cmdRow->setContentsMargins(0, 0, 0, 0);
-      cmdRow->setSpacing(8);
-      fallbackCmds = new QLabel(fallbackRow);
-      fallbackCmds->setObjectName(QStringLiteral("openInFallbackCmds"));
-      fallbackCmds->setTextInteractionFlags(Qt::TextSelectableByMouse);
-      cmdRow->addWidget(fallbackCmds, 1);
-      auto* copy = new QPushButton(fallbackRow);
-      copy->setObjectName(QStringLiteral("openInFallbackCopy"));
-      copy->setProperty("miniChip", true);
-      copy->setFixedSize(34, 29);
-      copy->setIconSize(QSize(14, 14));
-      copy->setIcon(themedIcon("copy", palette().color(QPalette::WindowText), 14));
-      copy->setToolTip(tr("Copy commands"));
-      copy->setAutoDefault(false);
-      connect(copy, &QPushButton::clicked, this, [this] {
-        QApplication::clipboard()->setText(fallbackCmds->text());
-        emit toast(tr("Commands copied"), false);
-      });
-      cmdRow->addWidget(copy, 0, Qt::AlignTop);
-      h->addLayout(cmdRow, 1);
-      wrap->addLayout(h);
-    }
-    fallbackRow->hide();
+    buildFallbackRow();
     chrome.body->addWidget(fallbackRow);
     chrome.body->addStretch(1);
 
@@ -110,8 +75,50 @@ namespace stencil::gui {
     connect(cancel, &QPushButton::clicked, this, &QDialog::reject);
     btnRow->addWidget(cancel);
 
-    // Each button is added only when its target is available (HIDDEN, not greyed, matching the browser
-    // modal); the caller only opens the dialog when at least one is, so the footer is never empty.
+    addTargetButtons(btnRow, browserAvailable, telegramAvailable);
+  }
+
+  void OpenInDialog::buildFallbackRow() {
+    fallbackRow = new QWidget(this);
+    auto* wrap = new QVBoxLayout(fallbackRow);
+    wrap->setContentsMargins(0, 0, 0, 0);
+    wrap->setSpacing(0);
+    wrap->addSpacing(8);
+    wrap->addWidget(modalDivider(fallbackRow));
+    wrap->addSpacing(8);
+    auto* h = new QHBoxLayout;
+    h->setContentsMargins(0, 0, 0, 0);
+    h->setSpacing(16);
+    auto* lbl = new QLabel(tr("In the bot"), fallbackRow);
+    h->addWidget(lbl, 0, Qt::AlignTop);
+    auto* cmdRow = new QHBoxLayout;
+    cmdRow->setContentsMargins(0, 0, 0, 0);
+    cmdRow->setSpacing(8);
+    fallbackCmds = new QLabel(fallbackRow);
+    fallbackCmds->setObjectName(QStringLiteral("openInFallbackCmds"));
+    fallbackCmds->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    cmdRow->addWidget(fallbackCmds, 1);
+    auto* copy = new QPushButton(fallbackRow);
+    copy->setObjectName(QStringLiteral("openInFallbackCopy"));
+    copy->setProperty("miniChip", true);
+    copy->setFixedSize(34, 29);
+    copy->setIconSize(QSize(14, 14));
+    copy->setIcon(themedIcon("copy", palette().color(QPalette::WindowText), 14));
+    copy->setToolTip(tr("Copy commands"));
+    copy->setAutoDefault(false);
+    connect(copy, &QPushButton::clicked, this, [this] {
+      QApplication::clipboard()->setText(fallbackCmds->text());
+      emit toast(tr("Commands copied"), false);
+    });
+    cmdRow->addWidget(copy, 0, Qt::AlignTop);
+    h->addLayout(cmdRow, 1);
+    wrap->addLayout(h);
+    fallbackRow->hide();
+  }
+
+  // Each button is added only when its target is available (HIDDEN, not greyed, matching the browser
+  // modal); the caller only opens the dialog when at least one is, so the footer is never empty.
+  void OpenInDialog::addTargetButtons(QHBoxLayout* btnRow, bool browserAvailable, bool telegramAvailable) {
     if (browserAvailable) {
       browser = new QPushButton(tr("Browser app"), this);
       makeModalCta(browser, "external");

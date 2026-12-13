@@ -9,6 +9,7 @@ import { startDrawingMode, setDrawMode, stopDrawingMode } from '../../core/draw/
 import { copyProjectButton } from '../toolbar/copyMenu.js';
 import { viewerRefuses } from '../../core/app/viewerLock.js';
 import { replaceQuestion } from '../../core/image/loadFlow.js';
+import { layoutTooLarge, LAYOUT_TOO_LARGE } from '../../core/layout.js';
 
 // The context menu's image, layout, clipboard, draw and project rows.
 export const wireCtxActions = (app, { menu, closeMenu, wireSubmenu }) => {
@@ -89,7 +90,7 @@ export const wireCtxActions = (app, { menu, closeMenu, wireSubmenu }) => {
     closeMenu();
     try {
       const text = await navigator.clipboard.readText();
-      if (!text) { notify('Clipboard is empty', 'fail'); return; }
+      if (!text || layoutTooLarge(text)) { notify(text ? LAYOUT_TOO_LARGE : 'Clipboard is empty', 'fail'); return; }
       let data = null;
       try {
         data = JSON.parse(text);

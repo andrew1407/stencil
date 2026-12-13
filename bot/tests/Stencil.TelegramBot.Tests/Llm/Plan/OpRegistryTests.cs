@@ -79,13 +79,9 @@ public sealed class OpRegistryTests
     [Fact]
     public void Should_Mirror_The_Shared_Registrys_Bot_Profile_In_The_Descriptors()
     {
-        // Same names in the same (prompt) order; bullets are the registry's, byte for byte.
+        // The executor's own table lists the same names in the same (prompt) order, and the two prompt
+        // sections hold every registry bullet, byte for byte.
         Assert.Equal(OpRegistryAsset.Ops.Select(e => e.Name), OpRegistry.Names);
-        Assert.Equal(OpRegistryAsset.Forbidden.Order(), OpRegistry.ForbiddenOps.Order());
-        foreach (OpDescriptor op in OpRegistry.Ops)
-        {
-            Assert.Equal(OpRegistryAsset.Ops.Single(e => e.Name == op.Names[0]).Bullet, op.Bullet);
-        }
         Assert.Equal(
             string.Join("\n", OpRegistryAsset.Ops.Where(e => e.Bullet is not null).Select(e => e.Bullet)),
             OpRegistry.CoreOpsSection + "\n" + OpRegistry.ProfileOpsSection);

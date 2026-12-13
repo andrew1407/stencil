@@ -1,7 +1,11 @@
-// MainWindow GUI e2e — the Projects dialog's local thumbnails: the rows open before their
-// pictures, each picture arrives composed at thumbnail scale, and a reopen serves it cached.
+// MainWindow GUI e2e — the Projects dialog's thumbnails: the rows open before their pictures, each
+// picture arrives composed at thumbnail scale, and a reopen serves it cached; a server row whose
+// files give no picture falls back to its listed source URL through the strict guard only.
 // Shared ground is in projectsHeld.gui.hpp, over MainWindow.gui.hpp.
 #include "projectsHeld.gui.hpp"
+#include "../../support/connectNow.hpp"
+#include "../../support/mockRest.hpp"
+#include <QTcpServer>
 
 namespace {
 
@@ -96,6 +100,43 @@ class MainWindowGuiTest : public QObject {
     QVERIFY2(!staleServed, "an edited project was served its old picture");
     QVERIFY(!redone.isNull());
     QCOMPARE(redone.toImage().pixelColor(160, 106), QColor(Qt::white));
+  }
+
+  // A shared record's `source` is the record writer's choice: the fallback fetch is strict, so a
+  // loopback address it names is never dialled (a URL the user typed may reach loopback; this may not).
+  void aServerRowsSourceFallbackNeverDialsLoopback() {
+    QTcpServer sink;
+    QVERIFY(sink.listen(QHostAddress::LocalHost, 0));
+    int dialled = 0;
+    QObject::connect(&sink, &QTcpServer::newConnection, [&] {
+      while (QTcpSocket* s = sink.nextPendingConnection()) { ++dialled; s->close(); }
+    });
+    stencil::test::MockRest mock;
+    QVERIFY(mock.listen());
+    stencil::test::MockProject& p = mock.projects[QStringLiteral("p1")];
+    p.name = QStringLiteral("Shared");
+    p.original = "not a picture";   // listed with a picture, yet none decodes: the source is next
+    p.source = QStringLiteral("http://127.0.0.1:%1/picture.png").arg(sink.serverPort());
+    MainWindow win(nullptr, false);
+    QVERIFY(held::showForProjects(win));
+    QString err;
+    QVERIFY2(stencil::test::connectNow(*win.ensureConnections(), mock.url(), QString(), err), qPrintable(err));
+    bool listed = false, fellBack = false;
+    QPixmap thumb;
+    QTimer::singleShot(0, [&] {
+      QListWidget* list = openList();
+      for (int i = 0; i < 300 && !rowOf(list, QStringLiteral("p1")); ++i) QTest::qWait(10);
+      listed = rowOf(list, QStringLiteral("p1")) != nullptr;
+      for (int i = 0; i < 300 && mock.originalGets == 0; ++i) QTest::qWait(10);
+      fellBack = mock.originalGets > 0;
+      QTest::qWait(600);   // the source fetch would be under way by now: an absence has no event to wait for
+      thumb = thumbOf(rowOf(list, QStringLiteral("p1")));
+      closeDialog();
+    });
+    win.projectHost.flows.openProjects();
+    QVERIFY2(listed && fellBack, "the server row never reached its source fallback");
+    QCOMPARE(dialled, 0);
+    QVERIFY2(thumb.isNull(), "a refused source still drew a picture");
   }
 };
 

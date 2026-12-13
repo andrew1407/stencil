@@ -13,27 +13,9 @@ import (
 	"sync"
 	"testing"
 
-	"stencil/server/internal/eventbus"
-	"stencil/server/internal/filestore"
 	"stencil/server/internal/protocol"
 	"stencil/server/internal/testutil"
 )
-
-// limitAPI builds an API from the limiter fields a test cares about, filling in
-// the stores, bus and admin token.
-func limitAPI(t *testing.T, d Deps) *API {
-	t.Helper()
-	fs, err := filestore.New(t.TempDir())
-	if err != nil {
-		t.Fatal(err)
-	}
-	st := testutil.NewMemStore()
-	d.Projects, d.Sessions, d.Files, d.Bus = st, st, fs, eventbus.NewInProc()
-	if d.AdminToken == "" {
-		d.AdminToken = testAdmin
-	}
-	return New(d)
-}
 
 // jsonDecode unmarshals a recorder body (shared by the route suites).
 func jsonDecode(rec *httptest.ResponseRecorder, v any) error {
@@ -60,7 +42,7 @@ func want429(t *testing.T, rec *httptest.ResponseRecorder, what string) {
 // pair against a bucket of `perMin` attempts.
 func issuer(t *testing.T, perMin int, trusted ...netip.Prefix) func(peer, xff string) *httptest.ResponseRecorder {
 	t.Helper()
-	api := limitAPI(t, Deps{AuthRatePerMin: perMin, TrustedProxies: trusted})
+	api := apiWith(t, Deps{AuthRatePerMin: perMin, TrustedProxies: trusted})
 	return func(peer, xff string) *httptest.ResponseRecorder {
 		req := httptest.NewRequest(http.MethodPost, "/auth/token", nil)
 		req.Header.Set("X-Admin-Token", testAdmin)
@@ -131,7 +113,7 @@ func TestPerIPKeyHonoursForwardedForOnlyFromTrustedPeers(t *testing.T) {
 // Project creation and file uploads share the per-session write bucket; reads
 // are never limited, and a second session has its own budget.
 func TestWriteRateLimitIsPerSession(t *testing.T) {
-	api := limitAPI(t, Deps{WriteRatePerMin: 2})
+	api := apiWith(t, Deps{WriteRatePerMin: 2})
 	tok := issueToken(t, api, "")
 	body := []byte(`{"name":"P","source":"http://x/a.png","hasImage":true}`)
 
@@ -157,7 +139,7 @@ func TestWriteRateLimitIsPerSession(t *testing.T) {
 // A session token is valid for days and every accepted turn spends the
 // operator's upstream, so /llm/chat has its own per-session bucket.
 func TestLLMChatRateLimitReturns429(t *testing.T) {
-	api := limitAPI(t, Deps{LLM: &testutil.EchoLLM{}, LLMRatePerMin: 2})
+	api := apiWith(t, Deps{LLM: &testutil.EchoLLM{}, LLMRatePerMin: 2})
 	tok := issueToken(t, api, "")
 	body := []byte(`{"messages":[{"role":"user","text":"hi"}]}`)
 
@@ -216,7 +198,7 @@ func (b *blockingLLM) Model() string { return "m" }
 
 func TestLLMChatRefusesOverTheInFlightCap(t *testing.T) {
 	blocker := &blockingLLM{release: make(chan struct{})}
-	api := limitAPI(t, Deps{LLM: blocker, LLMMaxInFlight: 1})
+	api := apiWith(t, Deps{LLM: blocker, LLMMaxInFlight: 1})
 	tok := issueToken(t, api, "")
 	body := []byte(`{"messages":[{"role":"user","text":"hi"}]}`)
 

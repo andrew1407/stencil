@@ -2,26 +2,19 @@
 // artifact that lacks only a parity-only wrapper keeps every other op.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, resolve, dirname } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { filesUnder } from '../../helpers/moduleSource.js';
 import { RUNTIME_EXPORTS, PARITY_EXPORTS, missingExports, droppedParityOps } from '../../../js/core/abi/coreExports.js';
 import { readCore, opplanWasmExports } from '../../helpers/opplanAbi.js';
 import { core } from '../../../js/core/abi/stencilCore.js';
 
 const JS = resolve(dirname(fileURLToPath(import.meta.url)), '../../../js');
-const walk = (dir, out = []) => {
-  for (const name of readdirSync(dir)) {
-    const full = join(dir, name);
-    if (statSync(full).isDirectory()) { if (name !== 'wasm' && name !== 'abi') walk(full, out); }
-    else if (name.endsWith('.js')) out.push(full);
-  }
-  return out;
-};
 
 test('every core.op / core.bind the app calls has its export in RUNTIME_EXPORTS', () => {
   const used = new Set();
-  for (const file of walk(JS))
+  for (const file of filesUnder(JS, { skip: ['wasm', 'abi'] }))
     for (const m of readFileSync(file, 'utf8').matchAll(/core\.(?:op|bind)\('([A-Za-z]+)'/g)) used.add(m[1]);
   assert.ok(used.size > 10, 'the scan found the runtime ops');
   for (const op of used) assert.ok(RUNTIME_EXPORTS.includes(`stencil_${op}`), `${op} is reached at runtime`);
@@ -67,14 +60,6 @@ const OPPLAN_OR_JSON = /opplan|json/i;
 const ABI = opplanWasmExports();
 const offending = (syms) => syms.filter((sym) => ABI.includes(sym) || OPPLAN_OR_JSON.test(sym));
 
-const walkAll = (dir, out = []) => {
-  for (const name of readdirSync(dir)) {
-    const full = join(dir, name);
-    if (statSync(full).isDirectory()) { if (name !== 'wasm') walkAll(full, out); }
-    else if (name.endsWith('.js')) out.push(full);
-  }
-  return out;
-};
 
 test('the op-plan ABI has a wasm spelling, and EXPORTED_FUNCTIONS names none of it', () => {
   assert.ok(ABI.includes('stencil_opplanParse') && ABI.includes('stencil_opplanSchemaCreate'),
@@ -94,7 +79,7 @@ test('the browser asks the wasm core for no op-plan or JSON export', () => {
   }
   assert.deepEqual(core.opNames.filter((op) => OPPLAN_OR_JSON.test(op)), [], 'core.opNames offers an op-plan op');
   // Nor does a module wrap one by name past those lists (a cwrap or ccall of its own).
-  const spelled = walkAll(JS).flatMap((file) => [...readFileSync(file, 'utf8').matchAll(/\b_?(stencil_\w+)/g)]
+  const spelled = filesUnder(JS).flatMap((file) => [...readFileSync(file, 'utf8').matchAll(/\b_?(stencil_\w+)/g)]
     .map((m) => `${file.slice(JS.length + 1)}: ${m[1]}`));
   assert.ok(spelled.some((s) => s.endsWith(': stencil_scriptParse')), 'the scan sees the modules that wrap exports');
   assert.deepEqual(spelled.filter((s) => offending([s.split(': ')[1]]).length), []);

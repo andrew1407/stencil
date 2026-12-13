@@ -38,11 +38,11 @@ type connReg struct {
 	session string // the authenticated session's id once its hello passed, guarded by Hub.mu
 	// revokedEarly: a revocation arrived before session was stamped, guarded by Hub.mu
 	revokedEarly bool
-	// The hello's token, the session's expiry (epoch ms, 0 = never) and the last re-verify, guarded by
-	// Hub.mu: what reverify.go checks against the store.
-	token   string
-	expires int64
-	checked time.Time
+	// The hash of the hello's token (never the token), the session's expiry (epoch ms, 0 = never) and
+	// the last re-verify, guarded by Hub.mu: what reverify.go checks against the store.
+	tokenHash []byte
+	expires   int64
+	checked   time.Time
 }
 
 // New constructs a hub and takes its one subscription to the global feed. Its own context carries ctx's
@@ -94,6 +94,6 @@ func (h *Hub) trackConn(conn transport.Conn, cancel context.CancelFunc) (*connRe
 func (h *Hub) authenticated(reg *connReg, sess auth.Session, token string) bool {
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	reg.session, reg.token, reg.expires, reg.checked = sess.ID, token, sess.ExpiresAt, time.Now()
+	reg.session, reg.tokenHash, reg.expires, reg.checked = sess.ID, auth.HashToken(token), sess.ExpiresAt, time.Now()
 	return reg.revokedEarly
 }

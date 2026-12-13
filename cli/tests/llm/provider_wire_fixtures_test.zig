@@ -5,6 +5,8 @@
 // sent as image/png, an off-shape 2xx is a typed `bad_reply`, and a 503 llmDisabled types its own.
 const std = @import("std");
 const llm = @import("../../src/llm.zig");
+const llmConfig = @import("../../src/console/llm/config.zig");
+const Session = @import("../../src/console/session.zig").Session;
 const fx = @import("../fixture_corpus.zig");
 const testing = std.testing;
 
@@ -64,14 +66,24 @@ test "providerWire corpus: request building + reply extraction against the cli c
             const provider = providerOf(fx.memberStr(case, "provider").?);
             const settings = fx.member(case, "settings").?;
 
+            // unsetBaseUrl: the provider's default, as Config.init fills an unset STENCIL_LLM_BASE_URL.
+            const unset = fx.member(case, "unsetBaseUrl") != null;
             var cfg = llm.Config{
                 .provider = provider,
-                .base_url = try a.dupe(u8, fx.memberStr(settings, "baseUrl") orelse ""),
+                .base_url = try a.dupe(u8, if (unset) provider.defaultBaseUrl() else fx.memberStr(settings, "baseUrl") orelse ""),
                 .model = try a.dupe(u8, fx.memberStr(settings, "model") orelse ""),
                 .api_key = try a.dupe(u8, fx.memberStr(settings, "apiKey") orelse ""),
             };
             const server_url = fx.memberStr(settings, "serverUrl") orelse "";
             const token = fx.memberStr(case, "token") orelse "";
+
+            // An endpoint never resolved: the console finds no server for the turn and sends nothing.
+            if (fx.member(case, "expectNoRequest") != null) {
+                var session: Session = .{ .gpa = g };
+                defer session.deinit();
+                try testing.expect(try llmConfig.resolveServerAuth(&session, &cfg) == null);
+                continue;
+            }
 
             // The canonical chat: leading turns replay as text-only history, the final
             // (user) turn is the prompt, its attachments the images.
@@ -104,6 +116,8 @@ test "providerWire corpus: request building + reply extraction against the cli c
             defer req.deinit(g);
 
             try testing.expectEqualStrings(fx.memberStr(case, "expectUrl").?, req.url);
+            var hbuf: llm.HeaderBuf = undefined; // netSend's method is .POST; the JSON type rides every request
+            try testing.expectEqualStrings("application/json", llm.headersFor(req.auth, null, &hbuf)[0].value);
             if (fx.memberStr(case, "expectAuthorization")) |auth| {
                 try testing.expectEqualStrings(auth, req.auth.?);
             } else {
@@ -153,7 +167,9 @@ test "providerWire corpus: request building + reply extraction against the cli c
                 const body_v = fx.member(er, "body").?;
                 const body_bytes = if (body_v == .string) body_v.string else try fx.stringify(a, body_v);
                 var dbuf: [200 + "…".len]u8 = undefined;
-                const got = llm.errorDetail(g, body_bytes, &dbuf);
+                const got = llm.errorDetail(g, body_bytes, cfg.api_key, &dbuf);
+                if (cfg.api_key.len >= 8 and std.mem.indexOf(u8, got, cfg.api_key) != null)
+                    w.fail("providerWire '{s}': the configured key reached the error text\n", .{name});
 
                 var want = fx.memberStr(expect_err, "message").?;
                 if (ov != null and fx.memberStr(ov.?, "detail") != null) want = fx.memberStr(ov.?, "detail").?;

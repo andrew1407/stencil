@@ -35,18 +35,17 @@ namespace stencil::gui {
     // toolbar.js:41-42, min/max from LIMITS; each keeps an inline caption like the browser's LINE /
     // POINT clusters.
     const support::lineLimits::Table& limits = support::lineLimits::table();
-    hooks.tools->lineThickness = new ExprSpinBox(&w);
-    hooks.tools->lineThickness->setRange(limits.thickMin, limits.thickMax);
-    hooks.tools->lineThickness->setValue(2);
-    hooks.tools->lineThickness->setToolTip("Line thickness");
-    hooks.tools->lineThickness->setMaximumWidth(56);
-    hooks.tools->lineThickness->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
-    hooks.tools->pointSize = new ExprSpinBox(&w);
-    hooks.tools->pointSize->setRange(limits.pointMin, limits.pointMax);
-    hooks.tools->pointSize->setValue(4);
-    hooks.tools->pointSize->setToolTip("Point size");
-    hooks.tools->pointSize->setMaximumWidth(56);
-    hooks.tools->pointSize->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+    const auto sizeSpin = [this](int min, int max, int value, const char* tip) {
+      auto* spin = new ExprSpinBox(&w);
+      spin->setRange(min, max);
+      spin->setValue(value);
+      spin->setToolTip(tip);
+      spin->setMaximumWidth(56);
+      spin->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+      return spin;
+    };
+    hooks.tools->lineThickness = sizeSpin(limits.thickMin, limits.thickMax, 2, "Line thickness");
+    hooks.tools->pointSize = sizeSpin(limits.pointMin, limits.pointMax, 4, "Point size");
 
     // toolbar.js:43-47; data carries the canonical value.
     hooks.tools->lineStyle = new SearchComboBox(&w, /*searchable=*/false);
@@ -80,6 +79,11 @@ namespace stencil::gui {
                        hooks.parts->theme.syncDrawModeFace(mode == CanvasWidget::DrawMode::RECT, true);
                      });
 
+    wireStyleColorChips();
+    wireStyleControls();
+  }
+
+  void ToolbarBuilder::wireStyleColorChips() {
     // drawingApp.js:155; a double-click puts the canonical default back (browser dblReset.js 'line-color').
     // A new line colour never recolours the points: still following it ('' defaultPointColor), they
     // keep the colour they were showing (browser SettingsController.setColor).
@@ -112,25 +116,23 @@ namespace stencil::gui {
                               {[this] { return hooks.parts->styleControls.effectiveDefaultPointColor(); }, applyPointColor});
     support::installColorDrag(hooks.tools->filterColorBtn, {[this] { return hooks.tools->filterColorValue; },
                                                        [this](const QColor& c) { hooks.applyTintColor(c, true); }});
+  }
+
+  void ToolbarBuilder::wireStyleControls() {
     // drawingApp.js:156-178
-    QObject::connect(hooks.tools->lineThickness, QOverload<int>::of(&QSpinBox::valueChanged), &w,
-                     [this](int v) {
-                       hooks.settings->defaultThickness = v;
-                       if (hooks.ctxMenu->thickSpin) {  // keep the context-menu spinbox in sync (two-way)
-                         QSignalBlocker b(hooks.ctxMenu->thickSpin);
-                         hooks.ctxMenu->thickSpin->setValue(v);
-                       }
-                       hooks.parts->styleControls.onLineStyleControlChanged();
-                     });
-    QObject::connect(hooks.tools->pointSize, QOverload<int>::of(&QSpinBox::valueChanged), &w,
-                     [this](int v) {
-                       hooks.settings->defaultPointSize = v;
-                       if (hooks.ctxMenu->pointSpin) {  // keep the context-menu spinbox in sync (two-way)
-                         QSignalBlocker b(hooks.ctxMenu->pointSpin);
-                         hooks.ctxMenu->pointSpin->setValue(v);
-                       }
-                       hooks.parts->styleControls.onLineStyleControlChanged();
-                     });
+    // Each keeps the default it sets and the context menu's twin in step (two-way).
+    const auto syncSize = [this](QSpinBox* spin, double Settings::*field, QSpinBox* ContextMenuParts::*twin) {
+      QObject::connect(spin, QOverload<int>::of(&QSpinBox::valueChanged), &w, [this, field, twin](int v) {
+        hooks.settings->*field = v;
+        if (QSpinBox* other = hooks.ctxMenu->*twin) {
+          QSignalBlocker b(other);
+          other->setValue(v);
+        }
+        hooks.parts->styleControls.onLineStyleControlChanged();
+      });
+    };
+    syncSize(hooks.tools->lineThickness, &Settings::defaultThickness, &ContextMenuParts::thickSpin);
+    syncSize(hooks.tools->pointSize, &Settings::defaultPointSize, &ContextMenuParts::pointSpin);
     QObject::connect(hooks.tools->lineStyle, QOverload<int>::of(&QComboBox::currentIndexChanged),
                      &w, [this](int) {
                        hooks.parts->styleControls.applyLineStyle(hooks.tools->lineStyle->currentData().toString());

@@ -5,9 +5,9 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { setTimeout as delay } from 'node:timers/promises';
 
 import { installVscodeStub, makeDocument, makeVscode } from '../../helpers/vscodeStub.js';
+import { settled } from '../../helpers/settled.js';
 
 const boot = async (options) => {
   const { vscode, calls } = makeVscode(options);
@@ -178,15 +178,24 @@ test('a clean exit with no output IS an answer: no diagnostics', POSIX_ONLY, asy
   });
 });
 
-test('typing is debounced: a burst of changes paints once', async () => {
+test('typing is debounced: a burst of changes paints once', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
   await withHost({ settings: { 'stencil.cliPath': '/nowhere/stencil' } },
     async ({ calls, diagnostics }) => {
       diagnostics.register({ subscriptions: [] });
       const [onChange] = calls.events.change;
       const document = makeDocument({ text: '@source a.png:\n    @crp 10%\n', version: 1 });
+      let paints = 0;
+      const { set } = calls.collections[0];
+      calls.collections[0].set = function (...args) { paints += 1; return set.apply(this, args); };
       for (let i = 0; i < 5; i += 1) onChange({ document });
+      t.mock.timers.tick(diagnostics.DEBOUNCE_MS - 1);
+      await settled();
       assert.equal(calls.collections[0].entries.size, 0, 'nothing while the burst lasts');
-      await delay(diagnostics.DEBOUNCE_MS * 2);
+      t.mock.timers.tick(1);
+      await settled(() => calls.collections[0].entries.size > 0);
+      await settled();
+      assert.equal(paints, 1, 'five changes, one paint');
       assert.equal(calls.collections[0].entries.get(document.uri.fsPath).length, 1);
     });
 });
@@ -204,20 +213,7 @@ test('a result the next keystroke outdated is dropped, not painted', async () =>
     });
 });
 
-test('closing a document drops its squiggles and its pending check', async () => {
-  await withHost({ settings: { 'stencil.cliPath': '/nowhere/stencil' } },
-    async ({ calls, diagnostics }) => {
-      diagnostics.register({ subscriptions: [] });
-      const [onChange] = calls.events.change;
-      const [onClose] = calls.events.close;
-      const document = makeDocument({ text: '@source a.png:\n    @crp 10%\n', version: 1 });
-      onChange({ document });
-      onClose(document);
-      await delay(diagnostics.DEBOUNCE_MS * 2);
-      assert.equal(calls.collections[0].entries.size, 0, 'the debounced check was cancelled');
-    });
-});
-
+// Closing a document cancels its pending check: tests/checkSettings.test.js.
 test('a CLI that never answers is killed, and the copies take over', POSIX_ONLY, async () => {
   await withCli('cat', async ({ cli, host, script }) => {
     const { CHECK_TIMEOUT_MS, runCheck } = await host.import('lib/scriptCheck.js');

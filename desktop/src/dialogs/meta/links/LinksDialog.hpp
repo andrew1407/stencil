@@ -61,6 +61,8 @@ namespace stencil::gui {
     // Constructor build stages, each its own TU (LinksDialogQuickCrop / LinksDialogPreviewWiring).
     void buildQuickCrop(QFormLayout* addForm, const QString& units);
     void wirePreview(QPushButton* previewBtn);
+    QWidget* buildLinksBox(const QString& source, const QString& resource, const QColor& txt);   // Source + Resource
+    void buildPreviewRows(QFormLayout* addForm, const QColor& muted);   // preview, the video frame row, the hint
 
     void openInBrowser(const QLineEdit* field) const;
     void requestLoad();

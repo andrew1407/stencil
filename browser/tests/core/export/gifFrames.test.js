@@ -61,3 +61,37 @@ test('a GIF that does not open closes its decoder; no ImageDecoder throws', asyn
   assert.deepEqual([tally.framesClosed, tally.frames, tally.decodersClosed], [2, 2, 1]);
   await assert.rejects(openGif(new Blob(['GIF89a']), undefined), /ImageDecoder/);
 });
+
+// A GIF header naming a `width` × `height` logical screen.
+const gifOf = (width, height) => new Blob([Uint8Array.of(0x47, 0x49, 0x46, 0x38, 0x39, 0x61, width & 255, width >> 8, height & 255, height >> 8)]);
+
+test('a GIF whose screen is past the cap is refused off its header, before a decoder exists', async () => {
+  const { Decoder, tally } = fakeDecoder([40, 60]);
+  await assert.rejects(openGif(gifOf(16385, 4), Decoder), /too large/, 'the editor\'s decoded-pixel cap by default');
+  await assert.rejects(openGif(gifOf(16384, 16385), Decoder), /too large/);
+  await assert.rejects(openGif(gifOf(300, 200), Decoder, { tooLarge: (w, h) => w > 256 || h > 256 }), /too large/);
+  assert.deepEqual([tally.decoders, tally.frames], [0, 0], 'nothing was decoded for any of them');
+  (await openGif(gifOf(256, 256), Decoder, { tooLarge: (w, h) => w > 256 || h > 256 })).close();
+  assert.deepEqual([tally.decoders, tally.frames, tally.decodersClosed], [1, 2, 1], 'a screen at the cap opens');
+});
+
+test('a frame walk past its budget is given up: the decoder and every frame it decoded are closed', async () => {
+  const { Decoder, tally } = fakeDecoder([40, 60, 80, 100]);
+  let clock = 0;
+  const now = () => { clock += 30; return clock; };   // the deadline is read once, then once a frame
+  await assert.rejects(openGif(gifOf(8, 6), Decoder, { budgetMs: 70, now }), /too long/);
+  assert.deepEqual([tally.frames, tally.framesClosed, tally.decodersClosed], [2, 2, 1]);
+});
+
+test('a reply GIF is measured under replyImages.maxSide and the clip timeout, never decoded past either', async () => {
+  const { measureGif } = await import('../../../js/llm/replyClips.js');
+  const { REPLY_IMAGES } = await import('../../../js/llm/replyImages.js');
+  const { Decoder, tally } = fakeDecoder([40, 60], { width: 320, height: 240 });
+  const seen = [];
+  const open = (blob, _decoder, limits) => { seen.push(limits.budgetMs); return openGif(blob, Decoder, limits); };
+  await assert.rejects(measureGif(gifOf(REPLY_IMAGES.maxSide + 1, 10), undefined, open), /too large/);
+  await assert.rejects(measureGif(gifOf(10, 400), 399, open), /too large/);
+  assert.deepEqual([tally.decoders, tally.frames], [0, 0]);
+  assert.deepEqual(await measureGif(gifOf(320, 240), undefined, open), { width: 320, height: 240 });
+  assert.deepEqual([tally.decodersClosed, seen], [1, [8000, 8000, 8000]]);
+});

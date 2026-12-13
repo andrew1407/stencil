@@ -6,11 +6,14 @@
 #include "../retrowave/glow.hpp"
 #include "../skin/silhouette.hpp"
 
+#include <QGuiApplication>
 #include <QHash>
+#include <QIconEngine>
 #include <QPainter>
 #include <QSvgRenderer>
 
 #include <algorithm>
+#include <memory>
 
 namespace stencil::support {
 
@@ -28,47 +31,82 @@ namespace stencil::support {
           .replace(from.ink.name(), want.ink.name());
     }
 
+    // The dead face: the dim ink bare, its alpha laid on here (an SVG colour carries none).
+    QPixmap deadOf(const QString& doc, int size, qreal dpr, int gap) {
+      const QColor dim = playStencilTokensNow().dim;
+      const QPixmap dead = psDocPixmap(reinked(doc, dim), size, dpr, gap, {});
+      QPixmap faded(dead.size());
+      faded.fill(Qt::transparent);
+      {
+        QPainter p(&faded);
+        p.setOpacity(dim.alphaF());
+        p.drawPixmap(0, 0, dead);
+      }
+      faded.setDevicePixelRatio(dpr);
+      return faded;
+    }
+
     QIcon statesOf(const QString& doc, int size, qreal dpr, int gap) {
-      const PsTokens& t = playStencilTokensNow();
       QIcon icon;
       const QPixmap lit = psDocPixmap(doc, size, dpr, gap, rest());
       icon.addPixmap(lit, QIcon::Normal, QIcon::Off);
       icon.addPixmap(psDocPixmap(doc, size, dpr, gap, halo(4)), QIcon::Active, QIcon::Off);
       icon.addPixmap(lit, QIcon::Selected, QIcon::Off);
       for (const QIcon::Mode mode : {QIcon::Normal, QIcon::Active, QIcon::Selected}) icon.addPixmap(lit, mode, QIcon::On);
-      QColor dim = t.dim;
-      const QPixmap dead = psDocPixmap(reinked(doc, dim), size, dpr, gap, {});
-      QPixmap faded(dead.size());
-      faded.fill(Qt::transparent);
-      {
-        QPainter p(&faded);
-        p.setOpacity(dim.alphaF());   // an SVG colour carries no alpha: --ps-dim's is laid on here
-        p.drawPixmap(0, 0, dead);
-      }
-      faded.setDevicePixelRatio(dpr);
+      const QPixmap faded = deadOf(doc, size, dpr, gap);
       icon.addPixmap(faded, QIcon::Disabled, QIcon::Off);
       icon.addPixmap(faded, QIcon::Disabled, QIcon::On);
       return icon;
     }
 
-    // A swelled glyph's whole picture by the cache key of the one its icon holds, which its box would cut; kept as long as
-    // the toolbar's icon cache keeps the icon (look.cpp toolIcon).
-    QHash<qint64, QPixmap>& roomy() { static QHash<qint64, QPixmap> kept; return kept; }
-    QPixmap posed(const QString& doc, int size, qreal dpr, const PsGlyphFx& fx) {
+    // A swelled glyph's whole picture by the cache key of the one its icon holds, which its box would cut. Never
+    // destroyed: an icon kept in another static lets its rooms go at exit.
+    QHash<qint64, QPixmap>& roomy() { static auto* kept = new QHash<qint64, QPixmap>; return *kept; }
+    // The rooms one icon's pictures took: they go with its last copy.
+    struct Rooms {
+      QList<qint64> keys;
+      ~Rooms() { for (const qint64 key : keys) roomy().remove(key); }
+    };
+    QPixmap posed(const QString& doc, int size, qreal dpr, const PsGlyphFx& fx, Rooms& rooms) {
       const QPixmap boxed = psDocPixmap(doc, size, dpr, 0, fx);
       roomy().insert(boxed.cacheKey(), psDocPixmap(doc, size, dpr, 0, fx, PS_TOOL_ROOM_PX));
+      rooms.keys << boxed.cacheKey();
       return boxed;
     }
 
+    // A toolbar glyph's states behind the icon that owns their rooms.
+    class RoomyEngine : public QIconEngine {
+     public:
+      RoomyEngine(const QIcon& states, std::shared_ptr<Rooms> rooms) : states(states), rooms(std::move(rooms)) {}
+      // Filling `r`, as the pixmap engine under it paints: QIcon::paint would centre the picture at its own size.
+      void paint(QPainter* p, const QRect& r, QIcon::Mode mode, QIcon::State state) override {
+        p->drawPixmap(r, states.pixmap(r.size(), p->device() ? p->device()->devicePixelRatio() : qApp->devicePixelRatio(), mode, state));
+      }
+      QPixmap pixmap(const QSize& size, QIcon::Mode mode, QIcon::State state) override { return states.pixmap(size, mode, state); }
+      QPixmap scaledPixmap(const QSize& size, QIcon::Mode mode, QIcon::State state, qreal scale) override {
+        return states.pixmap(size, scale, mode, state);
+      }
+      QSize actualSize(const QSize& size, QIcon::Mode mode, QIcon::State state) override { return states.actualSize(size, mode, state); }
+      QList<QSize> availableSizes(QIcon::Mode mode, QIcon::State state) override { return states.availableSizes(mode, state); }
+      void addPixmap(const QPixmap& pm, QIcon::Mode mode, QIcon::State state) override { states.addPixmap(pm, mode, state); }
+      QIconEngine* clone() const override { return new RoomyEngine(states, rooms); }
+      QString key() const override { return QStringLiteral("stencilRoomy"); }
+
+     private:
+      QIcon states;
+      std::shared_ptr<Rooms> rooms;
+    };
+
     QIcon toolStates(const QString& doc, int size, qreal dpr) {
       QIcon icon;
+      auto rooms = std::make_shared<Rooms>();
       icon.addPixmap(psDocPixmap(doc, size, dpr, 0, rest()), QIcon::Normal, QIcon::Off);
-      icon.addPixmap(posed(doc, size, dpr, halo(5, 1.25)), QIcon::Active, QIcon::Off);   // :hover scale(1.25)
-      const QPixmap chosen = posed(doc, size, dpr, halo(6, 1.15));                       // .active scale(1.15)
+      icon.addPixmap(posed(doc, size, dpr, halo(5, 1.25), *rooms), QIcon::Active, QIcon::Off);   // :hover scale(1.25)
+      const QPixmap chosen = posed(doc, size, dpr, halo(6, 1.15), *rooms);                       // .active scale(1.15)
       for (const QIcon::Mode mode : {QIcon::Normal, QIcon::Active}) icon.addPixmap(chosen, mode, QIcon::On);
-      const QIcon all = statesOf(doc, size, dpr, 0);
-      for (const QIcon::State s : {QIcon::Off, QIcon::On}) icon.addPixmap(all.pixmap(QSize(size, size), dpr, QIcon::Disabled, s), QIcon::Disabled, s);
-      return icon;
+      const QPixmap dead = deadOf(doc, size, dpr, 0);
+      for (const QIcon::State s : {QIcon::Off, QIcon::On}) icon.addPixmap(dead, QIcon::Disabled, s);
+      return QIcon(new RoomyEngine(icon, std::move(rooms)));
     }
   }  // namespace
 
@@ -128,11 +166,15 @@ namespace stencil::support {
   }
 
   QPixmap playStencilToolRoom(const QPixmap& drawn) { return roomy().value(drawn.cacheKey()); }
+  int playStencilToolRoomCount() { return int(roomy().size()); }
 
   QImage playStencilIdleGlyph(bool hot, int size, qreal dpr) {
-    static stencil::gui::LruCache<std::pair<QString, QRgb>, QImage> kept(IDLE_GLYPHS_KEPT);
+    // Every ink the picture is drawn in, each whole: the card repaints with the wave, so no string is built for it.
+    using Key = std::pair<std::pair<int, qreal>, std::pair<quint64, quint64>>;
+    static stencil::gui::LruCache<Key, QImage> kept(IDLE_GLYPHS_KEPT);
     const PsTokens& t = playStencilTokensNow();
-    const std::pair<QString, QRgb> key{QStringLiteral("%1/%2@%3").arg(hot).arg(size).arg(dpr), t.ink.rgba() ^ t.glyphFoot.rgba()};
+    const Key key{{hot ? -size : size, dpr},
+                  {quint64(t.ink.rgba()) << 32 | t.glyphFoot.rgba(), quint64(t.cut.rgba()) << 32 | (hot ? t.halo.rgba() : 0u)}};
     if (const QImage* hit = kept.find(key)) return *hit;
     const QString doc = playStencilIconSvg(QStringLiteral("image"), psInksNow(t.ink));
     return kept.insert(key, psDocPixmap(doc, size, dpr, 0, hot ? halo(4) : rest()).toImage());

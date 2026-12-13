@@ -10,10 +10,8 @@ import {
   SURFACE_FORMING_CLASS, SURFACE_LEAVING_CLASS,
   SURFACE_DRIVEN_CLASS, MOTE_PX,
 } from '../../js/ui/motion.js';
-import { ANIMATIONS_CSS } from '../helpers/css.js';
 import { installDustPage, rect } from '../helpers/dustRig.js';
-
-const animCss = ANIMATIONS_CSS;
+import { setClassList } from '../helpers/dom.js';
 
 const BOX = { left: 400, top: 200, width: 600, height: 400 };
 const ICON = { x: 60, y: 40 };
@@ -138,11 +136,7 @@ test('a surface is grained at least as fine as a row, under its own mote ceiling
 const stubEl = () => {
   const classes = new Set();
   return {
-    classList: {
-      add: (...c) => c.forEach((x) => classes.add(x)),
-      remove: (...c) => c.forEach((x) => classes.delete(x)),
-      contains: (c) => classes.has(c),
-    },
+    classList: setClassList(classes),
     style: { setProperty: () => {}, removeProperty: () => {} },
     getBoundingClientRect: () => ({ left: 0, top: 0, width: 400, height: 300 }),
     classes,
@@ -174,10 +168,12 @@ test('a surface that cannot be dusted keeps the CSS entrance it always had', () 
   assert.ok(!el.classList.contains(SURFACE_LEAVING_CLASS));
 });
 
-test('settling drops both the classes and the cloud, and is safe on anything', () => {
+test('settling drops both the classes and the cloud, and is safe on anything', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
   const el = stubEl();
   el.classList.add(SURFACE_FORMING_CLASS, SURFACE_LEAVING_CLASS, SURFACE_DRIVEN_CLASS);
-  el.__dustTimer = setTimeout(() => { throw new Error('the cancelled timer still ran'); }, 5000);
+  let ran = false;
+  el.__dustTimer = setTimeout(() => { ran = true; }, 5000);
   let removed = false;
   el.__dustHost = { remove: () => { removed = true; } };
   settleSurface(el);
@@ -187,6 +183,8 @@ test('settling drops both the classes and the cloud, and is safe on anything', (
   assert.ok(!el.classList.contains(SURFACE_LEAVING_CLASS));
   // …but the permanent marker survives: the element's old pop must stay off.
   assert.ok(el.classList.contains(SURFACE_DRIVEN_CLASS));
+  t.mock.timers.tick(5000);
+  assert.equal(ran, false, 'the flight\'s own timer was cancelled with it');
   settleSurface(null);        // must not throw
   cancelDust(null);
 });
@@ -222,5 +220,5 @@ test('the box is measured with its own entrance suppressed, or every mote is ico
     rect(0, 0, 2000, 2000));
   assert.ok(surfaceIn(el, ICON));
   assert.ok(driven.length && driven.every(Boolean), 'the marker precedes every measure');
-  assert.match(animCss, /\.dust-driven \{ animation: none !important; \}/);
+  // …and the marker's CSS cancel is a row in tests/ui/cssContracts/motion.test.js.
 });

@@ -2,7 +2,7 @@
 // carries flags, never storage paths, so the choice reads `hasResult` and `hasImage`; the cache stays bounded.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { remoteThumbBlob, forgetRemoteThumbs, remoteThumbCount, REMOTE_THUMB_CAP } from '../../../../js/ui/projects/row/remoteThumb.js';
+import { remoteThumbBlob, forgetRemoteThumbs, remoteThumbCount, remoteThumbBytes, REMOTE_THUMB_CAP, REMOTE_THUMB_BYTES } from '../../../../js/ui/projects/row/remoteThumb.js';
 
 let seq = 0;
 const rig = (fail = new Set()) => {
@@ -77,4 +77,23 @@ test('a server that went away takes its thumbnails with it', async () => {
   assert.equal(remoteThumbCount(), 1);
   forgetRemoteThumbs();
   assert.equal(remoteThumbCount(), 0);
+});
+
+// An entry is a whole stored file: a host listing many large ones must not pin them all.
+test('the cached blobs stay inside a byte budget, the oldest going first', async () => {
+  forgetRemoteThumbs();
+  const size = REMOTE_THUMB_BYTES / 4;
+  const asked = [];
+  const conn = { fetchFile: async (id) => { asked.push(id); return { size }; } };
+  const metas = Array.from({ length: 6 }, () => ({ id: `p${++seq}`, serverUrl: 'https://big', version: 1, hasImage: true }));
+  for (const m of metas) await remoteThumbBlob(conn, m);
+  await Promise.resolve();
+  assert.equal(remoteThumbCount(), 4);
+  assert.equal(remoteThumbBytes(), REMOTE_THUMB_BYTES);
+  await remoteThumbBlob(conn, metas[5]);
+  assert.equal(asked.length, 6, 'the newest is still held');
+  await remoteThumbBlob(conn, metas[0]);
+  assert.equal(asked.length, 7, 'the oldest was dropped and is asked for again');
+  forgetRemoteThumbs();
+  assert.equal(remoteThumbBytes(), 0);
 });

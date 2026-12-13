@@ -51,7 +51,7 @@ public sealed partial class ServerService
                 ActiveProjectCreatedAt = project.CreatedAt,
                 ActiveProjectExpiresAt = project.ExpiresAt,
                 ActiveProjectVersion = project.Version,
-                ActiveProjectLayoutJson = full.Layout?.GetRawText(),
+                ActiveProjectLayoutJson = ProjectLayoutWriter.SessionBase(full.Layout?.GetRawText()),
                 ActiveProjectOriginalHash = project.OriginalHash,
             };
             await _store.SaveAsync(updated, ct);

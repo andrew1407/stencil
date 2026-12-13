@@ -1,10 +1,10 @@
-// The rewrite patterns for the single-file build. vite.config.js edits five sources on its way to one
+// The rewrite patterns for the single-file build. vite.config.js edits six sources on its way to one
 // self-contained HTML: the app shell (inline the pre-paint script and the icons, drop the PWA manifest and the
-// <meta> CSP an all-inline file off disk cannot obey) and the four loaders that address a sibling file by URL.
+// <meta> CSP an all-inline file off disk cannot obey) and the five loaders that address a sibling file by URL.
 // They live here, dependency-free, so tests/singleFileBuild.test.js can assert they all still match.
 
 export const CSP_META = /^.*<!-- CSP:(?:.*\n)*?.*<meta http-equiv="Content-Security-Policy"[^>]*>\n/m;
-export const PRE_PAINT_TAG = /<script src="js\/prePaintTheme\.js"><\/script>/;
+export const PRE_PAINT_TAG = /<script src="js\/prePaintTheme\.js"[^>]*><\/script>/;
 export const MANIFEST_LINK = /^.*<link rel="manifest".*\n/m;
 export const FAVICON_HREF = /href="\.\.\/common\/icons\/favicon\.svg"/g;
 // The generated <link rel="modulepreload"> block (tools/preloadList.js): one file has no siblings to preload.
@@ -13,6 +13,8 @@ export const PROJECTS_WORKER_URL = /new URL\((['"])(?:\.\.\/)+worker\/projectsWo
 export const IMAGE_WORKER_URL = /new URL\((['"])\.\/imageWorker\.js\1,\s*import\.meta\.url\)/;
 export const WASM_IMPORT = /import\(WASM_MODULE_PATH\)/;
 export const OPEN_IN_CONFIG_URL = /new URL\((['"])\.\/openInConfig\.json\1,\s*import\.meta\.url\)/;
+// Every skin's sheets are folded in, so none is linked at its first wear.
+export const SKIN_SHEETS_LAZY = /const LAZY_SKIN_SHEETS = true;/;
 
 const fail = (why) => `(() => { throw new Error('single-file build: ${why}'); })()`;
 
@@ -22,6 +24,7 @@ export const FALLBACKS = Object.freeze({
   'js/worker/imageTasks.js': [IMAGE_WORKER_URL, fail('no module worker')],
   'js/core/abi/stencilCore.js': [WASM_IMPORT, "Promise.reject(new Error('single-file build: wasm core not bundled'))"],
   'js/config/openInConfig.js': [OPEN_IN_CONFIG_URL, fail('operator config not bundled')],
+  'js/ui/skin/load.js': [SKIN_SHEETS_LAZY, 'const LAZY_SKIN_SHEETS = false;'],
 });
 
 // file → the patterns that must still match inside it.

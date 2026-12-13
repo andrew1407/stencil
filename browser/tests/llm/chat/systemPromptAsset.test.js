@@ -43,7 +43,6 @@ test('§13 regen: the assembled prompt is head + registry op bullets + tail, byt
   }
   const expected = PROMPT_ASSET.head + bullets.join('\n') + PROMPT_ASSET.tail;
   assert.strictEqual(LLM_SYSTEM_PROMPT, expected);
-  assert.strictEqual(Buffer.compare(Buffer.from(LLM_SYSTEM_PROMPT, 'utf8'), Buffer.from(expected, 'utf8')), 0);
 });
 
 // The collaboration server proxies only system prompts starting with one of these byte-pinned heads,

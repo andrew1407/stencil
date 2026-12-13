@@ -2,7 +2,7 @@
 // cell grid, its runs covering every cell once, and the word in the skin's own gel colours.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { AQUA, wallGrid, rampAt, swooshDepth, wallColorAt, wallRuns, wordLines, SKIN_NAME, PROJECT_NAME } from '../../../js/ui/aqua/rules.js';
+import { AQUA, wallGrid, rampAt, swooshDepth, wallColorAt, wallRuns, wordLines } from '../../../js/ui/aqua/rules.js';
 import { WEBCORE } from '../../../js/ui/webcore/rules.js';
 
 test('the grid is the picture in cells, the ramp runs top to bottom', () => {
@@ -10,8 +10,6 @@ test('the grid is the picture in cells, the ramp runs top to bottom', () => {
   assert.deepEqual(grid, { cell: 2, cols: 512, rows: 384 });
   assert.equal(rampAt(0, grid), AQUA.image.ramp[0]);
   assert.equal(rampAt(grid.rows - 1, grid), AQUA.image.ramp.at(-1));
-  assert.equal(SKIN_NAME, 'aqua');
-  assert.equal(PROJECT_NAME, 'somefruitcompany');
 });
 
 test('a swoosh is a parabola: its crest mid-span, nothing outside its span or below its depth', () => {

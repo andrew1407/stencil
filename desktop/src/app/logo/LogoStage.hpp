@@ -91,6 +91,8 @@ namespace stencil::gui {
     int bigEnd(int w, int h) const;
     void tick();
     void paintCloud(QPainter& p, const support::StagePose& pose);
+    // The halo round the mark's rounded square: `a` at its edge falling to nothing `reach` beyond.
+    void paintHalo(QPainter& p, const QPointF& centre, double half, double reach, double a, double corner, const QColor& accent);
     bool onMark(const QPoint& at) const;
     void rampBoost(double dt);
     void pressed(const QPoint& at);

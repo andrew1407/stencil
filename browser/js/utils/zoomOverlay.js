@@ -20,15 +20,8 @@ export const hideZoomRectOverlay = () => {
   if (overlay) overlay.style.display = 'none';
 };
 
-export const updateRectDrawOverlay = (s, en) => {
-  const overlay = document.getElementById('zoom-rect-overlay');
-  if (!overlay || !s || !en) return;
-  overlay.style.left = Math.min(s.cssX, en.cssX) + 'px';
-  overlay.style.top = Math.min(s.cssY, en.cssY) + 'px';
-  overlay.style.width = Math.abs(en.cssX - s.cssX) + 'px';
-  overlay.style.height = Math.abs(en.cssY - s.cssY) + 'px';
-  overlay.style.display = 'block';
-};
+// The rectangle being drawn is the same box between its two corners.
+export const updateRectDrawOverlay = updateZoomRectOverlay;
 
 // The zoom-percent input, unless it is being edited.
 export const setZoomInputValue = (percent) => {

@@ -3,7 +3,8 @@
 // app's own settings make comes back. Pure view: an export still reads the applied filter.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { recordingCtx, argsOf } from '../../helpers/recordingCtx.js';
+import { argsOf } from '../../helpers/recordingCtx.js';
+import { layeredStage } from '../../helpers/drawStageRig.js';
 import { PixelCanvas, gradientImage } from '../../helpers/pixelCanvas.js';
 
 globalThis.OffscreenCanvas = PixelCanvas;
@@ -19,22 +20,7 @@ const stage = (over = {}) => {
     selectedLines: [], selectedLineIdx: -1, coordLineIdx: -1, compareMode: 'vertical', compareSplit: 0.5,
     scale: 1, selGlowColor: '#00ff00', hoverRingColor: '#0000ff', focusRingColor: '#ff0000', ...over,
   };
-  const base = recordingCtx(app.canvas);
-  app.ctx = base.ctx;
-  const overlay = { width: 0, height: 0 };
-  const top = recordingCtx(overlay);
-  overlay.getContext = () => top.ctx;
-  const r = new Renderer(app);
-  const image = app.image;
-  app.image = null;
-  r.useOverlay(overlay);
-  app.image = image;
-  const take = () => {
-    const out = { base: [...base.calls], top: [...top.calls] };
-    base.calls.length = 0;
-    top.calls.length = 0;
-    return out;
-  };
+  const { r, take } = layeredStage(Renderer, app);
   r.redraw();
   take();
   return { app, r, take };

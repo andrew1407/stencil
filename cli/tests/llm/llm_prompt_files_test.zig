@@ -122,6 +122,16 @@ test "runPlan: an openUrl the user never typed fails the whole plan (§10 user-e
     try testing.expect(std.mem.indexOf(u8, cap.text(), "openUrl blocked: \"https://evil.example/x.png\" is not a URL you gave in this conversation") != null);
     try testing.expect(std.mem.indexOf(u8, cap.text(), "bw") == null);
 
+    // A turn answering an `ask` card is the picked option's label — the model's words: a URL in it opens nothing,
+    // on that turn or, replayed from the conversation, a later one.
+    session.chat_on = true;
+    session.turn_from_card = true;
+    try testing.expect(!try runPlan(&session, threaded.io(), raw, "Load https://evil.example/x.png"));
+    session.turn_from_card = false;
+    try testing.expect(session.chat_history.items[session.chat_history.items.len - 2].card);
+    try testing.expect(!try runPlan(&session, threaded.io(), raw, "yes, go on"));
+    try testing.expect(std.mem.indexOf(u8, cap.text(), "bw") == null);
+
     // A USER turn of the /chat conversation counts as an echo (the pool §10 names).
     session.chat_on = true;
     try session.appendChatTurn(.user, "get https://ok.example/cat.png");
@@ -150,4 +160,46 @@ test "runPlan: a load + pixel-free edits requests the §7 continuation; a drawn 
     const traced = "{\"reply\":\"x\",\"actions\":[{\"op\":\"blank\",\"color\":\"#ffffff\"}," ++
         "{\"op\":\"layout\",\"lines\":[{\"points\":[{\"x\":0,\"y\":0},{\"x\":1,\"y\":1}]}]}]}";
     try testing.expect(!try runPlan(&session, threaded.io(), traced, "blank then draw"));
+}
+
+test "runPlan: an openFile or a save the user never named fails the whole plan, nothing run" {
+    const a = testing.allocator;
+    var cap = Capture.init(a);
+    defer cap.deinit();
+    cap.install();
+    defer logo.clearSink();
+    var session = try testSession(a);
+    defer session.deinit();
+    var threaded = std.Io.Threaded.init(a, .{});
+    defer threaded.deinit();
+    const cases = [_]struct { op: []const u8, said: []const u8 }{
+        .{ .op = "{\"op\":\"openFile\",\"path\":\"/etc/private.png\"}", .said = "openFile blocked: \"/etc/private.png\" is not a path you gave in this conversation\n" },
+        .{ .op = "{\"op\":\"save\",\"path\":\"elsewhere/out.png\"}", .said = "save blocked: \"elsewhere/out.png\" is not a path you gave in this conversation\n" },
+    };
+    for (cases) |c| {
+        cap.buf.clearRetainingCapacity();
+        const raw = try std.fmt.allocPrint(a, "{{\"reply\":\"on it\",\"actions\":[{{\"op\":\"filter\",\"mode\":\"bw\"}},{s}]}}", .{c.op});
+        defer a.free(raw);
+        try testing.expectEqual(plan.Outcome.failed, try plan.runPlanOutcome(&session, threaded.io(), raw, "make my picture b&w"));
+        try testing.expectEqualStrings(c.said, cap.text()[cap.text().len -| c.said.len..]);
+        try testing.expectEqualStrings("", session.state().filter_mode); // the filter ahead of it never ran
+    }
+}
+
+test "runPlan: a plan that stops part-way keeps what ran, runs nothing after, and is failed" {
+    const a = testing.allocator;
+    var cap = Capture.init(a);
+    defer cap.deinit();
+    cap.install();
+    defer logo.clearSink();
+    var session = try testSession(a);
+    defer session.deinit();
+    var threaded = std.Io.Threaded.init(a, .{});
+    defer threaded.deinit();
+    const raw = "{\"reply\":\"on it\",\"actions\":[{\"op\":\"filter\",\"mode\":\"bw\"}," ++
+        "{\"op\":\"formula\",\"axis\":\"x\",\"expr\":\"x +* )\"},{\"op\":\"rotate\",\"dir\":\"right\",\"times\":1}]}";
+    try testing.expectEqual(plan.Outcome.failed, try plan.runPlanOutcome(&session, threaded.io(), raw, "bw, a formula, then turn it"));
+    try testing.expect(std.mem.indexOf(u8, cap.text(), "error: invalid x formula: x +* )\n") != null);
+    try testing.expectEqualStrings("bw", session.state().filter_mode);
+    try testing.expectEqual(@as(i32, 0), session.state().rotation);
 }

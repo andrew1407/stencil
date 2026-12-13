@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
+import { stampOf } from '../tools/swStamp.js';
 
 const SRC = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
 const ORIGIN = 'https://app.test';
@@ -29,7 +30,7 @@ const stubCaches = () => {
 const boot = () => {
   const handlers = {};
   const { store, calls, caches } = stubCaches();
-  const net = { down: false, served: [] };
+  const net = { down: false, served: [], reply: {} };
   const timers = new Map();
   let nextTimer = 0;
   const ctx = {
@@ -41,7 +42,7 @@ const boot = () => {
     fetch: async (req) => {
       if (net.down) throw new TypeError('offline');
       net.served.push(req.url);
-      return { ok: true, type: 'basic', body: req.url, clone() { return this; } };
+      return { ok: true, type: 'basic', body: req.url, clone() { return this; }, ...net.reply };
     },
   };
   vm.runInNewContext(SRC, ctx);
@@ -53,6 +54,12 @@ const boot = () => {
     for (let i = 0; i < 4; i++) await new Promise((r) => setImmediate(r));
     return res;
   };
+  // Whether the worker answered `request` at all; unanswered, the browser's own fetch takes it.
+  const answers = (request) => {
+    let answered = false;
+    handlers.fetch({ request: { mode: 'cors', ...request }, respondWith: (p) => { answered = true; p.catch(() => {}); }, waitUntil: () => {} });
+    return answered;
+  };
   const install = async () => {
     let done;
     handlers.install({ waitUntil: (p) => { done = p; } });
@@ -62,7 +69,7 @@ const boot = () => {
     for (const [id, fn] of [...timers]) { timers.delete(id); fn(); }
     for (let i = 0; i < 4; i++) await new Promise((r) => setImmediate(r));
   };
-  return { store, calls, net, get, install, idle };
+  return { store, calls, net, get, answers, install, idle };
 };
 
 test('network first, and the cached copy offline', async () => {
@@ -94,7 +101,8 @@ test('the cache stops at MAX_ENTRIES: the least recently fetched goes first, the
   const sw = boot();
   await sw.install();
   const shell = sw.store.size;
-  assert.ok(shell > 50 && MAX >= 2 * 620, `the cap (${MAX}) clears the app's own files`);
+  const deployed = stampOf().precache.length;
+  assert.ok(shell > 50 && deployed > 600 && MAX >= 1.5 * deployed, `the cap (${MAX}) clears the ${deployed} files a deploy precaches`);
   for (let i = 0; i < MAX - shell; i++) await sw.get(`/js/m${i}.js`);
   await sw.idle();
   await sw.get('/js/m0.js');
@@ -116,4 +124,27 @@ test('a burst of puts prunes once after it, or every PRUNE_EVERY puts, never onc
   assert.equal(sw.calls.keys, 2, 'a stream that never pauses still prunes');
   await sw.idle();
   assert.equal(sw.calls.keys, 2, 'and leaves no trailing pass behind');
+});
+
+test('a mutation and another origin\'s request are never answered, served or cached by the worker', async () => {
+  const sw = boot();
+  for (const method of ['POST', 'PUT', 'DELETE', 'PATCH', 'HEAD']) {
+    assert.equal(sw.answers({ method, url: `${ORIGIN}/projects/p1` }), false, method);
+  }
+  for (const url of ['https://other.test/a.png', 'http://app.test/a.png', 'https://app.test:8443/a.png', 'https://app.test.evil.example/a.png']) {
+    assert.equal(sw.answers({ method: 'GET', url }), false, url);
+  }
+  assert.equal(sw.answers({ method: 'GET', url: `${ORIGIN}/a.png` }), true, 'its own origin\'s GET is the one it takes');
+  for (let i = 0; i < 4; i++) await new Promise((r) => setImmediate(r));
+  assert.deepEqual([sw.net.served, [...sw.store.keys()]], [[`${ORIGIN}/a.png`], [`${ORIGIN}/a.png`]]);
+});
+
+test('only a complete same-origin answer is kept: an error, an opaque or a redirected body is passed on uncached', async () => {
+  const sw = boot();
+  for (const reply of [{ ok: false, status: 404 }, { ok: false, status: 500 }, { type: 'opaque' }, { type: 'cors' }, { type: 'opaqueredirect', ok: false }]) {
+    sw.net.reply = reply;
+    const res = await sw.get(`/js/${reply.type ?? reply.status}.js`);
+    assert.equal(res.type, reply.type ?? 'basic', 'the page still gets the answer');
+  }
+  assert.equal(sw.store.size, 0);
 });

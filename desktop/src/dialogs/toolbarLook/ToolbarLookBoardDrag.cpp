@@ -87,13 +87,16 @@ namespace stencil::gui {
   // `drop` lands it where the gap stands; otherwise everything goes back as it was.
   void ToolbarLookBoard::endDrag(bool drop) {
     if (!ghost) return;
+    ghost->deleteLater();
+    ghost = nullptr;   // first: letting the mouse go may report here again
     releaseMouse();
     releaseKeyboard();
     QApplication::restoreOverrideCursor();
-    ghost->deleteLater();
-    ghost = nullptr;
     const std::optional<Spot> spot = drop ? gapSpot() : std::nullopt;
-    const support::ToolbarLayout next = spot ? layoutFor(*spot, dragKind, dragId) : layout;
+    support::ToolbarLayout next = spot ? layoutFor(*spot, dragKind, dragId) : layout;
+    // The locked icon's section always shows, as the stored layout has it: a drop into a left-out one brings it back.
+    for (auto& s : next.sections)
+      if (std::any_of(s.items.begin(), s.items.end(), [](const auto& it) { return support::isLockedToolbarItem(it.id); })) s.hidden = false;
     if (next == layout) { closeGap(); return; }
     // Moved: the deferred rebuild replaces every widget, so the carried one stays out of sight until then.
     if (gap) gap->hide();
@@ -114,6 +117,13 @@ namespace stencil::gui {
   void ToolbarLookBoard::keyPressEvent(QKeyEvent* e) {
     if (ghost && e->key() == Qt::Key_Escape) endDrag(false);
     else QWidget::keyPressEvent(e);
+  }
+
+  // Its grab taken, the board hidden or its window left mid-drag: no release follows, so the drag goes back.
+  bool ToolbarLookBoard::event(QEvent* e) {
+    const QEvent::Type t = e->type();
+    if (ghost && (t == QEvent::UngrabMouse || t == QEvent::Hide || t == QEvent::WindowDeactivate)) endDrag(false);
+    return QWidget::event(e);
   }
 
   // What the board watches on its parts, in order; the first that takes the event ends it.

@@ -19,7 +19,46 @@
 
 namespace stencil::gui {
 
-  // One 46x24 colour well across every surface (browser css/layout/infoLine.css input[type="color"]).
+  // The browser's .sel-sep, in the same three places; each label+control pair wraps as one unit;
+  // a well and its 0-255 box are one control (browser .control-group: input[type=color] + .alpha-input).
+  struct SelectedLineBar::LineBarRow {
+    QWidget* card;
+    FlowLayout* flow;
+    QFrame* separator() const {
+      auto* sep = new QFrame(card);
+      sep->setObjectName("selectedLineSep");
+      sep->setFrameShape(QFrame::NoFrame);
+      sep->setFixedWidth(1);
+      sep->setMinimumHeight(26);
+      flow->addWidget(sep);
+      return sep;
+    }
+    QWidget* field(const QString& text, QWidget* control) const {
+      auto* group = new QWidget(card);
+      auto* pair = new QHBoxLayout(group);
+      pair->setContentsMargins(0, 0, 0, 0);
+      pair->setSpacing(8);   // .control-group gap
+      if (!text.isEmpty()) {
+        auto* lbl = new QLabel(text, group);
+        lbl->setObjectName("selectedLineFieldLabel");
+        pair->addWidget(lbl);
+      }
+      pair->addWidget(control);
+      flow->addWidget(group);
+      return group;
+    }
+    QWidget* withAlpha(QPushButton* well, QSpinBox* box) const {
+      auto* pair = new QWidget(card);
+      auto* h = new QHBoxLayout(pair);
+      h->setContentsMargins(0, 0, 0, 0);
+      h->setSpacing(8);
+      well->setParent(pair);
+      box->setParent(pair);
+      h->addWidget(well);
+      h->addWidget(box);
+      return pair;
+    }
+  };
 
   SelectedLineBar::SelectedLineBar(QWidget* parent) : QWidget(parent) {
     setObjectName("selectedLineBar");
@@ -41,79 +80,67 @@ namespace stencil::gui {
     auto* flow = new FlowLayout(card, 0, 12, 12);
     flow->setContentsMargins(15, 10, 15, 10);
 
-    // The browser's .sel-sep, in the same three places.
-    auto addSeparator = [&]() -> QFrame* {
-      auto* sep = new QFrame(card);
-      sep->setObjectName("selectedLineSep");
-      sep->setFrameShape(QFrame::NoFrame);
-      sep->setFixedWidth(1);
-      sep->setMinimumHeight(26);
-      flow->addWidget(sep);
-      return sep;
-    };
+    LineBarRow row{card, flow};
 
     auto* label = new QLabel("✎ Selected Line:", card);
     label->setObjectName("selectedLineLabel");
     flow->addWidget(label);
-    addSeparator();
+    row.separator();
+    buildColorFields(row);
+    row.separator();   // …and one after the colour wells, before the geometry fields
+    buildGeometryFields(row);
 
-    // Each label+control pair wraps as one unit.
-    auto addField = [&](const QString& text, QWidget* control) {
-      auto* group = new QWidget(card);
-      auto* pair = new QHBoxLayout(group);
-      pair->setContentsMargins(0, 0, 0, 0);
-      pair->setSpacing(8);   // .control-group gap
-      if (!text.isEmpty()) {
-        auto* lbl = new QLabel(text, group);
-        lbl->setObjectName("selectedLineFieldLabel");
-        pair->addWidget(lbl);
-      }
-      pair->addWidget(control);
-      flow->addWidget(group);
-      return group;
-    };
+    fillSep = row.separator();   // hidden with the group it introduces (see showLine)
+    buildFillGroup();
+    fillField = row.field(QString(), fillGroup);
 
+    // selDeselect (browser .deselect-btn); Delete Line stays a global action, as in the browser.
+    row.separator();
+    deselectBtn = new QPushButton("Deselect", card);
+    deselectBtn->setObjectName("selectedLineDeselect");
+    flow->addWidget(deselectBtn);
+
+    wireControls();
+
+    // Qt polishes lazily, and the hidden card's FlowLayout would centre rows against pre-QSS
+    // sizeHints.
+    for (QWidget* w : card->findChildren<QWidget*>()) w->ensurePolished();
+
+    restyleIcons(QColor("#ffffff"));  // fillClear icon; deselect gets its own fixed white
+    showLine(nullptr);
+  }
+
+  void SelectedLineBar::buildColorFields(LineBarRow& row) {
     // selColor — drawingApp.js:1545 / :181
-    // A well and its 0-255 box, one control (browser .control-group: input[type=color] + .alpha-input).
-    const auto withAlpha = [&](QPushButton* well, QSpinBox* box) {
-      auto* pair = new QWidget(card);
-      auto* h = new QHBoxLayout(pair);
-      h->setContentsMargins(0, 0, 0, 0);
-      h->setSpacing(8);
-      well->setParent(pair);
-      box->setParent(pair);
-      h->addWidget(well);
-      h->addWidget(box);
-      return pair;
-    };
     colorSwatch = new QPushButton(card);
     colorSwatch->setObjectName("selectedLineColorSwatch");
     setColorSwatch(colorSwatch, currentColor);
     lineAlpha = alphaBox(colorSwatch, currentColor, "Line", [this](const QString& v) { emit lineColorChanged(v); });
-    addField("Line Color:", withAlpha(colorSwatch, lineAlpha));
+    row.field("Line Color:", row.withAlpha(colorSwatch, lineAlpha));
 
     pointColorSwatch = new QPushButton(card);
     pointColorSwatch->setObjectName("selectedLinePointSwatch");
     setColorSwatch(pointColorSwatch, currentPointColor);
     pointAlpha = alphaBox(pointColorSwatch, currentPointColor, "Point",
                           [this](const QString& v) { emit linePointColorChanged(v); });
-    addField("Point Color:", withAlpha(pointColorSwatch, pointAlpha));
+    row.field("Point Color:", row.withAlpha(pointColorSwatch, pointAlpha));
+  }
 
+  void SelectedLineBar::buildGeometryFields(LineBarRow& row) {
     // selThickness — drawingApp.js:1546 / :182 (LIMITS.thickMin / thickMax)
-    addSeparator();   // …and one after the colour wells, before the geometry fields
     const support::lineLimits::Table& limits = support::lineLimits::table();
     auto* thicknessSpin = new ExprSpinBox(card);
     thicknessSpin->setRange(limits.thickMin, limits.thickMax);
     thicknessSpin->setFixedWidth(60);
     thickness = thicknessSpin;
-    addField("Thickness:", thickness);
+    row.field("Thickness:", thickness);
 
     // selPointSize — drawingApp.js:1547 / :183 (LIMITS.pointMin / pointMax)
     auto* pointSizeSpin = new ExprSpinBox(card);
     pointSizeSpin->setRange(limits.pointMin, limits.pointMax);
     pointSizeSpin->setFixedWidth(60);
     pointSize = pointSizeSpin;
-    addField("Point Size:", pointSize);
+    row.field("Point Size:", pointSize);
 
     // selStyle — drawingApp.js:1548 / :184
     auto* styleCombo = new SearchComboBox(card, /*searchable=*/false);
@@ -122,10 +149,11 @@ namespace stencil::gui {
     styleCombo->addItem("Dotted", "dotted");
     style = styleCombo;
     support::setResetDefault(style, QStringLiteral("solid"));
-    addField("Style:", style);
+    row.field("Style:", style);
+  }
 
-    fillSep = addSeparator();   // hidden with the group it introduces (see showLine)
-    // selFillGroup — hidden unless line.locked (selectionPanel.js:29-33).
+  // selFillGroup — hidden unless line.locked (selectionPanel.js:29-33).
+  void SelectedLineBar::buildFillGroup() {
     fillGroup = new QWidget(card);
     auto* fillRow = new QHBoxLayout(fillGroup);
     fillRow->setContentsMargins(0, 0, 0, 0);
@@ -154,14 +182,9 @@ namespace stencil::gui {
     fillRow->addWidget(fillAlpha);
     fillRow->addWidget(fillClear);
     fillRow->addWidget(unchainBtn);
-    fillField = addField(QString(), fillGroup);
+  }
 
-    // selDeselect (browser .deselect-btn); Delete Line stays a global action, as in the browser.
-    addSeparator();
-    deselectBtn = new QPushButton("Deselect", card);
-    deselectBtn->setObjectName("selectedLineDeselect");
-    flow->addWidget(deselectBtn);
-
+  void SelectedLineBar::wireControls() {
     wireColorWell(colorSwatch, currentColor, "Line color",
                   [this](const QString& v, bool preview) { emit lineColorChanged(v, preview); },
                   [this] { return lineColorDefault ? lineColorDefault() : defaultVisuals::table().color; });
@@ -201,13 +224,6 @@ namespace stencil::gui {
     connect(deselectBtn, &QPushButton::clicked, this, [this] {
       if (!updating) emit deselectRequested();
     });
-
-    // Qt polishes lazily, and the hidden card's FlowLayout would centre rows against pre-QSS
-    // sizeHints.
-    for (QWidget* w : card->findChildren<QWidget*>()) w->ensurePolished();
-
-    restyleIcons(QColor("#ffffff"));  // fillClear icon; deselect gets its own fixed white
-    showLine(nullptr);
   }
 }  // namespace stencil::gui
 

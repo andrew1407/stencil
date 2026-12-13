@@ -16,6 +16,7 @@ from .._ffi.marshal import _buf_view, _check_dims, _check_pixels, _encode
 from . import bands
 
 Rect = tuple[int, int, int, int]
+_C_INT_MAX = 2**31 - 1
 
 
 def _rect(out) -> Rect:
@@ -90,9 +91,11 @@ class RasterOps:
     rh: int,
   ) -> bytearray:
     """Copy the (rx,ry,rw,rh) sub-rectangle of src into a fresh rw*rh*4 bytearray."""
-    if rw < 0 or rh < 0:
+    if not (0 <= rw <= _C_INT_MAX and 0 <= rh <= _C_INT_MAX):
       raise ValueError(f"crop_image_rgba: crop size must be non-negative, got {rw}x{rh}")
     _check_dims(src, src_w, src_h, "crop_image_rgba source")
+    # ctypes wraps an origin past a C int silently; that far out the rect is all transparent anyway.
+    rx, ry = (max(-_C_INT_MAX, min(_C_INT_MAX, int(v))) for v in (rx, ry))
     bands.crop(self._lib, src, src_w, src_h, rx, ry, rw, rh, dst := bytearray(rw * rh * 4))
     return dst
 

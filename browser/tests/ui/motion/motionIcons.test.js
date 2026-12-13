@@ -3,15 +3,13 @@
 // trigger the current one, and the CSS plays each mode on hover.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { ANIMATIONS_CSS, extensionAnimationsCss } from '../../helpers/css.js';
+import { extensionAnimationsCss } from '../../helpers/css.js';
 import { installVisualsDom, mountVisuals, selectOf, faceOf, frames } from '../../helpers/visualsModalRig.js';
 
 const doc = installVisualsDom();
 const { MOTION_ICONS, motionModeIcon, NONE_LINE_LEN, GENIE_GLYPH_REST_P, genieGlyphPath, genieGlyphKeyframes } = await import('../../../js/ui/motion/icons.js');
 const { MOTION_MODES } = await import('../../../js/ui/motion/motionPrefs.js');
 const { enhanceSelect } = await import('../../../js/ui/control/customSelect.js');
-const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
 
 test('every motion mode has a glyph, and only the modes do', () => {
   assert.deepEqual(Object.keys(MOTION_ICONS).sort(), [...MOTION_MODES].sort());
@@ -33,31 +31,11 @@ test('every motion mode has a glyph, and only the modes do', () => {
   assert.equal((MOTION_ICONS.particles.match(/class="mm-mote"/g) || []).length, 5);
 });
 
-test('the CSS plays each mode on hover, in the direction asked for', () => {
-  const css = ANIMATIONS_CSS;
-  assert.match(css, /\.accent-dd-opt:hover \.mm-line, \.accent-dd-trigger:hover \.mm-line, \.mm-play \.mm-line \{ animation: mmLineDraw/);
-  assert.match(css, /@keyframes mmLineDraw \{ from \{ stroke-dashoffset: 11\.4; \} to \{ stroke-dashoffset: 0; \} \}/, 'drawn from the top-right end');
-  // Every keyframe is the warp's own outline at that point of the flight's curve, from in the dock to the rest.
+// The hover play itself is rows in tests/ui/cssContracts/motion-icons.test.js; the genie's keyframes there are these.
+test('the genie keyframes run from in the dock to the glyph at rest, and the extension keeps every keyframe set', () => {
   const frames = genieGlyphKeyframes();
   assert.equal(frames[0].d, genieGlyphPath(1), 'it starts in the dock');
   assert.equal(frames.at(-1).d, genieGlyphPath(GENIE_GLYPH_REST_P), '…and lands on the glyph at rest');
-  for (const { at, d } of frames) assert.ok(css.includes(`${at}%`.padEnd(5) + `{ d: path("${d}"); }`), `keyframe ${at}%`);
-  assert.match(css, /\.mm-play \.mm-genie \{ animation: mmGenie 0\.45s linear both; \}/, 'quick, its curve in its keyframes');
-  assert.match(css, /@keyframes mmShaft \{ from \{ stroke-dashoffset: 9\.9; \} to \{ stroke-dashoffset: 0; \} \}/, 'the arrow drawn from the bottom-left end');
-  assert.match(css, /@keyframes mmHead \{ 0%, 65% \{ opacity: 0; \} 100% \{ opacity: 1; \} \}/, 'the head appears last');
-  assert.match(css, /@keyframes mmDrop \{\s*0%\s*\{ transform: translateY\(-9px\)/, 'the drop falls in from the top');
-  assert.match(css, /\.mm-flame \{ transform-box: fill-box; transform-origin: 50% 100%; \}/, 'the flame grows from its base');
-  assert.match(css, /@keyframes mmDust \{ from \{ transform: translateY\(-7px\); opacity: 0; \}/, 'the specks settle from the top');
-  assert.match(css, /\.mm-mote:nth-of-type\(5\) \{ animation-delay: 0\.36s; \}/, 'one after another');
-  // The drop and flame take 1.5x the line and arrow, and the SPECKS run 1.5x faster again — 0.825s each, 90ms
-  // apart — which is exactly what the desktop's motionIconMs already paints them at (user decision).
-  assert.match(css, /\.mm-drop \{ animation: mmDrop 1\.125s/);
-  assert.match(css, /\.mm-flame \{ animation: mmFlame 0\.9s/);
-  assert.match(css, /\.mm-mote \{ animation: mmDust 0\.825s/);
-  // The trigger's glyph plays too: on hover, and once when the value just changed.
-  for (const part of ['mm-line', 'mm-genie', 'mm-shaft', 'mm-head', 'mm-drop', 'mm-flame', 'mm-mote'])
-    assert.match(css, new RegExp(`\\.accent-dd-opt:hover \\.${part}, \\.accent-dd-trigger:hover \\.${part}, \\.mm-play \\.${part} \\{ animation:`), part);
-  // The extension keeps the same rules.
   const ext = extensionAnimationsCss();
   for (const k of ['mmLineDraw', 'mmGenie', 'mmShaft', 'mmHead', 'mmDrop', 'mmFlame', 'mmDust']) assert.ok(ext.includes(`@keyframes ${k}`), `extension ${k}`);
 });
@@ -82,8 +60,6 @@ test('the Visuals dropdown wears the glyphs; the dropdown puts them before the l
   motion.value = 'water';
   assert.equal(curIcon.innerHTML, motionModeIcon('water'));
   assert.ok(curIcon.firstElementChild.classes.has('mm-play'));
-  // The extension's options page wears the same glyphs on its own copy of the list.
-  assert.match(read('../../../../browser-extension/src/options/options.js'), /icons: el\.id === 'motion' \? motionModeIcon : null/);
 });
 
 test('a pick is applied before the list leaves and the value swaps, so both play in the new mode', () => {

@@ -193,3 +193,17 @@ async fn a_non_object_layout_file_is_named_in_the_error() {
     assert!(err.contains("could not read layout") && err.contains("(not a JSON object)"), "got: {err}");
     assert!(!err.contains("without a message"), "got: {err}");
 }
+
+/// Every run leads with `--no-launch-links`: a launch link as the input never picks a server.
+#[tokio::test]
+async fn a_launch_link_input_is_refused_not_expanded() {
+    if !cli_present() {
+        return;
+    }
+    let dir = stencil_mcp::temp::tempdir().unwrap();
+    let link = "https://app.example/#server=http://198.51.100.7:8090&id=p_1";
+    let call = json!({ "input": link, "output": dir.path().join("out.png").to_string_lossy() });
+    let err = pipeline::run_edit(&confined_params(call, dir.path())).await.unwrap_err().to_string();
+    assert!(err.contains("a launch link is not read with --no-launch-links"), "got: {err}");
+    assert!(!dir.path().join("out.png").exists());
+}

@@ -27,3 +27,37 @@ test('the pre-paint script reads the skin under the key the session stores it by
   const read = readFileSync(new URL('prePaintTheme.js', js), 'utf8').match(/const skin = localStorage\.getItem\('([^']+)'\)/);
   assert.equal(read?.[1], SKIN_STORAGE_KEY);
 });
+
+test('the pre-paint sheets are each skin\'s sheets of the modules\' table, in the same order', () => {
+  const src = readFileSync(new URL('prePaintTheme.js', js), 'utf8');
+  const table = JSON.parse(readFileSync(new URL('config/skinSheets.json', js), 'utf8'));
+  const inline = Object.fromEntries([...src.match(/const SKIN_SHEETS = \{([^}]*)\}/)[1].matchAll(/(\w+): '([^']*)'/g)]
+    .map(([, skin, names]) => [skin, names.split(' ').map((n) => `css/${skin}/${n}.css`)]));
+  assert.deepEqual(inline, table);
+});
+
+test('index.html links no skin sheet itself: the pre-paint tag, after its last stylesheet, links the stored one', () => {
+  const html = readFileSync(new URL('../index.html', js), 'utf8');
+  const table = JSON.parse(readFileSync(new URL('config/skinSheets.json', js), 'utf8'));
+  for (const href of Object.values(table).flat()) assert.ok(!html.includes(`href="${href}"`), href);
+  const tag = html.indexOf('<script src="js/prePaintTheme.js" data-skin-sheets></script>');
+  assert.ok(tag > 0 && tag > html.lastIndexOf('rel="stylesheet"'), 'the skin sheets land after every sheet of the page');
+  const launch = readFileSync(new URL('../launch.html', js), 'utf8');
+  assert.match(launch, /<script src="js\/prePaintTheme\.js"><\/script>/, 'a page without the skins links none');
+});
+
+test('every sheet under a skin\'s css folder is in the table, so none ships unlinked', () => {
+  const table = JSON.parse(readFileSync(new URL('config/skinSheets.json', js), 'utf8'));
+  for (const [skin, sheets] of Object.entries(table)) {
+    const files = readdirSync(new URL(`../css/${skin}/`, js)).map((f) => `css/${skin}/${f}`);
+    assert.deepEqual([...sheets].sort(), files.sort(), skin);
+  }
+});
+
+test('the pre-paint tiled skins are the ones whose session declares `tiles`', () => {
+  const tiled = readdirSync(new URL('ui/', js)).filter((dir) => {
+    const toggle = new URL(`ui/${dir}/toggle.js`, js);
+    return existsSync(toggle) && /^\s*tiles: true,/m.test(readFileSync(toggle, 'utf8'));
+  });
+  assert.deepEqual(inlined('TILED_SKINS').sort(), tiled.sort());
+});

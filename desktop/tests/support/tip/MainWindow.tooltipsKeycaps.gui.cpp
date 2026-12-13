@@ -113,20 +113,21 @@ class MainWindowGuiTest : public QObject {
     QCOMPARE(tip->shakeOffset(), 0);
 
     // Reduced motion: shown, correct, and not a pixel of shake — panel or caps.
-    qputenv("STENCIL_NO_ANIM", "1");
-    QCursor::setPos(btn->mapToGlobal(btn->rect().center()));
-    QTest::qWait(60);   // the parked cursor's own move lands first: following it is not a shake
-    sendToolTipTo(btn);
-    QVERIFY(tip->isVisible());
-    QVERIFY(stencil::gui::hasKeycaps(body->text()));
-    const QPoint restingPos = tip->pos();
-    QVERIFY2(!tip->shaking(), "reduced motion still shook the keycaps");
-    QCOMPARE(tip->shakeOffset(), 0);
-    QTest::qWait(120);
-    QCOMPARE(tip->pos(), restingPos);
-    QCOMPARE(tip->shakeOffset(), 0);
-    QCOMPARE(body->grab().toImage(), settled);         // the caps drawn exactly where they live
-    qunsetenv("STENCIL_NO_ANIM");
+    {
+      const auto still = withoutMotion();
+      QCursor::setPos(btn->mapToGlobal(btn->rect().center()));
+      QTest::qWait(60);   // the parked cursor's own move lands first: following it is not a shake
+      sendToolTipTo(btn);
+      QVERIFY(tip->isVisible());
+      QVERIFY(stencil::gui::hasKeycaps(body->text()));
+      const QPoint restingPos = tip->pos();
+      QVERIFY2(!tip->shaking(), "reduced motion still shook the keycaps");
+      QCOMPARE(tip->shakeOffset(), 0);
+      QTest::qWait(120);
+      QCOMPARE(tip->pos(), restingPos);
+      QCOMPARE(tip->shakeOffset(), 0);
+      QCOMPARE(body->grab().toImage(), settled);         // the caps drawn exactly where they live
+    }
     beat();
   }
 

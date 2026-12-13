@@ -29,7 +29,7 @@ test('a picture swaps on its own beat; pie mode is mostly pie with a mooncake th
   assert.ok(cake > 0 && pie > cake * 2);
 });
 
-test('the cat stays inside the frame and never moves more than a cell a frame', () => {
+test('the cat stays inside the frame and never moves more than two columns or a row a frame', () => {
   let last = catPose(14, 6, at(0, 11));
   for (let f = 1; f < 2000; f++) {
     const p = catPose(14, 6, at(f, 11));

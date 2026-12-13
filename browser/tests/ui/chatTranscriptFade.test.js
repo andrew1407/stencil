@@ -1,11 +1,10 @@
-// The transcript's smooth fade (js/ui/motion.js + components.css): the chat takes the gradient
-// other reveal targets grain, and the mask reaches the chrome a row paints outside its box.
+// The transcript's smooth fade (js/ui/motion.js): the chat takes the gradient other reveal targets grain;
+// the masks themselves are CSS contracts (tests/ui/cssContracts/, chat reveal).
 import { test } from 'node:test';
 import assert from 'node:assert';
 import {
   observeReveal, REVEAL_SMOOTH_FEATHER, REVEAL_SMOOTH_CLASS, REVEAL_NO_TRIGGER_CLASS, REVEAL_ITEM_CLASS,
 } from '../../js/ui/motion.js';
-import { COMPONENTS_CSS, ANIMATIONS_CSS } from '../helpers/css.js';
 import { mountProjectsModal } from '../helpers/projectsModalRig.js';
 import { makeEl, stubDom, rowsOf } from '../helpers/chatTranscriptRig.js';
 import { revealScroller } from '../helpers/revealRig.js';
@@ -53,32 +52,11 @@ test('the chat transcript takes the SMOOTH fade; other reveal targets keep the g
   observeReveal(cut.root, '[data-row]', { smooth: true });
   cut.frame();
   assert.ok(cut.els[0].classes.has(REVEAL_NO_TRIGGER_CLASS), 'a 10px slice has no room for the trigger');
-  // The mask itself: one linear layer, no radial grain tiles, and it still reaches the
-  // chrome the row paints outside its box.
-  const css = ANIMATIONS_CSS;
-  const smooth = css.slice(css.indexOf('.reveal-item.reveal-smooth.reveal-masked {'),
-    css.indexOf('.reveal-item.reveal-entering'));
-  assert.ok(!smooth.includes('radial-gradient'), 'no dot grain on text rows');
-  assert.ok(!smooth.includes('mask-composite'), 'nothing to compose — one layer');
-  assert.match(smooth, /mask-size: 300% 100%/);
-  assert.match(smooth, /mask-clip: no-clip/);
-  // …while the grainy original is still there for everything else.
-  assert.match(css, /\.reveal-item\.reveal-masked \{[\s\S]*?radial-gradient/);
-  // A row that cannot place its trigger hides it outright.
-  const comp = COMPONENTS_CSS;
-  assert.match(comp, /\.chat-msg\.reveal-no-trigger \.chat-row-menu-btn \{ display: none; \}/);
+  // The mask itself and the hidden trigger are CSS contracts (tests/ui/cssContracts/, chat reveal).
 });
 
-test('the trigger reads --visible-bottom, and the observer publishes it for EVERY row', async (t) => {
-  const css = COMPONENTS_CSS;
-  const btn = /\.chat-row-menu-btn \{([\s\S]*?)\n\}/.exec(css)[1];
-  assert.match(btn, /bottom: calc\(var\(--visible-bottom, 0px\) \+ var\(--row-menu-lift, 0px\)\)/,
-    'anchored to the visible slice, plus the jump-pill clearance lift');
-  assert.match(btn, /width: 21px; height: 21px/, 'the size the geometry above assumes');
-  // Hover reveals the trigger, so the rule hangs off the ROW — what the pointer is over — and
-  // only the hovered trigger itself goes fully opaque.
-  assert.match(css, /\.chat-msg:hover \.chat-row-menu-btn \{ opacity: \.7; \}/);
-  assert.match(css, /\.chat-msg:hover \.chat-row-menu-btn:hover \{ opacity: 1; \}/);
+test('the observer publishes --visible-bottom for EVERY row, from the one scroll listener', async (t) => {
+  // The trigger's anchor, size and row-hover reveal are CSS contracts (tests/ui/cssContracts/, chat reveal).
   // Published for an UNMASKED row too (before the masked-only bailout), and only when it moves.
   const { root, els: [whole], listeners, frame } = revealScroller([[100, 60]]);
   t.after(() => { delete globalThis.requestAnimationFrame; });
@@ -94,23 +72,4 @@ test('the trigger reads --visible-bottom, and the observer publishes it for EVER
   const { transcript, paint } = await paintedTranscript(t, 'scroll', [{ id: 1, role: 'user', text: 'hi' }]);
   paint();
   assert.strictEqual(transcript._l.scroll.length, 1, 'the renderer adds no scroll listener of its own');
-});
-
-test('the reveal mask reaches the chrome a row paints OUTSIDE its box', () => {
-  const css = ANIMATIONS_CSS;
-  const rest = css.slice(css.indexOf('.reveal-item.reveal-masked {'),
-    css.indexOf('\n}', css.indexOf('.reveal-item.reveal-masked {')));
-  // The "…" trigger sits BESIDE the bubble, outside the masked box, so clipping the mask to
-  // that box leaves it invisible and un-hittable; both spellings are pinned.
-  assert.strictEqual(rest.split('mask-clip: no-clip').length - 1, 2, 'the mask does not clip to the box');
-  // …and the wipe layer is stretched past the box, or the area outside it would be
-  // covered only by the (nearly transparent) dot grain.
-  assert.strictEqual(rest.split('mask-size: 4px 4px, 7px 7px, 11px 11px, 300% 100%').length - 1, 2);
-  assert.strictEqual(rest.split('mask-position: 0 0, 2px 3px, 5px 1px, center top').length - 1, 2,
-    'centred horizontally, top-anchored — the `to bottom` gradient is unchanged');
-});
-
-test('the row text node is what CSS and the renderer agree on', () => {
-  const css = COMPONENTS_CSS;
-  assert.match(css, /\.chat-msg-text \{ min-width: 0; \}/);
 });

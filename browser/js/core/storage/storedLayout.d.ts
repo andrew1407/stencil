@@ -4,6 +4,8 @@ import type { DrawingApp } from '../drawingApp.js';
 import type { ProjectLayout } from '../project/store/projectsStore.js';
 import type { Storage } from './storage.js';
 
+/** A unit, filter name or filter colour as a layout may carry it: a non-empty string of at most 32 characters. */
+export declare const shortWord: (v: unknown) => v is string;
 /** Custom page size, the page fit (absent = crop / center) and the unit, then the unit sweep over the UI. */
 export declare const applyStoredPage: (app: DrawingApp, layout: ProjectLayout) => void;
 /** The project's lines in, the previous project's line in progress out. */

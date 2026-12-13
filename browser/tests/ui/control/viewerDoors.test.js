@@ -4,6 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { installDom, createStubElement } from '../../helpers/dom.js';
+import { until, flush } from '../../helpers/timers.js';
 
 const toasts = [];
 const radios = ['none', 'bw', 'sepia'].map((value) => createStubElement('input', { value, checked: value === 'none' }));
@@ -22,7 +23,6 @@ const { applyPastedLayout } = await import('../../../js/core/layoutInstall.js');
 
 const HOST = 'https://abcd1234.pair.invalid';
 const LAYOUT = { imageWidth: 200, imageHeight: 100, lines: [{ points: [{ x: 1, y: 2 }, { x: 3, y: 4 }] }] };
-const settle = () => new Promise((r) => setTimeout(r, 0));
 
 // The editor a door reaches: the real settings and layout install, the image paths recorded.
 const editor = (access, link = { address: HOST, remoteId: 'r1', version: 1 }, answer = null) => {
@@ -91,7 +91,8 @@ test('a viewer on its host\'s project: a pasted layout, a pasted picture and a d
     const app = editor('view', undefined, 'confirm');
     wired(app);
     door();
-    await settle();
+    await until(() => toasts.length, `${name} refused`);   // the door's last word: nothing reaches the editor after it
+    await flush();
     assert.deepEqual(toasts, [VIEW_ONLY], name);
     assert.deepEqual([app.lines, app.saves, app.opened], [[], 0, []], `${name} reached the editor`);
   }
@@ -101,7 +102,8 @@ test('a viewer\'s picture dropped into a new page goes there: only the host\'s o
   const app = editor('view', undefined, 'alt');
   wired(app);
   dropPicture();
-  await settle();
+  await until(() => app.opened.length, 'the picture opened in a new page');
+  await flush();
   assert.deepEqual(app.opened, ['cat.png']);
   assert.deepEqual(toasts, []);
 });
@@ -118,7 +120,8 @@ test('the context menu\'s Upload layout and Paste image never open for a viewer'
     wireCtxActions(app, { menu: ctxMenu(), closeMenu() {}, wireSubmenu() {} });
     doc.getElementById('ctx-ul-layout').dispatch('click');
     doc.getElementById('ctx-paste-img').dispatch('click');
-    await settle();
+    await until(() => toasts.length === 2, 'both rows refused');
+    await flush();
     assert.deepEqual([picked, reads.length], [0, 0]);
     assert.deepEqual(toasts, [VIEW_ONLY, VIEW_ONLY]);
     app.pairing.access = 'edit';
@@ -135,13 +138,14 @@ const goesThrough = async (app) => {
   pickRadio('bw');
   assert.equal(app.imageFilter, 'bw');
   pasteLayout();
-  await settle();
+  await until(() => app.lines.length, 'the layout installed');
   assert.deepEqual(app.lines.map((l) => l.points.length), [2]);
   dropPicture();
-  await settle();
+  await until(() => app.asked.length === 1, 'the drop asked');
   assert.equal(app.asked.length, 1, 'the drop asks where the picture opens');
   pastePicture();
-  await settle();
+  await until(() => app.asked.length === 2, 'the paste asked');
+  await flush();
   assert.equal(app.asked.length, 2, 'and the paste where it goes');
   assert.ok(!toasts.includes(VIEW_ONLY));
 };

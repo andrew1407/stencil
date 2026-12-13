@@ -7,6 +7,7 @@ const args = @import("../../src/args.zig");
 const image = @import("../../src/media/image.zig");
 const report = @import("../../src/report/report.zig");
 const logo = @import("../../src/app/logo.zig");
+const Capture = @import("../../src/console/llm/fixture.zig").Capture;
 const testing = std.testing;
 
 const Errs = struct {
@@ -71,13 +72,6 @@ test "argv: --filter refuses what is no filter mode or colour, empty included" {
 }
 
 test "argv: a bad whole number is one error line naming the flag and what it got" {
-    const Cap = struct {
-        buf: std.ArrayList(u8) = .empty,
-        fn sink(ctx: *anyopaque, bytes: []const u8) void {
-            const self: *@This() = @ptrCast(@alignCast(ctx));
-            self.buf.appendSlice(testing.allocator, bytes) catch {};
-        }
-    };
     const cases = [_]struct { argv: []const [:0]const u8, line: []const u8 }{
         .{ .argv = &.{ "-r", "1.5", "o.png" }, .line = "error: --rotate expects a whole number, got '1.5'\n" },
         .{ .argv = &.{ "--frame", "x", "o.png" }, .line = "error: --frame expects a whole number, got 'x'\n" },
@@ -86,9 +80,9 @@ test "argv: a bad whole number is one error line naming the flag and what it got
     defer logo.init(false, false);
     logo.init(false, false);
     for (cases) |c| {
-        var cap = Cap{};
-        defer cap.buf.deinit(testing.allocator);
-        logo.setSink(Cap.sink, &cap);
+        var cap = Capture.init(testing.allocator);
+        defer cap.deinit();
+        cap.install();
         defer logo.clearSink();
         try testing.expectError(args.Error.BadNumber, args.parse(c.argv));
         try testing.expectEqualStrings(c.line, cap.buf.items);

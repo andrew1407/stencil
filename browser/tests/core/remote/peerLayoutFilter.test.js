@@ -72,3 +72,16 @@ test('a peer\'s lines and filter in one edit are one step', () => {
   app.undo();
   assert.deepEqual([app.lines.length, app.imageFilter], [1, 'none']);
 });
+
+test('a peer\'s filter or tint that is no short word is not adopted: no filter, and the tint stays', () => {
+  for (const imageFilter of [{ mode: 'bw' }, ['bw'], 7, true, 'x'.repeat(33)]) {
+    const app = makeApp();
+    adoptServerFilter(app, { imageFilter, filterColor: 5 });
+    assert.deepEqual([app.imageFilter, app.filterColor], ['none', '#7c3aed'], JSON.stringify(imageFilter).slice(0, 12));
+  }
+  const app = makeApp();
+  adoptServerFilter(app, { imageFilter: 'custom', filterColor: 'x'.repeat(33), blackAndWhite: true });
+  assert.deepEqual([app.imageFilter, app.filterColor], ['custom', '#7c3aed']);
+  adoptServerFilter(app, { imageFilter: { mode: 'sepia' }, blackAndWhite: true });
+  assert.equal(app.imageFilter, 'bw', 'the older flag still reads');
+});

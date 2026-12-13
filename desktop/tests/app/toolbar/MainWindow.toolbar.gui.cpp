@@ -47,8 +47,10 @@ class MainWindowGuiTest : public QObject {
     QVERIFY(QTest::qWaitForWindowExposed(&win));
 
     QWidget* data = nullptr;
-    for (QLabel* l : win.findChildren<QLabel*>("sectionLabel"))
+    for (QLabel* l : win.findChildren<QLabel*>("sectionLabel")) {
       if (l->text() == QLatin1String("DATA")) data = l->parentWidget();
+      QCOMPARE(l->textFormat(), Qt::PlainText);   // a caption the user typed is never read as markup
+    }
     QVERIFY2(data, "no DATA section on the toolbar");
     QList<QAction*> got;
     for (QToolButton* b : data->findChildren<QToolButton*>())

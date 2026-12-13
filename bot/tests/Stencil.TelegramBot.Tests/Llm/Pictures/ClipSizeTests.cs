@@ -66,6 +66,33 @@ public sealed class ClipSizeTests
         Assert.False(ClipSize.TryRead("image/gif", "GIF89a"u8, out _, out _));
     }
 
+    /// <summary>The header is the model's bytes: whatever a container is cut or rewritten to, the read answers a positive size or nothing, and never throws or spins.</summary>
+    [Theory]
+    [InlineData("image/gif")]
+    [InlineData("video/mp4")]
+    [InlineData("video/webm")]
+    public void Should_Answer_A_Size_Or_Nothing_For_Any_Damaged_Header(string mediaType)
+    {
+        byte[] whole = mediaType switch { "image/gif" => Gif(320, 200), "video/mp4" => Mp4(1280, 720), _ => Webm(640, 360) };
+        Random random = new(20_011);
+        for (int round = 0; round < 4000; round++)
+        {
+            byte[] damaged = round % 4 == 0 ? new byte[random.Next(0, 96)] : [.. whole.AsSpan(0, random.Next(0, whole.Length + 1))];
+            if (round % 4 == 0)
+            {
+                random.NextBytes(damaged);
+            }
+            for (int flips = random.Next(0, 4); flips > 0 && damaged.Length > 0; flips--)
+            {
+                damaged[random.Next(damaged.Length)] = (byte)random.Next(256);
+            }
+
+            bool read = ClipSize.TryRead(mediaType, damaged, out int w, out int h);
+
+            Assert.True(read ? w > 0 && h > 0 : (w, h) == (0, 0), Convert.ToHexString(damaged));
+        }
+    }
+
     [Fact]
     public void Should_Keep_A_Video_Of_Unread_Size_And_Drop_A_Clip_Past_Max_Side()
     {
@@ -77,7 +104,7 @@ public sealed class ClipSizeTests
             new LlmImage("video/webm", Convert.ToBase64String(Webm(maxSide + 1, 10))),
             new LlmImage("video/webm", Convert.ToBase64String(Webm(64, 48))),
             new LlmImage("image/gif", Convert.ToBase64String(Gif(8, 8))),
-        ], maxSide);
+        ], ProvidersAsset.ReplyImages);
 
         Assert.Equal(2, dropped);
         Assert.Equal(["mp4 0x0", "webm 64x48", "gif 8x8"], kept.Select(static p => $"{p.Extension} {p.Width}x{p.Height}"));

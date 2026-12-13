@@ -1,11 +1,15 @@
 // Shared rig for the pairing suites: the corpora, hex, the corpus matcher ($absent, $string,
-// $number, $token) and a responder seeded from routes.json.
+// $number, $token), a responder seeded from routes.json, a test link's secret, an empty project
+// store and a pair controller over them.
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert';
 import PAIR from '../../../common/config/pair.json' with { type: 'json' };
 import { PairHostStore } from '../../js/net/pair/host/store.js';
 import { concat } from '../../js/net/pair/frames.js';
 import { streamParts } from '../../js/net/pair/endpoint.js';
+import { PairController } from '../../js/net/pair/controller.js';
+import { ConnectionManager } from '../../js/net/connectionManager.js';
+import { FakeRTCPeerConnection } from './fakeRtc.js';
 
 const corpus = (name) => JSON.parse(readFileSync(new URL(`../../../common/fixtures/pair/${name}`, import.meta.url), 'utf8'));
 export const FRAMES = corpus('frames.json');
@@ -13,6 +17,15 @@ export const CODES = corpus('codes.json');
 export const ROUTES = corpus('routes.json');
 export const ADDRESSES = corpus('addresses.json');
 export const HELLO = corpus('hello.json');
+
+// The secret a test link is admitted with, and an app's project store that holds nothing to share.
+export const SECRET = 'AAECAwQFBgcICQoLDA0ODw';
+export const STORE = { get: () => null, getMeta: () => null, upsert: () => {}, list: () => [] };
+
+// The app's PairController named `name`, over its own ConnectionManager and STORE, its peer connections made by `Impl`.
+export const pairController = (name, Impl = FakeRTCPeerConnection) => new PairController(
+  { connections: new ConnectionManager(), activeProjectId: null, storage: { store: STORE } },
+  { RTCPeerConnectionImpl: Impl, name: () => name });
 
 export const fromHex = (h) => Uint8Array.from((h.match(/../g) || []).map((b) => parseInt(b, 16)));
 export const toHex = (u8) => [...u8].map((b) => b.toString(16).padStart(2, '0')).join('');

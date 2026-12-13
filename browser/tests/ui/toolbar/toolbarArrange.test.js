@@ -4,12 +4,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ITEM_PARTS, TOOLBAR_ITEM_IDS } from '../../../js/ui/toolbar/arrange.js';
 import { TOOLBAR_CANON } from '../../../js/core/settings/toolbarLayout.js';
-import { toolbarImageSectionsHtml, toolbarStyleSectionsHtml } from '../../../js/ui/toolbar/sections.js';
-import { toolbarPageSectionsHtml } from '../../../js/ui/toolbar/pageSections.js';
-import { readFileSync } from 'node:fs';
+import { StencilToolbar } from '../../../js/ui/toolbar/toolbar.js';
 
-const toolbarJs = readFileSync(new URL('../../../js/ui/toolbar/toolbar.js', import.meta.url), 'utf8');
-const markup = toolbarImageSectionsHtml() + toolbarStyleSectionsHtml() + toolbarPageSectionsHtml() + toolbarJs;
+// The toolbar as rendered: its own row and every section it composes.
+const markup = StencilToolbar.inner();
 const has = (sel) => {
   const id = /^#([\w-]+)$/.exec(sel)?.[1];
   if (id) return markup.includes(`id="${id}"`);

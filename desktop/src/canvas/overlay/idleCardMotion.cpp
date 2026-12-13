@@ -8,6 +8,10 @@
 
 #include <QEasingCurve>
 #include <QPainter>
+#include <QPolygonF>
+#include <QVector>
+#include <algorithm>
+#include <cmath>
 #include <QTimer>
 #include <QVariantAnimation>
 
@@ -16,8 +20,13 @@
 
 namespace stencil::gui {
 
+  void IdleCard::rest() {
+    if (enterAnim) enterAnim->stop();
+    enterT = 1.0;
+  }
+
   void IdleCard::arrive() {
-    if (support::motionReduced()) return;
+    if (support::motionReduced()) return rest();
     if (support::isDustAllowed() && gather()) return;
     arrival = support::isNeonMotion() ? Arrival::NEON
               : support::motionFlow() == support::MotionMode::SLIDE ? Arrival::SLIDE : Arrival::GROW;
@@ -180,6 +189,37 @@ namespace stencil::gui {
     shimmerT = 0.0;
     shimmerAnim->setDuration(support::motionMs(750));
     shimmerAnim->start();
+  }
+
+  // The sun: keyframes 0 → −1.6, 70% → +0.3, 100% → 0 on the settle default (OutBack).
+  double idleGlyphOrbDy(double ms) {
+    const double local = ms - IDLE_GLYPH_ORB_DELAY_MS;
+    if (local <= 0) return IDLE_GLYPH_ORB_DROP;
+    const double pct = 100.0 * local / IDLE_GLYPH_ORB_MS;
+    if (pct >= 100.0) return 0.0;
+    const QEasingCurve ease(QEasingCurve::OutBack);   // iconMotion.json defaults.settle
+    if (pct <= 70.0) {
+      const double u = ease.valueForProgress(pct / 70.0);
+      return IDLE_GLYPH_ORB_DROP + (IDLE_GLYPH_ORB_OVERSHOOT - IDLE_GLYPH_ORB_DROP) * u;
+    }
+    return IDLE_GLYPH_ORB_OVERSHOOT
+           * (1.0 - ease.valueForProgress((pct - 70.0) / 30.0));
+  }
+
+  // The ridge: stroke-dashoffset 23 → 0 is the polyline revealed from its start.
+  QPolygonF idleGlyphRidgeUpTo(double frac) {
+    const QVector<QPointF> pts{{21, 15}, {16, 10}, {5, 21}};
+    QPolygonF drawn;
+    drawn << pts.first();
+    double left = std::max(0.0, frac) * IDLE_GLYPH_RIDGE_LEN;
+    for (int i = 1; i < pts.size() && left > 0.0; ++i) {
+      const QPointF d = pts[i] - pts[i - 1];
+      const double len = std::hypot(d.x(), d.y());
+      if (left >= len) { drawn << pts[i]; left -= len; continue; }
+      drawn << pts[i - 1] + d * (left / len);
+      left = 0.0;
+    }
+    return drawn;
   }
 
 }  // namespace stencil::gui

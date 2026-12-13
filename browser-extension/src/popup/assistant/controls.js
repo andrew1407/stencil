@@ -25,9 +25,10 @@ const assistantSetFilters = (patch) => {
   const applied = [];
   const setValue = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
   if (patch.search != null) { setValue('f-search', patch.search); applied.push(patch.search ? `search "${patch.search}"` : 'search cleared'); }
-  if (patch.regex != null) {
+  // A plan may only turn the regex search off (the registry refuses true): a model's pattern never runs.
+  if (patch.regex === false) {
     const el = document.getElementById('f-regex');
-    if (el) { el.checked = patch.regex; applied.push(`regex ${patch.regex ? 'on' : 'off'}`); }
+    if (el) { el.checked = false; applied.push('regex off'); }
   }
   if (patch.kinds) {
     // The model states the whole set it wants shown, not one toggle.

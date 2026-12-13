@@ -3,13 +3,13 @@
 #include "frames.hpp"
 #include "icons.hpp"
 #include "../icon/iconSet.hpp"
+#include "../LruCache.hpp"
 #include "sheet.hpp"
 #include "inks.hpp"
 #include "../skin/framedLook.hpp"
 #include "../skin/skinAppliers.hpp"
 #include "../logo/breathingMark.hpp"
 
-#include <QHash>
 #include <QLinearGradient>
 
 namespace stencil::support {
@@ -103,10 +103,10 @@ namespace stencil::support {
         return addCreedIconStates(icon, name, size, dpr, gap);
       }
       QIcon toolIcon(const QString& name, bool danger, int px, qreal dpr) const override {
-        static QHash<QString, QIcon> rings;   // bounded: the toolbar's names x danger x dpr x the accent's inks
+        static stencil::gui::LruCache<QString, QIcon> rings(256);   // the toolbar's names x danger x dpr, a few accents' inks
         const QString key = name + (danger ? "!" : "") + QString::number(px) + '@' + QString::number(dpr) + iconKey();
-        if (!rings.contains(key)) rings.insert(key, creedRingIcon(name, danger, px, dpr));
-        const QIcon ring = rings.value(key);
+        const QIcon* hit = rings.find(key);
+        const QIcon ring = hit ? *hit : rings.insert(key, creedRingIcon(name, danger, px, dpr));
         // Re-traced on every hand-out: the trace index is an LRU, and a ring outlives its entry.
         if (!ring.isNull()) stencil::gui::traceIcon(ring, {name, Qt::white, px, dpr, 0, danger ? 1 : 0});
         return ring;

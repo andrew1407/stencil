@@ -25,8 +25,10 @@ namespace stencil::gui {
     // At rest at once: a hover from before the picture came must not light the card it leaves.
     void dropHover();
     // The card arrives in the interface's motion: gathered from particles, slid up (Neon glowing as it lands) or
-    // grown about its centre (browser ui/motion/control/idleArrival.js). Nothing under motion off.
+    // grown about its centre (browser ui/motion/control/idleArrival.js). At rest at once under motion off.
     void arrive();
+    // No arrival is owed: in sight whenever the editor is next empty.
+    void rest();
     // Held out of sight now and arriving a turn later, if still shown and `stillEmpty()`: the clear that emptied
     // the editor may hide it under its dust first, and then it arrives as it shows.
     void arriveSoon(const std::function<bool()>& stillEmpty);

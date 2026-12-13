@@ -1,7 +1,7 @@
 #pragma once
 // An in-process stand-in for the Stencil server's REST routes (server/internal/protocol is the
-// contract): projects with a version guard on PUT, the file kinds that bump it, and the session
-// probe. One reply per connection, as the client's own requests are.
+// contract): projects with a version guard on PUT, the file kinds that bump it, the session
+// probe, and optionally the bearer every other route demands. One reply per connection, as the client's own requests are.
 #include <QByteArray>
 #include <QCryptographicHash>
 #include <QHostAddress>
@@ -22,6 +22,7 @@ namespace stencil::test {
 
   struct MockProject {
     QString name, color, description;
+    QString source;   // the web URL the picture came from, listed when set
     QStringList keywords;
     qint64 expiresAt = 0;
     qint64 version = 1;
@@ -41,6 +42,9 @@ namespace stencil::test {
     int listGets = 0;
     QString lastAfter;      // the decoded ?after= of the last list request
     QString lastLine;       // the request line last received, as sent
+    QString lastAuthorization;   // that request's Authorization header, empty when it sent none
+    QString requiredBearer;      // non-empty: a request outside /auth/ without "Bearer <this>" answers 401
+    int refusals = 0;            // …counted here
     QJsonObject lastCreate;   // the body of the last POST /projects
     bool holdOriginals = false;   // GET …/original waits in `heldOriginals` until releaseOriginals()
     bool holdPuts = false;        // every PUT waits there too, until releasePuts()
@@ -74,6 +78,13 @@ namespace stencil::test {
             if (buf->size() < headEnd + 4 + len) return;
             const QString line = QString::fromLatin1(buf->left(buf->indexOf("\r\n")));
             lastLine = line;
+            static const QRegularExpression authRe(QStringLiteral("(?im)^authorization:\\s*([^\\r\\n]*)"));
+            lastAuthorization = authRe.match(QString::fromLatin1(buf->left(headEnd))).captured(1).trimmed();
+            if (!requiredBearer.isEmpty() && !line.contains(QLatin1String(" /auth/")) &&
+                lastAuthorization != QLatin1String("Bearer ") + requiredBearer) {
+              ++refusals;
+              return reply(s, {401, "{\"error\":\"unauthorized\"}"});
+            }
             if ((holdOriginals && line.startsWith(QLatin1String("GET ")) &&
                  line.contains(QLatin1String("/original "))) ||
                 (holdPuts && line.startsWith(QLatin1String("PUT "))) ||
@@ -103,6 +114,7 @@ namespace stencil::test {
                     {"hasImage", !p.original.isEmpty()}};
       if (!p.keywords.isEmpty()) o.insert("keywords", QJsonArray::fromStringList(p.keywords));
       if (!p.description.isEmpty()) o.insert("description", p.description);
+      if (!p.source.isEmpty()) o.insert("source", p.source);
       if (p.expiresAt) o.insert("expiresAt", double(p.expiresAt));
       if (withHash && !p.original.isEmpty())
         o.insert("originalHash", QString::fromLatin1(

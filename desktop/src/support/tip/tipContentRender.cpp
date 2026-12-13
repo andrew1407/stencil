@@ -2,13 +2,18 @@
 // theme change rebuilds every enriched tooltip from its plain text rather than recolouring in place.
 // Back the other way, a rich tip's plain reading: what accessibility reads in place of its markup.
 #include "tipContentParts.hpp"
+#include <QAction>
 #include <QApplication>
 #include <QBuffer>
+#include <QElapsedTimer>
+#include <QHash>
 #include <QImage>
+#include <QPointer>
 #include <QRegularExpression>
 #include <QTextDocument>
 #include <QTextFrame>
 #include <QTextTable>
+#include <QTimer>
 #include <QToolTip>
 #include <QWidget>
 
@@ -19,6 +24,7 @@ namespace stencil::gui {
 
   namespace {
     Palette g_pal = themePalette(false);
+    QHash<QString, QString> g_rich;   // plain → rich in g_pal: a restyle re-sets each button's tip per icon (user report)
   }  // namespace
 
   QString renderTip(const QString& text, const Palette& pal, bool mac, const QFont* font) {
@@ -88,26 +94,33 @@ namespace stencil::gui {
            "\" cellspacing=\"0\" cellpadding=\"0\"><tr><td>" + head + body + "</td></tr></table>";
   }
 
+  // The html carries LITERAL colours: every enriched tip is rebuilt from its plain text, a slice a turn (at once it stalled
+  // a skin word's motion; user report). A tip re-renders on show (AppTooltipShow.cpp), so none shows the old palette.
   void setTooltipPalette(const Palette& pal) {
+    constexpr int SLICE_MS = 4;
+    static QList<QPointer<QWidget>> queue;
+    static QTimer* const pump = [] {   // interval 0: a slice each event-loop turn
+      auto* t = new QTimer(qApp);
+      QObject::connect(t, &QTimer::timeout, t, [t] {
+        QElapsedTimer slice;
+        for (slice.start(); !queue.isEmpty() && slice.elapsed() < SLICE_MS;)
+          if (QWidget* w = queue.takeFirst())
+            if (const QString rich = renderTip(w->property(PLAIN_TIP_PROPERTY).toString(), g_pal); !rich.isEmpty()) w->setToolTip(rich);
+        if (queue.isEmpty()) t->stop();
+      });
+      return t;
+    }();
     g_pal = pal;
-    // The html carries LITERAL colours, so every enriched tooltip is rebuilt from its plain text.
-    for (QWidget* w : QApplication::allWidgets()) {
-      if (!w) continue;
-      const QVariant plain = w->property(PLAIN_TIP_PROPERTY);
-      if (!plain.isValid()) continue;
-      const QString rich = renderTip(plain.toString(), g_pal);
-      if (!rich.isEmpty()) w->setToolTip(rich);
-    }
+    g_rich.clear();
+    queue.clear();
+    for (QWidget* w : QApplication::allWidgets()) if (w && w->property(PLAIN_TIP_PROPERTY).isValid()) queue.append(w);
+    if (!queue.isEmpty()) pump->start();
   }
 
-  bool hasKeycaps(const QString& richText) {
-    return richText.contains(QLatin1String(KEYCAP_CLASS));
-  }
+  bool hasKeycaps(const QString& richText) { return richText.contains(QLatin1String(KEYCAP_CLASS)); }
 
   QString blankKeycaps(const QString& richText) {
-    static const QRegularExpression cap("(<img alt=\"[^\"]*\" class=\"" +
-                                        QString::fromLatin1(KEYCAP_CLASS) +
-                                        "\"[^>]*base64,)[^\"]*(\">)");
+    static const QRegularExpression cap("(<img alt=\"[^\"]*\" class=\"" + QString::fromLatin1(KEYCAP_CLASS) + "\"[^>]*base64,)[^\"]*(\">)");
     static const QString empty = [] {  // 1x1 transparent, drawn to whatever the box asks
       QImage img(1, 1, QImage::Format_ARGB32);
       img.fill(Qt::transparent);
@@ -183,7 +196,10 @@ namespace stencil::gui {
   QString enrichedToolTip(const QString& plain, const QFont* font) {
     const QString t = plain.trimmed();
     if (t.isEmpty() || t.startsWith('<')) return {};  // empty, or already someone's own HTML
-    return renderTip(plain, g_pal, ON_MAC, font);
+    if (font) return renderTip(plain, g_pal, ON_MAC, font);
+    if (g_rich.size() > 4096) g_rich.clear();
+    if (const auto it = g_rich.constFind(plain); it != g_rich.cend()) return *it;
+    return *g_rich.insert(plain, renderTip(plain, g_pal, ON_MAC));
   }
 
   void setPlainToolTip(QWidget* w, const QString& text) {
@@ -191,6 +207,13 @@ namespace stencil::gui {
     w->setProperty(PLAIN_TIP_PROPERTY, text);
     const QString rich = renderTip(text, g_pal);
     w->setToolTip(rich.isEmpty() ? text.toHtmlEscaped() : rich);
+  }
+
+  void setPlainToolTip(QAction* a, const QString& text) {
+    if (!a) return;
+    a->setProperty(PLAIN_TIP_PROPERTY, text);
+    const QString rich = renderTip(text, g_pal);
+    a->setToolTip(rich.isEmpty() ? text.toHtmlEscaped() : rich);
   }
 
   // Composed control tooltips (browser utils.js composeControlTitle)

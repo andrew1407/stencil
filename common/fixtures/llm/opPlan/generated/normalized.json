@@ -3234,6 +3234,815 @@
    ]
   },
   {
+   "name": "actions-element-not-object-invalid",
+   "source": "hand",
+   "results": [
+    {
+     "surfaces": [
+      "cli",
+      "pystencil"
+     ],
+     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_PLAN\",\"rule\":\"notAction\",\"scope\":\"actions\",\"item\":0,\"isObject\":false,\"detail\":\"every action in \\\"actions\\\" must be an object with an \\\"op\\\"\",\"message\":\"Invalid plan: every action in \\\"actions\\\" must be an object with an \\\"op\\\"\"}}"
+    }
+   ]
+  },
+  {
+   "name": "actions-object-not-array-invalid",
+   "source": "hand",
+   "results": [
+    {
+     "surfaces": [
+      "cli",
+      "pystencil"
+     ],
+     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_PLAN\",\"rule\":\"notArray\",\"scope\":\"actions\",\"detail\":\"\\\"actions\\\" must be an array\",\"message\":\"Invalid plan: \\\"actions\\\" must be an array\"}}"
+    }
+   ]
+  },
+  {
+   "name": "crop-action-aspect-zero-invalid",
+   "source": "hand",
+   "results": [
+    {
+     "surfaces": [
+      "cli",
+      "pystencil"
+     ],
+     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"crop\",\"detail\":\"\\\"aspect\\\" in spec must be a \\\"W:H\\\" aspect with both sides > 0\",\"message\":\"Invalid crop action: \\\"aspect\\\" in spec must be a \\\"W:H\\\" aspect with both sides > 0\"}}"
+    }
+   ]
+  },
+  {
+   "name": "crop-action-aspect-number-invalid",
+   "source": "hand",
+   "results": [
+    {
+     "surfaces": [
+      "cli",
+      "pystencil"
+     ],
+     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"crop\",\"detail\":\"\\\"aspect\\\" in spec must be a string\",\"message\":\"Invalid crop action: \\\"aspect\\\" in spec must be a string\"}}"
+    }
+   ]
+  },
+  {
+   "name": "crop-action-aspect-conflicts-spec-invalid",
+   "source": "hand",
+   "results": [
+    {
+     "surfaces": [
+      "cli",
+      "pystencil"
+     ],
+     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"crop\",\"detail\":\"\\\"aspect\\\" appears both beside \\\"spec\\\" and inside it with different values\",\"message\":\"Invalid crop action: \\\"aspect\\\" appears both beside \\\"spec\\\" and inside it with different values\"}}"
+    }
+   ]
+  },
+  {
+   "name": "crop-stray-ratio-field-invalid",
+   "source": "hand",
+   "results": [
+    {
+     "surfaces": [
+      "cli",
+      "pystencil"
+     ],
+     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"crop\",\"detail\":\"unknown field \\\"ratio\\\"\",\"message\":\"Invalid crop action: unknown field \\\"ratio\\\"\"}}"
+    }
+   ]
+  },
+  {
+   "name": "crop-aspect-zero-width-invalid",
+   "source": "hand",
+   "results": [
+    {
+     "surfaces": [
+      "cli",
+      "pystencil"
+     ],
+     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"crop\",\"detail\":\"\\\"aspect\\\" in spec must be a \\\"W:H\\\" aspect with both sides > 0\",\"message\":\"Invalid crop action: \\\"aspect\\\" in spec must be a \\\"W:H\\\" aspect with both sides > 0\"}}"
+    }
+   ]
+  },
+  {
+   "name": "crop-aspect-zero-height-invalid",
+   "source": "hand",
+   "results": [
+    {
+     "surfaces": [
+      "cli",
+      "pystencil"
+     ],
+     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"crop\",\"detail\":\"\\\"aspect\\\" in spec must be a \\\"W:H\\\" aspect with both sides > 0\",\"message\":\"Invalid crop action: \\\"aspect\\\" in spec must be a \\\"W:H\\\" aspect with both sides > 0\"}}"
+    }
+   ]
+  },
+  {
+   "name": "crop-aspect-negative-width-invalid",
+   "source": "hand",
+   "results": [
+    {
+     "surfaces": [
+      "cli",
+      "pystencil"
+     ],
+     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"crop\",\"detail\":\"\\\"aspect\\\" in spec must be a \\\"W:H\\\" aspect with both sides > 0\",\"message\":\"Invalid crop action: \\\"aspect\\\" in spec must be a \\\"W:H\\\" aspect with both sides > 0\"}}"
+    }
+   ]
+  },
+  {
+   "name": "crop-aspect-negative-height-invalid",
+   "source": "hand",
+   "results": [
+    {
+     "surfaces": [
+      "cli",
+      "pystencil"
+     ],
+     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"crop\",\"detail\":\"\\\"aspect\\\" in spec must be a \\\"W:H\\\" aspect with both sides > 0\",\"message\":\"Invalid crop action: \\\"aspect\\\" in spec must be a \\\"W:H\\\" aspect with both sides > 0\"}}"
+    }
+   ]
+  },
+  {
+   "name": "crop-aspect-three-parts-invalid",
+   "source": "hand",
+   "results": [
+    {
+     "surfaces": [
+      "cli",
+      "pystencil"
+     ],
+     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"crop\",\"detail\":\"\\\"aspect\\\" in spec must be a \\\"W:H\\\" aspect with both sides > 0\",\"message\":\"Invalid crop action: \\\"aspect\\\" in spec must be a \\\"W:H\\\" aspect with both sides > 0\"}}"
+    }
+   ]
+  },
+  {
+   "name": "crop-aspect-letters-invalid",
+   "source": "hand",
+   "results": [
+    {
+     "surfaces": [
+      "cli",
+      "pystencil"
+     ],
+     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"crop\",\"detail\":\"\\\"aspect\\\" in spec must be a \\\"W:H\\\" aspect with both sides > 0\",\"message\":\"Invalid crop action: \\\"aspect\\\" in spec must be a \\\"W:H\\\" aspect with both sides > 0\"}}"
+    }
+   ]
+  },
+  {
+   "name": "crop-aspect-no-colon-invalid",
+   "source": "hand",
+   "results": [
+    {
+     "surfaces": [
+      "cli",
+      "pystencil"
+     ],
+     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"crop\",\"detail\":\"\\\"aspect\\\" in spec must be a \\\"W:H\\\" aspect with both sides > 0\",\"message\":\"Invalid crop action: \\\"aspect\\\" in spec must be a \\\"W:H\\\" aspect with both sides > 0\"}}"
+    }
+   ]
+  },
+  {
+   "name": "crop-aspect-empty-height-invalid",
+   "source": "hand",
+   "results": [
+    {
+     "surfaces": [
+      "cli",
+      "pystencil"
+     ],
+     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"crop\",\"detail\":\"\\\"aspect\\\" in spec must be a \\\"W:H\\\" aspect with both sides > 0\",\"message\":\"Invalid crop action: \\\"aspect\\\" in spec must be a \\\"W:H\\\" aspect with both sides > 0\"}}"
+    }
+   ]
+  },
+  {
+   "name": "crop-aspect-empty-width-invalid",
+   "source": "hand",
+   "results": [
+    {
+     "surfaces": [
+      "cli",
+      "pystencil"
+     ],
+     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"crop\",\"detail\":\"\\\"aspect\\\" in spec must be a \\\"W:H\\\" aspect with both sides > 0\",\"message\":\"Invalid crop action: \\\"aspect\\\" in spec must be a \\\"W:H\\\" aspect with both sides > 0\"}}"
+    }
+   ]
+  },
+  {
+   "name": "crop-aspect-exponent-invalid",
+   "source": "hand",
+   "results": [
+    {
+     "surfaces": [
+      "cli",
+      "pystencil"
+     ],
+     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"crop\",\"detail\":\"\\\"aspect\\\" in spec must be a \\\"W:H\\\" aspect with both sides > 0\",\"message\":\"Invalid crop action: \\\"aspect\\\" in spec must be a \\\"W:H\\\" aspect with both sides > 0\"}}"
+    }
+   ]
+  },
+  {
+   "name": "crop-aspect-empty-string-invalid",
+   "source": "hand",
+   "results": [
+    {
+     "surfaces": [
+      "cli",
+      "pystencil"
+     ],
+     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"crop\",\"detail\":\"\\\"aspect\\\" in spec must be a \\\"W:H\\\" aspect with both sides > 0\",\"message\":\"Invalid crop action: \\\"aspect\\\" in spec must be a \\\"W:H\\\" aspect with both sides > 0\"}}"
+    }
+   ]
+  },
+  {
+   "name": "crop-aspect-number-invalid",
+   "source": "hand",
+   "results": [
+    {
+     "surfaces": [
+      "cli",
+      "pystencil"
+     ],
+     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"crop\",\"detail\":\"\\\"aspect\\\" in spec must be a string\",\"message\":\"Invalid crop action: \\\"aspect\\\" in spec must be a string\"}}"
+    }
+   ]
+  },
+  {
+   "name": "crop-spec-string-invalid",
+   "source": "hand",
+   "results": [
+    {
+     "surfaces": [
+      "cli",
+      "pystencil"
+     ],
+     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"crop\",\"detail\":\"\\\"spec\\\" must be an object\",\"message\":\"Invalid crop action: \\\"spec\\\" must be an object\"}}"
+    }
+   ]
+  },
+  {
+   "name": "crop-token-unit-em-invalid",
+   "source": "hand",
+   "results": [
+    {
+     "surfaces": [
+      "cli",
+      "pystencil"
+     ],
+     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"crop\",\"detail\":\"\\\"x1\\\" in spec must be a crop token (number or N/D fraction with optional % / px / cm / mm / in, leading \\\"-\\\" from the far side)\",\"message\":\"Invalid crop action: \\\"x1\\\" in spec must be a crop token (number or N/D fraction with optional % / px / cm / mm / in, leading \\\"-\\\" from the far side)\"}}"
+    }
+   ]
+  },
+  {
+   "name": "filter-mode-blur-invalid",
+   "source": "hand",
+   "results": [
+    {
+     "surfaces": [
+      "cli",
+      "pystencil"
+     ],
+     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"filter\",\"detail\":\"\\\"mode\\\" must be one of \\\"none\\\", \\\"bw\\\", \\\"sepia\\\", \\\"invert\\\", \\\"contour\\\", \\\"custom\\\"\",\"message\":\"Invalid filter action: \\\"mode\\\" must be one of \\\"none\\\", \\\"bw\\\", \\\"sepia\\\", \\\"invert\\\", \\\"contour\\\", \\\"custom\\\"\"}}"
+    }
+   ]
+  },
+  {
+   "name": "filter-custom-tint-bad-hex-invalid",
+   "source": "hand",
+   "results": [
+    {
+     "surfaces": [
+      "cli",
+      "pystencil"
+     ],
+     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"filter\",\"detail\":\"\\\"tint\\\" must be #rrggbb\",\"message\":\"Invalid filter action: \\\"tint\\\" must be #rrggbb\"}}"
+    }
+   ]
+  },
+  {
+   "name": "filter-bw-with-tint-invalid",
+   "source": "hand",
+   "results": [
+    {
+     "surfaces": [
+      "cli",
+      "pystencil",
+      "bot"
+     ],
+     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"filter\",\"detail\":\"\\\"tint\\\" only applies with \\\"mode\\\" \\\"custom\\\"\",\"message\":\"Invalid filter action: \\\"tint\\\" only applies with \\\"mode\\\" \\\"custom\\\"\"}}"
+    }
+   ]
+  },
+  {
+   "name": "formula-axis-z-invalid",
+   "source": "hand",
+   "results": [
+    {
+     "surfaces": [
+      "cli",
+      "pystencil"
+     ],
+     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"formula\",\"detail\":\"\\\"axis\\\" must be one of \\\"x\\\", \\\"y\\\"\",\"message\":\"Invalid formula action: \\\"axis\\\" must be one of \\\"x\\\", \\\"y\\\"\"}}"
+    }
+   ]
+  },
+  {
+   "name": "formula-expr-function-invalid",
+   "source": "hand",
+   "results": [
+    {
+     "surfaces": [
+      "cli",
+      "pystencil"
+     ],
+     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"formula\",\"detail\":\"\\\"expr\\\" must be digits, + - * / ( ) . and \\\"x\\\"\",\"message\":\"Invalid formula action: \\\"expr\\\" must be digits, + - * / ( ) . and \\\"x\\\"\"}}"
+    }
+   ]
+  },
+  {
+   "name": "formula-axis-without-expr-invalid",
+   "source": "hand",
+   "results": [
+    {
+     "surfaces": [
+      "cli",
+      "pystencil"
+     ],
+     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"formula\",\"detail\":\"exactly one of \\\"enabled\\\" / \\\"axis\\\"+\\\"expr\\\" is required\",\"message\":\"Invalid formula action: exactly one of \\\"enabled\\\" / \\\"axis\\\"+\\\"expr\\\" is required\"}}"
+    }
+   ]
+  },
+  {
+   "name": "layout-point-missing-y-invalid",
+   "source": "hand",
+   "results": [
+    {
+     "surfaces": [
+      "cli",
+      "pystencil"
+     ],
+     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"layout\",\"detail\":\"\\\"y\\\" in lines[0].points[0] is required\",\"message\":\"Invalid layout action: \\\"y\\\" in lines[0].points[0] is required\"}}"
+    }
+   ]
+  },
+  {
+   "name": "layout-line-style-wavy-invalid",
+   "source": "hand",
+   "results": [
+    {
+     "surfaces": [
+      "cli",
+      "pystencil"
+     ],
+     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"layout\",\"detail\":\"\\\"style\\\" in lines[0] must be one of \\\"solid\\\", \\\"dashed\\\", \\\"dotted\\\"\",\"message\":\"Invalid layout action: \\\"style\\\" in lines[0] must be one of \\\"solid\\\", \\\"dashed\\\", \\\"dotted\\\"\"}}"
+    }
+   ]
+  },
+  {
+   "name": "layout-line-unknown-key-invalid",
+   "source": "hand",
+   "results": [
+    {
+     "surfaces": [
+      "cli",
+      "pystencil"
+     ],
+     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"layout\",\"detail\":\"unknown field \\\"glow\\\" in lines[0]\",\"message\":\"Invalid layout action: unknown field \\\"glow\\\" in lines[0]\"}}"
+    }
+   ]
+  },
+  {
+   "name": "blank-format-letter-invalid",
+   "source": "hand",
+   "results": [
+    {
+     "surfaces": [
+      "cli",
+      "pystencil"
+     ],
+     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"blank\",\"detail\":\"\\\"format\\\" must be a lowercase ISO name a0–a10, b0–b10 or c0–c10\",\"message\":\"Invalid blank action: \\\"format\\\" must be a lowercase ISO name a0–a10, b0–b10 or c0–c10\"}}"
+    }
+   ]
+  },
+  {
+   "name": "blank-color-five-hex-invalid",
+   "source": "hand",
+   "results": [
+    {
+     "surfaces": [
+      "cli",
+      "pystencil"
+     ],
+     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"blank\",\"detail\":\"\\\"color\\\" must be #rrggbb or a CSS color name\",\"message\":\"Invalid blank action: \\\"color\\\" must be #rrggbb or a CSS color name\"}}"
+    }
+   ]
+  },
+  {
+   "name": "blank-color-prose-invalid",
+   "source": "hand",
+   "results": [
+    {
+     "surfaces": [
+      "cli",
+      "pystencil"
+     ],
+     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"blank\",\"detail\":\"\\\"color\\\" must be #rrggbb or a CSS color name\",\"message\":\"Invalid blank action: \\\"color\\\" must be #rrggbb or a CSS color name\"}}"
+    }
+   ]
+  },
+  {
+   "name": "rotate-times-bool-invalid",
+   "source": "hand",
+   "results": [
+    {
+     "surfaces": [
+      "cli",
+      "pystencil"
+     ],
+     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"rotate\",\"detail\":\"\\\"times\\\" must be an integer\",\"message\":\"Invalid rotate action: \\\"times\\\" must be an integer\"}}"
+    }
+   ]
+  },
+  {
+   "name": "rotate-unknown-angle-field-invalid",
+   "source": "hand",
+   "results": [
+    {
+     "surfaces": [
+      "cli",
+      "pystencil"
+     ],
+     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"rotate\",\"detail\":\"unknown field \\\"angle\\\"\",\"message\":\"Invalid rotate action: unknown field \\\"angle\\\"\"}}"
+    }
+   ]
+  },
+  {
+   "name": "variant-string-invalid",
+   "source": "hand",
+   "results": [
+    {
+     "surfaces": [
+      "cli",
+      "pystencil"
+     ],
+     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_PLAN\",\"rule\":\"variantNotObject\",\"item\":0,\"detail\":\"every variant must be an object\",\"message\":\"Invalid plan: every variant must be an object\"}}"
+    }
+   ]
+  },
+  {
+   "name": "reset-with-field-invalid",
+   "source": "hand",
+   "results": [
+    {
+     "surfaces": [
+      "cli",
+      "pystencil",
+      "bot"
+     ],
+     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"reset\",\"detail\":\"unknown field \\\"hard\\\"\",\"message\":\"Invalid reset action: unknown field \\\"hard\\\"\"}}"
+    }
+   ]
+  },
+  {
+   "name": "undo-steps-string-invalid",
+   "source": "hand",
+   "results": [
+    {
+     "surfaces": [
+      "cli",
+      "pystencil"
+     ],
+     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"undo\",\"detail\":\"\\\"steps\\\" must be an integer\",\"message\":\"Invalid undo action: \\\"steps\\\" must be an integer\"}}"
+    }
+   ]
+  },
+  {
+   "name": "undo-steps-bool-invalid",
+   "source": "hand",
+   "results": [
+    {
+     "surfaces": [
+      "cli",
+      "pystencil"
+     ],
+     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"undo\",\"detail\":\"\\\"steps\\\" must be an integer\",\"message\":\"Invalid undo action: \\\"steps\\\" must be an integer\"}}"
+    }
+   ]
+  },
+  {
+   "name": "redo-count-field-invalid",
+   "source": "hand",
+   "results": [
+    {
+     "surfaces": [
+      "cli",
+      "pystencil"
+     ],
+     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"redo\",\"detail\":\"unknown field \\\"count\\\"\",\"message\":\"Invalid redo action: unknown field \\\"count\\\"\"}}"
+    }
+   ]
+  },
+  {
+   "name": "blank-height-over-500-invalid",
+   "source": "hand",
+   "results": [
+    {
+     "surfaces": [
+      "cli",
+      "pystencil"
+     ],
+     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"blank\",\"detail\":\"\\\"height\\\" must be a number 0.1..500\",\"message\":\"Invalid blank action: \\\"height\\\" must be a number 0.1..500\"}}"
+    }
+   ]
+  },
+  {
+   "name": "crop-album-string-invalid",
+   "source": "hand",
+   "results": [
+    {
+     "surfaces": [
+      "cli",
+      "pystencil"
+     ],
+     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"crop\",\"detail\":\"\\\"album\\\" in spec must be a boolean\",\"message\":\"Invalid crop action: \\\"album\\\" in spec must be a boolean\"}}"
+    }
+   ]
+  },
+  {
+   "name": "formula-enabled-beside-axis-invalid",
+   "source": "hand",
+   "results": [
+    {
+     "surfaces": [
+      "cli",
+      "pystencil",
+      "bot"
+     ],
+     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"formula\",\"detail\":\"exactly one of \\\"enabled\\\" / \\\"axis\\\"+\\\"expr\\\" is required\",\"message\":\"Invalid formula action: exactly one of \\\"enabled\\\" / \\\"axis\\\"+\\\"expr\\\" is required\"}}"
+    }
+   ]
+  },
+  {
+   "name": "formula-enabled-string-invalid",
+   "source": "hand",
+   "results": [
+    {
+     "surfaces": [
+      "cli",
+      "pystencil",
+      "bot"
+     ],
+     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"formula\",\"detail\":\"\\\"enabled\\\" must be a boolean\",\"message\":\"Invalid formula action: \\\"enabled\\\" must be a boolean\"}}"
+    }
+   ]
+  },
+  {
+   "name": "page-height-without-width-invalid",
+   "source": "hand",
+   "results": [
+    {
+     "surfaces": [
+      "cli",
+      "pystencil"
+     ],
+     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"page\",\"detail\":\"exactly one of \\\"format\\\" / \\\"width\\\"+\\\"height\\\" is required\",\"message\":\"Invalid page action: exactly one of \\\"format\\\" / \\\"width\\\"+\\\"height\\\" is required\"}}"
+    }
+   ]
+  },
+  {
+   "name": "page-width-under-min-invalid",
+   "source": "hand",
+   "results": [
+    {
+     "surfaces": [
+      "cli",
+      "pystencil",
+      "bot"
+     ],
+     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"page\",\"detail\":\"\\\"width\\\" must be a number 0.1..500\",\"message\":\"Invalid page action: \\\"width\\\" must be a number 0.1..500\"}}"
+    }
+   ]
+  },
+  {
+   "name": "page-height-over-max-invalid",
+   "source": "hand",
+   "results": [
+    {
+     "surfaces": [
+      "cli",
+      "pystencil",
+      "bot"
+     ],
+     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"page\",\"detail\":\"\\\"height\\\" must be a number 0.1..500\",\"message\":\"Invalid page action: \\\"height\\\" must be a number 0.1..500\"}}"
+    }
+   ]
+  },
+  {
+   "name": "page-width-string-invalid",
+   "source": "hand",
+   "results": [
+    {
+     "surfaces": [
+      "cli",
+      "pystencil"
+     ],
+     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"page\",\"detail\":\"\\\"width\\\" must be a number\",\"message\":\"Invalid page action: \\\"width\\\" must be a number\"}}"
+    }
+   ]
+  },
+  {
+   "name": "clearchat-with-field-invalid",
+   "source": "hand",
+   "results": [
+    {
+     "surfaces": [
+      "cli",
+      "pystencil",
+      "bot"
+     ],
+     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"clearChat\",\"detail\":\"unknown field \\\"keep\\\"\",\"message\":\"Invalid clearChat action: unknown field \\\"keep\\\"\"}}"
+    }
+   ]
+  },
+  {
+   "name": "clear-with-field-invalid",
+   "source": "hand",
+   "results": [
+    {
+     "surfaces": [
+      "cli",
+      "pystencil"
+     ],
+     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"clear\",\"detail\":\"unknown field \\\"what\\\"\",\"message\":\"Invalid clear action: unknown field \\\"what\\\"\"}}"
+    }
+   ]
+  },
+  {
+   "name": "disconnect-server-spaces-invalid",
+   "source": "hand",
+   "results": [
+    {
+     "surfaces": [
+      "cli",
+      "pystencil"
+     ],
+     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"disconnect\",\"detail\":\"\\\"server\\\" must be a non-empty string\",\"message\":\"Invalid disconnect action: \\\"server\\\" must be a non-empty string\"}}"
+    }
+   ]
+  },
+  {
+   "name": "connect-server-number-invalid",
+   "source": "hand",
+   "results": [
+    {
+     "surfaces": [
+      "cli",
+      "pystencil"
+     ],
+     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"connect\",\"detail\":\"\\\"server\\\" must be a string\",\"message\":\"Invalid connect action: \\\"server\\\" must be a string\"}}"
+    }
+   ]
+  },
+  {
+   "name": "delete-path-empty-invalid",
+   "source": "hand",
+   "results": [
+    {
+     "surfaces": [
+      "cli",
+      "pystencil"
+     ],
+     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"delete\",\"detail\":\"\\\"path\\\" must be a non-empty string\",\"message\":\"Invalid delete action: \\\"path\\\" must be a non-empty string\"}}"
+    }
+   ]
+  },
+  {
+   "name": "delete-unknown-force-field-invalid",
+   "source": "hand",
+   "results": [
+    {
+     "surfaces": [
+      "cli",
+      "pystencil"
+     ],
+     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"delete\",\"detail\":\"unknown field \\\"force\\\"\",\"message\":\"Invalid delete action: unknown field \\\"force\\\"\"}}"
+    }
+   ]
+  },
+  {
+   "name": "openurl-ftp-scheme-invalid",
+   "source": "hand",
+   "results": [
+    {
+     "surfaces": [
+      "cli",
+      "pystencil"
+     ],
+     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"openUrl\",\"detail\":\"\\\"url\\\" must be an http(s) URL\",\"message\":\"Invalid openUrl action: \\\"url\\\" must be an http(s) URL\"}}"
+    }
+   ]
+  },
+  {
+   "name": "openurl-space-in-path-invalid",
+   "source": "hand",
+   "results": [
+    {
+     "surfaces": [
+      "cli",
+      "pystencil"
+     ],
+     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"openUrl\",\"detail\":\"\\\"url\\\" must be an http(s) URL\",\"message\":\"Invalid openUrl action: \\\"url\\\" must be an http(s) URL\"}}"
+    }
+   ]
+  },
+  {
+   "name": "openurl-no-host-invalid",
+   "source": "hand",
+   "results": [
+    {
+     "surfaces": [
+      "cli",
+      "pystencil"
+     ],
+     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"openUrl\",\"detail\":\"\\\"url\\\" must be an http(s) URL\",\"message\":\"Invalid openUrl action: \\\"url\\\" must be an http(s) URL\"}}"
+    }
+   ]
+  },
+  {
+   "name": "openurl-incognito-string-invalid",
+   "source": "hand",
+   "results": [
+    {
+     "surfaces": [
+      "cli",
+      "pystencil"
+     ],
+     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"openUrl\",\"detail\":\"\\\"incognito\\\" must be a boolean\",\"message\":\"Invalid openUrl action: \\\"incognito\\\" must be a boolean\"}}"
+    }
+   ]
+  },
+  {
+   "name": "openurl-unknown-tab-field-invalid",
+   "source": "hand",
+   "results": [
+    {
+     "surfaces": [
+      "cli",
+      "pystencil"
+     ],
+     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"openUrl\",\"detail\":\"unknown field \\\"tab\\\"\",\"message\":\"Invalid openUrl action: unknown field \\\"tab\\\"\"}}"
+    }
+   ]
+  },
+  {
+   "name": "filter-custom-tint-css-name-invalid",
+   "source": "hand",
+   "results": [
+    {
+     "surfaces": [
+      "browser",
+      "desktop",
+      "cli",
+      "pystencil",
+      "bot",
+      "mcp"
+     ],
+     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"filter\",\"detail\":\"\\\"tint\\\" must be #rrggbb\",\"message\":\"Invalid filter action: \\\"tint\\\" must be #rrggbb\"}}"
+    }
+   ]
+  },
+  {
+   "name": "blank-color-four-hex-invalid",
+   "source": "hand",
+   "results": [
+    {
+     "surfaces": [
+      "browser",
+      "desktop",
+      "cli",
+      "pystencil",
+      "bot",
+      "mcp"
+     ],
+     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"blank\",\"detail\":\"\\\"color\\\" must be #rrggbb or a CSS color name\",\"message\":\"Invalid blank action: \\\"color\\\" must be #rrggbb or a CSS color name\"}}"
+    }
+   ]
+  },
+  {
+   "name": "blankcolor-five-hex-invalid",
+   "source": "hand",
+   "results": [
+    {
+     "surfaces": [
+      "browser",
+      "desktop",
+      "bot"
+     ],
+     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"blankColor\",\"detail\":\"\\\"color\\\" must be #rrggbb or a CSS color name\",\"message\":\"Invalid blankColor action: \\\"color\\\" must be #rrggbb or a CSS color name\"}}"
+    }
+   ]
+  },
+  {
    "name": "gen-crop-minimal",
    "source": "generated",
    "results": [
@@ -8630,6 +9439,11 @@
   },
   {
    "name": "gen-filter.extension-regex-wrong-type",
+   "source": "generated",
+   "results": []
+  },
+  {
+   "name": "gen-filter.extension-regex-not-true",
    "source": "generated",
    "results": []
   },

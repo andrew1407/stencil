@@ -118,6 +118,7 @@ namespace stencil::gui {
     // A compare view, or a viewer guest's host project (pair §6b), is read-only: no highlights or edit gestures.
     bool compareReadOnly() const { return viewOnly || effectiveCompareMode() != CompareMode::NONE; }
     void setViewOnly(bool on) { viewOnly = on; }
+    bool isViewOnly() const { return viewOnly; }
     // True where the EDITED image shows — the only place the layout is drawn; gates the hover tip.
     bool compareShowsEdited(double imageX, double imageY) const;
     // The logo drag's clean view, a view flag: the live paint shows the bare picture and every

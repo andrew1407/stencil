@@ -17,8 +17,6 @@ test('a CLI-mode row answers only while the mode is on, and the table knows its 
   assert.equal(commandOf('clioff'), null);
   assert.equal(commandOf('clioff', { cliMode: true }).name, 'clioff');
   assert.equal(commandOf('ls', { cliMode: true }).cliMode, true);
-  assert.equal(CLI_MODE.typedWord, 'cliclicli');
-  assert.equal(CLI_MODE.offCommand, 'clioff');
   assert.ok(CLI_MODE.holdMs >= 1000);
 });
 

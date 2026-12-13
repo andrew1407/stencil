@@ -30,6 +30,9 @@ docker run -d --name stencil-bot \
   andrew1407/stencil-bot
 ```
 
+The bot runs as a non-root user that owns `/data`, so a fresh named volume is its own; a host
+folder mounted there must be writable by that user (`--user` with the folder owner's uid works too).
+
 The allowlist **fails closed**: with `STENCIL_BOT_ALLOWED_USERS` empty the bot answers nobody, since
 every command costs the operator a fetch, a CLI run or a model call.
 

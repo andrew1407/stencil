@@ -68,4 +68,4 @@
       QListView#searchComboList::item:selected:!hover { background: %WC_SHADOW%; color: %WC_ON_SELECT%; }
       QListView#searchComboList::item:hover { background: %WC_SELECT%; color: %WC_ON_SELECT%; }
       QLabel#searchComboNoMatch { color: %WC_MUTED%; font-size: %WC_FONT_PX%px; }
-      QDialog#stencilConsoleDialog QLabel#modalTitle { font-family: %WC_FACE%; }   /* the window title is the skin's, the terminal mono below it */
+      QDialog#stencilConsoleDialog QLabel#modalTitle { font-family: %WC_FONT%; }   /* the window title is the skin's, the terminal mono below it */

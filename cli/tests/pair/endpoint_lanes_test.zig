@@ -48,7 +48,7 @@ test "pair lanes: an event and a short answer leave before a long answer's last 
     defer joined.deinit(testing.allocator);
     for (got) |f| if (f.stream == 1) try joined.appendSlice(testing.allocator, f.payload);
     try testing.expectEqualSlices(u8, copy, joined.items);
-    try testing.expectEqual(@as(usize, 0), r.ep.outbox.items.len);
+    try testing.expectEqual(@as(usize, 0), r.ep.outbox.count);
 }
 
 test "pair lanes: two events keep their order, one frame of their lane a round" {

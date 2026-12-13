@@ -49,3 +49,11 @@ test('the console\'s disconnect refuses a pairing\'s address, which only its ses
   assert.throws(() => api.disconnect(PAIR_URL), /pairing's address/);
   assert.deepEqual([mgr.urls, pair.closed], [[PAIR_URL], false]);
 });
+
+test('reconnecting a pairing\'s address is refused before its connection is closed', async () => {
+  const mgr = new ConnectionManager({});
+  const pair = pairConn();
+  mgr.adopt(pair);
+  await assert.rejects(mgr.reconnectOne(PAIR_URL), /pairing's address/);
+  assert.deepEqual([mgr.urls, pair.closed], [[PAIR_URL], false]);
+});

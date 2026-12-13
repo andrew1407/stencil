@@ -75,9 +75,12 @@ namespace paircorpus {
       QSet<quint32> awaiting;
       for (const QJsonValue& s : e.value("awaiting").toArray()) awaiting.insert(quint32(s.toDouble()));
       const bool admitted = e.value("admitted").toBool(true);
+      QSet<quint32> pictures;   // the awaited streams that asked a chat picture, held to caps.maxChatImageBytes (§4)
+      for (const QJsonValue& s : e.value("pictures").toArray()) pictures.insert(quint32(s.toDouble()));
+      const Caps caps = capsWith(e.value("caps").toObject());
       PairReassembler rx(e.value("role").toString() == QLatin1String("host") ? Role::HOST : Role::GUEST,
-                         capsWith(e.value("caps").toObject()), [awaiting](quint32 s) { return awaiting.contains(s); },
-                         [admitted] { return admitted; });
+                         caps, [awaiting](quint32 s) { return awaiting.contains(s); }, [admitted] { return admitted; });
+      rx.bodyCap = [pictures, caps](quint32 s) { return pictures.contains(s) ? caps.maxChatImageBytes : caps.maxBodyBytes; };
       if (e.value("access").toString() == QLatin1String("view"))   // §6b: a viewer's body the host may not take is dropped
         rx.wanted = [](const QJsonObject& h) { return viewerMay(h.value("method").toString(), h.value("path").toString()); };
       for (const QJsonValue& s : e.value("cancelled").toArray()) rx.forget(quint32(s.toDouble()));
@@ -122,8 +125,13 @@ int main(int argc, char** argv) {
   bool same = timing.size() == keys.size();
   for (int i = 0; i < keys.size(); ++i) same = same && timing.value(keys[i]).toInt() == read[i] && read[i] > 0;
   check(same, "every timing key of pair.json is read, inviteTtlMs included");
-  check(jsonTooDeep("]]]{{{}}}", 1) && jsonTooDeep("{}]{", 64) && !jsonTooDeep("{\"a\":\"]]\"}", 1),
+  Caps shallow = config().caps, few = config().caps;
+  shallow.maxJsonDepth = 1;
+  few.maxJsonValues = 3;
+  check(jsonOverCaps("]]]{{{}}}", shallow) && jsonOverCaps("{}]{", config().caps) && !jsonOverCaps("{\"a\":\"]]\"}", shallow),
         "the depth scan refuses a close with no level open");
+  check(!jsonOverCaps("{\"a\":[1,2]}", few) && jsonOverCaps("{\"a\":[1,2,3]}", few) && !jsonOverCaps("{\"a\":\"[,,,{\"}", few),
+        "the same scan counts each `[`, `{` and `,` outside a string against caps.maxJsonValues");
   paircorpus::walkFrames();
   paircorpus::walkReceive();
   paircorpus::walkCodes();

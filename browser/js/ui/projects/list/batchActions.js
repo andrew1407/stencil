@@ -9,6 +9,21 @@ import { isPairAddress } from '../../../core/connection/urlRules.js';
 const toLocal = (app, meta) => (isPairAddress(meta.serverUrl)
   ? app.projectTransfer.copyServerProjectToLocal(meta) : app.projectTransfer.moveProjectToLocal(meta));
 
+// "Move to local" in the words of what toLocal does to `rows`: a server's project leaves the server, a host's stays
+// with its host. `ask` is the confirm's arguments, `told` the done and failed toasts.
+const toLocalWords = (rows) => {
+  const hosted = rows.filter((s) => isPairAddress(s.meta?.serverUrl)).length;
+  const moved = rows.length - hosted;
+  const copies = hosted > 0 && !moved;
+  const question = !hosted ? `Move ${moved} server project(s) to local? They will be removed from the server.`
+    : !moved ? `Copy ${hosted} project(s) of the paired host to local? They stay with the host.`
+      : `Move ${moved} server project(s) to local and copy ${hosted} of the paired host? Only the server's are removed from it.`;
+  return {
+    ask: [question, { title: copies ? 'Copy to local' : 'Move to local', confirmLabel: copies ? 'Copy' : 'Move', confirmIcon: copies ? 'copy' : 'download' }],
+    told: [copies ? 'Copied to local' : hosted ? 'Moved or copied to local' : 'Moved to local', copies ? 'Could not copy' : 'Could not move'],
+  };
+};
+
 // The batch-select toolbar's actions, each through runBatch, which names partial failures —
 // a failed row comes back on the settle render and would otherwise look silently dropped.
 export function wireBatchActions(deps) {
@@ -87,8 +102,8 @@ export function wireBatchActions(deps) {
   });
   batchBtns.moveLocal.addEventListener('click', async () => {
     if (!selected.size) return;
-    if (!(await app.confirm(`Move ${selected.size} server project(s) to local? They will be removed from the server.`, { title: 'Move to local', confirmLabel: 'Move', confirmIcon: 'download' }))) return;
-    await runBatch(s => toLocal(app, s.meta), 'Moved to local', 'Could not move');
+    if (!(await app.confirm(...toLocalWords(sel()).ask))) return;
+    await runBatch(s => toLocal(app, s.meta), ...toLocalWords(sel()).told);
   });
   batchBtns.copyLocal.addEventListener('click', async () => {
     await runBatch(s => app.projectTransfer.copyServerProjectToLocal(s.meta), 'Copied to local', 'Could not copy');

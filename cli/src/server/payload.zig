@@ -66,9 +66,9 @@ pub fn buildLayout(
         try js.write(cr.x);
         try js.objectField("y");
         try js.write(cr.y);
-        try js.objectField("width");
+        try js.objectField("w");
         try js.write(cr.w);
-        try js.objectField("height");
+        try js.objectField("h");
         try js.write(cr.h);
         try js.endObject();
     }
@@ -134,7 +134,7 @@ test "buildLayout emits optional fields only when set" {
     try testing.expect(std.mem.indexOf(u8, full, "\"lines\":[{\"x\":1}]") != null);
     try testing.expect(std.mem.indexOf(u8, full, "\"imageFilter\":\"custom\"") != null);
     try testing.expect(std.mem.indexOf(u8, full, "\"filterColor\":\"#7c3aed\"") != null);
-    try testing.expect(std.mem.indexOf(u8, full, "\"cropRect\":{\"x\":1,\"y\":2,\"width\":3,\"height\":4}") != null);
+    try testing.expect(std.mem.indexOf(u8, full, "\"cropRect\":{\"x\":1,\"y\":2,\"w\":3,\"h\":4}") != null);
     try testing.expect(std.mem.indexOf(u8, full, "\"rotationQuarters\":3") != null);
     try testing.expect(std.mem.endsWith(u8, full, ",\"mirrored\":true" ++ fit_tail));
     try testing.expect(std.mem.indexOf(u8, bare, "mirrored") == null);

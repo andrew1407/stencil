@@ -21,6 +21,7 @@
 #include <QScrollArea>
 #include <QTimer>
 #include <QToolButton>
+#include "../../support/sheets/solidBorders.hpp"
 
 // The title, the name field and its chips, and the field's two styles. Renaming in place is in
 // ProjectTitleControllerEdit.cpp.
@@ -189,7 +190,7 @@ namespace stencil::gui {
     // This sheet outranks the skin's field rules, so a skin's own focus frame is carried in (creed's gold, user report).
     const QColor frame = support::skinLook().ink(support::SkinLookStrategy::Ink::FIELD_FOCUS, h.dark());
     const QColor accent = frame.isValid() ? frame : accentPrimary(settings.accentColor);
-    nameBar.field->setStyleSheet(editing ? support::projectNameEditingSheet(fg, accent) : support::projectNameRestingSheet(fg, accent));
+    nameBar.field->setStyleSheet(stencil::support::solidSheet(editing ? support::projectNameEditingSheet(fg, accent) : support::projectNameRestingSheet(fg, accent)));
   }
 
 }  // namespace stencil::gui

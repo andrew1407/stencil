@@ -8,7 +8,7 @@ use std::sync::{mpsc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use super::response::read_response;
-use super::sanitize::{error_code, error_reason};
+use super::sanitize::{bearer_secret, error_code, error_reason};
 use super::{guard_credentials, parse_http_url, validate_request_parts, HttpTarget};
 use super::{LlmError, LlmTransport, DEFAULT_TIMEOUT, MAX_BODY_BYTES};
 
@@ -97,7 +97,7 @@ impl PlainHttpTransport {
             true => Ok(text),
             false => Err(LlmError::Status {
                 status,
-                reason: error_reason(&text),
+                reason: error_reason(&text, bearer_secret(headers)),
                 code: error_code(&text),
             }),
         }

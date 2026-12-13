@@ -44,9 +44,10 @@ class MainWindowGuiTest : public QObject {
     accented.accentColor = win.settings.accentColor == "grass" ? "violet" : "grass";
     win.applySettings(accented, /*persist=*/false);
     QCOMPARE(overlays(), 1);
-    QTRY_VERIFY_WITH_TIMEOUT(overlays() == 0, 3000);
     // The wipe is decoration: it must never swallow input from the live window under it.
-    QCOMPARE(win.settings.accentColor, accented.accentColor);
+    const auto wipe = win.findChildren<QWidget*>(QString::fromLatin1(ThemeSwapOverlay::OBJECT_NAME), Qt::FindDirectChildrenOnly);
+    QVERIFY(!wipe.isEmpty() && wipe.first()->testAttribute(Qt::WA_TransparentForMouseEvents));
+    QTRY_VERIFY_WITH_TIMEOUT(overlays() == 0, 3000);
   }
 
   // Its open inner windows are flooded too, each with an overlay of its own (the browser's view transition

@@ -194,7 +194,7 @@
         "font-family": "Arial, sans-serif",
         "padding": "0px 18px 14px",
         "width": "618px",
-        "height": "435.4px",
+        "height": "427.4px",
         "flex-direction": "column"
       }
     },
@@ -1551,7 +1551,7 @@
         "border-color": "rgb(136, 136, 136)",
         "font-size": "11px",
         "font-family": "Arial, sans-serif",
-        "margin": "145.4px 0px 0px",
+        "margin": "137.4px 0px 0px",
         "gap": "12px",
         "width": "582px",
         "height": "20px",
@@ -1669,7 +1669,7 @@
         "padding": "12px 18px",
         "gap": "8px",
         "width": "618px",
-        "height": "49px",
+        "height": "57px",
         "justify-content": "flex-end",
         "align-items": "center"
       }
@@ -1684,7 +1684,7 @@
         "border-color": "rgb(136, 136, 136)",
         "font-size": "12px",
         "font-family": "Arial, sans-serif",
-        "width": "480.7px",
+        "width": "478.8px",
         "height": "14px",
         "text-align": "left"
       },
@@ -1701,12 +1701,12 @@
         "background-color": "rgb(228, 230, 234)",
         "border-color": "rgb(154, 160, 168)",
         "border-radius": "6px",
-        "font-size": "12.5px",
+        "font-size": "14px",
         "font-family": "Arial",
-        "padding": "5px 12px",
+        "padding": "8px 10px",
         "gap": "6px",
-        "width": "93.3px",
-        "height": "24px",
+        "width": "95.3px",
+        "height": "32px",
         "text-align": "center",
         "align-items": "center",
         "overflow": "hidden"
@@ -1720,7 +1720,7 @@
         "display": "block",
         "color": "rgb(154, 160, 168)",
         "border-color": "rgb(154, 160, 168)",
-        "font-size": "12.5px",
+        "font-size": "14px",
         "font-family": "Arial",
         "width": "14px",
         "height": "14px",
@@ -1735,10 +1735,10 @@
         "display": "block",
         "color": "rgb(154, 160, 168)",
         "border-color": "rgb(154, 160, 168)",
-        "font-size": "12.5px",
+        "font-size": "14px",
         "font-family": "Arial",
-        "width": "49.3px",
-        "height": "14px",
+        "width": "55.3px",
+        "height": "16px",
         "text-align": "center"
       },
       "text": "Reset All"

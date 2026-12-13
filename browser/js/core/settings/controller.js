@@ -151,7 +151,7 @@ export class SettingsController {
         timer = setTimeout(commit, COMMIT_DEBOUNCE_MS);
       });
       el.addEventListener('blur', () => commit());
-      el.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); commit(); } });
+      el.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); commit(); } });
     });
     return commit;
   }

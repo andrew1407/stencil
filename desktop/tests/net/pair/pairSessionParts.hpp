@@ -17,6 +17,7 @@
 #include <memory>
 
 #include "../../support/check.hpp"
+#include "../../support/pump.hpp"
 
 namespace pairsession {
 
@@ -24,16 +25,7 @@ namespace pairsession {
   using stencil::net::ServerClient;
   using stencil::net::pair::PairSession;
 
-  inline bool pumpUntil(const std::function<bool()>& ready, int ms = 4000) {
-    QElapsedTimer t;
-    t.start();
-    while (!ready() && t.elapsed() < ms) {
-      QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
-      QThread::msleep(2);
-    }
-    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
-    return ready();
-  }
+  inline const stencil::test::Pump pumpUntil{4000, stencil::test::PACE_THREADED_FLUSH};
 
   inline QJsonValue line(const QString& tag) { return QJsonObject{{"tag", tag}, {"points", QJsonArray{1, 2}}}; }
 

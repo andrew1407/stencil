@@ -12,21 +12,31 @@ const PAGES = ['src/crop/crop.html', 'src/devtools/panel.html', 'src/options/opt
 const FOLDERS = [...SKINS, 'skin'];
 const lib = (rel) => new URL(`../../../src/lib/${rel}`, import.meta.url);
 
-// A page's skin sheets as `<folder>/<file>.css`, in document order.
-const skinSheets = (page) => [...read(page).matchAll(/<link rel="stylesheet" href="\.\.\/lib\/([\w-]+\/[\w-]+\.css)">/g)]
+// A page's skin sheets as `<folder>/<file>.css`, in document order: its own links, with every skin's from the
+// lib/skin/sheets.js table where its data-skin-sheets tag stands.
+const TAG = '<script src="../lib/skin/sheets.js" data-skin-sheets></script>';
+const TABLE = [...read('src/lib/skin/sheets.js').matchAll(/(\w+): '([a-z ]+)'/g)]
+  .flatMap(([, skin, names]) => names.split(' ').map((n) => `${skin}/${n}.css`));
+const skinSheets = (page) => [...read(page).replace(TAG, TABLE.map((h) => `<link rel="stylesheet" href="../lib/${h}">`).join(''))
+  .matchAll(/<link rel="stylesheet" href="\.\.\/lib\/([\w-]+\/[\w-]+\.css)">/g)]
   .map(([, href]) => href).filter((href) => FOLDERS.includes(href.split('/')[0]));
 
-test('every page links the same skin sheets, in the same order', () => {
+test('every page stands the skin-sheets tag in the same place among the same shared sheets', () => {
   const want = skinSheets(PAGES[0]);
   assert.ok(want.length >= FOLDERS.length);
-  for (const page of PAGES.slice(1)) assert.deepEqual(skinSheets(page), want, page);
+  for (const page of PAGES) {
+    assert.equal(read(page).split(TAG).length, 2, `${page} carries the tag once`);
+    assert.doesNotMatch(read(page), new RegExp(`href="\\.\\./lib/(${[...SKINS].join('|')})/`), `${page} links no skin's sheet itself`);
+    assert.deepEqual(skinSheets(page), want, page);
+  }
 });
 
-test('every sheet a skin keeps is linked', () => {
+test('every sheet a skin keeps is linked, by the table or by every page', () => {
   const linked = new Set(skinSheets(PAGES[0]));
   for (const folder of FOLDERS)
     for (const file of readdirSync(lib(`${folder}/`)).filter((f) => f.endsWith('.css')))
       assert.ok(linked.has(`${folder}/${file}`), `${folder}/${file}`);
+  for (const sheet of TABLE) assert.ok(FOLDERS.includes(sheet.split('/')[0]) && sheet.split('/')[0] !== 'skin', sheet);
 });
 
 test('the stock mark hides under each skin by the attribute that skin flags its own mark with', () => {

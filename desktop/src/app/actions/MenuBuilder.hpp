@@ -44,6 +44,12 @@ namespace stencil::gui {
     std::function<bool()> barMovesLive;
 
    private:
+    // buildMenus' runs, left to right along the bar; then each menu notes the row a command came from.
+    void buildFileEditMenus();
+    void buildDataMenu();
+    void buildViewMenu();
+    void buildProjectHelpMenus();
+    void noteMenuRows();
     void offerRelaunch();
     MainWindow& w;
     Hooks hooks;

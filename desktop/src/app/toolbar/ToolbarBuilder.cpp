@@ -13,6 +13,7 @@
 #include <QFontDatabase>
 
 #include <algorithm>
+#include "../../support/sheets/solidBorders.hpp"
 
 // MainWindow's toolbar assembly: the wrapping run, the formula fields and the row order.
 
@@ -122,7 +123,7 @@ namespace stencil::gui {
     hooks.tools->formulaError = new QLabel("\u26A0", hooks.tools->formulaGroup);
     hooks.tools->formulaError->setObjectName("formulaError");
     hooks.tools->formulaError->setToolTip("Invalid formula");
-    hooks.tools->formulaError->setStyleSheet(support::formulaErrorSheet());
+    hooks.tools->formulaError->setStyleSheet(stencil::support::solidSheet(support::formulaErrorSheet()));
     hooks.tools->formulaError->setVisible(false);
     // The fields carry the stretch, the tail none: with no tail the excess became spacing and the
     // pair drifted apart.

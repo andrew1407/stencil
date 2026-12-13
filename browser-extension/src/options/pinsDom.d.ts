@@ -27,6 +27,8 @@ export declare const pinClearBtn: HTMLButtonElement;
 export declare const pinSearchEl: HTMLInputElement | null;
 export declare const pinSearchModeEl: HTMLSelectElement | null;
 export declare const hostLabel: (origin: string) => string;
+/** Whether a stored pin source may open as a tab: an http(s) address or an inline image. */
+export declare const openableSource: (source: unknown) => boolean;
 /** The pair a pin is identified by in storage. */
 export declare const pinKey: (pin: Pin) => string;
 export declare const pinTransition: FilterTransition;

@@ -2,7 +2,7 @@
 // over the rows, → opens a flyout onto its first row, ← closes it back onto the parent,
 // Enter picks, Escape closes — and none of it reaches the canvas pan.
 import { test, expect } from '@playwright/test';
-import { gotoApp } from '../../helpers/boot.js';
+import { gotoApp, stillScroll } from '../../helpers/boot.js';
 
 test('arrow keys walk the context menu instead of panning the canvas', async ({ page }) => {
   await gotoApp(page);
@@ -15,9 +15,9 @@ test('arrow keys walk the context menu instead of panning the canvas', async ({ 
   const scrollOf = () => viewport.evaluate((el) => [el.scrollLeft, el.scrollTop]);
   // The zoom re-centres the view on its own tick — settle first, then pin a spot.
   await expect.poll(() => page.evaluate(() => window.stencil.zoomLevel)).toBe(200);
-  await page.waitForTimeout(500);
+  await stillScroll(page, '#canvas-viewport');
   await viewport.evaluate((el) => { el.scrollLeft = 200; el.scrollTop = 150; });
-  await page.waitForTimeout(300);
+  await stillScroll(page, '#canvas-viewport');
   const pinned = await scrollOf();
   expect(pinned[0]).toBeGreaterThan(0);
 
@@ -119,7 +119,6 @@ test('arrow keys walk the context menu instead of panning the canvas', async ({ 
   // …and the pan itself is live: the same key HELD with the menu closed scrolls it
   // (the pan runs per animation frame while the key is down — a tap releases first).
   await page.keyboard.down('ArrowRight');
-  await page.waitForTimeout(200);
-  await page.keyboard.up('ArrowRight');
   await expect.poll(async () => (await scrollOf())[0]).toBeGreaterThan(pinned[0]);
+  await page.keyboard.up('ArrowRight');
 });

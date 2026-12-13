@@ -35,6 +35,9 @@ public sealed record UserSession
     // Kept for the Retry button (callback data cannot carry the prompt); cleared when a turn lands.
     public string? LastRetryablePrompt { get; init; }
 
+    // That prompt was composed from a tapped ask card's labels — the model's words, not the user's.
+    public bool LastRetryableFromCard { get; init; }
+
     // Per user: several people share one bot, so one trying a local model must not move the rest.
     public string? LlmProfile { get; init; }
 
@@ -58,7 +61,8 @@ public sealed record UserSession
     // The fetched original's OriginalHash: a pull of the same hash keeps the image on disk.
     public string? ActiveProjectOriginalHash { get; init; }
 
-    // The raw layout JSON as fetched, so a save-back preserves fields the bot doesn't model.
+    // The layout JSON as fetched, so a save-back preserves fields the bot doesn't model; its lines are
+    // emptied, since they live in Edits and every save writes them.
     public string? ActiveProjectLayoutJson { get; init; }
 
     public bool SyncEnabled { get; init; }

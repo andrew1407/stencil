@@ -40,13 +40,50 @@ int main(int argc, char** argv) {
         "a source hidden mid-drag still drops where released, then the waiting work runs");
   check(!anyIconDragActive() && !iconDragActive(button), "…and the drag is over");
 
+  // A target re-marked on every move (as the toolbar's drags do) keeps its place under the ghost: no repaint a move.
+  {
+    struct Paints : QObject {
+      int seen = 0;
+      bool eventFilter(QObject*, QEvent* e) override { seen += e->type() == QEvent::Paint; return false; }
+    } paints;
+    auto* source = new QPushButton(QStringLiteral("Tint"), &window);
+    source->setGeometry(20, 120, 60, 28);
+    source->show();
+    button->show();
+    IconDragHooks marking;
+    marking.move = [&](const IconDragPoint&) { markDropTarget(button, true); };
+    installIconDrag(source, marking);
+    press(source, in);
+    for (const int x : {190, 200}) {   // the second move lifts the glow over the source's mark, once
+      drag(source, source->mapFrom(&window, QPoint(x, 200)));
+      app.processEvents();
+    }
+    QWidget* glow = window.findChild<QWidget*>(QLatin1String(DROP_GLOW_NAME));
+    check(glow && glow != window.children().last(), "a lit target's glow stands under the drag's ghost");
+    if (glow) glow->installEventFilter(&paints);
+    for (int i = 1; i <= 12; ++i) {
+      drag(source, source->mapFrom(&window, QPoint(200 + 6 * i, 200)));
+      app.processEvents();
+    }
+    check(glow && paints.seen == 0, "…and twelve moves away from it repaint it not once");
+    markDropTarget(button, false);
+    mouse(source, QEvent::MouseButtonRelease, source->mapFrom(&window, QPoint(272, 200)), Qt::NoButton);
+    app.processEvents();
+    app.processEvents();
+    delete source;
+    button->hide();
+  }
+
   // A source destroyed mid-drag (its row rebuilt under the pointer) takes its drag with it.
   log.clear();
   const qsizetype widgetsBefore = window.findChildren<QWidget*>().size();
   auto* doomed = new QPushButton(QStringLiteral("Fit"), &window);
   doomed->setGeometry(100, 20, 60, 28);
   doomed->show();
-  installIconDrag(doomed, IconDragHooks{});
+  button->show();
+  IconDragHooks lighting;
+  lighting.start = [&](const QPoint&, const QPoint&) { markDropTarget(button, true); return true; };
+  installIconDrag(doomed, lighting);
   press(doomed, in);
   drag(doomed, doomed->mapFrom(&window, QPoint(260, 200)));
   afterIconDrag([&] { log << QStringLiteral("after"); });
@@ -54,6 +91,8 @@ int main(int argc, char** argv) {
   app.processEvents();
   check(window.findChildren<QWidget*>().size() == widgetsBefore,
         "a source deleted mid-drag leaves no ghost or source mark behind");
+  check(!window.findChild<QWidget*>(QLatin1String(DROP_GLOW_NAME)) && !button->property(DROP_TARGET_PROPERTY).toBool(),
+        "…nor the target it lit, which no drop or cancel hook is left to put out");
   check(!anyIconDragActive() && log == QStringList{QStringLiteral("after")},
         "…and the drag ends, so the work waiting on it runs");
 

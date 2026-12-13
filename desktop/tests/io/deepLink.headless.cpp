@@ -5,6 +5,7 @@
 #include "deepLink.hpp"
 #include "launchOptions.hpp"
 #include <QCoreApplication>
+#include <QFile>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QUrl>
@@ -108,7 +109,12 @@ int main(int argc, char** argv) {
 
   // ── a script riding the link (script=; scriptMode= is read by no one), capped at LAUNCH.scriptMaxChars ──
   {
-    check(launchScriptMaxChars() == 200000, "the cap is constants.json LAUNCH.scriptMaxChars");
+    QFile canon(QStringLiteral(":/config/constants.json"));
+    const int canonCap = canon.open(QIODevice::ReadOnly)
+        ? QJsonDocument::fromJson(canon.readAll()).object().value("LAUNCH").toObject().value("scriptMaxChars").toInt()
+        : 0;
+    // Read from the canon, not the source's own fallback (which carries the same number).
+    check(canonCap > 0 && launchScriptMaxChars() == canonCap, "the cap is constants.json LAUNCH.scriptMaxChars");
     const LaunchOptions alone =
         parseStencilUrl(QUrl("stencil://open?script=%40crop%2010%25%0A&scriptMode=open"));
     check(!alone.empty(), "a script-only link is a launch");
@@ -131,36 +137,10 @@ int main(int argc, char** argv) {
     check(parseStencilUrl(QUrl("stencil://open?script=")).empty(), "an empty script is no launch");
   }
 
-  // ── Telegram start-payload codec (shared golden vectors) ──
-  {
-    struct Vec { const char* url; const char* id; const char* expected; };
-    const Vec vectors[] = {
-        // loopback keeps http by default → scheme dropped, host|id encoded
-        {"localhost:8090", "p_1a2b3c_x1", "1bG9jYWxob3N0OjgwOTB8cF8xYTJiM2NfeDE"},
-        // bare remote host defaults to https → scheme dropped
-        {"stencil.example.com", "p_1a2b3c_x1",
-         "1c3RlbmNpbC5leGFtcGxlLmNvbXxwXzFhMmIzY194MQ"},
-        // explicit http on a remote host is NOT the default → full origin kept
-        {"http://stencil.example.com", "p_1", "1aHR0cDovL3N0ZW5jaWwuZXhhbXBsZS5jb218cF8x"},
-        // https on a remote host IS the default → dropped, port kept
-        {"https://stencil.example.com:8443", "p_1", "1c3RlbmNpbC5leGFtcGxlLmNvbTo4NDQzfHBfMQ"},
-        // 47 plaintext bytes → exactly 64 payload chars (the boundary)
-        {"https://hoooooooooooooooooooooooooooooooooooooooooo", "p_1",
-         "1aG9vb29vb29vb29vb29vb29vb29vb29vb29vb29vb29vb29vb29vb29vb3xwXzE"},
-    };
-    for (const Vec& v : vectors) {
-      const QString got = deepLink::encodeTelegramStartPayload(v.url, v.id);
-      check(got == QString::fromLatin1(v.expected), v.url);
-      check(got.size() <= deepLink::TELEGRAM_START_LIMIT, "within the 64-char limit");
-    }
-    // 48 plaintext bytes → 65 payload chars → overflow → empty
-    const QString host = QStringLiteral("https://h") + QString(43, QLatin1Char('o'));
-    check(deepLink::encodeTelegramStartPayload(host, "p_1").isEmpty(),
-          "overflow yields empty payload");
-    check(deepLink::buildTelegramLink("stencil_bot", "1abc") ==
-              "https://t.me/stencil_bot?start=1abc",
-          "t.me link composition");
-  }
+  // ── Telegram link composition (the start-payload codec is walked over deepLink/telegramStart.json
+  //    by deepLinkFixtures.headless.cpp) ──
+  check(deepLink::buildTelegramLink("stencil_bot", "1abc") == "https://t.me/stencil_bot?start=1abc",
+        "t.me link composition");
 
   // ── browser-fragment URL builder ──
   {

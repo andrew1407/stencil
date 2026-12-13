@@ -16,6 +16,7 @@ Every `*.json` file in this directory is an array of case objects:
 | `divergences` | no | informational inventory `{ "<surface>": "one-line summary" }` of measured surface differences on this case; never asserted — walkers ignore it. The pinned surface-specific values themselves live in each surface's local override file |
 | `provider` | yes | `"ollama"` \| `"openai"` \| `"server"` \| `"anthropic"` (→ §5 `ollama` / `openai-compat` / `stencil-server` / `anthropic`) |
 | `settings` | yes | the §5 config subset used: `baseUrl`/`serverUrl`, optional `model`, optional `apiKey` |
+| `unsetBaseUrl` | no | `true`: `settings` carry no `baseUrl`; the walker fills it the way the surface's own settings fill an unset one (providers.json `defaultBaseUrl`: the browser's `withProvider`, each adapter's env default) and the request goes to that default |
 | `token` | server only | the existing Stencil session bearer `getToken` resolves |
 | `chat` | yes | `{ system, messages }` in the canonical form: `[{ role, text, images?: [{mediaType, data}] }]` |
 | `expectUrl` | yes* | full request URL (`{baseUrl}/api/chat`, `{baseUrl}/chat/completions`, `{serverUrl}/llm/chat`, `{baseUrl}/v1/messages`); *absent only with `expectNoRequest` |
@@ -24,7 +25,7 @@ Every `*.json` file in this directory is an array of case objects:
 | `expectNoRequest` | no | `true`: the client must send nothing (no session key) and fail with `expectError`; `expectUrl`/`expectBody` are then absent |
 | `expectBody` | yes* | the exact JSON request body — compare with DEEP EQUALITY, field absence is part of the contract (e.g. `maxTokens` is never sent, server `model` is omitted when empty) |
 | `response` / `errorResponse` | one of | `response` = 200 body; `errorResponse` = `{ status, body }` where a string `body` means a non-JSON payload |
-| `expectReply` / `expectError` | one of | `expectReply` = extracted reply text; `expectError` = `{ kind, message, status? }` (kinds: `truncated`, `refusal`, `disabled`, `badReply`, `http`) |
+| `expectReply` / `expectError` | one of | `expectReply` = extracted reply text; `expectError` = `{ kind, message, status? }` (kinds: `truncated`, `refusal`, `disabled`, `badReply`, `http`, `config` — an endpoint the settings never resolved, nothing sent) |
 
 Walker mechanics (any language): build the request with your client pointed at a
 capturing transport, deep-compare the body against `expectBody`, then feed it
@@ -33,5 +34,8 @@ capturing transport, deep-compare the body against `expectBody`, then feed it
 (see `../sanitizer/_schema.md`) may relax `message` to its own sanitizer's output
 but must keep `kind`/`status`. `badReply` and `truncated` messages carry the browser's
 phrasing; a surface with its own wording for them keeps the `kind` and asserts its own
-message (the phrasing drift is inventoried in `divergences`). All requests are POST + `Content-Type:
-application/json`, non-streaming.
+message (the phrasing drift is inventoried in `divergences`); so may a `config` message, which names
+each surface's own way to configure the endpoint. All requests are POST + `Content-Type:
+application/json`, non-streaming, and every walker asserts both on every request it captures.
+An error case whose `settings.apiKey` is set also asserts that the key itself (8 characters or more)
+appears nowhere in the error text, whatever the surface's own phrasing.

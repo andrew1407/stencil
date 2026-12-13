@@ -142,6 +142,7 @@ server/internal/httpapi/assets/systemPrompt.json
 server/internal/httpapi/assets/mediaTypes.json
 server/internal/transport/assets/constants.json
 server/internal/validate/assets/providers.json
+server/internal/validate/assets/constants.json
 pystencil/stb/cache/
 __pycache__/
 *.py[cod]

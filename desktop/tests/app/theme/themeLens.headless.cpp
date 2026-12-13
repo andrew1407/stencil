@@ -1,4 +1,4 @@
-// The theme lens overlay (app/theme/ThemeLens, browser twin ui/drag/themeLens.js) on a bare host: a
+// The theme lens overlay (app/theme/lens/ThemeLens, browser twin ui/drag/themeLens.js) on a bare host: a
 // disc at the pointer shows the photograph it was handed with its picture region inverted, a rim
 // marks its edge, the host shows around it, and the pointer never lands on it. Pixel reads follow
 // the device pixel ratio, so QT_SCALE_FACTOR=2 probes it on a Retina-sized photograph.

@@ -14,10 +14,7 @@ test('compare: modes; split 0.02..0.98 only with a split mode', () => {
   assert.deepStrictEqual(ok({ op: 'compare', mode: 'horizontal', split: 0.02 }), { op: 'compare', mode: 'horizontal', split: 0.02 });
   ok({ op: 'compare', mode: 'vertical' });               // split optional
   bad({ op: 'compare', mode: 'sideways' });
-  bad({ op: 'compare' });
-  bad({ op: 'compare', mode: 'none', split: 0.5 });      // split needs a split mode
   bad({ op: 'compare', mode: 'original', split: 0.5 });
-  bad({ op: 'compare', mode: 'vertical', split: 0.01 }); // below the divider clamp
   bad({ op: 'compare', mode: 'vertical', split: 0.99 });
   bad({ op: 'compare', mode: 'vertical', split: '0.5' });
 });
@@ -27,11 +24,7 @@ test('zoom: exactly one of percent (5..3200) / fit:true', () => {
   assert.deepStrictEqual(ok({ op: 'zoom', fit: true }), { op: 'zoom', fit: true });
   ok({ op: 'zoom', percent: 5 });
   ok({ op: 'zoom', percent: 3200 });
-  bad({ op: 'zoom' });
   bad({ op: 'zoom', percent: 150, fit: true });
-  bad({ op: 'zoom', fit: false });                       // fit must be true
-  bad({ op: 'zoom', percent: 4 });
-  bad({ op: 'zoom', percent: 3201 });
   bad({ op: 'zoom', percent: '150' });
 });
 
@@ -56,7 +49,6 @@ test('executor: compare and zoom drive the view controls, never the picture', as
 test('accent: exactly one of color / preset; presets are normalized lowercase', () => {
   assert.deepStrictEqual(ok({ op: 'accent', preset: 'green' }), { op: 'accent', preset: 'green' });
   assert.deepStrictEqual(ok({ op: 'accent', preset: ' Violet ' }), { op: 'accent', preset: 'violet' });
-  bad({ op: 'accent' });
   bad({ op: 'accent', color: '#7c3aed', preset: 'green' });
   bad({ op: 'accent', preset: '  ' });
   bad({ op: 'accent', preset: 42 });

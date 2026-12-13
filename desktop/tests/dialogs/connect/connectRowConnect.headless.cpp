@@ -1,4 +1,4 @@
-// Return connects once, with or without a focus widget, and a refusal clears the fields.
+// Return connects once, with or without a focus widget; a refusal clears the fields; the batch Disconnect forgets the selected servers, and a filter drops the rows it hides from the selection.
 #include "connectRowParts.hpp"
 
 namespace connectrow {
@@ -81,16 +81,26 @@ namespace connectrow {
       QKeyEvent ret(QEvent::KeyPress, Qt::Key_Return, Qt::NoModifier, QStringLiteral("\r"));
       QCoreApplication::sendEvent(&d, &ret);
       pumpFor(400);
-      // The rule, whichever way this surface treats an unreachable host: the fields clear exactly when the
-      // URL ended up in the list, never on a "connection added but the text still sitting there".
       const bool leftRow = fresh.find(QStringLiteral("http://127.0.0.1:%1").arg(dead)) != nullptr;
-      check(urlField->text().isEmpty() == leftRow,
-            "the fields clear exactly when the attempt left a row behind");
-      // …and one that DID leave a row clears both (the mock server always answers).
-      urlField->setText(QStringLiteral("http://127.0.0.1:%1").arg(port));
+      check(!leftRow && !urlField->text().isEmpty(), "an unreachable host leaves no row and keeps the typed URL");
+      // A refused credential (the mock answers refused.example with a 401) leaves an expired row: done with the fields.
+      const QString refusedUrl = QStringLiteral("http://refused.example:%1").arg(port);
+      urlField->setText(refusedUrl);
+      tokenField->setText(QStringLiteral("bad"));
+      QCoreApplication::sendEvent(&d, &ret);
+      pumpUntil([&fresh, &refusedUrl] { return fresh.find(refusedUrl) != nullptr; });
+      pumpFor(80);
+      const auto* refused = fresh.find(refusedUrl);
+      check(refused && refused->getStatus() == stencil::net::ServerClient::Status::EXPIRED,
+            "the refused credential left a row, expired");
+      check(urlField->text().isEmpty() && tokenField->text().isEmpty(), "…and cleared both fields");
+      // …and one that connects clears both too.
+      const QString okUrl = QStringLiteral("http://127.0.0.1:%1").arg(port);
+      urlField->setText(okUrl);
       tokenField->setText(QStringLiteral("tok"));
       QCoreApplication::sendEvent(&d, &ret);
-      pumpUntil([&fresh] { return !fresh.urls().isEmpty(); });
+      pumpUntil([&fresh, &okUrl] { return fresh.find(okUrl) != nullptr; });
+      check(fresh.find(okUrl) != nullptr, "the answering server is in the list");
       pumpFor(80);
       check(urlField->text().isEmpty(), "a server that is now in the list clears the URL field");
       check(tokenField->text().isEmpty(), "…and the token field");
@@ -122,6 +132,72 @@ namespace connectrow {
       pumpFor(60);
       check(fresh.urls().size() == 1, "Return still adds the connection");
       check(toasts.isEmpty(), "…once, with nothing to report");
+    }
+  }
+
+  // The batch bar's Disconnect, confirmed, forgets exactly the selected servers and none other.
+  {
+    ConnectionManager fresh;
+    QString err;
+    const QStringList hosts{QStringLiteral("http://b1.example:%1").arg(port), QStringLiteral("http://b2.example:%1").arg(port),
+                            QStringLiteral("http://b3.example:%1").arg(port)};
+    for (const QString& u : hosts) stencil::test::connectNow(fresh, u, QString(), err);
+    ConnectDialog d(&fresh);
+    d.resize(480, 420);
+    d.show();
+    pumpFor(50);
+    auto* list = d.findChild<QListWidget*>(QStringLiteral("connList"));
+    const QList<QCheckBox*> boxes = list ? list->findChildren<QCheckBox*>(QStringLiteral("connRowSelect")) : QList<QCheckBox*>();
+    check(fresh.urls().size() == 3 && boxes.size() == 3, "three servers, each row with its select box");
+    if (boxes.size() == 3) {
+      boxes[0]->setChecked(true);
+      boxes[2]->setChecked(true);
+      QPushButton* disc = nullptr;
+      for (QPushButton* b : d.findChildren<QPushButton*>(QStringLiteral("dangerButton")))
+        if (b->text() == QLatin1String("Disconnect") && b->isVisibleTo(&d)) disc = b;
+      check(disc != nullptr, "two selected: the bar offers Disconnect");
+      bool asked = false;
+      QTimer watch;
+      QObject::connect(&watch, &QTimer::timeout, [&] {
+        auto* m = qobject_cast<QDialog*>(QApplication::activeModalWidget());
+        if (m && m->objectName() == QLatin1String("stencilConfirmModal")) { asked = true; m->accept(); }
+      });
+      watch.start(10);
+      if (disc) disc->click();
+      watch.stop();
+      pumpUntil([&fresh] { return fresh.urls().size() == 1; });
+      check(asked, "…which asks first");
+      check(fresh.urls().size() == 1, "…and then forgets both selected servers");
+      check(fresh.find(hosts[1]) != nullptr, "…keeping the one left unselected");
+    }
+  }
+
+  // A filter that hides a selected row drops it from the selection (browser list.js): the batch bar
+  // never acts on a server out of view, and the row comes back unticked.
+  {
+    ConnectionManager fresh;
+    QString err;
+    stencil::test::connectNow(fresh, QStringLiteral("http://f1.example:%1").arg(port), QString(), err);
+    ConnectDialog d(&fresh);
+    d.resize(480, 420);
+    d.show();
+    pumpFor(50);
+    auto* list = d.findChild<QListWidget*>(QStringLiteral("connList"));
+    auto* kind = d.findChild<QComboBox*>(QStringLiteral("connKindFilter"));
+    QCheckBox* box = list ? list->findChild<QCheckBox*>(QStringLiteral("connRowSelect")) : nullptr;
+    check(box && kind, "a row with its select box, and the filter");
+    if (box && kind) {
+      box->setChecked(true);
+      kind->setCurrentIndex(kind->findData(QStringLiteral("admin")));   // a tokenless row holds no admin credential
+      pumpFor(30);
+      check(!box->isChecked(), "the hidden row is unticked");
+      kind->setCurrentIndex(kind->findData(QStringLiteral("all")));
+      pumpFor(30);
+      QString count;
+      for (QLabel* l : d.findChildren<QLabel*>())
+        if (l->text().endsWith(QLatin1String(" selected"))) count = l->text();
+      check(!box->isChecked() && count == QLatin1String("0 selected"),
+            qPrintable(QStringLiteral("…and back on view it is still unselected, the bar counting none (%1)").arg(count)));
     }
   }
 

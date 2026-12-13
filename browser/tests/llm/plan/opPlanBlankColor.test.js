@@ -10,7 +10,6 @@ import { plan, ok, bad, makeStub, dropsWithWarning } from '../../helpers/opPlanR
 test('blankColor: hex or CSS name; non-blank projects note + skip via the capability', async () => {
   assert.deepStrictEqual(ok({ op: 'blankColor', color: '#dbeafe' }), { op: 'blankColor', color: '#dbeafe' });
   ok({ op: 'blankColor', color: 'lavender' });
-  bad({ op: 'blankColor' });
   bad({ op: 'blankColor', color: '#dbe' });
   bad({ op: 'blankColor', color: 'not a color' });
 
@@ -31,9 +30,7 @@ test('blankColor: hex or CSS name; non-blank projects note + skip via the capabi
 
 test('openProject: name 1..120; notes surface; a fresh project resets the §1 re-mapping', async () => {
   assert.deepStrictEqual(ok({ op: 'openProject', name: ' Cat ' }), { op: 'openProject', name: 'Cat' });
-  bad({ op: 'openProject' });
   bad({ op: 'openProject', name: '' });
-  bad({ op: 'openProject', name: 'x'.repeat(121) });
 
   const opened = [];
   const { stub, calls } = makeStub();
@@ -56,8 +53,6 @@ test('openProject: name 1..120; notes surface; a fresh project resets the §1 re
 test('incognito: boolean on; the facade\'s non-blank throw becomes a note + skip', async () => {
   assert.deepStrictEqual(ok({ op: 'incognito', on: true }), { op: 'incognito', on: true });
   assert.deepStrictEqual(ok({ op: 'incognito', on: false }), { op: 'incognito', on: false });
-  bad({ op: 'incognito' });
-  bad({ op: 'incognito', on: 'yes' });
 
   // A blank editor toggles; the loaded one throws → note, the plan survives.
   const blank = makeStub({ imageSize: undefined });

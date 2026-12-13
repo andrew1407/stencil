@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import os
+import unittest
 
 from pystencil import scriptpaths
 from pystencil._script import parse_script
@@ -156,6 +157,8 @@ class NoRedoTests(NativeCase):
       with self.subTest(case=case["name"]), parse_script(case["script"]) as program:
         self.assertNotIn("redo", [op.kind for op in program.ops])
 
+
+class RunnerTableTests(unittest.TestCase):
   def test_no_runner_table_carries_a_redo(self):
     self.assertNotIn("redo", HANDLERS)
     self.assertNotIn("redo", ACTIONS)

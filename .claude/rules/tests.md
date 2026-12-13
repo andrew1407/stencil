@@ -55,13 +55,13 @@ raise one only when its suite has grown well past it.
 
 | Surface | Where |
 |---|---|
-| browser, browser-extension, vscode-extension | `package.json` `stencil.testFloor` — `tools/repo/testRun.mjs` reads the TAP total of a bare `npm test` and holds it to the floor; `tests/testFloor.test.js` keeps the key and the script in place |
+| browser, browser-extension, vscode-extension | `package.json` `stencil.testFloor` — `tools/repo/testRun.mjs` reads the TAP total of a bare `npm test` and holds it to the floor, and each folder named in `stencil.testFloors` to its own (`tests/*` counts the files directly in `tests/` alone, so the root's lints and walkers keep their own floor); `tests/testFloor.test.js` keeps the key and the script in place |
 | e2e | `tests/specGuard.test.js` — counts `test(` declarations and proves every spec is claimed by a Playwright project; `npm test` runs it first |
 | core | `tests/testMain.cpp` — doctest's own registry |
 | desktop | `tests/testFloor.headless.cpp` — parses the generated `CTestTestfile.cmake` |
 | cli | `tests/test_floor_test.zig` — scans declarations |
 | mcp | `tests/test_floor_test.rs` — scans declarations, and checks every `harness = false` walker is still in `Cargo.toml` |
-| pystencil | `tests/test_count_floor.py` — `defaultTestLoader.discover` |
+| pystencil | `tests/test_count_floor.py` — `defaultTestLoader.discover`, and a whole-suite run must also execute (run minus skipped) the floor; `STENCIL_SKIP_NATIVE` is the only opt-out |
 | server | `internal/lint/testfloor_test.go` — scans declarations |
 | bot | `TestCountFloorTests.cs` — reflects over the assembly, expanding every theory's rows |
 
@@ -100,7 +100,7 @@ The conformance corpora under `common/fixtures/` work the same way — `layout/`
 `deepLink/`, `stencilProject/`, the server wire corpus in `server/` (REST exchanges and feed frames, walked by the Go server's handlers and hub and by every client's request builder and decoder; a client walks each case it makes and names the rest), the SSRF hosts in `net/hosts.json` (judged against
 `common/config/net/blockedRanges.json`) and the image-header cases in `imageHeader/` — each
 walked by every surface its `_schema.md` names; `cli/` (the stderr grammar the CLI prints and
-mcp and bot parse) names its walkers in each file's `_comment`. A guard or sniffer change adds its case there,
+mcp and bot parse, and in `argv.json` the command line both build for one edit request) names its walkers in each file's `_comment`. A guard or sniffer change adds its case there,
 never a surface-local table.
 
 `node --test` never loads wasm; it always exercises the JS fallback. The wasm-parity test

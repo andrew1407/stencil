@@ -1,22 +1,12 @@
-// MainWindow GUI e2e — what a browser drag hands over, ranked into the order it is tried.
+// MainWindow GUI e2e — a browser drag dropped on the window: the bitmap it carries opens, a link alone is refused,
+// and a web URL it names is the page's choice, fetched at the strict tier (no loopback).
+// The ranking itself (wrapped avatar, escaped src, moz-url, UTF-16 html, gallery) is dropSources.headless.
 // Shared ground (helpers, the loaded window, the motion pins) is in MainWindow.gui.hpp.
 #include "../../MainWindow.gui.hpp"
 #include "notificationsParts.hpp"
 
 namespace {
-  const QString AVATAR = QStringLiteral("https://avatars.githubusercontent.com/u/43030001?v=4");
   const QString LINK = QStringLiteral("https://github.com/account");
-
-  // What Chrome puts on a logged-in GitHub avatar drag: the WRAPPER link in the url list,
-  // the picture itself only in the html fragment.
-  void setChromeAvatarDrag(QMimeData& mime, const QString& src) {
-    mime.setUrls({QUrl(LINK)});
-    mime.setHtml(QStringLiteral("<a href=\"/account\"><img class=\"avatar\" src=\"%1\" /></a>")
-                     .arg(src));
-    mime.setText(LINK);
-  }
-
-  const QString FULL_SIZE = QStringLiteral("https://example.com/full.jpg");
   const QSize BITMAP_SIZE{37, 23};
 
   // What Chrome hands over beside the urls: the picture it already rendered. An odd size, so
@@ -41,7 +31,7 @@ namespace {
   // Qt routes a drag to the WINDOW, which picks the child under the point and forwards: a drop
   // sent straight to a widget is discarded, and only this path can be taken by the chat dock.
   void dragTo(MainWindow& win, const QMimeData& mime, const QPoint& at, QEvent::Type type) {
-    QDragMoveEvent ev(at, Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier, type);
+    QDragMoveEvent ev(QPointF(at), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier, type);
     QApplication::sendEvent(win.windowHandle(), &ev);
   }
 
@@ -57,77 +47,6 @@ class MainWindowGuiTest : public QObject {
 
  private slots:
   void initTestCase() { prepareGuiTestCase(); }
-
-  // A wrapped avatar must be opened as the PICTURE, not as the account page the <a> points at.
-  void aWrappedAvatarRanksTheImgSrcAheadOfItsLink() {
-    MainWindow win(nullptr, /*restoreLast=*/false);
-    win.resize(1000, 700);
-    win.show();
-    QVERIFY(QTest::qWaitForWindowExposed(&win));
-
-    QMimeData mime;
-    setChromeAvatarDrag(mime, AVATAR);
-    dropOn(win, mime, QPoint(120, 300));
-    QVERIFY2(win.mediaLoader, "the drop never reached the media loader");
-    const QStringList ranked = win.mediaLoader->rankedSources();
-    QVERIFY2(ranked.size() >= 2, qPrintable(QStringLiteral("only one candidate: %1")
-                                                .arg(ranked.join(QLatin1Char(' ')))));
-    QCOMPARE(ranked.value(0), AVATAR);
-    QVERIFY2(ranked.contains(LINK), "the link stays on as a fallback");
-  }
-
-  // A drag fragment is SERIALISED html, so its src arrives escaped; a literal "&amp;" in the
-  // query is a url that resolves to nothing.
-  void anEscapedImgSrcIsDecodedBeforeItIsFetched() {
-    MainWindow win(nullptr, /*restoreLast=*/false);
-    win.resize(1000, 700);
-    win.show();
-    QVERIFY(QTest::qWaitForWindowExposed(&win));
-
-    QMimeData mime;
-    setChromeAvatarDrag(mime, QStringLiteral(
-        "https://avatars.githubusercontent.com/u/43030001?s=64&amp;v=4"));
-    dropOn(win, mime, QPoint(120, 300));
-    QVERIFY(win.mediaLoader);
-    QCOMPARE(win.mediaLoader->rankedSources().value(0),
-             QStringLiteral("https://avatars.githubusercontent.com/u/43030001?s=64&v=4"));
-  }
-
-  // Some sources fill text/x-moz-url ("URL\ntitle") and nothing else.
-  void aMozUrlOnlyDragStillCarriesThePicture() {
-    MainWindow win(nullptr, /*restoreLast=*/false);
-    win.resize(1000, 700);
-    win.show();
-    QVERIFY(QTest::qWaitForWindowExposed(&win));
-
-    QMimeData mime;
-    mime.setUrls({QUrl(LINK)});
-    mime.setData(QStringLiteral("text/x-moz-url"),
-                 QStringLiteral("https://example.com/cat.png\nCat").toUtf8());
-    dropOn(win, mime, QPoint(120, 300));
-    QVERIFY2(win.mediaLoader, "a moz-url drag was refused outright");
-    QCOMPARE(win.mediaLoader->rankedSources().value(0),
-             QStringLiteral("https://example.com/cat.png"));
-  }
-
-  // Chrome may hand Qt UTF-16 with a BOM; read by the BOM, the fragment parses like any other.
-  void aUtf16HtmlFragmentIsStillRead() {
-    MainWindow win(nullptr, /*restoreLast=*/false);
-    win.resize(1000, 700);
-    win.show();
-    QVERIFY(QTest::qWaitForWindowExposed(&win));
-
-    const QString html =
-        QStringLiteral("<a href=\"/account\"><img src=\"%1\" /></a>").arg(AVATAR);
-    QByteArray utf16 = QStringEncoder(QStringEncoder::Utf16LE).encode(html);
-    utf16.prepend("\xFF\xFE", 2);
-    QMimeData mime;
-    mime.setUrls({QUrl(LINK)});
-    mime.setData(QStringLiteral("text/html"), utf16);
-    dropOn(win, mime, QPoint(120, 300));
-    QVERIFY(win.mediaLoader);
-    QCOMPARE(win.mediaLoader->rankedSources().value(0), AVATAR);
-  }
 
   // A logged-in avatar is wrapped in an <a>, so nothing in the drag NAMES an image — but Chrome
   // handed over the picture itself, and that beats fetching the account page behind it.
@@ -152,25 +71,6 @@ class MainWindowGuiTest : public QObject {
     for (const QLabel* toast : win.findChildren<QLabel*>())
       QVERIFY2(!toast->text().contains(QStringLiteral("Not a readable")),
                qPrintable(toast->text()));
-  }
-
-  // A gallery lists the FULL SIZE and renders a thumbnail, so a url that names an image still
-  // wins; the bitmap only drops in behind it.
-  void aGalleryDragStillPrefersTheUrlThatNamesAnImage() {
-    MainWindow win(nullptr, /*restoreLast=*/false);
-    win.resize(1000, 700);
-    win.show();
-    QVERIFY(QTest::qWaitForWindowExposed(&win));
-
-    QMimeData mime;
-    mime.setUrls({QUrl(FULL_SIZE)});
-    mime.setImageData(dragBitmap());
-    dropOn(win, mime, QPoint(120, 300));
-    QVERIFY2(win.mediaLoader, "the drop never reached the media loader");
-    const QStringList ranked = win.mediaLoader->rankedSources();
-    QCOMPARE(ranked.value(0), FULL_SIZE);
-    QVERIFY2(isBitmapSource(ranked.value(1)),
-             qPrintable(QStringLiteral("second is %1").arg(ranked.value(1).left(64))));
   }
 
   // Preview and a raw pixel paste carry a bitmap and nothing else; it takes the same one path.
@@ -220,6 +120,25 @@ class MainWindowGuiTest : public QObject {
       }
     }
     QVERIFY2(said, "the toast must say the drag carried a link");
+  }
+
+  // A page can name the user's own localhost in a drag; the drop fetches it strict, as a link's source.
+  void aDroppedWebUrlIsFetchedStrict() {
+    MainWindow win(nullptr, /*restoreLast=*/false);
+    win.resize(1000, 700);
+    win.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&win));
+
+    const QString local = QStringLiteral("http://127.0.0.1:9/pic.png");
+    QMimeData mime;
+    mime.setUrls({QUrl(local)});
+    mime.setText(local);
+    dropOn(win, mime, QPoint(120, 300));
+    QVERIFY2(win.mediaLoader, "the drop never reached the media loader");
+    QString failed;
+    connect(win.mediaLoader, &stencil::gui::MediaLoader::failed, this, [&failed](const QString& m) { failed = m; });
+    QTRY_VERIFY_WITH_TIMEOUT(!failed.isEmpty(), 5000);
+    QVERIFY2(failed.contains(QStringLiteral("internal/blocked host")), qPrintable(failed));
   }
 };
 

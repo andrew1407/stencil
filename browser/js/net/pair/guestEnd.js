@@ -1,6 +1,6 @@
 // What a guest drops once its pairing ends (contract §7): every local project that only stood for
 // one of its host's, the editor clearing first when it shows the host's work. Its own projects
-// saved to the host and its copies stay, plain local ones. Desktop twin: app/pair/MainWindowPair.cpp.
+// saved to the host and its copies stay, plain local ones. Desktop twin: app/pair/window/PairWindow.cpp.
 import { isPairAddress } from '../../core/connection/urlRules.js';
 import { newEditor } from '../../core/launch/openFlow.js';
 import { notify } from '../../utils/dom.js';

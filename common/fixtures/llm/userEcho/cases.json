@@ -1,0 +1,233 @@
+[
+ {
+  "name": "url: written whole",
+  "text": "open https://a.example/cat.png",
+  "value": "https://a.example/cat.png",
+  "kind": "url",
+  "echoed": true
+ },
+ {
+  "name": "url: a sentence dot after it",
+  "text": "load https://a.example/cat.png.",
+  "value": "https://a.example/cat.png",
+  "kind": "url",
+  "echoed": true
+ },
+ {
+  "name": "url: a question mark after it",
+  "text": "is it https://a.example/cat.png?",
+  "value": "https://a.example/cat.png",
+  "kind": "url",
+  "echoed": true
+ },
+ {
+  "name": "url: in round brackets with a comma",
+  "text": "see (https://a.example/cat.png), please",
+  "value": "https://a.example/cat.png",
+  "kind": "url",
+  "echoed": true
+ },
+ {
+  "name": "url: in angle brackets",
+  "text": "<https://a.example/cat.png>",
+  "value": "https://a.example/cat.png",
+  "kind": "url",
+  "echoed": true
+ },
+ {
+  "name": "url: in double quotes",
+  "text": "take \"https://a.example/cat.png\" now",
+  "value": "https://a.example/cat.png",
+  "kind": "url",
+  "echoed": true
+ },
+ {
+  "name": "url: on its own line",
+  "text": "first\nhttps://a.example/cat.png\nthen crop",
+  "value": "https://a.example/cat.png",
+  "kind": "url",
+  "echoed": true
+ },
+ {
+  "name": "url: its own trailing query, then a dot",
+  "text": "open https://a.example/q?x=1.",
+  "value": "https://a.example/q?x=1",
+  "kind": "url",
+  "echoed": true
+ },
+ {
+  "name": "url: a prefix of the typed host is no echo",
+  "text": "open https://example.com/a.png",
+  "value": "https://example.co",
+  "kind": "url",
+  "echoed": false
+ },
+ {
+  "name": "url: the typed host goes on",
+  "text": "open https://example.com.evil.net/a",
+  "value": "https://example.com",
+  "kind": "url",
+  "echoed": false
+ },
+ {
+  "name": "url: the typed URL goes on into a query",
+  "text": "open https://x.example/a?b=1",
+  "value": "https://x.example/a",
+  "kind": "url",
+  "echoed": false
+ },
+ {
+  "name": "url: the typed URL goes on into a path",
+  "text": "open https://x.example/a/b.png",
+  "value": "https://x.example/a",
+  "kind": "url",
+  "echoed": false
+ },
+ {
+  "name": "url: completed by the model",
+  "text": "load https://a.example/cat",
+  "value": "https://a.example/cat.png",
+  "kind": "url",
+  "echoed": false
+ },
+ {
+  "name": "url: the tail of a longer word",
+  "text": "xhttps://a.example/cat.png",
+  "value": "https://a.example/cat.png",
+  "kind": "url",
+  "echoed": false
+ },
+ {
+  "name": "url: another letter case is not verbatim",
+  "text": "open HTTPS://A.EXAMPLE/cat.png",
+  "value": "https://a.example/cat.png",
+  "kind": "url",
+  "echoed": false
+ },
+ {
+  "name": "url: nothing typed",
+  "text": "",
+  "value": "https://a.example/cat.png",
+  "kind": "url",
+  "echoed": false
+ },
+ {
+  "name": "url: an empty value is never an echo",
+  "text": "open it",
+  "value": "",
+  "kind": "url",
+  "echoed": false
+ },
+ {
+  "name": "path: the file written whole",
+  "text": "open ~/Pictures/a.png",
+  "value": "~/Pictures/a.png",
+  "kind": "path",
+  "echoed": true
+ },
+ {
+  "name": "path: a folder the user named",
+  "text": "save it to ~/Downloads",
+  "value": "~/Downloads/cat.png",
+  "kind": "path",
+  "echoed": true
+ },
+ {
+  "name": "path: the folder with its slash",
+  "text": "save to ~/Downloads/",
+  "value": "~/Downloads/cat.png",
+  "kind": "path",
+  "echoed": true
+ },
+ {
+  "name": "path: the folder ending a sentence",
+  "text": "save it to ~/Downloads.",
+  "value": "~/Downloads/cat.png",
+  "kind": "path",
+  "echoed": true
+ },
+ {
+  "name": "path: deeper under a named folder",
+  "text": "save to ~/Pictures",
+  "value": "~/Pictures/trips/a.png",
+  "kind": "path",
+  "echoed": true
+ },
+ {
+  "name": "path: a relative folder named as a word",
+  "text": "save into out",
+  "value": "out/a.png",
+  "kind": "path",
+  "echoed": true
+ },
+ {
+  "name": "path: with a space, written whole",
+  "text": "open ~/My Pictures/cat.png",
+  "value": "~/My Pictures/cat.png",
+  "kind": "path",
+  "echoed": true
+ },
+ {
+  "name": "path: with a space, in quotes",
+  "text": "open \"~/My Pictures/cat.png\" now",
+  "value": "~/My Pictures/cat.png",
+  "kind": "path",
+  "echoed": true
+ },
+ {
+  "name": "path: its own dot-dot, written whole",
+  "text": "open ../a.png",
+  "value": "../a.png",
+  "kind": "path",
+  "echoed": true
+ },
+ {
+  "name": "path: a named file does not grant its folder's other files",
+  "text": "open ~/Downloads/cat.png",
+  "value": "~/Downloads/other.png",
+  "kind": "path",
+  "echoed": false
+ },
+ {
+  "name": "path: a named file does not grant its folder",
+  "text": "open ~/Downloads/cat.png",
+  "value": "~/Downloads",
+  "kind": "path",
+  "echoed": false
+ },
+ {
+  "name": "path: a file whose name starts like the folder",
+  "text": "open ~/Downloads.png",
+  "value": "~/Downloads/x.png",
+  "kind": "path",
+  "echoed": false
+ },
+ {
+  "name": "path: a dot-dot voids a folder grant",
+  "text": "save to ~/Downloads",
+  "value": "~/Downloads/../.ssh/x.png",
+  "kind": "path",
+  "echoed": false
+ },
+ {
+  "name": "path: the root grants nothing",
+  "text": "save to /",
+  "value": "/etc/x.png",
+  "kind": "path",
+  "echoed": false
+ },
+ {
+  "name": "path: the tail of a longer path is not that folder",
+  "text": "see /Users/me/Downloads",
+  "value": "/Downloads/x.png",
+  "kind": "path",
+  "echoed": false
+ },
+ {
+  "name": "path: nothing typed",
+  "text": "",
+  "value": "~/Pictures/a.png",
+  "kind": "path",
+  "echoed": false
+ }
+]

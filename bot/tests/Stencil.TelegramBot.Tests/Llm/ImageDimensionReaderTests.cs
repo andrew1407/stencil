@@ -3,7 +3,7 @@ using Stencil.TelegramBot.Application.Llm;
 
 namespace Stencil.TelegramBot.Tests.Llm;
 
-/// <summary>Header parsing for the contract's accepted attachment formats (§7) against tiny handcrafted byte arrays — PNG IHDR, GIF logical screen, JPEG SOFn, the three WebP flavours — plus refusal on truncated or foreign bytes.</summary>
+/// <summary>Header parsing for the contract's accepted attachment formats (§7) against tiny handcrafted byte arrays — PNG IHDR, GIF logical screen, JPEG SOFn, the three WebP flavours.</summary>
 public sealed class ImageDimensionReaderTests
 {
     internal static byte[] Png(int width, int height)
@@ -70,6 +70,7 @@ public sealed class ImageDimensionReaderTests
         return d;
     }
 
+    /// <summary>The builders above are what other suites feed the reader; its refusals are the shared corpus's (ImageHeaderCorpusTests).</summary>
     [Fact]
     public void Should_Read_Every_Accepted_Formats_Header()
     {
@@ -87,27 +88,5 @@ public sealed class ImageDimensionReaderTests
             Assert.Equal(w, width);
             Assert.Equal(h, height);
         }
-    }
-
-    [Fact]
-    public void Should_Refuse_Truncated_Or_Foreign_Bytes()
-    {
-        Assert.False(ImageDimensionReader.TryRead([], out _, out _));
-        Assert.False(ImageDimensionReader.TryRead(Png(640, 480).AsSpan(0, 20), out _, out _));
-        Assert.False(ImageDimensionReader.TryRead("not an image at all, just text bytes"u8, out _, out _));
-        // A JPEG that ends before any SOF marker.
-        Assert.False(ImageDimensionReader.TryRead([0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x04, 0x00, 0x00], out _, out _));
-        // A RIFF that is not WebP.
-        byte[] avi = new byte[30];
-        "RIFF"u8.ToArray().CopyTo(avi, 0);
-        "AVI "u8.ToArray().CopyTo(avi, 8);
-        Assert.False(ImageDimensionReader.TryRead(avi, out _, out _));
-    }
-
-    [Fact]
-    public void Should_Refuse_Zero_Dimensions()
-    {
-        Assert.False(ImageDimensionReader.TryRead(Png(0, 480), out _, out _));
-        Assert.False(ImageDimensionReader.TryRead(Gif(320, 0), out _, out _));
     }
 }

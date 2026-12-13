@@ -11,21 +11,14 @@ import (
 	"strings"
 	"testing"
 
-	"stencil/server/internal/eventbus"
-	"stencil/server/internal/filestore"
 	"stencil/server/internal/protocol"
 	"stencil/server/internal/testutil"
 )
 
 func sessionQuotaAPI(t *testing.T, quota int64) (*API, *testutil.MemStore) {
 	t.Helper()
-	fs, err := filestore.NewWithQuotas(t.TempDir(), filestore.Quotas{})
-	if err != nil {
-		t.Fatal(err)
-	}
 	st := testutil.NewMemStore()
-	return New(Deps{Projects: st, Sessions: st, Files: fs, Charges: st, SessionQuotaBytes: quota,
-		Bus: eventbus.NewInProc(), AdminToken: testAdmin}), st
+	return apiWith(t, Deps{Projects: st, Sessions: st, Charges: st, SessionQuotaBytes: quota}), st
 }
 
 func wantQuotaAnswer(t *testing.T, code int, body []byte) {
@@ -101,7 +94,7 @@ func TestSessionQuotaOffTouchesNoLedger(t *testing.T) {
 	api, st := sessionQuotaAPI(t, 0)
 	tok := issueToken(t, api, "")
 	id := createOwned(t, api, tok)
-	for _, kind := range []string{"original", "result", "variant3"} {
+	for _, kind := range []string{"original", "result", "variant3", "chat"} {
 		if rec := do(t, api, http.MethodPost, "/projects/"+id+"/files/"+kind+"?ext=png", tok, make([]byte, 4096)); rec.Code != http.StatusCreated {
 			t.Fatalf("%s: %d", kind, rec.Code)
 		}

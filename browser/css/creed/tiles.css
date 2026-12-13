@@ -75,7 +75,6 @@
     color: var(--cr-dim) !important;
     border-color: rgba(204, 218, 216, 0.24) !important;
     box-shadow: none !important;
-    text-shadow: none;
     opacity: 1 !important;
 }
 /* A dead control is grey throughout: no gold rim, no white glyph. */
@@ -104,7 +103,6 @@ textarea:not(.script-input)):focus, :root[data-skin="creed"] :is(.script-editor-
     border-color: var(--cr-frame);
     box-shadow: 0 0 0 1px rgba(233, 215, 122, 0.3);
 }
-:root[data-skin="creed"] #project-name-input:is(:read-only, :disabled) { background: transparent; border-color: transparent; }
 /* A slider is an upgrade meter: a thin pale track and a short bright bar riding it. */
 :root[data-skin="creed"] input[type="range"] { appearance: none; height: 8px; background: transparent; cursor: pointer; }
 :root[data-skin="creed"] input[type="range"]::-webkit-slider-runnable-track {
@@ -156,7 +154,7 @@ textarea:not(.script-input)):focus, :root[data-skin="creed"] :is(.script-editor-
 /* Tabs: pale words on the glass; chosen, pale gold over a gold underline. */
 :root[data-skin="creed"] .oi-tabs { border-bottom-color: var(--cr-rule); }
 :root[data-skin="creed"] .oi-tab {
-    background: transparent; border: 0; color: var(--cr-muted); box-shadow: none; border-radius: 0;
+    border: 0; color: var(--cr-muted); border-radius: 0;
     font-family: var(--cr-face);
 }
 :root[data-skin="creed"] .oi-tab:hover:not(:disabled) { color: var(--cr-ink); }

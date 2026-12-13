@@ -1,4 +1,5 @@
 #include "frames.hpp"
+#include "../skin/framedLook.hpp"
 
 #include "lift.hpp"
 #include "studio.hpp"
@@ -160,16 +161,11 @@ namespace stencil::support {
 
   // The widget's own paint, let through this filter, its words on their shadow.
   bool FeelStencilFrames::paintShadowed(QWidget* w, QPaintEvent* e, const QVector<TextShadow>& shadows, const QRect& within) {
-    inside.insert(w);
-    const bool painted = paintWithTextShadow(w, e, shadows, within);
-    inside.remove(w);
-    return painted;
+    return paintInside(inside, w, [&] { return paintWithTextShadow(w, e, shadows, within); });
   }
 
   bool FeelStencilFrames::paintOver(QWidget* w, QPaintEvent* e) {
-    inside.insert(w);
-    QCoreApplication::sendEvent(w, e);
-    inside.remove(w);
+    paintOwnFirst(inside, w, e);
     QPainter p(w);
     const FlTokens& t = feelStencilTokensNow();
     if (isGround(w) || isSkyShell(w)) {
@@ -182,10 +178,10 @@ namespace stencil::support {
     return true;
   }
 
-  // The light's own frame, standing aside for other motion.
+  // The light's own frame, beside every other motion.
   bool FeelStencilFrames::isBeatDue() {
     const qint64 beat = lightMs();
-    if (beat == lastBeat || !FramePulse::instance().ambientMayBeat(lastBeat, beat)) return false;
+    if (beat == lastBeat) return false;
     lastBeat = beat;
     return true;
   }

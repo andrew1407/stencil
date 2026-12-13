@@ -1,12 +1,7 @@
       /* tiles.css: every button a flat square tile in the accent's hue, its words and pictogram on the tile's ink; under
          the pointer it shines in its corner (its shadow and grow are the painted lift), chosen it stays flat in the lift's
          white frame; dead, the washed-out tile. */
-      QToolButton, QToolButton:pressed, QToolButton[zoomFit="true"], QToolButton#controlsPill, QToolButton#drawFaceBtn,
-      QToolButton[nameAffordance="true"], QToolButton[chatAccent="true"], QToolButton[toolFill="accent"],
-      QToolButton[drawToggle="idle"], QToolButton[toolGhostBox="true"], QPushButton, QPushButton:pressed,
-      QPushButton[modalDangerGhost="true"], QPushButton[accentCta="true"], QPushButton[successCta="true"], QPushButton#chatSuggestChip, QPushButton#oiChooseBtn, QPushButton#cropAlbumBtn,
-      QWidget#selectedLineCard QPushButton#selectedLineDeselect,
-      QComboBox:!editable, QCheckBox#formulaPill {
+      %TILES% {
         color: %FL_ON_TILE%; background: %FL_TILE%; border: 1px solid transparent; border-radius: 0; font-family: %FL_FACE%;
       }
       QToolButton:hover, QToolButton[toolGhostBox="true"]:hover, QToolButton[nameAffordance="true"]:hover,
@@ -17,8 +12,7 @@
       QCheckBox#formulaPill:checked:hover, QPushButton[primaryCta="true"]:hover {
         color: %FL_ON_TILE%; background: %FL_TILE_LIT%; border: 1px solid transparent;
       }
-      QToolButton:checked, QToolButton[drawToggle="on"], QToolButton[toolGhostBox="true"]:checked, QCheckBox#formulaPill:checked,
-      QPushButton[primaryCta="true"] {
+      %TILES_CHOSEN% {
         color: %FL_ON_TILE%; background: %FL_TILE%; border: 1px solid transparent;
       }
       QPushButton#dangerButton, QPushButton[dangerCta="true"], QPushButton[modalDangerGhost="true"], QToolButton[toolFill="danger"], QToolBar#mainToolbar QToolButton[toolFill="danger"],

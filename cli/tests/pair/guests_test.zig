@@ -2,54 +2,43 @@
 // its secret wiped whatever the verdict; and past the shared pool's cap only an open, joined link
 // that holds more than the crossing one is closed.
 const std = @import("std");
-const frame = @import("../../src/pair/wire/frame.zig");
 const hostMod = @import("../../src/pair/host/host.zig");
 const guests = @import("../../src/pair/host/guests.zig");
-const inboxMod = @import("../../src/pair/run/inbox.zig");
+const rig = @import("rig.zig");
 const testing = std.testing;
 
-const a = testing.allocator;
-const hello = "{\"v\":1,\"name\":\"G\",\"clientId\":\"c\",\"secret\":\"s3cret\"}";
-
-fn say(g: *hostMod.Guest, json: []const u8) void {
-    var buf: [256]u8 = undefined;
-    g.ep.receive(frame.encodeInto(&buf, .{ .type = .hello, .payload = json }), 1);
-}
+const hello = rig.helloJson("G", "c", "s3cret");
+const say = rig.sayHello;
 
 test "pair guests: a hello is judged once, and the invite's secret is gone after it, welcome or not" {
-    var threaded = std.Io.Threaded.init(a, .{});
-    defer threaded.deinit();
-    var inbox = inboxMod.Inbox{ .gpa = a, .io = threaded.io() };
-    defer inbox.deinit();
-    const h = try hostMod.Host.create(a, threaded.io(), "Host");
-    defer h.destroy();
+    var r: rig.HostRig = undefined;
+    try r.start();
+    defer r.stop();
 
-    const g = (try h.addLink(.{ .id = 1, .body = .{ .loopback = 2 }, .inbox = &inbox }, "s3cret", false, 0)).?;
+    const g = try r.guest(1, "s3cret", false);
     say(g, hello);
     try testing.expect(g.welcomed and !g.ep.closed);
     try testing.expectEqual(@as(usize, 0), g.secret_len);
     say(g, hello);
     try testing.expect(g.ep.closed and g.ep.close_code == .badStream);
 
-    const wrong = (try h.addLink(.{ .id = 3, .body = .{ .loopback = 4 }, .inbox = &inbox }, "other", false, 0)).?;
+    const wrong = try r.guest(3, "other", false);
     say(wrong, hello);
     try testing.expect(wrong.ep.closed and wrong.ep.close_code == .badSecret);
     try testing.expectEqual(@as(usize, 0), wrong.secret_len);
 }
 
 test "pair guests: eviction passes over the host's own link and a closed one, and spares a crossing link that holds most" {
-    var threaded = std.Io.Threaded.init(a, .{});
-    defer threaded.deinit();
-    var inbox = inboxMod.Inbox{ .gpa = a, .io = threaded.io() };
-    defer inbox.deinit();
-    const h = try hostMod.Host.create(a, threaded.io(), "Host");
-    defer h.destroy();
+    var r: rig.HostRig = undefined;
+    try r.start();
+    defer r.stop();
+    const h = r.h;
 
-    const own = (try h.addLink(.{ .id = 1, .body = .{ .loopback = 2 }, .inbox = &inbox }, "", true, 0)).?;
+    const own = try r.guest(1, "", true);
     var g: [3]*hostMod.Guest = undefined;
     for (&g, 0..) |*slot, i| {
         const id: u32 = @intCast(2 * i + 3);
-        slot.* = (try h.addLink(.{ .id = id, .body = .{ .loopback = id + 1 }, .inbox = &inbox }, "s3cret", false, 0)).?;
+        slot.* = try r.guest(id, "s3cret", false);
         say(slot.*, hello);
     }
     own.ep.rx.held = 9000;

@@ -74,12 +74,12 @@ class LayoutSerializationTests(unittest.TestCase):
       image_width=100,
       image_height=200,
       image_filter="bw",
-      crop_rect={"x": 1, "y": 2, "width": 3, "height": 4},
+      crop_rect={"x": 1, "y": 2, "w": 3, "h": 4},
       rotation_quarters=1,
     )
     out = layout.to_dict()
     self.assertEqual(out["imageFilter"], "bw")
-    self.assertEqual(out["cropRect"], {"x": 1, "y": 2, "width": 3, "height": 4})
+    self.assertEqual(out["cropRect"], {"x": 1, "y": 2, "w": 3, "h": 4})
     self.assertEqual(out["rotationQuarters"], 1)
     # filter_color stayed None, so its key must be absent.
     self.assertNotIn("filterColor", out)
@@ -108,7 +108,7 @@ class LayoutSerializationTests(unittest.TestCase):
       lines=[Line(points=[Point(1.0, 1.0), Point(2.0, 2.0)], color="#FF0000")],
       image_filter="sepia",
       filter_color=None,
-      crop_rect={"x": 0, "y": 0, "width": 50, "height": 50},
+      crop_rect={"x": 0, "y": 0, "w": 50, "h": 50},
       rotation_quarters=2,
     )
     restored = Layout.from_json(layout.to_json())
@@ -175,11 +175,6 @@ class LayoutSerializationTests(unittest.TestCase):
     self.assertTrue(restored.allow_formulas)
     self.assertEqual(restored.formula_x, "x*2")
     self.assertEqual(restored.formula_y, "y/3")
-
-  def test_parse_is_alias_for_from_json(self):
-    """parse() and from_json() produce equal results."""
-    text = '{"imageWidth": 5, "imageHeight": 6, "lines": []}'
-    self.assertEqual(Layout.parse(text), Layout.from_json(text))
 
   def test_to_json_indent(self):
     """Pretty-printing produces multi-line JSON without changing data."""

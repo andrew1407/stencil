@@ -66,3 +66,11 @@ test "a pasted picture path the host claims becomes its marker; one it declines 
     try testing.expectEqualStrings("read /tmp/notes.txt", kept);
     try testing.expectEqual(@as(usize, 0), other.held);
 }
+
+test "a paste past max_line fills the line and drops the rest, and a key typed after it adds nothing" {
+    const long: [le.max_line + 900]u8 = @splat('b');
+    const keys = "\x1b[200~" ++ long ++ "\x1b[201~x\r";
+    const line = try readPasted(keys, null);
+    try testing.expectEqual(@as(usize, le.max_line), line.len);
+    try testing.expect(std.mem.allEqual(u8, line, 'b'));
+}

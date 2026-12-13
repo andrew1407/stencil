@@ -10,7 +10,9 @@
 static constexpr std::size_t kMinRegisteredCases = 380;
 
 TEST_CASE("suite floor: the core doctest registry has not collapsed") {
-  const std::size_t registered = doctest::detail::getRegisteredTests().size();
+  // The cases a default run executes: the opt-in bench suite is registered but skipped.
+  std::size_t registered = 0;
+  for (const auto& tc : doctest::detail::getRegisteredTests()) registered += tc.m_skip ? 0 : 1;
   CHECK_MESSAGE(registered >= kMinRegisteredCases,
                 "core suite collapsed to " << registered << " doctest cases, floor is "
                                            << kMinRegisteredCases);

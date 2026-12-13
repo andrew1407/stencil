@@ -134,6 +134,7 @@ class TlsContextTest(unittest.TestCase):
       raise OSError("stop here")
 
     conn = ServerConnection("https://host:8090", token="t", verify=False)
+    conn._name_refused = ""  # no DNS lookup of the made-up name
     with mock.patch.object(server_http, "_no_redirect_opener", opener):
       with self.assertRaises(OSError):
         conn.list_projects()

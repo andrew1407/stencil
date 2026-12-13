@@ -73,8 +73,6 @@ test('clearing an incognito editor keeps it incognito; a plain reset ends it', (
   assert.deepEqual([storage.incognito, storage.temporary, storage.activeId], [true, true, null]);
   storage.newTemporary();
   assert.equal(storage.incognito, false, 'a new editor is no longer incognito');
-  assert.match(src('../../../js/ui/bindings/controls/toolbarButtons.js'),
-    /newTemporary\(\{ incognito: app\.storage\.incognito \}\)/, 'the trash button clears without leaving incognito');
 });
 
 test('adoptIncognitoHere over a real Storage keeps the conversation and ends incognito', (t) => {

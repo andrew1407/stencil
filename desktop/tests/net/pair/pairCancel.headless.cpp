@@ -19,6 +19,7 @@
 #include <QJsonArray>
 
 #include "../../support/check.hpp"
+#include "../../support/pump.hpp"
 
 using namespace stencil::net::pair;
 using stencil::net::ServerClient;
@@ -28,15 +29,7 @@ namespace {
 
   const QString SECRET = QStringLiteral("AAECAwQFBgcICQoLDA0ODw");
 
-  bool pumpUntil(const std::function<bool()>& ready, int ms = 4000) {
-    QElapsedTimer t;
-    t.start();
-    while (!ready() && t.elapsed() < ms) {
-      QCoreApplication::processEvents(QEventLoop::AllEvents, 5);
-      QThread::msleep(1);
-    }
-    return ready();
-  }
+  const stencil::test::Pump pumpUntil{4000, stencil::test::PACE_5MS_SLEEP_1};
 
   // One end of an in-memory link whose frames reach the other `delayMs` apart, in order.
   class DelayLink : public PairLink {

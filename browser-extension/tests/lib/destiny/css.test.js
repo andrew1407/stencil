@@ -50,3 +50,13 @@ test('reduced motion stills the smoke and the mark', () => {
 test('every rule is the skin\'s own: nothing reaches a page without data-skin="destiny"', () => {
   for (const sel of selectors(sheets)) assert.ok(sel.startsWith(':root[data-skin="destiny"]'), sel);
 });
+
+// A sheet slides one tile right a loop, so it overhangs the left edge by the wider tile whatever the page's width
+// (a 400 px popup's 60% is 240 px: the far sheet would slide clear of it).
+test('the smoke sheets overhang the left edge by a whole far tile, as the browser\'s do', () => {
+  for (const [name, css] of [['browser', browser], ['extension', sheets]]) {
+    const far = Number(/@keyframes ds-smoke-far\s*\{[^}]*\}[^}]*translate3d\((\d+)px/.exec(css)[1]);
+    const left = /body::after \{\s*content: ''; position: fixed; inset: -20% -10% -20% ([^;]+);/.exec(css)[1];
+    assert.equal(left, `min(-60%, -${far}px)`, name);
+  }
+});

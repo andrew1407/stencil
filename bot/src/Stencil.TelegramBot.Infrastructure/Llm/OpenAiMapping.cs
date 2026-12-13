@@ -56,16 +56,18 @@ internal sealed class OpenAiMapping : IProviderMapping
             throw new LlmException(_noContent);
         }
         JsonElement choice = choices[0];
+        ReplyImageCaps caps = ProvidersAsset.ReplyImages;
+        JsonElement message = choice.TryGetProperty("message", out JsonElement m) ? m : default;
+        (string? text, List<LlmImage?> pictures) = readMessage(message, caps);
         switch (JsonRead.ReadString(choice, "finish_reason"))
         {
             case "length":
                 throw ProviderReply.Truncated();
             case "content_filter":
-                throw new LlmException("The AI declined the request (content filter).", LlmFailure.REFUSAL);
+                throw new LlmException(
+                    string.IsNullOrEmpty(text) ? "The AI declined the request." : $"The AI declined: {text}",
+                    LlmFailure.REFUSAL);
         }
-        ReplyImageCaps caps = ProvidersAsset.ReplyImages;
-        JsonElement message = choice.TryGetProperty("message", out JsonElement m) ? m : default;
-        (string? text, List<LlmImage?> pictures) = readMessage(message, caps);
         LlmReply reply = ReplyImages.Keep(new LlmReply(text ?? ""), pictures, caps);
         // §6.6: a null content is a blank reply only when a picture was kept.
         return text is not null || reply.Images.Count > 0

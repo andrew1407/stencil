@@ -7,6 +7,7 @@ class QCheckBox;
 class QColor;
 class QHBoxLayout;
 class QMainWindow;
+class QMenu;
 class QPoint;
 class QScrollArea;
 class QWidgetAction;
@@ -21,6 +22,7 @@ namespace stencil::gui {
   class Notifications;
   class ProjectHost;
   class ScriptHost;
+  class StayOpenMenu;
   class StyleControls;
   class ThemePainter;
   class UnitsController;
@@ -68,6 +70,8 @@ namespace stencil::gui {
     void buildContextActions();
     void buildDrawNowActions();
     void buildContextStyleActions();
+    void buildStyleSpins();    // the point-size and thickness rows, kept in step with the toolbar
+    void buildFilterRows();    // the filter radios and the tint picker
     void buildContextTooltipActions();
     void buildUnitActions();
     QHBoxLayout* makeContextMenuRow(QWidgetAction*& act, int topM = 4, int botM = 4);
@@ -77,6 +81,10 @@ namespace stencil::gui {
     void showContextMenuFromKeyboard();
 
    private:
+    // showContextMenu's runs (CanvasContextMenuShow.cpp): Make a copy, Fullscreen, Close, Assistant and
+    // Script (the script submenu returned); then Draw, Points/Lines and the four settings submenus.
+    StayOpenMenu* addProjectAndAssistantRows(QMenu& menu);
+    void addDrawAndStyleRows(QMenu& menu);
     QMainWindow& w;
     Hooks hooks;
   };

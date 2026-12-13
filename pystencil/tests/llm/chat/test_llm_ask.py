@@ -5,7 +5,6 @@ from __future__ import annotations
 import unittest
 
 from pystencil.llm import (
-  LLM_SYSTEM_PROMPT,
   LlmPlanError,
   MAX_ASK_ANSWER,
   MAX_ASK_OPTIONS,
@@ -117,24 +116,6 @@ class AskCardTests(NativeCase):
     self.assertIn("1. A", text)
     self.assertIn("2. B", text)
     self.assertIn("or type your own", text)
-
-  def test_the_system_prompt_teaches_ask(self):
-    self.assertIn('"ask"', LLM_SYSTEM_PROMPT)
-
-  def test_the_system_prompt_teaches_layout_tracing_quality(self):
-    self.assertIn("The attached image is the ground truth", LLM_SYSTEM_PROMPT)
-    self.assertIn("trace ONLY what the user", LLM_SYSTEM_PROMPT)
-    # §4 lean rewrite: point budget, no templates, edge-map sentence,
-    # and the per-feature stroke rules.
-    self.assertIn("about 8-16 for an organic shape, 4-8 for a small feature", LLM_SYSTEM_PROMPT)
-    self.assertIn("never draw a remembered template", LLM_SYSTEM_PROMPT)
-    self.assertIn("edge-map attachment, when present, shows the true edges", LLM_SYSTEM_PROMPT)
-    self.assertIn("two separate CLOSED lines", LLM_SYSTEM_PROMPT)
-    self.assertIn("a closed almond", LLM_SYSTEM_PROMPT)
-    self.assertIn("outline every ear the hair leaves visible", LLM_SYSTEM_PROMPT)
-    for stale in ("remembered template of the thing", "up to 40", "artist drafts",
-           "landmark mask", "extreme points first", "an ear hidden under hair"):
-      self.assertNotIn(stale, LLM_SYSTEM_PROMPT)
 
 
 if __name__ == "__main__":

@@ -47,8 +47,7 @@ class MainWindowGuiTest : public QObject {
     const QRect before = viewport(win);
     win.openPathFromOS(guiTestImage());
     QTRY_VERIFY(win.canvas->hasImage());
-    QTest::qWait(100);
-    QVERIFY2(!win.tools.dropHint->isVisible() && win.tools.dropHintSlot->height() == 0, "a picture open folds the hint away");
+    QTRY_VERIFY2(!win.tools.dropHint->isVisible() && win.tools.dropHintSlot->height() == 0, "a picture open folds the hint away");
     // The read-out takes the hint's place in the one slot (frame.css .canvas-foot): the canvas keeps the difference.
     QVERIFY2(viewport(win).bottom() >= before.bottom(), "the canvas shrank as the read-out took the hint's place");
     QVERIFY2(footRoom(win) <= 8, qPrintable(QStringLiteral("%1px left under the readout").arg(footRoom(win))));
@@ -68,14 +67,12 @@ class MainWindowGuiTest : public QObject {
       QCOMPARE(stencil::support::isVice(), vice);
       QVERIFY2(win.tools.dropHintFold->fits() && win.tools.dropHint->isVisible(), "an empty editor wide enough shows the hint");
       win.tools.dropHintSlot->setMaximumWidth(260);   // a canvas column narrower than the window's floor allows
-      QTest::qWait(150);
-      QVERIFY2(!win.tools.dropHintFold->fits(), qPrintable(QStringLiteral("still fits at %1px").arg(win.tools.dropHintSlot->width())));
-      QVERIFY2(!win.tools.dropHint->isVisible() && win.tools.dropHintSlot->height() == 0, "a hint past two lines folds away, never clipped");
+      QTRY_VERIFY2(!win.tools.dropHintFold->fits(), qPrintable(QStringLiteral("still fits at %1px").arg(win.tools.dropHintSlot->width())));
+      QTRY_VERIFY2(!win.tools.dropHint->isVisible() && win.tools.dropHintSlot->height() == 0, "a hint past two lines folds away, never clipped");
       QVERIFY2(footRoom(win) <= 8, qPrintable(QStringLiteral("%1px left under the readout").arg(footRoom(win))));
       if (vice) save(win, "drop-hint-narrow-desktop.png");
       win.tools.dropHintSlot->setMaximumWidth(QWIDGETSIZE_MAX);
-      QTest::qWait(150);
-      QVERIFY2(win.tools.dropHint->isVisible(), "wide again, the hint returns");
+      QTRY_VERIFY2(win.tools.dropHint->isVisible(), "wide again, the hint returns");
     }
   }
 
@@ -98,8 +95,7 @@ class MainWindowGuiTest : public QObject {
   // An open swaps the hint for the read-out in one beat (browser .canvas-foot): the canvas a picture arrives on never
   // grows under it after the arrival has measured it.
   void anOpenSwapsTheSlotInOneBeat() {
-    const QByteArray held = qgetenv("STENCIL_NO_ANIM");
-    qputenv("STENCIL_NO_ANIM", "");
+    const auto motion = withMotion();
     MainWindow win(nullptr, /*restoreLast=*/false);
     win.resize(1400, 900);
     win.show();
@@ -114,7 +110,6 @@ class MainWindowGuiTest : public QObject {
       slot << win.tools.dropHintSlot->height();
       QTest::qWait(16);
     }
-    qputenv("STENCIL_NO_ANIM", held);
     QVERIFY(win.canvas->hasImage());
     QVERIFY2(std::all_of(slot.begin(), slot.end(), [](int h) { return h == 0; }), "the hint folded over frames");
     QVERIFY2(std::all_of(canvas.begin(), canvas.end(), [&](int h) { return h == canvas.first(); }), "the canvas moved after the open");

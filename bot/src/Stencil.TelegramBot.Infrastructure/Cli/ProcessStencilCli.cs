@@ -199,7 +199,7 @@ public sealed class ProcessStencilCli : IStencilCli
         {
             string bin = StencilCliLocator.FindCli(_options.CliPath);
             ProcessOutcome outcome = await ProcessRunner
-                .RunAsync(bin, argv, _options.CliTimeout, ct, _noColor, workingDirectory, stdin)
+                .RunAsync(bin, [_flagNoLaunchLinks, .. argv], _options.CliTimeout, ct, _noColor, workingDirectory, stdin)
                 .ConfigureAwait(false);
             return outcome switch
             {
@@ -221,6 +221,9 @@ public sealed class ProcessStencilCli : IStencilCli
     // loopback refusal (RemoteImageUrl) through the CLI: a chat's URL is never the operator's own.
     private static readonly IReadOnlyDictionary<string, string> _noColor =
         new Dictionary<string, string> { ["NO_COLOR"] = "1", ["STENCIL_FETCH_STRICT"] = "1" };
+
+    // Leads every argv: a launch link a chat hands over is refused, never read as a server to open.
+    private const string _flagNoLaunchLinks = "--no-launch-links";
 
     private readonly record struct CliOutput(bool Success, string Stderr, string Stdout);
 }

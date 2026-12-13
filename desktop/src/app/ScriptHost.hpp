@@ -39,6 +39,13 @@ namespace stencil::gui {
       std::function<int(QDialog&, QAction* opener)> execPopover;
       std::function<void()> reopenScriptFlyout;
       std::function<void()> refreshAfterEdit;   // the actions, the selection, the image size and the autosave
+      std::function<quint64()> loadFailures;    // DocumentSource::loadFailures
+    };
+    // Where the window stood before a linked picture's load: the canvas original's cacheKey and the
+    // failed-load count, so the wait ends when either moves.
+    struct LinkedPictureWait {
+      qint64 pictureBefore = 0;
+      quint64 failuresBefore = 0;
     };
     explicit ScriptHost(Hooks hooks) : hooks(std::move(hooks)) {}
 
@@ -48,17 +55,17 @@ namespace stencil::gui {
     void refreshAfterScript();
     void runScriptFromFile(const QString& path);
 
-    /* A script a stencil:// link carried, once the picture it named has landed (`pictureBefore`
-     * is the canvas original's cacheKey before that load; none = no picture was asked for): it
-     * opens in the Script window, whatever `scriptMode` the link names — a link never runs it. */
-    void adoptLinkedScript(const QString& text, std::optional<qint64> pictureBefore);
+    /* A script a stencil:// link carried, once the picture it named has landed or failed (none = no
+     * picture was asked for) and no other window's question is up: it opens in the Script window,
+     * whatever `scriptMode` the link names — a link never runs it. */
+    void adoptLinkedScript(const QString& text, std::optional<LinkedPictureWait> wait);
+    // The run's hold on the plan gate, released when its last holder drops it; null (and said)
+    // while a plan or another script holds the canvas.
+    std::shared_ptr<void> holdPlanGate();
 
    private:
     void reportRun(const ScriptRunResult& result) const;
     static ScriptRunRules linkRules();
-    // The run's hold on the plan gate, released when its last holder drops it; null (and said)
-    // while a plan or another script holds the canvas.
-    std::shared_ptr<void> holdPlanGate();
 
     Hooks hooks;
   };

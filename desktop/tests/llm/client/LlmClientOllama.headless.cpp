@@ -1,4 +1,6 @@
-// The ollama and OpenAI-compatible wires, and an expired server session.
+// The ollama and OpenAI-compatible wires beyond the walked providerWire corpus (llmWireFixturesWalk: bodies, auth,
+// images, reply extraction): the canonical system prompt, the default base URLs and canon paths, a trailing slash,
+// and an expired server session.
 #include "llmClientParts.hpp"
 
 namespace llmclient {
@@ -18,9 +20,6 @@ namespace llmclient {
     check(t.url.path() == providerCanonEntry("ollama").value("chatPath").toString(),
           "the path is providers.json ollama chatPath");
     check(t.header("Authorization").isEmpty(), "no auth header for ollama");
-    check(t.body.value("model").toString() == "llama3.2-vision" &&
-              t.body.value("stream") == QJsonValue(false),
-          "model + stream:false in the body");
     const QJsonArray msgs = t.body.value("messages").toArray();
     check(msgs.size() == 3, "system + 2 history messages");
     const QString sys = msgs.at(0).toObject().value("content").toString();
@@ -55,22 +54,7 @@ namespace llmclient {
           "the also-accepts widenings close the s10 block, before the image bullet");
     check(sys.contains("When your actions load a NEW picture (openUrl, blank, frame)"),
           "the s7 auto-continuation paragraph is present");
-    check(!msgs.at(1).toObject().contains("images"),
-          "text-only message has no images key");
-    const QJsonObject userMsg = msgs.at(2).toObject();
-    check(userMsg.value("content") == "make it sepia" &&
-              userMsg.value("images").toArray().at(0) == "QUJD",
-          "user message carries bare-base64 images");
-    check(got.ok && got.text == "hello from ollama", "reply text = message.content");
-  }
-  {
-    MockTransport t;
-    t.response = R"({"unexpected":true})";
-    LlmClient client(&t);
-    LlmSettings cfg = ollamaCfg();
-    LlmReply got;
-    client.chat(cfg, sampleMessages(), "", [&](LlmReply r) { got = r; });
-    check(!got.ok && got.failure == LlmFailure::BAD_RESPONSE, "malformed ollama response");
+    check(got.ok, "the reply lands");
   }
 
   // ── openai-compat (contract §6.2) ──
@@ -90,18 +74,7 @@ namespace llmclient {
           "POST {base}/chat/completions (base already ends in /v1)");
     check(t.url.path() == "/v1" + providerCanonEntry("openai-compat").value("chatPath").toString(),
           "the path is providers.json openai-compat chatPath");
-    check(t.header("Authorization") == "Bearer sk-test", "Bearer apiKey header");
-    const QJsonArray msgs = t.body.value("messages").toArray();
-    check(msgs.at(1).toObject().value("content").isString(),
-          "image-less message keeps plain string content");
-    const QJsonArray parts = msgs.at(2).toObject().value("content").toArray();
-    check(parts.size() == 2 && parts.at(0).toObject().value("type") == "text",
-          "image message becomes content parts");
-    check(parts.at(1).toObject().value("image_url").toObject().value("url").toString() ==
-              "data:image/png;base64,QUJD",
-          "image part is a data URL");
-    check(got.ok && got.text == "from lm studio",
-          "reply text = choices[0].message.content");
+    check(got.ok && got.text == "from lm studio", "the reply lands");
   }
   {
     MockTransport t;

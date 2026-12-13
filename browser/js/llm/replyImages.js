@@ -20,9 +20,16 @@ const signed = (t, bytes) => matches(SIGNATURES[t], bytes)
   && (t !== 'video/mp4' || REPLY_IMAGES.mp4Brands.includes(brandOf(bytes)))
   && (t !== 'image/gif' || bytes[4] === 0x37 || bytes[4] === 0x39);
 
+// A decoded size past the caps: a side over `maxSide`, or over maxPixels in all (llm-providers.md §6.6).
+export const pastReplyImageSize = (width, height, maxSide = REPLY_IMAGES.maxSide) =>
+  width > maxSide || height > maxSide || width * height > REPLY_IMAGES.maxPixels;
+
 // A clip (GIF, MP4, WebM) rather than a still picture (llm-chat §14.6).
 export const isClipType = (mediaType) => REPLY_IMAGES.clipTypes.includes(mediaType);
-const BASE64 = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/;
+// Padded standard base64. Whole quads by length, then one flat class: a regex that repeats a 4-character
+// group recurses once per group and overflows the stack a few MiB in.
+const BASE64_TEXT = /^[A-Za-z0-9+/]*={0,2}$/;
+const isBase64 = (s) => s.length % 4 === 0 && BASE64_TEXT.test(s);
 const DATA_URL = /^data:([a-z]+\/[a-z0-9.+-]+);base64,(.*)$/is;
 
 const decodedBytes = (b64) => (b64.length / 4) * 3 - (b64.match(/=+$/)?.[0].length ?? 0);
@@ -31,7 +38,7 @@ const matches = (sig, bytes) => bytes.length >= sig.length && sig.every((b, i) =
 
 // The type whose signature the payload starts with, among the allowed ones; '' for none.
 export const sniffReplyImage = (b64) => {
-  if (typeof b64 !== 'string' || b64.length < 16 || !BASE64.test(b64.slice(0, 16))) return '';
+  if (typeof b64 !== 'string' || b64.length < 16 || !isBase64(b64.slice(0, 16))) return '';
   const bytes = head(b64);
   return REPLY_IMAGES.mediaTypes.find((t) => SIGNATURES[t] && signed(t, bytes)) || '';
 };
@@ -39,7 +46,7 @@ export const sniffReplyImage = (b64) => {
 // One candidate → the canonical image, or null. A declared type must agree with the bytes.
 export const replyImageOf = (declared, data) => {
   const b64 = typeof data === 'string' ? data.replace(/\s+/g, '') : '';
-  if (!b64 || !BASE64.test(b64) || decodedBytes(b64) > REPLY_IMAGES.maxClipBytes) return null;
+  if (!b64 || decodedBytes(b64) > REPLY_IMAGES.maxClipBytes || !isBase64(b64)) return null;
   const sniffed = sniffReplyImage(b64);
   if (!sniffed || (declared && String(declared).toLowerCase() !== sniffed)) return null;
   if (!isClipType(sniffed) && decodedBytes(b64) > REPLY_IMAGES.maxBytes) return null;

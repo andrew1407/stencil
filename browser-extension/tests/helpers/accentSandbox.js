@@ -133,6 +133,8 @@ export const loadAccent = ({
     get skin() {
       return window.StencilSkin;
     },
+    /** The page's window, for a global a later classic script would publish (window.StencilSkinSheets). */
+    window,
     /** The dust kit the classic scripts assemble (window.StencilKit). */
     get kit() {
       return window.StencilKit;

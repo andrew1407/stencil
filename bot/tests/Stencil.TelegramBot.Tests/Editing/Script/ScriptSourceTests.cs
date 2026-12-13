@@ -33,6 +33,18 @@ public sealed class ScriptSourceTests : ScriptServiceTestBase
         Assert.False((await _store.GetAsync(UserId)).HasImage);
     }
 
+    /// <summary>The script's text is read as a chat turn is: a link that only starts a longer one it wrote is no echo.</summary>
+    [Fact]
+    public async Task Should_Refuse_A_Url_That_Only_Starts_A_Longer_One_The_Script_Wrote()
+    {
+        _cli.CannedScriptPlan = Plan(ScriptBlock.KIND_URL, _url, $$"""[{"op":"openUrl","url":"{{_url}}"}]""");
+
+        ScriptOutcome outcome = await _service.RunAsync(UserId, $"@source {_url}.evil.example/x:\n  @save\n");
+
+        Assert.Contains("never wrote", outcome.Reply);
+        Assert.False((await _store.GetAsync(UserId)).HasImage);
+    }
+
     [Theory]
     [InlineData("file")]
     [InlineData("dir")]

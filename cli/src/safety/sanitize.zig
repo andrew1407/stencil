@@ -21,13 +21,15 @@ pub const detail_limit = 200;
 pub const DetailBuf = [detail_limit + "…".len]u8;
 
 /// Untrusted provider prose made safe to print: control chars and newlines out (no forged console
-/// lines), URL- and token-shaped words redacted, whitespace collapsed, cut at `detail_limit`.
+/// lines), URL- and credential-shaped words and every 24+ opaque run redacted, whitespace collapsed,
+/// cut at `detail_limit`.
 pub fn sanitizeDetail(text: []const u8, out: *DetailBuf) []const u8 {
     const src = text[0..@min(text.len, 4 * detail_limit)];
+    var scratch: [4 * detail_limit]u8 = undefined;
     var n: usize = 0;
     var i: usize = 0;
     while (nextWord(src, &i)) |w| {
-        var word: []const u8 = if (secretish(w)) "[redacted]" else w;
+        var word: []const u8 = if (secretish(w)) "[redacted]" else redactRuns(w, &scratch);
         // Browser parity: "bearer <cred>"/"basic <cred>" collapses to ONE [redacted].
         if (isAuthScheme(w)) {
             var j = i;
@@ -103,11 +105,33 @@ fn tokenRun(word: []const u8) usize {
     return word.len;
 }
 
-/// True for a word that must not be echoed: an absolute URL, a long opaque run, or a credential pair —
-/// one of the browser's key heads (`sk|pk|api[-_]?key|key|token|secret`) + `-_=:` + a 6+ token run.
+/// `word` with each run of 24+ `A-Za-z0-9_-` (a key, even one followed by "." or ",") as [redacted]
+/// and the punctuation around it kept: the browser's run rule. `buf` holds at least `word.len` bytes,
+/// which is enough, since "[redacted]" is shorter than the run it replaces.
+fn redactRuns(word: []const u8, buf: []u8) []const u8 {
+    const isRun = struct {
+        fn f(c: u8) bool {
+            return std.ascii.isAlphanumeric(c) or c == '_' or c == '-';
+        }
+    }.f;
+    var n: usize = 0;
+    var i: usize = 0;
+    while (i < word.len) {
+        const from = i;
+        if (isRun(word[i])) {
+            while (i < word.len and isRun(word[i])) i += 1;
+        } else i += 1;
+        const part = if (i - from >= 24) "[redacted]" else word[from..i];
+        @memcpy(buf[n..][0..part.len], part);
+        n += part.len;
+    }
+    return buf[0..n];
+}
+
+/// True for a word that must not be echoed: an absolute URL or a credential pair — one of the
+/// browser's key heads (`sk|pk|api[-_]?key|key|token|secret`) + `-_=:` + a 6+ token run.
 fn secretish(word: []const u8) bool {
     if (std.mem.indexOf(u8, word, "://") != null) return true;
-    if (word.len >= 24 and isTokenChars(word)) return true;
     const names = [_][]const u8{ "api_key", "api-key", "apikey", "sk", "pk", "key", "token", "secret" };
     for (names) |name| {
         if (word.len < name.len + 1 + 6) continue;
@@ -116,14 +140,6 @@ fn secretish(word: []const u8) bool {
         if (tokenRun(word[name.len + 1 ..]) >= 6) return true;
     }
     return false;
-}
-
-/// True when every byte is a token character (`A-Za-z0-9._-`).
-fn isTokenChars(s: []const u8) bool {
-    for (s) |c| {
-        if (!std.ascii.isAlphanumeric(c) and c != '.' and c != '_' and c != '-') return false;
-    }
-    return true;
 }
 
 const testing = std.testing;
@@ -151,6 +167,12 @@ test "sanitizeDetail: bounded, control-free, and never echoing a key or URL" {
         "and [redacted] too",
         sanitizeDetail("and api-key:secret99 too", &buf),
     );
+    // A key the provider echoes back loses only itself: the sentence's "." stays.
+    try testing.expectEqualStrings(
+        "provided: [redacted]. You can",
+        sanitizeDetail("provided: Lm5tudioLocalKey0123456789. You can", &buf),
+    );
+    try testing.expectEqualStrings("id=[redacted],ok", sanitizeDetail("id=abcdefghijklmnopqrstuvwx,ok", &buf));
     try testing.expectEqualStrings(
         "Check your key and try again.",
         sanitizeDetail("Check your key and try again.", &buf),

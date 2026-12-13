@@ -62,9 +62,4 @@ test('the close watch never rewrites the class it watches when there is nothing 
   assert.equal(removes, 1, '…and then left alone');
 });
 
-test('the settle never stills a move\'s own dust: the panel stood whole while its motes still flew', async () => {
-  const { readFileSync } = await import('node:fs');
-  const css = readFileSync(new URL('../../../css/animations/overlay/overlays.css', import.meta.url), 'utf8');
-  const rule = css.split('\n').find((l) => l.includes('.chat-motion-settled'));
-  assert.ok(rule && /:not\([^)]*\.surface-forming/.test(rule) && /:not\([^)]*\.surface-leaving/.test(rule), rule);
-});
+// The settle never stills a move's own dust (it skips a forming or leaving surface): tests/ui/cssContracts/chat-transcript.test.js.

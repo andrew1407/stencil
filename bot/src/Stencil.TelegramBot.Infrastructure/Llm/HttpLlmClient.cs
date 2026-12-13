@@ -89,7 +89,7 @@ public sealed class HttpLlmClient : ILlmClient
             byte[] bytes = await response.Content.ReadAsByteArrayAsync(ct).ConfigureAwait(false);
             if (!response.IsSuccessStatusCode)
             {
-                throw errorFor((int)response.StatusCode, bytes);
+                throw errorFor((int)response.StatusCode, bytes, bearer ?? "");
             }
             try
             {
@@ -103,8 +103,8 @@ public sealed class HttpLlmClient : ILlmClient
     }
 
     // The reason is said ONCE (§6.3): a provider that explains itself is quoted as-is, no status
-    // restating it.
-    private static LlmException errorFor(int status, byte[] body)
+    // restating it; the request's own credential never comes back in it.
+    private static LlmException errorFor(int status, byte[] body, string secret)
     {
         string detail = "";
         bool disabled = false;
@@ -113,7 +113,7 @@ public sealed class HttpLlmClient : ILlmClient
             try
             {
                 using JsonDocument doc = JsonDocument.Parse(body);
-                detail = SanitizeProviderText(JsonRead.ErrorDetail(doc.RootElement));
+                detail = SanitizeProviderText(JsonRead.ErrorDetail(doc.RootElement), secret);
                 disabled = JsonRead.ReadString(doc.RootElement, "code") == "llmDisabled";
             }
             catch (JsonException)
@@ -135,13 +135,20 @@ public sealed class HttpLlmClient : ILlmClient
         + @"|[A-Za-z0-9_-]{24,}",
         RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
-    // Port of the server's sanitizeUpstreamText: control characters out, URLs and token-shaped runs
-    // redacted (an endpoint may echo the key).
-    public static string SanitizeProviderText(string text)
+    // The shortest configured key struck out of provider prose verbatim (the fragment veto's run).
+    private const int SECRET_FRAGMENT = 8;
+
+    // Port of the server's sanitizeUpstreamText: the configured key itself out (token-shaped or not),
+    // control characters out, URLs and token-shaped runs redacted (an endpoint may echo the key).
+    public static string SanitizeProviderText(string text, string secret = "")
     {
         if (text.Length == 0)
         {
             return "";
+        }
+        if (secret.Length >= SECRET_FRAGMENT)
+        {
+            text = text.Replace(secret, "[redacted]", StringComparison.Ordinal);
         }
         string t = text.Length > 4 * MAX_PROVIDER_DETAIL ? text[..(4 * MAX_PROVIDER_DETAIL)] : text;
         t = _controlish.Replace(t, " ");

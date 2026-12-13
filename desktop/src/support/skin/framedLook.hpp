@@ -1,10 +1,12 @@
 #pragma once
-// A session skin painted by one application-wide filter (retrowave/frames.hpp, vice/frames.hpp): on, its look and
-// the filter go in; off, both leave and every window repaints bare.
+// A session skin painted by one application-wide filter (each skin's frames.hpp): on, its look and the filter go in;
+// off, both leave and every window repaints bare. A filter paints round a widget's own paint, marked inside meanwhile.
 #include "SkinLookStrategy.hpp"
 
 #include <QApplication>
 #include <QFontMetricsF>
+#include <QPaintEvent>
+#include <QSet>
 #include <QPainter>
 #include <QPointer>
 #include <QWidget>
@@ -60,6 +62,19 @@ namespace stencil::support {
     p.drawText(QRectF(0, 0, w, h), Qt::AlignCenter, label);
     p.end();
     return {img, QSize(qRound(w), qRound(h + 1))};
+  }
+
+  // `paint` run with `w` in `inside`, the set a filter lets the widget's own events through for.
+  template <typename Paint>
+  auto paintInside(QSet<QObject*>& inside, QWidget* w, Paint paint) {
+    inside.insert(w);
+    const auto painted = paint();
+    inside.remove(w);
+    return painted;
+  }
+  // The widget's own paint, before the filter's over it.
+  inline void paintOwnFirst(QSet<QObject*>& inside, QWidget* w, QPaintEvent* e) {
+    paintInside(inside, w, [w, e] { return QCoreApplication::sendEvent(w, e); });
   }
 
   // The filter of type `Frames` now installed, or null.

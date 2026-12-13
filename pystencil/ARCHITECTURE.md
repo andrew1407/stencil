@@ -52,7 +52,7 @@ guard, and the other `_`-prefixed helpers sit with `_native` at the bottom.
 | `pystencil/llm/` (+ `plan/`) | config · wire · client · chat · pictures (a reply's §6.6 pictures and clips, written as they came under their §14.3 name); a provider reply read up to `reply.maxBytes` plus one `maxClipBytes` clip as base64; under `plan/` the core-result mapping, the registry and execution | core validates every plan; execution calls `Editor` methods, never pixels; a provider's shapes are one `wire.py` row |
 | `pystencil/server/` | `ServerConnection` + `ConnectionManager` (urllib REST) | speaks `server/internal/protocol`; REST only, changes are polled |
 | `pystencil/sitesource/` | scraping: format · scan · filter · download · net | prints the shared stderr grammar (`cli/CONTRACT.md` §3) |
-| `pystencil/cli/` | `python -m pystencil`: one-shot, script run and plan, the console, `commands/` (`picture.py` is `/picture`, `llm-chat.md` §14.5–§14.6); `launch/uri.py` reads a launch link and `launch/link.py` applies it through the console's own commands or expands it into the one-shot flags | the console follows `cli/CONTRACT.md`; the link grammar is `contracts/launch/launch-uri.md`, its words the package's copy of `common/config/launchQuery.json` |
+| `pystencil/cli/` | `python -m pystencil`: one-shot, script run and plan, the console, `commands/` (`picture.py` is `/picture`, `llm-chat.md` §14.5–§14.6; a server save whose upload fails deletes the project it made); `launch/uri.py` reads a launch link and `launch/link.py` applies it through the console's own commands or expands it into the one-shot flags | the console follows `cli/CONTRACT.md`; the link grammar is `contracts/launch/launch-uri.md`, its words the package's copy of `common/config/launchQuery.json` |
 | `tests/` | one suite per subject, mirrored by folder; the opt-in `bench/` | hermetic — no server, no network |
 
 ## Entities
@@ -250,7 +250,7 @@ Opt-in benchmarks assert only ratios.
 
 The fixture walkers run the canonical corpora verbatim through `fixturebase.py`, with
 `tests/helpers/fixture_overrides.json` naming this surface's deviations, and the
-`--script-plan` envelope is held equal to the built CLI's; `tests/server/test_server_corpus.py` holds the REST client to the server wire corpus `common/fixtures/server/`. Pinned: the generated asset copies
+`--script-plan` envelope is held equal to the built CLI's (skipped without one, failed under `PYSTENCIL_REQUIRE_CLI=1`, as CI runs); `tests/server/test_server_corpus.py` holds the REST client to the server wire corpus `common/fixtures/server/`. Pinned: the generated asset copies
 against `common/`, the source list and ctypes rows, the registry against core's resolution, the
 import direction, the typed op-plan result and the console text; an AST lint holds every module
 free of undefined names, unread imports and dead locals. The network is stubbed at the

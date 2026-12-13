@@ -12,9 +12,7 @@ class MainWindowGuiTest : public QObject {
   // Moving the chat between sides animates: it slides out of the old edge and back in at
   // the new one (the same extent slide the icon's open/close uses). It used to jump.
   void chatPlacementChangeAnimates() {
-    const QByteArray noAnim = qgetenv("STENCIL_NO_ANIM");
-    qunsetenv("STENCIL_NO_ANIM");
-    const auto restoreAnim = qScopeGuard([&] { if (!noAnim.isEmpty()) qputenv("STENCIL_NO_ANIM", noAnim); });
+    const auto motion = withMotion();
     MainWindow win(nullptr, false);
     win.resize(1200, 800);
     win.show();
@@ -63,9 +61,7 @@ class MainWindowGuiTest : public QObject {
   // page is inset by): docked right it stands beyond the points panel, running the shell's full
   // height, toolbars included, and the panel's width never moves through the flight.
   void chatDockedRightStandsOutsideThePanel() {
-    const QByteArray noAnim = qgetenv("STENCIL_NO_ANIM");
-    qunsetenv("STENCIL_NO_ANIM");
-    const auto restoreAnim = qScopeGuard([&] { if (!noAnim.isEmpty()) qputenv("STENCIL_NO_ANIM", noAnim); });
+    const auto motion = withMotion();
     MainWindow win(nullptr, false);
     win.resize(1200, 800);
     win.show();

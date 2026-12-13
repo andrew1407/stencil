@@ -29,28 +29,30 @@ const host = ({ active = 'p1' } = {}) => {
 };
 const imagesOf = (messages) => messages.map((m) => (m.images || []).map((i) => i.data));
 
-test('a guest\'s turn on a shared project sees its snapshot, and the guest\'s own pictures with it', async () => {
+test('a guest\'s turn on a shared project sees its snapshot, and the guest\'s own pictures with it', async (t) => {
   const h = host();
+  t.after(h.off);
   h.post([{ type: 'image/png', bytes: GUEST_PIC }]);
   assert.ok(await until(() => h.freed() === 1));
   assert.deepEqual(imagesOf(h.asked[0]), [['SNAP1', Buffer.from(GUEST_PIC).toString('base64')]]);
-  h.off();
 });
 
 test('with the editor on an unshared project, or on none, a guest\'s turn sees no snapshot; the host\'s own still does', async () => {
   for (const active of ['private', null]) {
     const h = host({ active });
-    h.post([{ type: 'image/png', bytes: GUEST_PIC }]);
-    assert.ok(await until(() => h.freed() === 1));
-    assert.deepEqual(imagesOf(h.asked[0]), [[Buffer.from(GUEST_PIC).toString('base64')]], `editor on ${active}: only the guest's own`);
-    await runLoggedChatTurn(h.ctrl, 'and now?', {});
-    assert.deepEqual(imagesOf(h.asked[1]).at(-1), ['SNAP1'], 'the host\'s own turn attaches its editor as before');
-    h.off();
+    try {
+      h.post([{ type: 'image/png', bytes: GUEST_PIC }]);
+      assert.ok(await until(() => h.freed() === 1));
+      assert.deepEqual(imagesOf(h.asked[0]), [[Buffer.from(GUEST_PIC).toString('base64')]], `editor on ${active}: only the guest's own`);
+      await runLoggedChatTurn(h.ctrl, 'and now?', {});
+      assert.deepEqual(imagesOf(h.asked[1]).at(-1), ['SNAP1'], 'the host\'s own turn attaches its editor as before');
+    } finally { h.off(); }
   }
 });
 
-test('a guest\'s turn is shown none of the host\'s earlier pictures; the host\'s next turn still replays the latest', async () => {
+test('a guest\'s turn is shown none of the host\'s earlier pictures; the host\'s next turn still replays the latest', async (t) => {
   const h = host();
+  t.after(h.off);
   h.ctrl.addImageDataUrl('data:image/png;base64,SECRET', 'host.png');
   await runLoggedChatTurn(h.ctrl, 'look at mine', {});
   assert.deepEqual(imagesOf(h.asked[0]), [['SNAP1', 'SECRET']]);
@@ -61,5 +63,4 @@ test('a guest\'s turn is shown none of the host\'s earlier pictures; the host\'s
   assert.ok(seen.slice(0, -1).every((imgs) => imgs.length === 0), `no earlier picture: ${JSON.stringify(seen)}`);
   await runLoggedChatTurn(h.ctrl, 'again', {});
   assert.ok(imagesOf(h.asked[2]).slice(0, -1).flat().length > 0, 'the host\'s own turn keeps the replay rule');
-  h.off();
 });

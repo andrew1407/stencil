@@ -10,8 +10,42 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <algorithm>
+#include "../../support/sheets/solidBorders.hpp"
 
 namespace stencil::gui {
+
+  namespace {
+    // Its own row child, so the URL's elide can never clip the badge (browser .connect-admin-badge).
+    QWidget* adminBadge(const QString& adminTip, const QColor& gold) {
+      // A plain QWidget, NOT a QLabel: QLabel::sizeHint() ignores a child layout and collapsed the pair.
+      auto* badge = new QWidget;
+      badge->setObjectName(QStringLiteral("connAdminBadge"));
+      badge->setToolTip(adminTip);
+      badge->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Preferred);
+      auto* bl = new QHBoxLayout(badge);
+      bl->setContentsMargins(0, 0, 0, 0);
+      bl->setSpacing(4);
+      auto* lock = new QLabel;
+      lock->setPixmap(themedIcon("lock", gold, 12).pixmap(12, 12));
+      auto* btxt = new QLabel(ConnectDialog::tr("Admin"));
+      QFont bf = btxt->font();
+      bf.setBold(true);
+      bf.setPointSizeF(bf.pointSizeF() * 0.86);
+      btxt->setFont(bf);
+      btxt->setStyleSheet(stencil::support::solidSheet(support::connAdminTextSheet(gold)));
+      bl->addWidget(lock);
+      bl->addWidget(btxt);
+      return badge;
+    }
+
+    QString statusTextOf(stencil::net::ServerClient::Status st, bool expired) {
+      using Status = stencil::net::ServerClient::Status;
+      return st == Status::CONNECTED    ? ConnectDialog::tr("Connected")
+             : st == Status::CONNECTING ? ConnectDialog::tr("Connecting…")
+             : expired ? ConnectDialog::tr("Session expired — reconnect to sign in again")
+                       : ConnectDialog::tr("Disconnected");
+    }
+  }  // namespace
 
   // `rowIndex` is the drag-reorder slot.
   void ConnectDialog::addConnectionRow(const QString& url, int rowIndex) {
@@ -38,10 +72,48 @@ namespace stencil::gui {
     h->setAlignment(Qt::AlignVCenter);
     auto* grip = new DragGrip;
     grip->setObjectName("connGrip");
-    grip->setStyleSheet(support::connGripSheet());
+    grip->setStyleSheet(stencil::support::solidSheet(support::connGripSheet()));
     grip->onDrag = [reList, myIndex] { reList->beginRowDrag(myIndex); };
     h->addWidget(grip);
     h->addSpacing(12);
+    QCheckBox* cb = makeSelectBox(row, url);
+    h->addWidget(cb);
+    h->addSpacing(10);
+    const QString statusText = statusTextOf(st, expired);
+    auto* dot = new QLabel;
+    dot->setPixmap(statusDot(st));
+    dot->setToolTip(statusText);
+    h->addWidget(dot);
+    h->addSpacing(4);
+    auto* mark = new QLabel;
+    mark->setPixmap(themedIcon("server", GOLD, 14).pixmap(14, 14));
+    h->addWidget(mark);
+    h->addSpacing(6);
+    auto* urlLbl = new ElidedLabel(url);
+    // "<state> — <url>": support/tipContent reads the dash as heading/subtitle.
+    urlLbl->setToolTip(statusText + QStringLiteral(" — ") + url);
+    h->addWidget(urlLbl, 1);
+    h->addSpacing(12);
+    if (admin) {
+      h->addWidget(adminBadge(adminTip, GOLD));
+      h->addSpacing(12);
+    }
+    addConnectionRowActions(h, url, cl, expired, admin);
+    row->watchChildren();
+    // Installed per row: rows are rebuilt on every change, and modalChrome's pass only saw the batch at open.
+    installHoverShimmer(row);
+    installHoverShimmerIn(row);
+    auto* item = new QListWidgetItem(list);
+    item->setData(Qt::UserRole, admin);
+    item->setData(ROW_URL_ROLE, url);
+    list->setItemWidget(item, row);
+    // Sized AFTER parenting (the cascaded sheet is then in the hint) and capped to the viewport.
+    const int rowH = std::max(row->sizeHint().height(), ROW_HEIGHT);
+    item->setSizeHint(QSize(rowWidth(), rowH));
+    item->setData(FILTER_FULL_HEIGHT_ROLE, rowH);
+  }
+
+  QCheckBox* ConnectDialog::makeSelectBox(QWidget* row, const QString& url) {
     auto* cb = new QCheckBox;
     cb->setObjectName(QStringLiteral("connRowSelect"));
     cb->setChecked(selected.contains(url));
@@ -58,63 +130,7 @@ namespace stencil::gui {
       markSelected(on);
       updateBatchBar();
     });
-    h->addWidget(cb);
-    h->addSpacing(10);
-    const QString statusText =
-        st == stencil::net::ServerClient::Status::CONNECTED    ? tr("Connected")
-        : st == stencil::net::ServerClient::Status::CONNECTING ? tr("Connecting…")
-        : expired ? tr("Session expired — reconnect to sign in again")
-                  : tr("Disconnected");
-    auto* dot = new QLabel;
-    dot->setPixmap(statusDot(st));
-    dot->setToolTip(statusText);
-    h->addWidget(dot);
-    h->addSpacing(4);
-    auto* mark = new QLabel;
-    mark->setPixmap(themedIcon("server", GOLD, 14).pixmap(14, 14));
-    h->addWidget(mark);
-    h->addSpacing(6);
-    auto* urlLbl = new ElidedLabel(url);
-    // "<state> — <url>": support/tipContent reads the dash as heading/subtitle.
-    urlLbl->setToolTip(statusText + QStringLiteral(" — ") + url);
-    h->addWidget(urlLbl, 1);
-    h->addSpacing(12);
-    // Its own row child, so the URL's elide can never clip the badge (browser .connect-admin-badge).
-    if (admin) {
-      // A plain QWidget, NOT a QLabel: QLabel::sizeHint() ignores a child layout and collapsed the pair.
-      auto* badge = new QWidget;
-      badge->setObjectName(QStringLiteral("connAdminBadge"));
-      badge->setToolTip(adminTip);
-      badge->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Preferred);
-      auto* bl = new QHBoxLayout(badge);
-      bl->setContentsMargins(0, 0, 0, 0);
-      bl->setSpacing(4);
-      auto* lock = new QLabel;
-      lock->setPixmap(themedIcon("lock", GOLD, 12).pixmap(12, 12));
-      auto* btxt = new QLabel(tr("Admin"));
-      QFont bf = btxt->font();
-      bf.setBold(true);
-      bf.setPointSizeF(bf.pointSizeF() * 0.86);
-      btxt->setFont(bf);
-      btxt->setStyleSheet(support::connAdminTextSheet(GOLD));
-      bl->addWidget(lock);
-      bl->addWidget(btxt);
-      h->addWidget(badge);
-      h->addSpacing(12);
-    }
-    addConnectionRowActions(h, url, cl, expired, admin);
-    row->watchChildren();
-    // Installed per row: rows are rebuilt on every change, and modalChrome's pass only saw the batch at open.
-    installHoverShimmer(row);
-    installHoverShimmerIn(row);
-    auto* item = new QListWidgetItem(list);
-    item->setData(Qt::UserRole, admin);
-    item->setData(ROW_URL_ROLE, url);
-    list->setItemWidget(item, row);
-    // Sized AFTER parenting (the cascaded sheet is then in the hint) and capped to the viewport.
-    const int rowH = std::max(row->sizeHint().height(), ROW_HEIGHT);
-    item->setSizeHint(QSize(rowWidth(), rowH));
-    item->setData(FILTER_FULL_HEIGHT_ROLE, rowH);
+    return cb;
   }
 
 }  // namespace stencil::gui

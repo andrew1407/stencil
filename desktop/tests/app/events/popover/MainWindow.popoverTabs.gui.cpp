@@ -120,7 +120,7 @@ class MainWindowGuiTest : public QObject {
       });
     });
     probe.start(25);
-    win.openPairDialog();
+    win.parts.pair.openDialog();
     QVERIFY2(toJoin.size() >= 4 && toJoin.last() < toJoin.first(), qPrintable("Host → Join: " + heights(toJoin)));
     QVERIFY2(back.size() >= 4 && back.last() == toJoin.first(), qPrintable("Join → Host: " + heights(back)));
     // Each tab takes its own height: Advanced's TURN rows grow the window, and Join takes it back.

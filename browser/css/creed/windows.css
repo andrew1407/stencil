@@ -108,8 +108,6 @@
 }
 :root[data-skin="creed"] .notify-toast:is(.notify-ok, .notify-info):not(.notify-shine) .notify-icon { color: var(--cr-gold); }
 :root[data-skin="creed"] .notify-toast.notify-fail .notify-icon { color: var(--danger); }
-:root[data-skin="creed"] .app-modal-overlay:not(.modal-popover),
-:root[data-skin="creed"] #chat-backdrop { background: var(--cr-scrim); }
 :root[data-skin="creed"] .settings-footer { border-top: 1px solid var(--cr-rule); }
 :root[data-skin="creed"] .about-scroll .info-list > .info-item:last-child { border-bottom: 1px solid var(--cr-rule); }
 /* A shortcut key: a small dark box in a gold rim, as the menu's key prompts, the key in gold. */

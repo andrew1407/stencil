@@ -59,15 +59,15 @@ inside `Domain`.
 | `Infrastructure/Server/` | `HttpStencilServerClient`, its factory (one `HttpClient` per TLS choice), `UrlNormalizer` | REST only; every non-2xx is a `ServerException`, redirects never followed |
 | `Infrastructure/Net/` | `GuardedConnect`, `CappedBody` | the dial-time half of the fetch guard, shared by `LayoutFetcher` and the server clients |
 | `Infrastructure/Llm/` | `HttpLlmClient` + one `IProviderMapping` per wire shape; `ReplyImages`, each wire's §6.6 picture and clip checks (port of `browser/js/llm/replyImages.js`: the MP4 brand check, `maxClipBytes`, openai `video_url`) | the platform's `HttpClient`; endpoint from configuration only; a picture is inline bytes, never a fetched URL |
-| `Infrastructure/Sessions/`, `Infrastructure/Workspace/` | the in-memory and Redis session stores; `UserWorkspace` | bytes live in the workspace, never in a session |
+| `Infrastructure/Sessions/`, `Infrastructure/Workspace/` | the in-memory and Redis session stores, the Redis store's `SessionCache`; `UserWorkspace` | bytes live in the workspace, never in a session |
 | `Infrastructure/Redis/` | `RedisClient` (GET, SET, DEL over one connection), `RedisConnection`, `RespWire` (RESP2, capped), `RedisEndpoint` (`REDIS_URL`) | no client package; the wire and the URL forms are the Go server's, pinned by `common/fixtures/redis/`; an endpoint never prints its password |
 | `Infrastructure/Configuration/`, `Links/`, `Media/` | `BotOptions`; deep and desktop links, `LayoutFetcher`; the ffmpeg downscaler (local files and still-image demuxers only) | operator environment in, never chat text |
-| `src/Stencil.TelegramBot.Bot/` | `Program` + `BotComposition` (the DI root), `UpdatePump`, `UpdateIntake` | `Program` registers nothing else; it builds the `UpdatePump` and the `UpdateIntake` in front of it itself, outside DI, and loads the dotenv files beside the app (`AppContext.BaseDirectory`), in the CWD, then in `bot/` of the CWD and its parents, real environment variables winning |
+| `src/Stencil.TelegramBot.Bot/` | `Program` + `BotComposition` (the DI root), `UpdatePump`, `UpdateIntake` | `Program` registers nothing else; it builds the `UpdatePump` and the `UpdateIntake` in front of it itself, outside DI, and loads the dotenv files beside the app (`AppContext.BaseDirectory`), in the CWD, then in `bot/` of the CWD and its parents, real environment variables winning; a start-up that fails is logged and ends in exit code 1 (`BotComposition.RanAsync`), a stop asked during it in a plain shutdown |
 | `Bot/Telegram/` (+ `Commands/`, `Intake/`, `Messaging/`, `Access/`, `Sync/`) | the routers, then a folder per step of an update's path | the only code that sees Telegram types |
 | `Bot/Telegram/Commands/` | `CommandHandlers`, the verb table, and one folder per command family (`Assistant/`, `Pictures/`, `Projects/`, `Draw/`, `Edits/`, `Script/`, `Sources/`, …), each an owned object built with only the dependencies it uses; `Results/ResultSender` sends every rendered result | a feature object never calls another's commands; what two share is an owned object handed to both |
-| `Bot/Telegram/Api/` | `TelegramBotClient`, the Bot API over the platform's `HttpClient`; one request class per method, the `BotApi` call-site helpers, the update and file types, `UpdatePoller` | every call is a request object through `ITelegramBotClient.SendRequest`; the token lives only in the request URI; a reply is read up to `MAX_REPLY_BYTES`, under the one `Timeout` that covers the call and its whole body |
+| `Bot/Telegram/Api/` | `TelegramBotClient`, the Bot API over the platform's `HttpClient`; one request class per method, the `BotApi` call-site helpers, the update and file types, `UpdatePoller` | every call is a request object through `ITelegramBotClient.SendRequest`; a text past `sendMessage`'s 4096 units goes out in parts, the keyboard on the last; a short flood wait (429) is waited out and the call replayed, except a chat action or a tap answer, which is sent once and never fails the reply it announces; a `getUpdates` page is read update by update, one that does not bind keeping only its id so the offset passes it; the token lives only in the request URI; a reply is read up to `MAX_REPLY_BYTES`, under the one `Timeout` that covers the call and its whole body |
 | `Bot/Assets/` | `botCommands.json`, `botStrings.json` | `<EmbeddedResource>`s; the dispatch table, the `/` menu and every reply |
-| `tests/` | xUnit, offline: `Doubles/` (mocks and `planChecks.json`, core's recorded verdicts), `Goldens/`, the shared `TempDirs` scratch fixture and `TestHandlers` (the handler graph, a button `Tap`) | no token, server, CLI or Redis unless `BOT_TEST_CLI` names a built CLI |
+| `tests/` | xUnit, offline: `Doubles/` (mocks and `planChecks.json`, core's recorded verdicts), `Goldens/`, the shared `TempDirs` scratch fixture and `HandlerRig` (the one handler graph every handler suite builds on: handlers, taps and router over the mocks) | no token, server, CLI or Redis unless `BOT_TEST_CLI` names a built CLI |
 
 ## Entities
 
@@ -120,7 +120,7 @@ classDiagram
 | Mediator | `CommandHandlers` over its owned feature objects (`PromptCommands`, `ProjectCommands`, `DrawCommands`, `ScriptCommands`, `SourceCommands`, …); `PromptService` over its history, turn builder and plan executor; `UpdateRouter` over the gates and routers | the services never talk to each other or to the chat |
 | Table-driven dispatch | `CommandHandlers._routes` keyed by `BotCommands.Canonical`; `OpRegistry.Ops` → `HandlerFor` | the prompt is assembled from the same entries the executor dispatches on |
 | Hosted loop | `SyncWatcher`, `WorkspaceJanitor` | `BackgroundService`s; a stop cancels and awaits both, for up to the host's 30 s |
-| Fixture walker, Golden pin | `*FixtureWalkerTests`, `SharedOutcomeFixturesTests`; `TextGoldenTests`; `MockStencilCli` replaying `planChecks.json` | the shared corpora; byte-exact user-facing text; core's verdicts recorded once |
+| Fixture walker, Golden pin | `*FixtureWalkerTests`, `SharedOutcomeFixturesTests`, `SharedArgvFixturesTests`; `TextGoldenTests`; `MockStencilCli` replaying `planChecks.json` | the shared corpora; byte-exact user-facing text; core's verdicts recorded once |
 
 ## Design
 
@@ -147,7 +147,10 @@ classDiagram
   `IProviderMapping`. `OpPlanParser` hands the reply to `IStencilCli.PlanCheckAsync` — core
   extracts, validates and normalizes it under the bot's surface — and maps the verdict onto
   `PlanAction`s in core's words. `PlanExecutor` pre-flights the whole plan (forbidden ops, the
-  `openUrl` user-echo guard), then applies each action through `OpRegistry.HandlerFor` onto
+  `openUrl` user-echo guard — `UserEcho`'s whole-word read of the turns the user typed in this
+  session, never one seeded from a chat document, the assistant's, the continuation note or the
+  labels of a tapped ask card (`AskCardTaps` → `CommandHandlers.AskAnswerAsync`, a retry of it included); a
+  script's own text is read the same way), then applies each action through `OpRegistry.HandlerFor` onto
   `PlanActions`' groups, which fold onto the `EditingService` methods the slash commands use, `PlanFrameMapper` re-mapping coordinates. An
   `AskCard` becomes an inline keyboard.
 - **Reply pictures.** Each mapping reads its wire's pictures by `llm-providers.md` §6.6 —
@@ -188,7 +191,9 @@ classDiagram
   upload. A version is adopted only with the layout it names: a metadata write, or the re-read
   after the result upload, adopts the server's version only when no peer wrote in between, else
   the stored one stays and the next save meets the peer's 409. `/fetch` opens an id with one
-  `GET /projects/{id}` and walks the listing only for a name, rebuilding the state with
+  `GET /projects/{id}` and walks the listing only for a name (a tapped project row, like a picture's
+  destination button, names its server by `CallbackTokens.ServerKey`, a key of its URL that no
+  reordering of the connections moves, and asks that server alone), rebuilding the state with
   `ProjectLayoutMapper.ToEditState`; the original is downloaded again only when its
   `originalHash` changed. `SyncWatcher` polls each `/sync`ed chat under the user's gate, skipping
   a user whose gate is busy until the next tick and logging a user's failed pull without
@@ -210,7 +215,9 @@ classDiagram
   passes `IsBlockedAddress`, the table's `fetch` policy), then the CLI fetches. `/layout <url>`
   goes through `LayoutFetcher` with the same predicate; `/sourcesite` scrapes through the CLI into
   a per-user scratch directory.
-- **Sessions.** `UserSession` carries paths; bytes live under `UserWorkspace`, and
+- **Sessions.** `UserSession` carries paths; bytes live under `UserWorkspace`, and the open project's
+  layout once: its lines in `Edits`, the rest as fetched in `ActiveProjectLayoutJson`
+  (`ProjectLayoutWriter.SessionBase` empties its lines, which every save writes again), and
   `WorkspaceJanitor` prunes files no session references. The bounded LLM history stays in `PromptService`; with `SaveChats` it is
   mirrored as a `ChatDocument` into the active project's chat file.
 - **Composition.** `BotComposition.AddStencilBot` registers every ring and the hosted loops;
@@ -240,6 +247,7 @@ and every semaphore below hold for one process only, whichever session store is 
 | `ReplyPictureStore` (`Application/Llm/Pictures/`) | prompt turns and picture taps | the kept reply pictures | one lock over the list and the id map | an hour's TTL, 4 entries per user, 256 entries or 128 MiB in all, oldest evicted first; nothing survives a restart |
 | `LlmGate` (`Domain/Llm/LlmGate.cs`) | prompt and chat turns | in-flight model calls | `STENCIL_BOT_MAX_CONCURRENT_LLM` (8) slots, taken without waiting | over the cap the turn is refused at once |
 | `SyncWatcher` | a hosted loop | synced users' sessions | `UserGate.TryAcquire` per pull; a busy user waits for the next tick | a user's failure is logged and the tick goes on; SIGTERM cancels and awaits it |
+| `SessionCache` (`Infrastructure/Sessions/`) | session loads and saves on every lane, the janitor | the sessions last read or written | one lock over the map, the recency list and an epoch every write moves, so a read begun before a write never keeps what it read | 1024 sessions or 64 MiB of their JSON, least recently used first out; a failed or cancelled save forgets its user |
 | `RedisClient` (`Infrastructure/Redis/`) | session loads and saves on every lane | one connection | a `SemaphoreSlim(1)`: one command at a time, each under a 5 s timeout and the caller's token | a cancel or timeout drops the connection; a wire failure on a reused one is retried once on a fresh one; dispose closes it |
 | `WorkspaceJanitor` | a hosted loop | the workspace files | prunes only files older than `WorkspaceTtl` that no session references, so a render in flight survives | SIGTERM cancels and awaits it |
 
@@ -247,7 +255,8 @@ and every semaphore below hold for one process only, whichever session store is 
 
 1. **The CLI is the pixel engine.** Located `STENCIL_CLI` → `cli/zig-out/bin/stencil` → `PATH`,
    run with `NO_COLOR=1` and `STENCIL_FETCH_STRICT=1` (the CLI keeps `RemoteImageUrl`'s loopback
-   refusal), its stderr parsed. `--confine-output` refuses an absolute path, so the
+   refusal), every argv led by `--no-launch-links` (a launch link a chat hands over is refused,
+   never opened as a server), its stderr parsed. `--confine-output` refuses an absolute path, so the
    child is spawned *in* the output's folder with only the leaf name, and the relative paths it
    prints are re-rooted on the way back and kept only when they resolve inside the run's own
   output directory through no link, since a scraped page can make it print a forged `wrote` line. `--script-plan`, `--plan-check` and
@@ -268,11 +277,16 @@ and every semaphore below hold for one process only, whichever session store is 
    call carries a timeout and every read a size cap, and every reply is disposed on every path; a
    CLI run past its deadline is killed. A per-user map drops its entry when the work that added it
    ends, keys only allowlisted ids (`SyncRegistry`), or carries a cap (`AccessGate`, the prompt
-   history). The locks are per process, so the bot runs as one instance.
+   history, `SessionCache`). The locks are per process, so the bot runs as one instance.
 7. **Sessions** live in Redis when `REDIS_URL` is set, else in memory — tests need neither (the
    Redis store's suite runs over an in-process fake). A stored session has no expiry and keeps its
    server tokens as plain JSON: that Redis sits inside the trust boundary, as it does for the Go
-   server. A value the store cannot read starts the user afresh, and the next save overwrites it.
+   server. A value the store cannot read — corrupt, of another schema, or longer than one reply may
+   be — starts the user afresh, and the next save overwrites it; a save past that reply cap sheds
+   the oldest undo and redo snapshots until it fits, and is refused when none are left. The Redis
+   store parses a user's value once and serves the later reads from `SessionCache`, and
+   sends no save equal to what it last read or wrote — sound because the bot is the one writer of
+   its keys; a value it could not read is never cached.
 8. **Provider, URL, model and token come from the operator's environment**, never from a chat
    message; `/chatapi` is a picker over `STENCIL_LLM_PROFILES`.
 9. **One model round per turn**; one image per turn (an album is one run per photo); `save` goes
@@ -306,7 +320,7 @@ registry. A save's merge runs offline on `MockStencilCli`'s `mergeLines` in mini
 
 The fixture walkers replay the shared corpora under `common/fixtures/` through the real parsers,
 measured divergences pinned in `FixtureOverrides.json`; `SharedOutcomeFixturesTests` replays
-`common/fixtures/cli/outcome.json`, and `ServerCorpusTests` holds the REST client to the server wire corpus `common/fixtures/server/`. The script suites run a canned `--script-plan` envelope
+`common/fixtures/cli/outcome.json`, `SharedArgvFixturesTests` builds every request of `common/fixtures/cli/argv.json` (shared with mcp) through `CliArgvBuilder`, and `ServerCorpusTests` holds the REST client to the server wire corpus `common/fixtures/server/`. The script suites run a canned `--script-plan` envelope
 through the real `ScriptService`, proving a lowered plan takes the op-plan route.
 `TextGoldenTests` pins every reply, keyboard label, callback token and menu entry byte-exact;
 `LayerBoundaryTests` pins the ring order and `CompositionRootTests` resolves the whole DI graph.

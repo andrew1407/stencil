@@ -18,16 +18,11 @@ const setCommand = le.setCommand;
 // name — the marker is one thing on screen, so it is one thing to delete.
 pub fn backspace(self: *Editor, prompt: []const u8, buf: []u8, len: *usize, pos: *usize) void {
     if (pos.* == 0) return;
-    if (markerBefore(buf[0..len.*], pos.*)) |start| {
-        const gone = pos.* - start;
-        std.mem.copyForwards(u8, buf[start .. len.* - gone], buf[pos.*..len.*]);
-        pos.* = start;
-        len.* -= gone;
-    } else {
-        std.mem.copyForwards(u8, buf[pos.* - 1 .. len.* - 1], buf[pos.*..len.*]);
-        pos.* -= 1;
-        len.* -= 1;
-    }
+    const start = markerBefore(buf[0..len.*], pos.*) orelse le.charLeft(buf[0..len.*], pos.*);
+    const gone = pos.* - start;
+    std.mem.copyForwards(u8, buf[start .. len.* - gone], buf[pos.*..len.*]);
+    pos.* = start;
+    len.* -= gone;
     self.syncPending(buf[0..len.*]);
     self.refresh(prompt, buf[0..len.*], pos.*);
 }
@@ -59,7 +54,7 @@ pub fn deleteWordFwd(self: *Editor, prompt: []const u8, buf: []u8, len: *usize, 
 /// row (or no screen geometry at all), leaving Up/Down to history recall.
 pub fn rowStep(self: *Editor, prompt: []const u8, line: []const u8, pos: *usize, up: bool) bool {
     const g = self.wrapGeom(prompt) orelse return false;
-    const to = rowMove(line.len, pos.*, prompt.len, g.first, g.cols, up) orelse return false;
+    const to = rowMove(line, pos.*, prompt.len, g.first, g.cols, up) orelse return false;
     pos.* = to;
     return true;
 }

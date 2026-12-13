@@ -5,6 +5,7 @@
 #include "PairHost.hpp"
 
 #include <QJsonArray>
+#include <algorithm>
 #include <QPointer>
 #include <QSet>
 
@@ -41,11 +42,16 @@ namespace stencil::net::pair {
     if (chat) broadcast(QJsonObject{{"type", "chatStatus"}, {"ready", ready}}, false);
   }
 
-  // A later entry with the same id replaces it, as the newest.
+  // A later entry with the same id replaces it in its place (§6c); a new one is the newest.
   void PairHost::keepChat(const QJsonObject& msg) {
     const qint64 id = qint64(msg.value("id").toDouble());
     if (id < 1) return;
-    chat->removeIf([id](const QJsonObject& o) { return qint64(o.value("id").toDouble()) == id; });
+    const auto held = std::find_if(chat->begin(), chat->end(),
+                                   [id](const QJsonObject& o) { return qint64(o.value("id").toDouble()) == id; });
+    if (held != chat->end()) {
+      *held = msg;
+      return;
+    }
     chat->append(msg);
     while (chat->size() > config().caps.maxChatEntries) chat->removeFirst();
   }
@@ -55,14 +61,16 @@ namespace stencil::net::pair {
     if (it != chatWaiting.end() && --it.value() <= 0) chatWaiting.erase(it);
   }
 
+  // A picture past caps.maxChatImageBytes is never held (§6c): its id reads 404, so no guest is sent one.
   QString PairHost::addChatImage(const PairChatImage& img) {
     QString id;
     while (id.isEmpty() || chatImages.contains(id)) id = randomWord(CHAT_IMAGE_ID_CHARS);
+    const Caps& caps = store ? store->caps() : config().caps;
+    if (img.bytes.size() > caps.maxChatImageBytes) return id;
     chatImages.insert(id, img);
     chatImageOrder << id;
     chatImageBytes += img.bytes.size();
-    const qint64 cap = store ? store->caps().maxChatImageStore : config().caps.maxChatImageStore;
-    while (chatImageBytes > cap && !chatImageOrder.isEmpty())
+    while (chatImageBytes > caps.maxChatImageStore && !chatImageOrder.isEmpty())
       chatImageBytes -= chatImages.take(chatImageOrder.takeFirst()).bytes.size();
     return id;
   }

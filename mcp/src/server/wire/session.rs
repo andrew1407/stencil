@@ -2,7 +2,7 @@
 //! `ping` are answered in line; every other request runs as its own task under a cancel flag
 //! that `notifications/cancelled` sets, and the client's answers reach the requests of ours.
 
-use std::collections::HashMap;
+use std::collections::hash_map::{Entry, HashMap};
 use std::future::Future;
 use std::panic::AssertUnwindSafe;
 use std::pin::Pin;
@@ -11,26 +11,27 @@ use std::task::{Context, Poll};
 use std::time::Duration;
 
 use serde_json::{json, Value};
-use tokio::io::{AsyncBufReadExt, AsyncRead, AsyncWrite, AsyncWriteExt, BufReader};
+use tokio::io::{AsyncRead, AsyncWrite, AsyncWriteExt};
 use tokio::task::JoinSet;
 
 use super::cancel::CancelToken;
+use super::lines::{Line, LineReader, MAX_LINE_BYTES};
 use super::model::McpError;
 use super::peer::{Peer, RequestContext};
 use super::Handler;
 
 /// The revisions this server speaks; a client asking for another is answered with `LATEST`.
-pub const KNOWN_VERSIONS: [&str; 5] =
-    ["2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25", "2026-07-28"];
+pub const KNOWN_VERSIONS: [&str; 4] = ["2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25"];
 pub const LATEST: &str = "2025-11-25";
 
-/// How long the session's end waits for cancelled calls to answer and the writer to flush.
+/// How long the session's end lets running calls finish and answer, and the writer flush.
 const GRACE: Duration = Duration::from_secs(2);
 
 /// The cancel flag of every request still running, keyed by its id's JSON text.
 type InFlight = Arc<Mutex<HashMap<String, CancelToken>>>;
 
-/// Serve `handler` until `input` ends; then cancel what still runs and flush what was queued.
+/// Serve `handler` until `input` ends; then answer what finishes within the grace, cancel the
+/// rest and flush what was queued.
 pub async fn serve<H, R, W>(handler: Arc<H>, input: R, mut output: W) -> std::io::Result<()>
 where
     H: Handler,
@@ -47,13 +48,14 @@ where
         Ok::<(), std::io::Error>(())
     });
     let mut session = Session { handler, peer, in_flight: Arc::default(), tasks: JoinSet::new() };
-    let mut input = BufReader::new(input).lines();
+    let mut input = LineReader::new(input, MAX_LINE_BYTES);
     loop {
         tokio::select! {
             Some(_) = session.tasks.join_next(), if !session.tasks.is_empty() => {}
-            line = input.next_line() => match line? {
-                Some(line) if line.trim().is_empty() => {}
-                Some(line) => session.receive(&line),
+            line = input.next() => match line? {
+                Some(Line::Bytes(line)) if line.trim_ascii().is_empty() => {}
+                Some(Line::Bytes(line)) => session.receive(&line),
+                Some(Line::TooLong) => session.refuse(McpError::INVALID_REQUEST, "message too long"),
                 None => break,
             },
         }
@@ -74,25 +76,26 @@ struct Session<H> {
 }
 
 impl<H: Handler> Session<H> {
-    fn receive(&mut self, line: &str) {
-        let Ok(message) = serde_json::from_str::<Value>(line) else {
-            let error = McpError::new(McpError::PARSE_ERROR, "Parse error");
-            return self.peer.send(&reply(&Value::Null, Err(error)));
+    /// A message that names no request to answer is refused under the null id.
+    fn refuse(&self, code: i32, message: &str) {
+        self.peer.send(&reply(&Value::Null, Err(McpError::new(code, message))));
+    }
+
+    fn receive(&mut self, line: &[u8]) {
+        let Ok(mut message) = serde_json::from_slice::<Value>(line) else {
+            return self.refuse(McpError::PARSE_ERROR, "Parse error");
         };
         let id = message.get("id").cloned();
-        let Some(method) = message.get("method").and_then(Value::as_str) else {
+        let Some(method) = message.get("method").and_then(Value::as_str).map(str::to_owned) else {
             let is_answer = message.get("result").is_some() || message.get("error").is_some();
             match id.filter(|_| is_answer) {
                 Some(id) => self.peer.answer(&id, answer_of(&message)),
-                None => {
-                    let error = McpError::new(McpError::INVALID_REQUEST, "Invalid Request");
-                    self.peer.send(&reply(&Value::Null, Err(error)));
-                }
+                None => self.refuse(McpError::INVALID_REQUEST, "Invalid Request"),
             }
             return;
         };
-        let params = message.get("params").cloned().unwrap_or(Value::Null);
-        match (id, method) {
+        let params = message.get_mut("params").map(Value::take).unwrap_or(Value::Null);
+        match (id, method.as_str()) {
             (None, "notifications/cancelled") => self.cancel(&params),
             (None, _) => {}
             (Some(id), "initialize") => {
@@ -100,7 +103,7 @@ impl<H: Handler> Session<H> {
                 self.peer.send(&reply(&id, Ok(result)));
             }
             (Some(id), "ping") => self.peer.send(&reply(&id, Ok(json!({})))),
-            (Some(id), _) => self.spawn(id, method.to_string(), params),
+            (Some(id), _) => self.spawn(id, method, params),
         }
     }
 
@@ -114,7 +117,13 @@ impl<H: Handler> Session<H> {
     fn spawn(&mut self, id: Value, method: String, params: Value) {
         let key = id.to_string();
         let ct = CancelToken::default();
-        self.in_flight.lock().unwrap().insert(key.clone(), ct.clone());
+        // One cancel flag per id: a second request under a running id would take the first's.
+        if let Entry::Vacant(free) = self.in_flight.lock().unwrap().entry(key.clone()) {
+            free.insert(ct.clone());
+        } else {
+            let error = McpError::new(McpError::INVALID_REQUEST, "request id is already in use");
+            return self.peer.send(&reply(&id, Err(error)));
+        }
         let progress_token = params.pointer("/_meta/progressToken").cloned();
         let cancelled = ct.clone();
         let context = RequestContext { peer: self.peer.clone(), ct, progress_token };
@@ -132,13 +141,14 @@ impl<H: Handler> Session<H> {
         });
     }
 
-    /// Cancel every running request, give them the grace to finish, abort the rest.
+    /// Give every running request the grace to finish and be answered; cancel and abort the rest,
+    /// which are never answered.
     async fn end(mut self) {
+        let tasks = &mut self.tasks;
+        let _ = tokio::time::timeout(GRACE, async { while tasks.join_next().await.is_some() {} }).await;
         for token in self.in_flight.lock().unwrap().values() {
             token.cancel();
         }
-        let tasks = &mut self.tasks;
-        let _ = tokio::time::timeout(GRACE, async { while tasks.join_next().await.is_some() {} }).await;
         self.tasks.shutdown().await;
     }
 }

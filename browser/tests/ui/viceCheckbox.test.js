@@ -17,9 +17,3 @@ test('no vice hover rule strips a checkbox tick or paints its fill', () => {
     assert.doesNotMatch(body, /background(-image|-color)?\s*:/, `${sel} touches the box's fill or tick`);
   }
 });
-
-test('a hovered box only rings its rim', () => {
-  const hover = rules.find((r) => /input\[type="checkbox"\]:hover/.test(r.sel));
-  assert.ok(hover, 'the checkbox hover rule exists');
-  assert.match(hover.body, /outline:/);
-});

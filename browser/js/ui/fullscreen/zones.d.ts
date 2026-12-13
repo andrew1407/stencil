@@ -7,3 +7,6 @@ export declare const wireFsZones: (deps: {
   chat: HTMLElement | null;
   dust?: (...args: never[]) => unknown;
 }) => { chat: FsPanel | null; dispose: () => void };
+
+/** The composer hotkey's way in: an open, unpinned fullscreen chat that is away comes in from its edge and its composer takes focus; false when the chat is not away (the press is the plain toggle's). */
+export declare const revealAwayChat: () => boolean;

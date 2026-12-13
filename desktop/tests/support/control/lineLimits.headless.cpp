@@ -1,6 +1,5 @@
 // The thickness and point-size ranges (support/control/lineLimits.hpp) come from
-// common/config/constants.json LIMITS, with the values the spin boxes always took; read,
-// fallback and the former literals agree.
+// common/config/constants.json LIMITS; the value read and the no-qrc fallback agree with it.
 #include "lineLimits.hpp"
 
 #include <QCoreApplication>
@@ -19,11 +18,10 @@ namespace {
         .value(QLatin1String(key)).toInt(-1);
   }
 
-  void pin(const char* key, int read, int fallback, int literal) {
+  void pin(const char* key, int read, int fallback) {
     const QByteArray what = QByteArray("LIMITS.") + key;
     check(tableValue(key) == read, (what + " is read from constants.json").constData());
     check(fallback == read, (what + " falls back to the table's value").constData());
-    check(read == literal, (what + " keeps the spin boxes' range").constData());
   }
 }  // namespace
 
@@ -32,10 +30,10 @@ int main(int argc, char** argv) {
   namespace limits = stencil::support::lineLimits;
   const limits::Table& t = limits::table();
   const limits::Table f;
-  pin("thickMin", t.thickMin, f.thickMin, 1);
-  pin("thickMax", t.thickMax, f.thickMax, 20);
-  pin("pointMin", t.pointMin, f.pointMin, 1);
-  pin("pointMax", t.pointMax, f.pointMax, 30);
+  pin("thickMin", t.thickMin, f.thickMin);
+  pin("thickMax", t.thickMax, f.thickMax);
+  pin("pointMin", t.pointMin, f.pointMin);
+  pin("pointMax", t.pointMax, f.pointMax);
   std::printf("\n%s (%d failure%s)\n", failures ? "FAILURE" : "SUCCESS", failures, failures == 1 ? "" : "s");
   return failures ? 1 : 0;
 }

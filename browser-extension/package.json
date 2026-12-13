@@ -8,6 +8,14 @@
     "test": "node ../tools/repo/testRun.mjs"
   },
   "stencil": {
-    "testFloor": 1900
+    "testFloor": 1900,
+    "testFloors": {
+      "tests/lib": 824,
+      "tests/llm": 495,
+      "tests/popup": 97,
+      "tests/content": 94,
+      "tests/background": 74,
+      "tests/options": 40
+    }
   }
 }

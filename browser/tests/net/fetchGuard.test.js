@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { guardedFetch, isFetchable, FETCHABLE_SCHEMES } from '../../js/net/fetchGuard.js';
 import { deleteRemoteProject } from '../../js/net/remoteSync.js';
-import { fetchUrlToFile } from '../../js/net/mediaFetch.js';
+import { fetchUrlToFile, fetchDraggedMediaFile } from '../../js/net/mediaFetch.js';
 import { NET_TIMEOUT_MS } from '../../js/net/abortable.js';
 import { installFetchStub } from '../helpers/fetchStub.js';
 import { installMemoryStorage } from '../helpers/memoryStorage.js';
@@ -50,7 +50,19 @@ test('the Open-Image URL path is guarded, and keeps taking the data: URLs that f
     const file = await fetchUrlToFile('https://pics.example/cat.png');
     assert.equal(file.name, 'cat.png');
     assert.ok(stub.calls[0].options.signal, 'and it is bounded');
-    await fetchUrlToFile('data:image/png;base64,AA');
+    assert.equal((await fetchUrlToFile('data:image/png;base64,AA')).name, 'image.png', 'a data: URL names nothing: never its payload');
+  } finally { stub.restore(); }
+});
+
+test('a dragged media URL leaves through the guard too', async () => {
+  const stub = installFetchStub({ blob: new Blob(['x'], { type: 'image/png' }) });
+  try {
+    await assert.rejects(() => fetchDraggedMediaFile('file:///etc/passwd'), /refused the request/);
+    assert.equal(stub.calls.length, 0, 'a scheme the guard refuses is never requested');
+    const file = await fetchDraggedMediaFile('https://pics.example/50%off.png');
+    assert.equal(file.name, '50%off.png', 'a stray % in the name does not throw after the bytes arrived');
+    assert.equal(stub.calls[0].options.mode, 'cors');
+    assert.ok(stub.calls[0].options.signal, 'and it is bounded');
   } finally { stub.restore(); }
 });
 

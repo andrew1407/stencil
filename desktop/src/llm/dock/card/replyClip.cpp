@@ -1,4 +1,5 @@
 #include "replyClip.hpp"
+#include "replyImages.hpp"
 #include "replyPictureView.hpp"
 #include "scrubBar.hpp"
 
@@ -87,7 +88,7 @@ namespace stencil::gui {
   }
 
   void ReplyClip::showGifFrame(const QImage& img) {
-    if (img.width() > maxSide || img.height() > maxSide) return drop();
+    if (llm::pastReplyImageSize(img.width(), img.height(), maxSide, llm::replyImageCaps().maxPixels)) return drop();
     view->setImage(img);
   }
 
@@ -130,7 +131,7 @@ namespace stencil::gui {
     const bool seeking = targetMs >= 0;
     if (seeking && player->position() + SEEK_SLACK_MS < targetMs) return;
     const QSize size = f.size();
-    if (size.width() > maxSide || size.height() > maxSide) return drop();
+    if (llm::pastReplyImageSize(size.width(), size.height(), maxSide, llm::replyImageCaps().maxPixels)) return drop();
     const QImage img = f.toImage();
     if (img.isNull()) return;
     view->setImage(img.copy());

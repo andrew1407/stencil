@@ -8,10 +8,10 @@ import PAIR from '../../../../common/config/pair.json' with { type: 'json' };
 import { FakeRTCPeerConnection, live } from '../../helpers/fakeRtc.js';
 import { startOffer, answerOffer } from '../../../js/net/pair/rtc/link.js';
 import { createInvite, answerInvite } from '../../../js/net/pair/rtc/invite.js';
-import { PairController } from '../../../js/net/pair/controller.js';
 import { PairSession } from '../../../js/net/pair/session.js';
 import { ConnectionManager } from '../../../js/net/connectionManager.js';
-import { seededStore } from '../../helpers/pairRig.js';
+import { seededStore, pairController as controller } from '../../helpers/pairRig.js';
+import { flush, timerLedger, until } from '../../helpers/timers.js';
 
 const RTC = { RTCPeerConnectionImpl: FakeRTCPeerConnection };
 
@@ -30,20 +30,8 @@ class ClosedRefuses extends FakeRTCPeerConnection {
   }
 }
 
-const STORE = { get: () => null, getMeta: () => null, upsert: () => {}, list: () => [] };
-const controller = (name, Impl = FakeRTCPeerConnection) => new PairController(
-  { connections: new ConnectionManager(), activeProjectId: null, storage: { store: STORE } }, { RTCPeerConnectionImpl: Impl, name: () => name });
-const tick = (ms = 5) => new Promise((r) => setTimeout(r, ms));
-const flush = async () => { for (let i = 0; i < 30; i++) await new Promise((r) => setImmediate(r)); };
-const until = async (ok, ms = 2000) => {
-  for (const end = Date.now() + ms; !ok() && Date.now() < end;) await tick();
-  assert.ok(ok(), 'timed out');
-};
-const timers = () => process.getActiveResourcesInfo().filter((r) => r === 'Timeout').length;
-
-test('a connection that fails: the side that saw it gives up at once, its peer at the open timeout, and both release everything', async () => {
-  await tick(20);
-  const before = timers();
+test('a connection that fails: the side that saw it gives up at once, its peer at the open timeout, and both release everything', async (t) => {
+  const ledger = timerLedger(t);
   const RTC = { RTCPeerConnectionImpl: NeverConnects, openTimeoutMs: 40 };
   const offer = await startOffer(RTC);
   const answer = await answerOffer(offer.sdp, RTC);
@@ -52,8 +40,8 @@ test('a connection that fails: the side that saw it gives up at once, its peer a
     assert.rejects(answer.link, /did not connect in time/),
   ]);
   assert.equal(live.size, 0, 'both peer connections closed');
-  await tick(10);
-  assert.equal(timers(), before, 'no open or gather timer is left');
+  assert.ok(ledger.started > 0, 'the open timers were armed');
+  assert.deepEqual(ledger.held, [], 'no open or gather timer is left: each was cleared, not left to run out');
 });
 
 test('a join whose connection never opens: joined rejects saying why, the spent invite frees its place, both may pair again', async (t) => {
@@ -101,7 +89,7 @@ const rtcPairing = async () => {
 const inFlight = async (p) => {
   let settled = false;
   p.then(() => { settled = true; }, () => { settled = true; });
-  await tick(20);
+  await flush();
   assert.equal(settled, false, 'the request is in flight');
 };
 
@@ -145,7 +133,8 @@ test('a real answer arriving after the invite expired is refused and lets no one
   const late = await answerInvite(inv.code, { name: 'Ann', RTCPeerConnectionImpl: ClosedRefuses });
   await assert.rejects(inv.accept(late.code));
   late.cancel();
-  await tick(10);
+  await until(() => live.size === 0);
+  await flush();
   assert.deepEqual(host.state.peers, []);
   assert.equal(host.inviteRoom, PAIR.caps.maxGuests);
   assert.equal(live.size, 0);
@@ -161,7 +150,7 @@ test('a second answer to a spent invite is refused and leaves the guest it let i
   await j.joined;
   await until(() => host.state.peers.length === 1);
   for (const again of [j.code, 'STENCIL-ANSWER-1:garbage']) await assert.rejects(inv.accept(again));
-  await tick(20);
+  await flush();
   assert.equal(host.state.peers.length, 1, 'the first guest stays');
   assert.equal(guest.state.status, 'joined');
 });
@@ -185,7 +174,7 @@ test('an opened link keeps none of its opening\'s listeners: only the link\'s ow
   assert.equal(CountsListeners.held.size, 1, 'the link\'s close watch alone');
   link.close();
   (await answer.link).close();
-  await new Promise((r) => setTimeout(r, 5));
+  await until(() => live.size === 0);
 });
 
 test('an invite or an answer whose code cannot be made closes the peer connection it opened', async () => {

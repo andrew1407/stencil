@@ -93,6 +93,8 @@ const MANIFEST = [
   // The typed LlmError and the one JSON POST every provider goes through.
   ['llmHttp', '../../browser/js/llm/http.js', '../src/llm/http.js'],
   ['llmReplyImages', '../../browser/js/llm/replyImages.js', '../src/llm/replyImages.js'],
+  // The §10 user-echo guard's whole-word rule and whose turns it reads: pure, so the copy is the whole file.
+  ['llmUserEcho', '../../browser/js/llm/plan/userEcho.js', '../src/llm/plan/userEcho.js'],
   // The capped body read a server's and a provider's reply go through: pure, the whole file.
   ['cappedBody', '../../browser/js/net/cappedBody.js', '../src/lib/connection/cappedBody.js'],
   // The registry-driven validation engine: pure, registry-in/verdict-out, so the copy
@@ -151,6 +153,7 @@ const MANIFEST = [
   ['tipHoldDts', '../../browser/js/ui/tip/tipHold.d.ts', '../src/lib/tip/tipHold.d.ts'],
   ['llmHttpDts', '../../browser/js/llm/http.d.ts', '../src/llm/http.d.ts'],
   ['llmReplyImagesDts', '../../browser/js/llm/replyImages.d.ts', '../src/llm/replyImages.d.ts'],
+  ['llmUserEchoDts', '../../browser/js/llm/plan/userEcho.d.ts', '../src/llm/plan/userEcho.d.ts'],
   ['opSchemaBaseDts', '../../browser/js/llm/plan/opSchemaBase.d.ts', '../src/llm/plan/opSchemaBase.d.ts'],
 ];
 

@@ -1,16 +1,10 @@
 using System.Text;
-using Stencil.TelegramBot.Application.Editing;
 using Stencil.TelegramBot.Bot.Telegram;
 using Stencil.TelegramBot.Domain.Editing;
 using Stencil.TelegramBot.Domain.Llm;
 using Stencil.TelegramBot.Infrastructure.Configuration;
-using Stencil.TelegramBot.Infrastructure.Sessions;
-using Stencil.TelegramBot.Infrastructure.Workspace;
 using Stencil.TelegramBot.Tests.Doubles;
 using Stencil.TelegramBot.Bot.Telegram.Api;
-using Stencil.TelegramBot.Bot.Telegram.Access;
-using Stencil.TelegramBot.Bot.Telegram.Commands;
-using Stencil.TelegramBot.Bot.Telegram.Messaging;
 using Stencil.TelegramBot.Tests.Telegram;
 
 namespace Stencil.TelegramBot.Tests.Editing.Script;
@@ -21,32 +15,16 @@ public sealed class ScriptDocumentTests : IDisposable
     private const long _userId = 55;
     private const long _chatId = 66;
 
-    private readonly string _dataDir;
-    private readonly MockStencilCli _cli = new();
     private readonly ScriptBotClient _bot = new();
-    private readonly InMemorySessionStore _store = new();
-    private EditingService _editing = default!;
+    private readonly HandlerRig _rig;
 
     public ScriptDocumentTests() =>
-        _dataDir = TempDirs.New("bot-stc");
+        _rig = new HandlerRig("bot-stc", _userId, _chatId, new BotOptions { AllowedUsers = new HashSet<long> { _userId } }, bot: _bot);
 
-    public void Dispose()
-    {
-        TempDirs.Delete(_dataDir);
-    }
-
-    private UpdateRouter makeRouter()
-    {
-        BotOptions options = new() { DataDir = _dataDir, AllowedUsers = new HashSet<long> { _userId } };
-        _editing = new EditingService(_cli, new UserWorkspace(options), _store);
-        CommandHandlers handlers = TestHandlers.Create(options, _store, _cli, _bot, editing: _editing);
-        return new UpdateRouter(
-            handlers, new CallbackAction(handlers, _bot, _store), _editing, _store, _bot,
-            new UserGate(), options, new MockLogger<UpdateRouter>());
-    }
+    public void Dispose() => _rig.Dispose();
 
     private void canned() =>
-        _cli.CannedScriptPlan = new ScriptPlan([], [
+        _rig.Cli.CannedScriptPlan = new ScriptPlan([], [
             new ScriptBlock(0, "", ScriptBlock.KIND_PROJECT, [PlanCheckRecordings.ScriptChunk("""[{"op":"filter","mode":"bw"}]""")]),
         ]);
 
@@ -59,20 +37,18 @@ public sealed class ScriptDocumentTests : IDisposable
             Document = new Document { FileId = "d1", FileName = fileName },
         };
 
-    private string lastText() => _bot.Requests.OfType<SendMessageRequest>().Last().Text;
-
     [Fact]
     public async Task Should_Run_An_Uploaded_Stc_As_A_Script()
     {
         _bot.Payload = Encoding.UTF8.GetBytes("@filter bw\n");
-        UpdateRouter router = makeRouter();
-        await _editing.BlankAsync(_userId, new BlankSpec());
+        UpdateRouter router = _rig.Router;
+        await _rig.Editing.BlankAsync(_userId, new BlankSpec());
         canned();
 
         await router.HandleMessageAsync(documentFrom("shots.stc"), CancellationToken.None);
 
-        Assert.Equal("@filter bw\n", Assert.Single(_cli.ScriptTexts));
-        Assert.Equal("bw", (await _store.GetAsync(_userId)).Edits.Filter);
+        Assert.Equal("@filter bw\n", Assert.Single(_rig.Cli.ScriptTexts));
+        Assert.Equal("bw", (await _rig.Store.GetAsync(_userId)).Edits.Filter);
     }
 
     /// <summary>A .STC is the same file; the extension match is case-insensitive like the others.</summary>
@@ -80,13 +56,13 @@ public sealed class ScriptDocumentTests : IDisposable
     public async Task Should_Match_The_Extension_Whatever_Its_Case()
     {
         _bot.Payload = Encoding.UTF8.GetBytes("@filter bw\n");
-        UpdateRouter router = makeRouter();
-        await _editing.BlankAsync(_userId, new BlankSpec());
+        UpdateRouter router = _rig.Router;
+        await _rig.Editing.BlankAsync(_userId, new BlankSpec());
         canned();
 
         await router.HandleMessageAsync(documentFrom("SHOTS.STC"), CancellationToken.None);
 
-        Assert.Single(_cli.ScriptTexts);
+        Assert.Single(_rig.Cli.ScriptTexts);
     }
 
     /// <summary>An editor's BOM would otherwise reach the lexer as a stray token on line 1.</summary>
@@ -94,13 +70,13 @@ public sealed class ScriptDocumentTests : IDisposable
     public async Task Should_Strip_A_Utf8_Byte_Order_Mark()
     {
         _bot.Payload = [.. Encoding.UTF8.GetPreamble(), .. Encoding.UTF8.GetBytes("@filter bw\n")];
-        UpdateRouter router = makeRouter();
-        await _editing.BlankAsync(_userId, new BlankSpec());
+        UpdateRouter router = _rig.Router;
+        await _rig.Editing.BlankAsync(_userId, new BlankSpec());
         canned();
 
         await router.HandleMessageAsync(documentFrom("shots.stc"), CancellationToken.None);
 
-        Assert.Equal("@filter bw\n", Assert.Single(_cli.ScriptTexts));
+        Assert.Equal("@filter bw\n", Assert.Single(_rig.Cli.ScriptTexts));
     }
 
     /// <summary>The same "send a photo first" gate the typed command has.</summary>
@@ -108,25 +84,25 @@ public sealed class ScriptDocumentTests : IDisposable
     public async Task Should_Ask_For_A_Photo_When_The_Uploaded_Script_Brings_No_Source()
     {
         _bot.Payload = Encoding.UTF8.GetBytes("@filter bw\n");
-        UpdateRouter router = makeRouter();
+        UpdateRouter router = _rig.Router;
 
         await router.HandleMessageAsync(documentFrom("shots.stc"), CancellationToken.None);
 
-        Assert.Contains("send a photo first", lastText());
-        Assert.Empty(_cli.ScriptTexts);
+        Assert.Contains("send a photo first", _rig.LastText);
+        Assert.Empty(_rig.Cli.ScriptTexts);
     }
 
     /// <summary>The unsupported-file sentence names every kind the bot does take.</summary>
     [Fact]
     public async Task Should_Name_The_Stc_Among_The_Accepted_Kinds()
     {
-        UpdateRouter router = makeRouter();
+        UpdateRouter router = _rig.Router;
 
         await router.HandleMessageAsync(documentFrom("notes.txt"), CancellationToken.None);
 
-        Assert.Contains(".stc script", lastText());
-        Assert.Contains(".stencil project", lastText());
-        Assert.Contains(".json layout", lastText());
+        Assert.Contains(".stc script", _rig.LastText);
+        Assert.Contains(".stencil project", _rig.LastText);
+        Assert.Contains(".json layout", _rig.LastText);
     }
 
     private sealed class ScriptBotClient : MockBotClient

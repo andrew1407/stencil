@@ -67,8 +67,8 @@ cursor rule (a full page carries a `nextCursor`, a short one ends the list).
 | `internal/filestore/` | the path-confined byte store: `safeJoin`, atomic put, a staged put (`StageStreamAs`: metered, unseen until `Commit`), the quotas, the reconcile pass | never touches a client-supplied filename; confined, not encrypted |
 | `internal/transport/`, `internal/hub/` | the `Conn` abstraction over WebSocket and TCP NDJSON, read under the hello cap on the server side; the handshake, the per-IP connection cap and the events feed | a connection serves the feed and nothing else |
 | `internal/eventbus/`, `internal/redisbus/` | pub/sub fan-out, in-process and Redis | both drop rather than stall a slow subscriber; the in-proc `Subscribe` returns subscribed, the Redis one after the acknowledgement or, unconfirmed and logged, after `REDIS_SUBSCRIBE_TIMEOUT_SECONDS` |
-| `internal/llm/`, `internal/validate/` | the upstream proxy (one file per wire shape, its endpoints and API version handed in from `providers.json`, and one shared check of the pictures and clips (GIF, MP4 by its ftyp brand, WebM) a reply carries against its `replyImages` caps); the pure request predicates, the project field caps among them | requests validate before leaving; upstream text is untrusted and sanitized; the key and image payloads are never logged; an upstream body buffers at most `Wires.ReplyReadCap` (`reply.maxBytes` plus one `maxClipBytes` clip as base64), so the largest clip arrives and is relayed whole; `validate/` does no I/O |
-| `internal/clock/`, `internal/testutil/`, `internal/lint/` | the injectable `now()`, the shared test rigs, the test-count floor (run as a test) | |
+| `internal/llm/`, `internal/validate/` | the upstream proxy (one file per wire shape, its endpoints and API version handed in from `providers.json`, and one shared check of the pictures and clips (GIF, MP4 by its ftyp brand, WebM) a reply carries against its `replyImages` caps); the pure request predicates, the project field caps among them (a layout's bytes are `LIMITS.layoutBytesMax`, read from the embedded `constants.json`) | requests validate before leaving; upstream text is untrusted and sanitized; the key and image payloads are never logged; an upstream body buffers at most `Wires.ReplyReadCap` (`reply.maxBytes` plus one `maxClipBytes` clip as base64), so the largest clip arrives and is relayed whole; `validate/` does no I/O |
+| `internal/clock/`, `internal/testutil/`, `internal/lint/` | the injectable `now()`, the shared test rigs (`testutil/canon` reads the repository's `common/` tree for every package's tests), the test-count floor (run as a test) | |
 | `vendor/` | `go mod vendor` output | gitignored; `go.sum` is tracked and the image verifies it; the only non-stdlib deps are `pgx` and `coder/websocket`; Redis is spoken by hand in `redisbus/` |
 
 ## Entities
@@ -151,9 +151,11 @@ classDiagram
   live connections with an `unauthorized` notice. A connection still in its handshake when a
   revocation arrives is marked, and verifies its token again once its session is known. The bus
   may lose that envelope, so each hub also re-verifies its live sessions against the store, the
-  longest unchecked first, at most `ReverifyBatch` (64) one lookup at a time every `ReverifyEvery`
-  (30 s): a token the store no longer resolves is revoked the same way, and a lookup that fails
-  hangs nobody up.
+  longest unchecked first, one lookup at a time every `ReverifyEvery` (`REVERIFY_INTERVAL_SECONDS`,
+  30 s): a tick checks `ReverifyBatch` sessions (`REVERIFY_BATCH`, 64), raised to
+  ⌈live × `ReverifyEvery` / `ReverifyPass`⌉ so a full pass ends within `ReverifyPass`
+  (`REVERIFY_PASS_SECONDS`, 10 min). A token the store no longer resolves is revoked the same way,
+  and a lookup that fails hangs nobody up.
 - **A feed connection.** A WebSocket upgrade is refused `403` first when its `Origin` fails the
   feed's rule (`httpapi.FeedOriginAllowed`: `CORS_ORIGINS`, loopback by default, the
   browser-extension schemes, and no `Origin` at all) and is not the server's own origin (its
@@ -215,7 +217,7 @@ lock and the aggregate cap under the filestore meter's mutex (this process only)
 | connection handler (`hub/conn.go`) | one goroutine per connection, with its `serveEvents` reader and token-expiry timer | the `Conn`, its `connReg` and `ipCounter` slot | the connection's context | the handler's return cancels the reader, stops the timer, forgets the `connReg`, releases the slot and closes the `Conn` on every path, a failed feed write included |
 | `FileService.recording` (a `filestore.KeyLock`) | upload handlers | one project's record-then-commit | a mutex per project id, dropped when nobody holds or waits on it | a second upload of the project waits for the first's commit |
 | `ipCounter` (`hub/conncap.go`) | connection handlers | the per-IP and total counts | `ipCounter.mu` | a take past `MAX_CONNECTIONS_PER_IP` or `MAX_CONNECTIONS` is refused `rateLimited` before the hello is read |
-| re-verify loop (`hub/reverify.go`) | one goroutine per hub with a resolver, on a ticker | the session snapshot it takes under `Hub.mu` | one lookup at a time, each under `OpTimeout`, at most `ReverifyBatch` per tick | the hub's `Close` ends it; a session it finds revoked is hung up through `revoke` |
+| re-verify loop (`hub/reverify.go`) | one goroutine per hub with a resolver, on a ticker | the session snapshot it takes under `Hub.mu` | one lookup at a time, each under `OpTimeout`, one tick's batch (`ReverifyBatch`, grown to end a pass within `ReverifyPass`) | the hub's `Close` ends it; a session it finds revoked is hung up through `revoke` |
 | feed `pump` (`hub/feed.go`) | one goroutine per hub, over its one `events` subscription | the listener set, each listener a channel of `BUS_SUB_BUFFER` (64) frames | `feed.mu`; delivery never blocks | a full listener drops and `DropLog` reports it, the client re-reads the list; the subscription's end closes every listener, which hangs its connection up |
 | `tcpConn` writer (`transport/tcp.go`) | the feed writer and any notice | the socket | a one-slot semaphore taken under the caller's context | a frame waits at most `TCP_WRITE_TIMEOUT_SECONDS` (30 s); a notice gives up at its own `NoticeTimeout` (1 s) |
 | `tcpConn` read limit (`transport/tcp.go`) | the handler raises it, the reader reads it | `limit` | an atomic | a frame past it fails the read with `ErrFrameTooLarge` and the handler hangs up |
@@ -225,7 +227,7 @@ lock and the aggregate cap under the filestore meter's mutex (this process only)
 | in-proc bus (`eventbus/eventbus.go`) | publishers' goroutines | the subscriber map | `inProc.mu`; delivery never blocks | a full subscriber drops and `DropLog` reports it |
 | `ratelimit.Limiter` | request handlers, the hello | per-key buckets | `Limiter.mu` | an idle bucket is evicted after `RATE_BUCKET_IDLE_MINUTES`, by a sweep a new key runs once half that time has passed or the map has doubled; past `maxBuckets` keys a new key is refused (fails closed) |
 | `llmGate` (`httpapi/llmlimit.go`) | `/llm/chat` handlers | in-flight slots | a buffered channel, taken without blocking | over the cap answers `rateLimited` at once |
-| filestore meter (`filestore/quota.go`) | upload and delete handlers, the reconcile pass | the per-process byte counts | an owner's directory walk, and a staged upload's move into place, under that owner's `KeyLock` (keyed by its least directory); the aggregate check and the swap under `capped.mu` | a write past a quota is refused before its rename |
+| filestore meter (`filestore/quota.go`) | upload and delete handlers, the reconcile pass | the per-process byte counts | an owner's directory walk under the `KeyLock` of every directory it reads, and a staged upload's move into place under its own directory's; the aggregate check and the swap under `capped.mu` | a write past a quota is refused before its rename |
 | maintenance loops (`cmd/stencil-server/`) | one goroutine each | the store, the filestore | each store call under `OP_TIMEOUT_SECONDS`; the sweep's byte drops over `SWEEP_WORKERS` | the signal context stops them and shutdown joins them before the connections close |
 
 ## Rules

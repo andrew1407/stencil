@@ -16,46 +16,43 @@ from pystencil import codecs
 class TestSniff(unittest.TestCase):
   """Magic-byte format detection."""
 
-  def test_png_magic(self):
-    self.assertEqual(codecs.sniff(b"\x89PNG\r\n\x1a\n" + b"rest"), "png")
-
-  def test_bmp_magic(self):
-    self.assertEqual(codecs.sniff(b"BM" + b"\x00" * 30), "bmp")
-
-  def test_jpeg_magic(self):
-    self.assertEqual(codecs.sniff(b"\xff\xd8\xff\xe0" + b"junk"), "jpeg")
-
-  def test_unknown(self):
-    self.assertEqual(codecs.sniff(b"not an image"), "unknown")
-
-  def test_empty(self):
-    self.assertEqual(codecs.sniff(b""), "unknown")
+  def test_magic_bytes(self):
+    for raw, want in (
+      (b"\x89PNG\r\n\x1a\n" + b"rest", "png"),
+      (b"BM" + b"\x00" * 30, "bmp"),
+      (b"\xff\xd8\xff\xe0" + b"junk", "jpeg"),
+      (b"not an image", "unknown"),
+      (b"", "unknown"),
+    ):
+      with self.subTest(raw=raw[:8]):
+        self.assertEqual(codecs.sniff(raw), want)
 
 
 class TestFormatFromExt(unittest.TestCase):
   """Extension -> encoder-name mapping (case-insensitive)."""
 
-  def test_png_uppercase(self):
-    self.assertEqual(codecs.format_from_ext("x.PNG"), "png")
+  def test_extensions(self):
+    for name, want in (("x.PNG", "png"), ("path/to/file.png", "png"), ("y.BmP", "bmp"),
+                       ("z.tga", None), ("noext", None)):
+      with self.subTest(name=name):
+        self.assertEqual(codecs.format_from_ext(name), want)
 
-  def test_png_lowercase(self):
-    self.assertEqual(codecs.format_from_ext("path/to/file.png"), "png")
 
-  def test_bmp(self):
-    self.assertEqual(codecs.format_from_ext("y.BmP"), "bmp")
-
-  def test_unknown_ext(self):
-    self.assertIsNone(codecs.format_from_ext("z.tga"))
-    self.assertIsNone(codecs.format_from_ext("noext"))
+def _gradient(width, height):
+  """Distinct opaque pixels: a 16x8 run exercises non-trivial scanlines through zlib."""
+  pixels = bytearray(width * height * 4)
+  for y in range(height):
+    for x in range(width):
+      d = (y * width + x) * 4
+      pixels[d:d + 4] = bytes(((x * 16) & 0xFF, (y * 32) & 0xFF, (x * y) & 0xFF, 255))
+  return pixels
 
 
 class TestPngRoundTrip(unittest.TestCase):
   """encode_png -> decode_png must reproduce pixels exactly."""
 
-  def test_known_3x2_buffer(self):
-    # A 3x2 image with distinct, fully-opaque/translucent pixels.
-    width, height = 3, 2
-    pixels = bytearray(
+  def test_round_trips(self):
+    known = bytearray(
       [
         255, 0, 0, 255,      # red
         0, 255, 0, 255,      # green
@@ -65,34 +62,17 @@ class TestPngRoundTrip(unittest.TestCase):
         255, 0, 255, 0,      # fully-transparent magenta
       ]
     )
-    encoded = codecs.encode_png(width, height, pixels)
-    self.assertEqual(codecs.sniff(encoded), "png")
-    dw, dh, decoded = codecs.decode_png(encoded)
-    self.assertEqual((dw, dh), (width, height))
-    self.assertEqual(bytes(decoded), bytes(pixels))
-
-  def test_gradient_round_trip(self):
-    # A wider gradient exercises non-trivial scanlines through zlib.
-    width, height = 16, 8
-    pixels = bytearray(width * height * 4)
-    for y in range(height):
-      for x in range(width):
-        d = (y * width + x) * 4
-        pixels[d] = (x * 16) & 0xFF
-        pixels[d + 1] = (y * 32) & 0xFF
-        pixels[d + 2] = (x * y) & 0xFF
-        pixels[d + 3] = 255
-    encoded = codecs.encode_png(width, height, pixels)
-    dw, dh, decoded = codecs.decode_png(encoded)
-    self.assertEqual((dw, dh), (width, height))
-    self.assertEqual(bytes(decoded), bytes(pixels))
-
-  def test_single_pixel(self):
-    pixels = bytearray([12, 34, 56, 200])
-    encoded = codecs.encode_png(1, 1, pixels)
-    dw, dh, decoded = codecs.decode_png(encoded)
-    self.assertEqual((dw, dh), (1, 1))
-    self.assertEqual(bytes(decoded), bytes(pixels))
+    for name, width, height, pixels in (
+      ("known 3x2, translucent", 3, 2, known),
+      ("gradient 16x8", 16, 8, _gradient(16, 8)),
+      ("single pixel", 1, 1, bytearray([12, 34, 56, 200])),
+    ):
+      with self.subTest(name):
+        encoded = codecs.encode_png(width, height, pixels)
+        self.assertEqual(codecs.sniff(encoded), "png")
+        dw, dh, decoded = codecs.decode_png(encoded)
+        self.assertEqual((dw, dh), (width, height))
+        self.assertEqual(bytes(decoded), bytes(pixels))
 
   def test_length_mismatch_raises(self):
     with self.assertRaises(codecs.CodecError):
@@ -140,19 +120,13 @@ class TestBmpRoundTrip(unittest.TestCase):
 class TestDecodeDispatch(unittest.TestCase):
   """Top-level ``decode`` dispatches and reports unsupported inputs clearly."""
 
-  def test_decode_png_via_dispatch(self):
+  def test_decode_dispatches_by_magic(self):
     pixels = bytearray([1, 2, 3, 4, 5, 6, 7, 8])  # 2x1
-    encoded = codecs.encode_png(2, 1, pixels)
-    dw, dh, decoded = codecs.decode(encoded)
-    self.assertEqual((dw, dh), (2, 1))
-    self.assertEqual(bytes(decoded), bytes(pixels))
-
-  def test_decode_bmp_via_dispatch(self):
-    pixels = bytearray([1, 2, 3, 4, 5, 6, 7, 8])
-    encoded = codecs.encode_bmp(2, 1, pixels)
-    dw, dh, decoded = codecs.decode(encoded)
-    self.assertEqual((dw, dh), (2, 1))
-    self.assertEqual(bytes(decoded), bytes(pixels))
+    for name, encode in (("png", codecs.encode_png), ("bmp", codecs.encode_bmp)):
+      with self.subTest(name):
+        dw, dh, decoded = codecs.decode(encode(2, 1, pixels))
+        self.assertEqual((dw, dh), (2, 1))
+        self.assertEqual(bytes(decoded), bytes(pixels))
 
   def test_unknown_data_names_what_is_supported(self):
     with self.assertRaises(codecs.CodecError) as ctx:

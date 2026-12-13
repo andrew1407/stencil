@@ -40,8 +40,8 @@
     "cropRect": {
       "x": 0,
       "y": 0,
-      "width": 4,
-      "height": 8
+      "w": 4,
+      "h": 8
     }
   },
   "theme": {

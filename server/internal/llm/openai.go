@@ -38,8 +38,8 @@ type openAIResponse struct {
 	Model   string `json:"model"`
 	Choices []struct {
 		Message struct {
-			Content json.RawMessage `json:"content"` // a string, or an array of text, image_url and video_url parts
-			Images  json.RawMessage `json:"images"`  // OpenRouter's pictures, image_url parts too
+			Content openAIBody  `json:"content"` // a string, or an array of text, image_url and video_url parts
+			Images  openAIParts `json:"images"`  // OpenRouter's pictures, image_url parts too
 		} `json:"message"`
 		FinishReason string `json:"finish_reason"`
 	} `json:"choices"`
@@ -131,35 +131,72 @@ func (openAIMapping) chat(ctx context.Context, c *Client, req protocol.LlmChatRe
 // openAINoContent is the bad-reply detail: no choice, or a null content with no picture kept (§6.6).
 const openAINoContent = "malformed response (no choices[0].message.content)"
 
+// A reply may carry a clip of tens of megabytes, so its parts are decoded where they lie in the body: the
+// one copy made of a media URL is the string the picture is kept from.
 type openAIPart struct {
 	Type     string          `json:"type"`
 	Text     json.RawMessage `json:"text"`
-	ImageURL json.RawMessage `json:"image_url"` // {url} or a bare string
-	VideoURL json.RawMessage `json:"video_url"` // a clip's, the same shape
+	ImageURL mediaURL        `json:"image_url"`
+	VideoURL mediaURL        `json:"video_url"` // a clip's, the same shape
 }
 
 // url is the part's media URL: video_url's on a video_url part, image_url's otherwise.
 func (p openAIPart) url() string {
 	if p.Type == "video_url" {
-		return openAIImageURL(p.VideoURL)
+		return string(p.VideoURL)
 	}
-	return openAIImageURL(p.ImageURL)
+	return string(p.ImageURL)
+}
+
+// mediaURL is an image_url or video_url value: {url} or a bare string, "" for anything else.
+type mediaURL string
+
+func (u *mediaURL) UnmarshalJSON(data []byte) error {
+	var obj struct {
+		URL string `json:"url"`
+	}
+	if json.Unmarshal(data, &obj) == nil && obj.URL != "" {
+		*u = mediaURL(obj.URL)
+		return nil
+	}
+	*u = mediaURL(stringOf(data))
+	return nil
+}
+
+// openAIParts is an array of parts; anything else is no parts, as a malformed part is a dropped one.
+type openAIParts []openAIPart
+
+func (p *openAIParts) UnmarshalJSON(data []byte) error {
+	var parts []openAIPart
+	_ = json.Unmarshal(data, &parts)
+	*p = parts
+	return nil
+}
+
+// openAIBody is message.content: text for a string (a blank reply when empty), parts for an array (nil
+// for neither, so null and absent stay apart from an empty reply).
+type openAIBody struct {
+	text  *string
+	parts openAIParts
+}
+
+func (b *openAIBody) UnmarshalJSON(data []byte) error {
+	if isJSONString(data) {
+		s := stringOf(data)
+		b.text = &s
+		return nil
+	}
+	return b.parts.UnmarshalJSON(data)
 }
 
 // openAIReply reads a message's text (the string, or its text parts joined; nil when neither) and its picture
 // candidates: content's image_url and video_url parts, then images[], each only a data: URL (§6.6).
-func openAIReply(caps ReplyImageCaps, content, images json.RawMessage) (*string, []*protocol.LlmImage) {
-	var text *string
-	if isJSONString(content) {
-		s := stringOf(content)
-		text = &s
-	}
+func openAIReply(caps ReplyImageCaps, content openAIBody, images openAIParts) (*string, []*protocol.LlmImage) {
+	text := content.text
 	var pictures []*protocol.LlmImage
-	if parts := listOf(content); parts != nil {
+	if content.parts != nil {
 		var joined strings.Builder
-		for _, raw := range parts {
-			var p openAIPart
-			_ = json.Unmarshal(raw, &p)
+		for _, p := range content.parts {
 			switch p.Type {
 			case "text":
 				joined.WriteString(stringOf(p.Text))
@@ -170,20 +207,8 @@ func openAIReply(caps ReplyImageCaps, content, images json.RawMessage) (*string,
 		s := joined.String()
 		text = &s
 	}
-	for _, raw := range listOf(images) {
-		var p openAIPart
-		_ = json.Unmarshal(raw, &p)
+	for _, p := range images {
 		pictures = append(pictures, caps.ofURL(p.url()))
 	}
 	return text, pictures
-}
-
-func openAIImageURL(raw json.RawMessage) string {
-	var obj struct {
-		URL string `json:"url"`
-	}
-	if json.Unmarshal(raw, &obj) == nil && obj.URL != "" {
-		return obj.URL
-	}
-	return stringOf(raw)
 }

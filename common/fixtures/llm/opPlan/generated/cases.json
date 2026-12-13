@@ -11558,6 +11558,25 @@
    "reason": "\"regex\" must be a boolean"
   },
   {
+   "name": "gen-filter.extension-regex-not-true",
+   "generated": true,
+   "profiles": [
+    "extension"
+   ],
+   "input": {
+    "version": 1,
+    "reply": "ok",
+    "actions": [
+     {
+      "op": "filter",
+      "regex": true
+     }
+    ]
+   },
+   "expect": "invalid",
+   "reason": "\"regex\" must be false"
+  },
+  {
    "name": "gen-filter.extension-kinds-wrong-type",
    "generated": true,
    "profiles": [

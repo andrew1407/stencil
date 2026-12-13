@@ -85,3 +85,24 @@ test('a fresh load past the cap is refused before any bookkeeping: the session i
   for (const [k, v] of Object.entries(before)) assert.deepEqual(app[k], v, k);
   assert.deepEqual(notes, [[IMAGE_TOO_LARGE, 'fail']]);
 });
+
+// Bytes no decoder takes fire `error`, never `load`: the user is told at once and the picture on screen stays.
+test('a file that does not decode, or cannot be read, is a notice and leaves the editor as it was', async () => {
+  const saved = { FileReader: globalThis.FileReader, Image: globalThis.Image };
+  try {
+    globalThis.Image = class { set src(v) { queueMicrotask(() => this.onerror?.()); } };
+    notes.length = 0;
+    const { app, old } = replaceApp();
+    loadImageFromFile(app, { name: 'notes.txt.png' }, { replaceInPlace: true });
+    await settled();
+    assert.deepEqual(notes, [['Could not open the image: this browser cannot decode it', 'fail']]);
+    assert.equal(app.originalImage, old);
+
+    globalThis.FileReader = class { readAsDataURL() { queueMicrotask(() => this.onerror?.()); } };
+    notes.length = 0;
+    loadImageFromFile(app, { name: 'gone.png' }, { replaceInPlace: true });
+    loadImageFromFile(app, { name: 'gone-too.png' }, { replaceInPlace: true });
+    await settled();
+    assert.deepEqual(notes, [['Could not open the image: the file could not be read', 'fail']], 'only the newest load speaks');
+  } finally { Object.assign(globalThis, saved); }
+});

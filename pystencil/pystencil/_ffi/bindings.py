@@ -62,7 +62,7 @@ def bind(lib: ctypes.CDLL) -> None:
   ]
 
   lib.stencil_cli_layoutCaps.restype = None
-  lib.stencil_cli_layoutCaps.argtypes = [_intp, _intp, _intp]
+  lib.stencil_cli_layoutCaps.argtypes = [_intp, _intp, _intp, _intp]
 
   lib.stencil_cli_historyCaps.restype = None
   lib.stencil_cli_historyCaps.argtypes = [_intp, _intp]

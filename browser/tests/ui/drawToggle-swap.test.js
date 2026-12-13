@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { installDom, createStubElement } from '../helpers/dom.js';
-import { swapContent, SWAP_CLASS, SWAP_GHOST_CLASS, SWAP_MS } from '../../js/ui/motion.js';
+import { swapContent, SWAP_CLASS, SWAP_GHOST_CLASS } from '../../js/ui/motion.js';
 
 installDom();
 
@@ -104,5 +104,4 @@ test('swapContent survives a bare element (no ghost to make, no throw)', () => {
     swapContent(bare, 'b', { key: 'b', setTimer: t.setTimer });
   });
   assert.equal(bare.innerHTML, 'b');
-  assert.equal(SWAP_MS > 0, true);
 });

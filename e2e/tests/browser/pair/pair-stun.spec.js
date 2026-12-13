@@ -3,13 +3,12 @@
 // this machine's own (helpers/ice.js), never a public one.
 import { test, expect } from '../../../helpers/pairing/contexts.js';
 import { gotoApp } from '../../../helpers/boot.js';
-import { pairTabs, sdpOf } from '../../../helpers/pairing/tabs.js';
+import { pairTabs, sdpOf, twoTabs } from '../../../helpers/pairing/tabs.js';
 import { startStun } from '../../../helpers/ice.js';
 
 test('two browsers with a STUN address ask it, carry what it saw in their codes, and pair', async ({ browser, hold }) => {
   const stun = hold(await startStun());
-  const host = await gotoApp(await (await browser.newContext()).newPage());
-  const guest = await gotoApp(await (await browser.newContext()).newPage());
+  const { host, guest } = await twoTabs(browser);
   for (const p of [host, guest]) await p.evaluate((s) => { window.stencil.pair.stun = s; }, stun.url);
   await host.evaluate(async () => {
     await window.stencil.blank('#ffffff', { size: { width: 200, height: 100 } });

@@ -34,6 +34,17 @@ namespace stencil::guitest {
     return waitFor([&joined] { return joined; });
   }
 
+  // How a suite's two windows pair (MainWindowPairUp.gui.hpp): the host shares a 200×150 white blank (project "") or a
+  // white picture saved as a local project named `project` and the time; the guest joins as `access` with `secret` over
+  // a loopback link; the pairing is up once `land` holds — joined, the guest holds a picture, it follows the shared
+  // project with a picture, or holds a picture and then works through the pair address. `show` shows both windows first.
+  struct PairPlan {
+    enum Land { JOINED, IMAGE, LINKED_IMAGE, IMAGE_THEN_ADDRESS };
+    QString access, secret, project;
+    Land land = IMAGE;
+    bool show = true;
+  };
+
   template <typename T>
   T* find(QWidget* w, const char* name) { return w->findChild<T*>(QLatin1String(name)); }
 

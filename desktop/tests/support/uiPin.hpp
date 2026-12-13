@@ -8,11 +8,13 @@
 #include <QElapsedTimer>
 #include <QEventLoop>
 #include <QImage>
+#include <QVector>
 #include <QPixmap>
 #include <QString>
 #include <QTimer>
 #include <QWidget>
 #include <cstdio>
+#include <algorithm>
 #include <functional>
 
 #include "check.hpp"
@@ -42,8 +44,8 @@ inline bool waitUntil(const std::function<bool()>& ready, int timeoutMs = 4000) 
   return ready();
 }
 
-// Two shots match when no more than 0.2% of pixels differ by more than 8/255 on a
-// channel — enough slack for antialiasing, far too little to hide a layout change.
+// Two shots match when no more than 0.2% of pixels differ by more than 8/255 on a channel, and
+// no 8x8 tile is more than half changed: antialiasing scatters along edges, a swapped icon is a block.
 inline bool imagesMatch(const QImage& a, const QImage& b, QString* why) {
   if (a.size() != b.size()) {
     *why = QStringLiteral("size %1x%2 vs %3x%4")
@@ -53,19 +55,26 @@ inline bool imagesMatch(const QImage& a, const QImage& b, QString* why) {
   const QImage x = a.convertToFormat(QImage::Format_ARGB32);
   const QImage y = b.convertToFormat(QImage::Format_ARGB32);
   qint64 bad = 0;
+  const int tilesWide = (x.width() + 7) / 8;
+  QVector<int> tiles(tilesWide * ((x.height() + 7) / 8), 0);
   for (int row = 0; row < x.height(); ++row) {
     const QRgb* px = reinterpret_cast<const QRgb*>(x.constScanLine(row));
     const QRgb* py = reinterpret_cast<const QRgb*>(y.constScanLine(row));
     for (int col = 0; col < x.width(); ++col) {
       if (qAbs(qRed(px[col]) - qRed(py[col])) > 8 || qAbs(qGreen(px[col]) - qGreen(py[col])) > 8 ||
-          qAbs(qBlue(px[col]) - qBlue(py[col])) > 8 || qAbs(qAlpha(px[col]) - qAlpha(py[col])) > 8)
+          qAbs(qBlue(px[col]) - qBlue(py[col])) > 8 || qAbs(qAlpha(px[col]) - qAlpha(py[col])) > 8) {
         ++bad;
+        ++tiles[(row / 8) * tilesWide + col / 8];
+      }
     }
   }
   const qint64 total = qint64(x.width()) * x.height();
   const double ratio = total ? double(bad) / double(total) : 0.0;
-  if (ratio <= 0.002) return true;
-  *why = QStringLiteral("%1 px differ (%2%)").arg(bad).arg(ratio * 100, 0, 'f', 3);
+  const qsizetype block = std::find_if(tiles.cbegin(), tiles.cend(), [](int n) { return n > 32; }) - tiles.cbegin();
+  if (ratio <= 0.002 && block == tiles.size()) return true;
+  *why = block < tiles.size()
+             ? QStringLiteral("a block changed at %1,%2 (%3 px differ)").arg(block % tilesWide * 8).arg(block / tilesWide * 8).arg(bad)
+             : QStringLiteral("%1 px differ (%2%)").arg(bad).arg(ratio * 100, 0, 'f', 3);
   return false;
 }
 

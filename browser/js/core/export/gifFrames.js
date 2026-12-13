@@ -1,6 +1,7 @@
 // A GIF played as a video (llm-chat.md §14.6): its frame delays added up are its timeline, and its frames
 // come from the WebCodecs ImageDecoder. Used by the chat's reply clips and the open-image modal's GIF source;
 // no DOM — the still is drawn on an OffscreenCanvas. Pure but for openGif and gifFrameFile.
+import { imageTooLarge, IMAGE_TOO_LARGE } from '../image/decodeLimit.js';
 
 // Browsers play a delay of 10 ms or less (most often 0) as 100 ms; the raw zeros would give no timeline.
 const SHORT_DELAY_MS = 10;
@@ -31,10 +32,24 @@ export const gifFrameAt = ({ starts = [], duration = 0 } = {}, seconds = 0) => {
   return lo;
 };
 
+// A GIF's logical screen (header bytes 6–9, little-endian), the size every frame is composited to; zeros
+// for bytes that are no GIF.
+export const gifScreen = (data) => {
+  const b = new Uint8Array(data, 0, Math.min(10, data.byteLength));
+  const signed = b.length === 10 && b[0] === 0x47 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x38;
+  return signed ? { width: b[6] | (b[7] << 8), height: b[8] | (b[9] << 8) } : { width: 0, height: 0 };
+};
+
 // Every frame is decoded once for its delay and closed; `frame(i)` hands one out that the caller closes.
-export const openGif = async (blob, Decoder = globalThis.ImageDecoder) => {
+// A screen `tooLarge` refuses is thrown out before a decoder exists, and a walk still decoding `budgetMs`
+// after it began is given up.
+export const openGif = async (blob, Decoder = globalThis.ImageDecoder,
+  { tooLarge = imageTooLarge, budgetMs = Infinity, now = () => globalThis.performance.now() } = {}) => {
   if (typeof Decoder !== 'function') throw new Error('this browser cannot play a GIF (no ImageDecoder)');
-  const decoder = new Decoder({ data: await blob.arrayBuffer(), type: 'image/gif' });
+  const data = await blob.arrayBuffer(), screen = gifScreen(data);
+  if (tooLarge(screen.width, screen.height)) throw new Error(IMAGE_TOO_LARGE);
+  const deadline = now() + budgetMs;
+  const decoder = new Decoder({ data, type: 'image/gif' });
   try {
     await decoder.tracks.ready;
     await decoder.completed;
@@ -43,6 +58,7 @@ export const openGif = async (blob, Decoder = globalThis.ImageDecoder) => {
     const delays = [];
     let width = 0, height = 0;
     for (let i = 0; i < count; i++) {
+      if (now() > deadline) throw new Error('the GIF takes too long to read');
       const { image } = await decoder.decode({ frameIndex: i });
       try {
         if (!i) { width = image.displayWidth; height = image.displayHeight; }

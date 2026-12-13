@@ -97,10 +97,10 @@ export function createConnectList(app, {
     // Expired sessions keep their row: only a new token is missing.
     const known = cm ? cm.knownUrls.filter((u) => !isPairAddress(u)) : [];   // a pairing has its own window
     reconnectBtn.disabled = !cm?.reconnectable;
-    // Against the known set, not the filtered one: filtering a row out of view must not
-    // drop it from a pending batch action.
-    for (const u of [...selected]) if (!known.includes(u)) selected.delete(u);
+    // Against the filtered set: a row the filter hides leaves the selection, so a batch action
+    // never reaches a server the user cannot see.
     const urls = known.filter((u) => matchesConnFilter(cm?.get(u), filterMode));
+    for (const u of [...selected]) if (!urls.includes(u)) selected.delete(u);
     shownUrls = new Set(urls);
     if (!urls.length) {
       // Mid-wipe the placeholder waits for the hold's settle render.

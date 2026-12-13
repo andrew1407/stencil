@@ -79,42 +79,47 @@ namespace stencil::gui {
       return;
     }
     // Compare view: nothing the "before" half covers can be labelled.
-    const auto shown = [this](double x, double y) {
-      return !hooks.canvas()->compareReadOnly() || hooks.canvas()->compareShowsEdited(x, y);
-    };
-    if (!shown(imageX, imageY)) {
+    if (!shownAt(imageX, imageY)) {
       hideHoverTooltip();
       return;
     }
     const auto dims = hooks.page.page();
 
-    // By value: copies outlive this frame in the hover-delay closures. tooltip.js show: Coordinate | X | Y.
-    auto rowsForPoint = [this, dims](double px, double py) {
-      const auto page = hooks.page.at(px, py);
-      // Per-row visibility (contextMenu.js tooltipShowScreen/Page/Coords → tooltip.js show()).
-      core::TooltipRowFlags flags;
-      flags.showScreen = hooks.settings->tooltipShowScreen;
-      flags.showPage = hooks.settings->tooltipShowPage;
-      flags.showCoords = hooks.settings->tooltipShowCoords;
-      const auto coreRows =
-          core::buildTooltipRows({px, py}, page, dims, flags, hooks.page.unit());
-      TipTable out;
-      out.head = {QStringLiteral("Coordinate"), QStringLiteral("X"), QStringLiteral("Y")};
-      for (const auto& r : coreRows)   // the core joins the pair as "x, y"; the table gives each its column
-        out.rows.append(QStringList{QString::fromStdString(r.first)} + QString::fromStdString(r.second).split(QStringLiteral(", ")));
-      return out;
-    };
-
     // Key is stable regardless of pixel, so the tooltip keeps following without re-waiting. Ctrl or Meta, as the
     // browser's ctrlKey || metaKey: on a Mac Qt names ⌘ Control and the Control key Meta. Or either tapped twice.
     if (((mods & (Qt::ControlModifier | Qt::MetaModifier)) || latchHolds(imageX, imageY)) && !(mods & Qt::ShiftModifier)) {
-      scheduleHoverShow(QStringLiteral("coords"), [this, globalPos, imageX, imageY, rowsForPoint] {
-        hooks.tooltip()->setTable(rowsForPoint(imageX, imageY));
+      scheduleHoverShow(QStringLiteral("coords"), [this, globalPos, imageX, imageY, dims] {
+        hooks.tooltip()->setTable(pointTable(imageX, imageY, dims));
         hooks.tooltip()->showAt(globalPos);
       }, immediate || latch.isOn());
       return;
     }
+    showPointOrLine(imageX, imageY, globalPos, mods, immediate, dims);
+  }
 
+  bool HoverTip::shownAt(double x, double y) {
+    return !hooks.canvas()->compareReadOnly() || hooks.canvas()->compareShowsEdited(x, y);
+  }
+
+  // The page size rides the hover-delay closures by value, read as the pointer moved.
+  TipTable HoverTip::pointTable(double px, double py, const core::PageSize& dims) {
+    const auto page = hooks.page.at(px, py);
+    // Per-row visibility (contextMenu.js tooltipShowScreen/Page/Coords → tooltip.js show()).
+    core::TooltipRowFlags flags;
+    flags.showScreen = hooks.settings->tooltipShowScreen;
+    flags.showPage = hooks.settings->tooltipShowPage;
+    flags.showCoords = hooks.settings->tooltipShowCoords;
+    const auto coreRows =
+        core::buildTooltipRows({px, py}, page, dims, flags, hooks.page.unit());
+    TipTable out;
+    out.head = {QStringLiteral("Coordinate"), QStringLiteral("X"), QStringLiteral("Y")};
+    for (const auto& r : coreRows)   // the core joins the pair as "x, y"; the table gives each its column
+      out.rows.append(QStringList{QString::fromStdString(r.first)} + QString::fromStdString(r.second).split(QStringLiteral(", ")));
+    return out;
+  }
+
+  void HoverTip::showPointOrLine(double imageX, double imageY, const QPoint& globalPos, Qt::KeyboardModifiers mods,
+                                 bool immediate, const core::PageSize& dims) {
     // The browser's app.findNearestPoint then app.findLineAt: HIT radii over the zoom, drawn marks only.
     const pointerTuning::Table& tune = pointerTuning::table();
     const model::ShownMarks marks = hooks.canvas()->shownMarks();
@@ -122,14 +127,14 @@ namespace stencil::gui {
                                                  imageX, imageY, hooks.canvas()->hitRadius(tune.pointRadiusPx))) {
       const core::Point& nearest = *hit;
       // A point straddling the divider is labelled only where it is drawn.
-      if (!shown(nearest.x, nearest.y)) {
+      if (!shownAt(nearest.x, nearest.y)) {
         hideHoverTooltip();
         return;
       }
       const double nx = nearest.x, ny = nearest.y;
       const QString key = QStringLiteral("point:%1:%2").arg(nx).arg(ny);
-      scheduleHoverShow(key, [this, globalPos, nx, ny, rowsForPoint] {
-        hooks.tooltip()->setTable(rowsForPoint(nx, ny));
+      scheduleHoverShow(key, [this, globalPos, nx, ny, dims] {
+        hooks.tooltip()->setTable(pointTable(nx, ny, dims));
         hooks.tooltip()->showAt(globalPos);
       }, immediate);
       return;
@@ -149,30 +154,38 @@ namespace stencil::gui {
       // Read the lines fresh at reveal time (browser parity) and re-check the index — the line may be gone.
       const core::Lines& fresh = hooks.canvas()->getLines();
       if (hitLineIdx >= int(fresh.size())) return;
-      const auto& hitLine = fresh[hitLineIdx];
-      if (hitLine.points.empty()) return;
-      const auto u = hooks.page.unit();
-      const QString ulbl = QString::fromStdString(u.label);
-      const auto& pts = hitLine.points;
-      const bool every = showAll || pts.size() <= 2;
-      TipTable table;
-      table.head = {every ? QStringLiteral("#") : QStringLiteral("Point"), QStringLiteral("Pixel"),
-                    QStringLiteral("Page (%1)").arg(ulbl)};
-      auto fmt = [&](const QString& label, const core::Point& p) {
-        const auto page = hooks.page.at(p.x, p.y);
-        table.rows.append({label, QStringLiteral("%1, %2 px").arg(qRound(p.x)).arg(qRound(p.y)),
-                           QStringLiteral("%1, %2 %3").arg(model::lengthText(page.x, u), model::lengthText(page.y, u), ulbl)});
-      };
-      if (every) {
-        for (std::size_t i = 0; i < pts.size(); ++i) fmt(QString::number(i + 1), pts[i]);
-      } else {
-        fmt(QStringLiteral("Start"), pts.front());
-        fmt(QStringLiteral("End"), pts.back());
-        table.hintPoints = int(pts.size());
-      }
-      hooks.tooltip()->setTable(table);
+      if (fresh[hitLineIdx].points.empty()) return;
+      hooks.tooltip()->setTable(lineTable(fresh[hitLineIdx].points, showAll));
       hooks.tooltip()->showAt(globalPos);
     }, immediate);
+  }
+
+  // A line's rows: Start and End, or every point (tooltip.js showLine).
+  TipTable HoverTip::lineTable(const std::vector<core::Point>& pts, bool showAll) {
+    const auto u = hooks.page.unit();
+    const QString ulbl = QString::fromStdString(u.label);
+    const bool every = showAll || pts.size() <= 2;
+    TipTable table;
+    table.head = {every ? QStringLiteral("#") : QStringLiteral("Point"), QStringLiteral("Pixel"),
+                  QStringLiteral("Page (%1)").arg(ulbl)};
+    auto fmt = [&](const QString& label, const core::Point& p) {
+      const auto page = hooks.page.at(p.x, p.y);
+      table.rows.append({label, QStringLiteral("%1, %2 px").arg(qRound(p.x)).arg(qRound(p.y)),
+                         QStringLiteral("%1, %2 %3").arg(model::lengthText(page.x, u), model::lengthText(page.y, u), ulbl)});
+    };
+    if (!every) {
+      fmt(QStringLiteral("Start"), pts.front());
+      fmt(QStringLiteral("End"), pts.back());
+      table.hintPoints = int(pts.size());
+      return table;
+    }
+    // Only the rows the screen holds are formatted (Shift over a 100000-point line): the last counts the rest.
+    const qsizetype room = hooks.tooltip()->rowsRoom(table);
+    const qsizetype total = qsizetype(pts.size());
+    const qsizetype shown = total <= room ? total : room - 1;
+    for (qsizetype i = 0; i < shown; ++i) fmt(QString::number(i + 1), pts[std::size_t(i)]);
+    if (shown < total) table.rows.append(tipMoreRow(total - shown));
+    return table;
   }
 
 }  // namespace stencil::gui

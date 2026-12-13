@@ -3,7 +3,7 @@
 // copy downscales to the contract's image edge instead of the editor's 1920.
 import { fitSize, DEFAULT_MAX_EDGE as MAX_IMAGE_EDGE } from './rasterize.js';
 
-const VIDEO_FRAME_COUNT = 4;
+export const VIDEO_FRAME_COUNT = 4;
 const VIDEO_TIMEOUT_MS = 8000;
 const VIDEO_JPEG_QUALITY = 0.92;
 const VIDEO_DECODE_ERROR = 'this video can’t be decoded here — its codec is not supported';

@@ -13,15 +13,74 @@
 #include <QToolButton>
 #include <QVBoxLayout>
 #include <QWidget>
+#include "../../support/sheets/solidBorders.hpp"
 
 namespace stencil::gui {
-
 
   SelectionPanel::SelectionPanel(QWidget* parent)
       : QDockWidget("Selection", parent) {
     // Pinned: the browser panel cannot be torn off; only the toggle hides it.
     setFeatures(QDockWidget::NoDockWidgetFeatures);
     setProperty(support::ROLE_PROPERTY, QString::fromLatin1(support::POINTS_PANEL_ROLE));
+    buildTitleBar();
+
+    // The browser panel is a card that hugs its rows, the page showing below it: the header above
+    // is its top, this frame the rest, and the stretch under it is bare page.
+    auto* body = new QWidget(this);
+    body->setObjectName("selPanelBody");
+    auto* bodyLay = new QVBoxLayout(body);
+    bodyLay->setContentsMargins(0, 0, 0, 0);
+    bodyLay->setSpacing(0);
+    auto* card = new QFrame(body);
+    card->setObjectName("selPanelCard");
+    card->setAttribute(Qt::WA_StyledBackground, true);
+    card->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Maximum);
+    bodyLay->addWidget(card);
+    bodyLay->addStretch(1);
+    auto* layout = new QVBoxLayout(card);
+    layout->setContentsMargins(12, 8, 12, 10);
+
+    // Shown while 2+ lines are multi-selected; the "Selected Line:" bar stays hidden then.
+    multiLabel = new QLabel(card);
+    multiLabel->setWordWrap(true);
+    multiLabel->setStyleSheet(stencil::support::solidSheet(support::multiSelectLabelSheet()));
+    multiLabel->setVisible(false);
+    layout->addWidget(multiLabel);
+
+    // browser mainContent.js coord-tabs; the Lines tab mirrors renderLinesList / #lines-list.
+    tabs = new OpenPageTabs(card);
+    tabs->setObjectName("selectionTabs");
+    tabs->tabBar()->hide();   // the header's own strip drives it (buildTitleBar)
+    tabs->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Maximum);
+    layout->addWidget(tabs, 1);
+
+    buildPointsTab();
+    buildLinesTab();
+    // Bound both ways so a programmatic page change turns the strip too.
+    connect(tabBar, &QTabBar::currentChanged, tabs, &QTabWidget::setCurrentIndex);
+    connect(tabs, &QTabWidget::currentChanged, tabBar, &QTabBar::setCurrentIndex);
+    connect(tabs, &QTabWidget::currentChanged, tabs, [this] { tabs->updateGeometry(); });
+
+    setWidget(body);
+    restyleIcons(palette().color(QPalette::WindowText));
+
+    connect(points, &QTableWidget::cellClicked, this, [this](int row, int col) {
+      if (col != COL_DEL) emit pointActivated(row);
+    });
+    // Guarded against showLine's repopulation.
+    connect(points, &QTableWidget::itemChanged, this, [this](QTableWidgetItem* it) {
+      if (updating || !it) return;
+      const int col = it->column();
+      if (col != COL_X && col != COL_Y) return;
+      bool ok = false;
+      const double v = it->text().toDouble(&ok);
+      if (ok) emit pointCoordChanged(it->row(), col == COL_X ? 0 : 1, v);
+    });
+
+    showLine(nullptr, -1);
+  }
+
+  void SelectionPanel::buildTitleBar() {
     // Browser twin: #toggle-coord-panel, placed in the panel header.
     auto* titleBar = new QWidget(this);
     // Named + WA_StyledBackground so theme.cpp can paint the panel surface; a bare QWidget lets
@@ -59,37 +118,9 @@ namespace stencil::gui {
     titleRow->addWidget(collapseBtn, 0, Qt::AlignVCenter);
 
     setTitleBarWidget(titleBar);
+  }
 
-    // The browser panel is a card that hugs its rows, the page showing below it: the header above
-    // is its top, this frame the rest, and the stretch under it is bare page.
-    auto* body = new QWidget(this);
-    body->setObjectName("selPanelBody");
-    auto* bodyLay = new QVBoxLayout(body);
-    bodyLay->setContentsMargins(0, 0, 0, 0);
-    bodyLay->setSpacing(0);
-    auto* card = new QFrame(body);
-    card->setObjectName("selPanelCard");
-    card->setAttribute(Qt::WA_StyledBackground, true);
-    card->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Maximum);
-    bodyLay->addWidget(card);
-    bodyLay->addStretch(1);
-    auto* layout = new QVBoxLayout(card);
-    layout->setContentsMargins(12, 8, 12, 10);
-
-    // Shown while 2+ lines are multi-selected; the "Selected Line:" bar stays hidden then.
-    multiLabel = new QLabel(card);
-    multiLabel->setWordWrap(true);
-    multiLabel->setStyleSheet(support::multiSelectLabelSheet());
-    multiLabel->setVisible(false);
-    layout->addWidget(multiLabel);
-
-    // browser mainContent.js coord-tabs; the Lines tab mirrors renderLinesList / #lines-list.
-    tabs = new OpenPageTabs(card);
-    tabs->setObjectName("selectionTabs");
-    tabs->tabBar()->hide();   // the header's own strip drives it (see tabBar above)
-    tabs->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Maximum);
-    layout->addWidget(tabs, 1);
-
+  void SelectionPanel::buildPointsTab() {
     auto* ptsTab = new QWidget(tabs);
     auto* ptsLay = new QVBoxLayout(ptsTab);
     ptsLay->setContentsMargins(0, 0, 0, 0);
@@ -134,30 +165,6 @@ namespace stencil::gui {
     ptsLay->addStretch(1);
 
     tabs->addTab(ptsTab, "Points");
-
-    buildLinesTab();
-    // Bound both ways so a programmatic page change turns the strip too.
-    connect(tabBar, &QTabBar::currentChanged, tabs, &QTabWidget::setCurrentIndex);
-    connect(tabs, &QTabWidget::currentChanged, tabBar, &QTabBar::setCurrentIndex);
-    connect(tabs, &QTabWidget::currentChanged, tabs, [this] { tabs->updateGeometry(); });
-
-    setWidget(body);
-    restyleIcons(palette().color(QPalette::WindowText));
-
-    connect(points, &QTableWidget::cellClicked, this, [this](int row, int col) {
-      if (col != COL_DEL) emit pointActivated(row);
-    });
-    // Guarded against showLine's repopulation.
-    connect(points, &QTableWidget::itemChanged, this, [this](QTableWidgetItem* it) {
-      if (updating || !it) return;
-      const int col = it->column();
-      if (col != COL_X && col != COL_Y) return;
-      bool ok = false;
-      const double v = it->text().toDouble(&ok);
-      if (ok) emit pointCoordChanged(it->row(), col == COL_X ? 0 : 1, v);
-    });
-
-    showLine(nullptr, -1);
   }
 }
 

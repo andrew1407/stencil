@@ -2,27 +2,19 @@
 // server's original is unchanged (same originalHash), so A re-derives each view from the original
 // it holds, as one undo step apiece — the original is never downloaded again, and undo walks back
 // through the peer's crop and turn into A's own strokes.
-import { test, expect } from '@playwright/test';
-import { gotoApp, serverProjectIds, waitForNewServerProjectId } from '../../helpers/boot.js';
-import { issueToken, bearer, SERVER_URL, stackEnabled } from '../../helpers/server/api.js';
+import { test, expect, describeStack, connectPage, openLinked } from '../../helpers/server/stack.js';
+import { bearer, SERVER_URL } from '../../helpers/server/api.js';
 import { solidPng } from '../../helpers/png.js';
+import { watchServer, resultUpload } from '../../helpers/server/traffic.js';
 
-test.describe('co-edit geometry', () => {
-  test.skip(!stackEnabled, 'requires the backing stack (E2E_STACK=1)');
-
-  test('a peer\'s crop and turn land in place: no original re-download, undo history kept', async ({ page, request }) => {
+describeStack('co-edit geometry', () => {
+  test('a peer\'s crop and turn land in place: no original re-download, undo history kept', async ({ page, request, token }) => {
     test.slow();
-    const token = await issueToken(request);
-    await gotoApp(page);
-    await page.evaluate(async ({ url, token }) => { await window.stencil.connect({ url, token }); }, { url: SERVER_URL, token });
-    const baseline = new Set(await serverProjectIds(page));
+    await page.clock.install();   // runFor below moves the page's clock past its echo and reload windows
+    const traffic = await watchServer(page);
+    await connectPage(page, token);
     const dataUrl = `data:image/png;base64,${solidPng(320, 240).toString('base64')}`;
-    await page.evaluate(async ({ url, dataUrl }) => {
-      await window.stencil.load(dataUrl, { address: url, name: 'geometry.png' });
-    }, { url: SERVER_URL, dataUrl });
-    const projectId = await waitForNewServerProjectId(page, baseline);
-    expect(projectId, 'A\'s linked project should exist on the server').toBeTruthy();
-    await page.waitForTimeout(3000);   // the creation's own writes settle
+    const projectId = await openLinked(page, traffic, { dataUrl, name: 'geometry.png' });
 
     // Two strokes of A's own, each an undo step, pushed to the server.
     await page.evaluate(async () => {
@@ -35,7 +27,9 @@ test.describe('co-edit geometry', () => {
       (await (await request.get(`${SERVER_URL}/projects/${projectId}`, { headers: bearer(token) })).json());
     await expect.poll(async () => (await current()).layout?.lines?.length ?? 0,
       { timeout: 15_000, message: 'A\'s strokes reach the server' }).toBe(2);
-    await page.waitForTimeout(2500);   // past the echo window of A's own push
+    // A's push is followed by its result upload once the edits go quiet; then past that write's echo window.
+    await traffic.settled(resultUpload(projectId), 'A\'s result follows its strokes');
+    await page.clock.runFor(500);
     const before = await page.evaluate(() => window.stencil.cropRect);
 
     let originals = 0;
@@ -56,7 +50,10 @@ test.describe('co-edit geometry', () => {
     await expect.poll(() => page.evaluate(() => window.stencil.imageSize),
       { timeout: 15_000, message: 'A shows the peer\'s crop' }).toEqual({ width: 160, height: 120 });
     // …then turns it a quarter, the crop now in the turned original's space.
-    await page.waitForTimeout(500);
+    // The peer's two writes apart, each its own update on A's feed: A's pull of the first has landed
+    // and its reload window (a pull deferred behind it would fold both into one step) has passed.
+    await traffic.settled();
+    await page.clock.runFor(500);
     await peerPut({ rotationQuarters: 1, cropRect: { x: 0, y: 40, w: 120, h: 200 } });
     await expect.poll(() => page.evaluate(() => window.stencil.imageSize),
       { timeout: 15_000, message: 'A shows the peer\'s turn' }).toEqual({ width: 120, height: 200 });

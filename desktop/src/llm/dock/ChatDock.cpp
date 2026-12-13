@@ -22,6 +22,33 @@ namespace stencil::gui {
 
   namespace {
     constexpr int JUMP_SCROLL_MS = 220;   // the jump-to-top / -latest glide
+
+    // A jump pill (browser .chat-jumps): ghosted at rest, hidden until the log outgrows the view.
+    QToolButton* makeJumpButton(QScrollArea* scroll, QObject* filter, const QString& tip) {
+      auto* b = new QToolButton(scroll);
+      b->setObjectName(QStringLiteral("chatJumpBtn"));   // auto-raised: a skin's hovered glyph (QIcon::Active) shows only then
+      b->setAutoRaise(true); b->setToolTip(tip);
+      b->setCursor(Qt::PointingHandCursor);
+      b->setFixedSize(28, 28);
+      b->setIconSize(QSize(14, 14));
+      auto* fx = new QGraphicsOpacityEffect(b);
+      fx->setOpacity(GHOST_REST_OPACITY);
+      b->setGraphicsEffect(fx);
+      b->installEventFilter(filter);
+      b->hide();
+      return b;
+    }
+
+    void glideScroll(QScrollBar* sb, bool top) {
+      if (support::motionReduced()) { sb->setValue(top ? 0 : sb->maximum()); return; }
+      auto* anim = new QVariantAnimation(sb);
+      anim->setStartValue(sb->value());
+      anim->setEndValue(top ? 0 : sb->maximum());
+      anim->setEasingCurve(QEasingCurve::OutCubic);
+      QObject::connect(anim, &QVariantAnimation::valueChanged, sb,
+                       [sb](const QVariant& v) { sb->setValue(v.toInt()); });
+      support::startTuned(anim, JUMP_SCROLL_MS, QAbstractAnimation::DeleteWhenStopped);
+    }
   }  // namespace
 
   ChatDock::ChatDock(QWidget* parent) : QDockWidget("AI Assistant", parent) {
@@ -63,22 +90,8 @@ namespace stencil::gui {
     reveal = new ScrollReveal(scroll, support::motionTable().value(QLatin1String("REVEAL_SMOOTH_FEATHER_PX")).toInt(12));
     scroll->viewport()->installEventFilter(this);
     // Jump pills (browser .chat-jumps): both mid-log, neither while the log fits.
-    const auto mkJump = [this](const QString& tip) {
-      auto* b = new QToolButton(scroll);
-      b->setObjectName(QStringLiteral("chatJumpBtn"));   // auto-raised: a skin's hovered glyph (QIcon::Active) shows only then
-      b->setAutoRaise(true); b->setToolTip(tip);
-      b->setCursor(Qt::PointingHandCursor);
-      b->setFixedSize(28, 28);
-      b->setIconSize(QSize(14, 14));
-      auto* fx = new QGraphicsOpacityEffect(b);
-      fx->setOpacity(GHOST_REST_OPACITY);
-      b->setGraphicsEffect(fx);
-      b->installEventFilter(this);
-      b->hide();
-      return b;
-    };
-    log.jumpTop = mkJump(QStringLiteral("Jump to the beginning"));
-    log.jumpBottom = mkJump(QStringLiteral("Jump to the latest message"));
+    log.jumpTop = makeJumpButton(scroll, this, QStringLiteral("Jump to the beginning"));
+    log.jumpBottom = makeJumpButton(scroll, this, QStringLiteral("Jump to the latest message"));
     connect(scroll->verticalScrollBar(), &QScrollBar::valueChanged, this, [this] {
       // Chat stickiness: scrolling away releases the follow pin; a jump to the end re-arms it.
       const auto* bar = scroll->verticalScrollBar();
@@ -90,19 +103,8 @@ namespace stencil::gui {
       if (stickToBottom && bar->value() < bar->maximum()) bar->setValue(bar->maximum());
       updateJumpButtons();
     });
-    const auto jumpTo = [this](bool top) {
-      auto* sb = scroll->verticalScrollBar();
-      if (support::motionReduced()) { sb->setValue(top ? 0 : sb->maximum()); return; }
-      auto* anim = new QVariantAnimation(sb);
-      anim->setStartValue(sb->value());
-      anim->setEndValue(top ? 0 : sb->maximum());
-      anim->setEasingCurve(QEasingCurve::OutCubic);
-      connect(anim, &QVariantAnimation::valueChanged, sb,
-              [sb](const QVariant& v) { sb->setValue(v.toInt()); });
-      support::startTuned(anim, JUMP_SCROLL_MS, QAbstractAnimation::DeleteWhenStopped);
-    };
-    connect(log.jumpTop, &QToolButton::clicked, this, [jumpTo] { jumpTo(true); });
-    connect(log.jumpBottom, &QToolButton::clicked, this, [jumpTo] { jumpTo(false); });
+    connect(log.jumpTop, &QToolButton::clicked, this, [this] { glideScroll(scroll->verticalScrollBar(), true); });
+    connect(log.jumpBottom, &QToolButton::clicked, this, [this] { glideScroll(scroll->verticalScrollBar(), false); });
     log.splitter->addWidget(scroll);
     buildComposer();
 

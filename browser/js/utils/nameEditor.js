@@ -19,7 +19,9 @@ export const wireNameEditor = (input, acceptBtn, cancelBtn, { current, validate,
     if (!acceptBtn.disabled && v !== (current() || '')) commit(v);
   };
   input.addEventListener('input', refresh);
+  // A key that confirms or drops an IME candidate belongs to the composition, not to the name.
   input.addEventListener('keydown', (e) => {
+    if (e.isComposing) return;
     if (e.key === 'Enter') { e.preventDefault(); doCommit(); }
     else if (e.key === 'Escape') { e.preventDefault(); cancel(); }
   });

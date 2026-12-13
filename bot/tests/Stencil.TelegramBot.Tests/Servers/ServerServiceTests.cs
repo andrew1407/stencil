@@ -15,7 +15,7 @@ public sealed class ServerServiceTests : ServerServiceTestBase
 
         ServerConnectionInfo info = await _service.ConnectAsync(UserId, ServerA, token: null, verifyTls: true);
 
-        Assert.Equal("http://a:8090", info.Url);
+        Assert.Equal(ServerA, info.Url);
         Assert.Equal("minted-xyz", info.Token);
         UserSession session = await _store.GetAsync(UserId);
         ServerConnectionInfo stored = Assert.Single(session.Connections);
@@ -77,7 +77,7 @@ public sealed class ServerServiceTests : ServerServiceTestBase
     {
         ServerConnectionInfo info = await _service.ConnectAsync(UserId, ServerA + "#token=inv-tok", token: null, verifyTls: true);
 
-        Assert.Equal("http://a:8090", info.Url);
+        Assert.Equal(ServerA, info.Url);
         Assert.Equal("inv-tok", info.Token);
         Assert.Equal("inv-tok", info.Credential);
     }
@@ -87,7 +87,7 @@ public sealed class ServerServiceTests : ServerServiceTestBase
     {
         ServerConnectionInfo info = await _service.ConnectAsync(UserId, ServerA + "#token=frag-tok", token: "explicit", verifyTls: true);
 
-        Assert.Equal("http://a:8090", info.Url);
+        Assert.Equal(ServerA, info.Url);
         Assert.Equal("explicit", info.Token);
         Assert.Equal("explicit", info.Credential);
     }
@@ -99,7 +99,7 @@ public sealed class ServerServiceTests : ServerServiceTestBase
 
         ServerConnectionInfo info = await _service.ConnectAsync(UserId, ServerA, token: null, verifyTls: true);
 
-        Assert.Equal("http://a:8090", info.Url);
+        Assert.Equal(ServerA, info.Url);
         Assert.Equal("minted-1", info.Token);
         Assert.Equal("", info.Credential);
     }
@@ -129,7 +129,7 @@ public sealed class ServerServiceTests : ServerServiceTestBase
 
         Assert.Equal("p_seed", session.ActiveProjectId);
         Assert.Equal("Shared", session.ActiveProjectName);
-        Assert.Equal("http://a:8090", session.ActiveServerUrl);
+        Assert.Equal(ServerA, session.ActiveServerUrl);
         Assert.Equal(4, session.ActiveProjectVersion);
         Assert.Equal("sepia", session.Edits.Filter);
         Assert.True(session.HasImage);

@@ -1,7 +1,8 @@
 //! A project's metadata fields over the REST client: each getter reads the project
 //! document, each setter PUTs that one key version-guarded (a stale version =
 //! Error.Conflict), leaving name/colour/layout untouched so the EventUpdated fan-out
-//! carries just the change, plus the parsers of those fields. Bound into `Client` by rest.zig.
+//! carries just the change, the parsers of those fields, and the delete that takes back a project
+//! the cli created and could not fill. Bound into `Client` by rest.zig.
 const std = @import("std");
 const parse = @import("parse.zig");
 const payload_mod = @import("payload.zig");
@@ -102,6 +103,14 @@ pub fn updateProjectExpiry(self: *Client, id: []const u8, expires_at: i64, versi
     const payload = try jsonBody(self.gpa, .{ .expiresAt = expires_at, .version = version });
     defer self.gpa.free(payload);
     const body = try self.request(.PUT, path, payload, "application/json");
+    self.gpa.free(body);
+}
+
+/// DELETE a project: only one this run created, whose picture never landed (a missing one = Error.NotFound).
+pub fn deleteProject(self: *Client, id: []const u8) !void {
+    const path = try self.gpa.print("/projects/{s}", .{id});
+    defer self.gpa.free(path);
+    const body = try self.request(.DELETE, path, null, null);
     self.gpa.free(body);
 }
 

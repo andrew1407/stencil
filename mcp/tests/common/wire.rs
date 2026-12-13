@@ -2,8 +2,9 @@
 use std::sync::Mutex;
 
 use serde_json::Value;
+use stencil_mcp::config::LlmEnv;
 use stencil_mcp::llm::{ChatMessage, ImageAttachment, LlmConfig, Provider, Role};
-use stencil_mcp::llmtransport::{error_code, error_reason, LlmError, LlmTransport};
+use stencil_mcp::llmtransport::{bearer_secret, error_code, error_reason, LlmError, LlmTransport};
 
 pub fn load_array(path: &str) -> Vec<Value> {
     let raw = std::fs::read_to_string(path).unwrap_or_else(|e| panic!("cannot read {path}: {e}"));
@@ -44,30 +45,36 @@ impl LlmTransport for MockTransport {
             Ok(text) => Ok(text.clone()),
             Err((status, body)) => Err(LlmError::Status {
                 status: *status,
-                reason: error_reason(body),
+                reason: error_reason(body, bearer_secret(headers)),
                 code: error_code(body),
             }),
         }
     }
 }
 
-pub fn config_for(case: &Value) -> LlmConfig {
+/// The case's settings as the `STENCIL_LLM_*` environment mcp reads; `unsetBaseUrl` leaves the
+/// base URL unset so the provider's default fills it.
+pub fn env_for(case: &Value) -> LlmEnv {
     let provider = match case["provider"].as_str().unwrap() {
-        "ollama" => Provider::Ollama,
-        "openai" => Provider::OpenaiCompat,
-        "server" => Provider::StencilServer,
+        "ollama" => "ollama",
+        "openai" => "openai-compat",
+        "server" => "stencil-server",
         other => panic!("unknown fixture provider {other}"),
     };
     let s = &case["settings"];
-    let get = |v: &Value| v.as_str().unwrap_or_default().trim_end_matches('/').to_string();
-    LlmConfig {
-        provider,
-        base_url: get(&s["baseUrl"]),
-        model: s["model"].as_str().unwrap_or_default().to_string(),
-        api_key: s["apiKey"].as_str().unwrap_or_default().to_string(),
+    let get = |v: &Value| v.as_str().map(str::to_string);
+    LlmEnv {
+        provider: Some(provider.to_string()),
+        base_url: if case["unsetBaseUrl"] == true { None } else { get(&s["baseUrl"]) },
+        model: get(&s["model"]),
+        api_key: get(&s["apiKey"]),
         server_url: get(&s["serverUrl"]),
-        server_token: case["token"].as_str().unwrap_or_default().to_string(),
+        server_token: get(&case["token"]),
     }
+}
+
+pub fn config_for(case: &Value) -> LlmConfig {
+    LlmConfig::resolve(&env_for(case), None).unwrap_or_else(|e| panic!("settings refused: {e}"))
 }
 
 pub fn messages_for(case: &Value) -> Vec<ChatMessage> {
@@ -104,4 +111,34 @@ pub fn system_slot<'a>(provider: Provider, body: &'a mut Value) -> &'a mut Value
         Provider::Ollama | Provider::OpenaiCompat => &mut body["messages"][0]["content"],
         Provider::StencilServer => &mut body["system"],
     }
+}
+
+/// replyImages `payloads`: each placeholder string in `response` and `expectImages` becomes the
+/// base64 of `bytes` bytes, the head's decoded bytes first and zeros after.
+pub fn with_payloads(case: &Value) -> Value {
+    let Some(payloads) = case["payloads"].as_object() else { return case.clone() };
+    let texts: Vec<(String, String)> = payloads
+        .iter()
+        .map(|(k, p)| {
+            let mut raw = stencil_mcp::base64::decode(p["head"].as_str().unwrap()).unwrap();
+            raw.resize(usize::try_from(p["bytes"].as_u64().unwrap()).unwrap(), 0);
+            (k.clone(), stencil_mcp::base64::encode(raw))
+        })
+        .collect();
+    fn put(v: &mut Value, texts: &[(String, String)]) {
+        match v {
+            Value::String(s) => {
+                if let Some((_, t)) = texts.iter().find(|(k, _)| k == s) {
+                    *s = t.clone();
+                }
+            }
+            Value::Array(items) => items.iter_mut().for_each(|i| put(i, texts)),
+            Value::Object(map) => map.values_mut().for_each(|i| put(i, texts)),
+            _ => {}
+        }
+    }
+    let mut out = case.clone();
+    put(&mut out["response"], &texts);
+    put(&mut out["expectImages"], &texts);
+    out
 }

@@ -3,27 +3,21 @@
 // creates and saves a server-linked project, and client B — a separate browser context —
 // observes it appear in the shared server state. Exercises connect → create → save →
 // cross-client visibility end to end.
-import { test, expect } from '@playwright/test';
-import { gotoApp, serverProjectIds, waitForNewServerProjectId } from '../../helpers/boot.js';
-import { issueToken, SERVER_URL, stackEnabled } from '../../helpers/server/api.js';
+import { test, expect, describeStack, connectPage } from '../../helpers/server/stack.js';
+import { serverProjectIds, waitForNewServerProjectId } from '../../helpers/boot.js';
+import { SERVER_URL } from '../../helpers/server/api.js';
 
-test.describe('collaboration', () => {
-  test.skip(!stackEnabled, 'requires the backing stack (E2E_STACK=1)');
-
-  test('a project created by one client is visible to another', async ({ browser, request }) => {
+describeStack('collaboration', () => {
+  test('a project created by one client is visible to another', async ({ browser, token }) => {
     test.slow();
-    const token = await issueToken(request);
-
     const ctxA = await browser.newContext();
     const ctxB = await browser.newContext();
     const pageA = await ctxA.newPage();
     const pageB = await ctxB.newPage();
-    await gotoApp(pageA);
-    await gotoApp(pageB);
 
     // Both clients connect to the same collaboration server.
     for (const p of [pageA, pageB]) {
-      await p.evaluate(async ({ url, token }) => { await window.stencil.connect({ url, token }); }, { url: SERVER_URL, token });
+      await connectPage(p, token);
       const conns = await p.evaluate(() => window.stencil.connections);
       expect(conns.some((u) => u.includes('8090'))).toBeTruthy();
     }

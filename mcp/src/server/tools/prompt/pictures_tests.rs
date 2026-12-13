@@ -2,6 +2,7 @@
 //! drop and the payload a calling agent reads.
 
 use super::*;
+use crate::llm::REPLY_IMAGES;
 use crate::plan::OpPlan;
 use crate::server::testwire::{payload_of, summary_of};
 use crate::server::tools::prompt::response::prompt_response;
@@ -14,10 +15,15 @@ fn png(data: &str) -> ImageAttachment {
 }
 
 /// A PNG header claiming `width` x 1, enough for the header read.
-fn png_of_width(width: u32) -> ImageAttachment {
+fn png_of_size(width: u32, height: u32) -> ImageAttachment {
     let mut bytes = crate::base64::decode(PNG_1X1).unwrap();
     bytes[16..20].copy_from_slice(&width.to_be_bytes());
+    bytes[20..24].copy_from_slice(&height.to_be_bytes());
     png(&crate::base64::encode(bytes))
+}
+
+fn png_of_width(width: u32) -> ImageAttachment {
+    png_of_size(width, 1)
 }
 
 #[test]
@@ -82,6 +88,19 @@ fn an_unmeasurable_or_oversized_picture_is_dropped_at_decode() {
     assert_eq!(pictures.written.len(), 1);
     assert_eq!(pictures.written[0].width, Some(max));
     assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 1, "nothing written for a drop");
+}
+
+#[test]
+fn a_picture_within_max_side_but_past_max_pixels_is_dropped() {
+    let dir = crate::temp::tempdir().unwrap();
+    let mut pictures = Pictures::default();
+    let side = REPLY_IMAGES.max_side;
+    assert!(u64::from(side) * u64::from(side) > REPLY_IMAGES.max_pixels, "the caps no longer leave a square past maxPixels");
+    let fits = u32::try_from(REPLY_IMAGES.max_pixels / u64::from(side)).unwrap();
+    pictures.write(dir.path(), GENERATED_IMAGE, vec![png_of_size(side, side), png_of_size(side, fits)], 0);
+
+    assert_eq!(pictures.dropped, 1, "maxPixels counts width x height, as on every surface");
+    assert_eq!((pictures.written[0].width, pictures.written[0].height), (Some(side), Some(fits)));
 }
 
 #[test]

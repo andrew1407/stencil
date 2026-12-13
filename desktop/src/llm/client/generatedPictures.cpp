@@ -1,4 +1,5 @@
 #include "generatedPictures.hpp"
+#include "replyImages.hpp"
 
 #include <QBuffer>
 #include <QHash>
@@ -12,18 +13,18 @@ namespace stencil::llm {
   namespace {
     // The reader's header size first, so a picture past the cap is never decoded whole. A GIF shows its first
     // frame until it plays; a video decodes in its player, which drops it there (replyClip.cpp).
-    std::optional<ReplyPicture> decoded(const ChatImage& img, int maxSide) {
+    std::optional<ReplyPicture> decoded(const ChatImage& img, int maxSide, qint64 maxPixels) {
       ReplyPicture pic{QImage(), QByteArray::fromBase64(img.data), img.mediaType};
       if (img.mediaType.startsWith(QLatin1String("video/"))) return pic;
       QBuffer buf(&pic.bytes);
       buf.open(QIODevice::ReadOnly);
       QImageReader reader(&buf);
       const QSize head = reader.size();
-      if (head.isValid() && (head.width() > maxSide || head.height() > maxSide)) return std::nullopt;
+      if (head.isValid() && pastReplyImageSize(head.width(), head.height(), maxSide, maxPixels)) return std::nullopt;
       pic.image = reader.read();
       buf.close();
       const QSize got = pic.image.size();
-      if (pic.image.isNull() || got.width() > maxSide || got.height() > maxSide) return std::nullopt;
+      if (pic.image.isNull() || pastReplyImageSize(got.width(), got.height(), maxSide, maxPixels)) return std::nullopt;
       return pic;
     }
 
@@ -33,10 +34,10 @@ namespace stencil::llm {
     }
   }  // namespace
 
-  SettledPictures settleReplyPictures(const QVector<ChatImage>& images, int maxSide) {
+  SettledPictures settleReplyPictures(const QVector<ChatImage>& images, int maxSide, qint64 maxPixels) {
     SettledPictures out;
     for (const ChatImage& img : images) {
-      if (std::optional<ReplyPicture> pic = decoded(img, maxSide)) out.pictures << *pic;
+      if (std::optional<ReplyPicture> pic = decoded(img, maxSide, maxPixels)) out.pictures << *pic;
       else ++out.dropped;
     }
     return out;

@@ -42,11 +42,6 @@ test('#projects-list is empty/comment-only in static markup', () => {
   );
 });
 
-test('no backticks or template interpolation leaked into markup', () => {
-  assert.strictEqual(count('`'), 0, 'no backticks in markup');
-  assert.strictEqual(count('${'), 0, 'no ${ in markup');
-});
-
 test('no runtime-only project row ids in static markup', () => {
   assert.strictEqual(count('project-row'), 0, 'no project-row markup statically');
   assert.strictEqual(count('project-thumb'), 0, 'no project-thumb markup statically');

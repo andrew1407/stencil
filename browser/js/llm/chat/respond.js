@@ -2,8 +2,9 @@
 // text-only retry, plan execution, the auto-continuation, and the §10 deferred flush at the end.
 import { EDITOR_SYSTEM_PROMPT, parseOpPlan, executeOpPlan, renderAskPreviews } from '../plan/opPlan.js';
 import { CONTINUATION_NOTE } from './store.js';
+import { typedByUser } from '../plan/userEcho.js';
 import { EDGE_MAP_SENTENCE, attachmentSaveName, isImageRejection, planEditsTheImage,
-  planLoadsWithoutTracing, replayMessages, splitDataUrl } from './turn.js';
+  planLoadsWithoutTracing, replayMessages, splitDataUrl, whilePlanRuns } from './turn.js';
 
 // A turn that may change nothing (contracts/pair §6b/§6c): `refuseEdits` is a note refusing every editing plan,
 // `{ note, ops }` refusing one naming an op outside `ops`, or a guest's `{ peer, judge }`, judged as its answer lands.
@@ -141,9 +142,9 @@ export const createResponder = ({ stencil, state, history, pushHistory, edgeOf, 
     const loadFrame = (state.videoInput && frameAt)
       ? async (idx) => { await loadImage(await frameAt(state.videoInput.file, idx), `frame${idx}`); }
       : null;
-    // §10 openUrl guard: the pool of URLs the model may echo — the user's OWN
-    // messages this conversation (assistant/replayed text and a paired guest's never count).
-    const userText = () => history.filter((m) => m.role === 'user' && !m.peer).map((m) => m.text).join('\n');
+    // §10 openUrl guard: the pool of URLs the model may echo — what the user TYPED in this session
+    // (the assistant's text, a paired guest's and a turn restored from a saved chat never count).
+    const userText = () => history.filter(typedByUser).map((m) => m.text).join('\n');
     // §2.1: the turn's attachments, 1-based, as the `image` op indexes them — the same list the
     // empty-canvas adoption draws from.
     let activeAttachment = attached.length === 1 ? attached[0] : null;
@@ -153,13 +154,13 @@ export const createResponder = ({ stencil, state, history, pushHistory, edgeOf, 
       await loadImage(at.dataUrl, at.name);
       activeAttachment = at;
     };
-    const { results, warnings } = await executeOpPlan(plan, stencil, {
+    const { results, warnings } = await whilePlanRuns(() => executeOpPlan(plan, stencil, {
       ...caps, exportImage, loadFrame, savedServers, userText, openIncognito, loadAttachment, editorHistory,
       deferredSink: deferred,
       saveProject: saveProject
         ? (name) => saveProject(name || attachmentSaveName(activeAttachment))
         : null,
-    });
+    }), signal);
     if (!continued && planLoadsWithoutTracing(plan) && snapshot && !state.textOnlyModel && stencil?.imageSize) {
       // Wire-only (§7): the persistence layer owns this string and refuses to store
       // it, so a restored transcript can never show the machinery (§12.1).

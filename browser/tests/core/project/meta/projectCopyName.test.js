@@ -1,8 +1,8 @@
-// "Make a copy" naming — mirrored case for case by core/tests/state/ProjectsStore.test.cpp, but
-// the 80 cap counts UTF-16 units here and bytes there, as each side's validateName does.
+// "Make a copy" naming — mirrored case for case by core/tests/state/ProjectsStore.test.cpp: the
+// 80 cap counts characters on both sides, as each side's validateName does.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { copySuffixName } from '../../../../js/core/project/meta/projectNaming.js';
+import { copySuffixName, validateName } from '../../../../js/core/project/meta/projectNaming.js';
 
 const metas = (...names) => names.map((name, i) => ({ id: `p${i}`, name }));
 
@@ -31,11 +31,14 @@ test('copySuffixName: a long base is cut so the whole name fits 80 characters', 
   const second = copySuffixName(metas(first), long);
   assert.equal(second, 'x'.repeat(72) + '-copy(1)');
   assert.equal(second.length, 80);
-  // One UTF-16 unit here, so the é that C++ drops (two bytes across its cut) stays.
+  // The cut counts characters: the 75th stays whole, and nothing after it.
   assert.equal(copySuffixName(metas(), 'x'.repeat(74) + 'étail'), 'x'.repeat(74) + 'é-copy');
 });
 
-test('copySuffixName: a cut never splits a surrogate pair', () => {
-  // The emoji's two units straddle the 75-unit cut, so both go (C++ backs off to a lead byte).
-  assert.equal(copySuffixName(metas(), 'x'.repeat(74) + '😀tail'), 'x'.repeat(74) + '-copy');
+test('a name is measured in characters: a letter outside the basic plane counts once, and is never split', () => {
+  assert.equal(copySuffixName(metas(), 'x'.repeat(74) + '😀tail'), 'x'.repeat(74) + '😀-copy');
+  assert.equal(validateName([], '😀'.repeat(80)).ok, true);
+  assert.equal(validateName([], '😀'.repeat(81)).ok, false);
+  assert.equal(validateName([], 'Ж'.repeat(80)).ok, true);
+  assert.equal(validateName([], 'Ж'.repeat(81)).ok, false);
 });

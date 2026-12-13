@@ -51,6 +51,11 @@ public static class DurationParser
             clear = true;
             return true;
         }
+        // A sign or a decimal point is no part of the grammar: "-3 days" is not three days.
+        if (s.Any(static c => !char.IsLetterOrDigit(c) && !char.IsWhiteSpace(c)))
+        {
+            return false;
+        }
         string letters = firstRun(s, char.IsLetter);
         if (!tryMapUnit(letters, out DurationUnit unit, out int multiplier))
         {

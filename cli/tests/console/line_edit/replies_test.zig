@@ -44,7 +44,7 @@ test "a lone ESC gives up on its sequence at once and typing carries on" {
     _ = std.c.write(in[1], "ab\x1b", 3);
     const Later = struct {
         fn type_(fd: std.posix.fd_t) void {
-            var ts: std.c.timespec = .{ .sec = 0, .nsec = 200 * std.time.ns_per_ms };
+            var ts: std.c.timespec = .{ .sec = 0, .nsec = 600 * std.time.ns_per_ms }; // twenty of the editor's lone-ESC waits
             _ = std.c.nanosleep(&ts, null);
             _ = std.c.write(fd, "c\r", 2);
         }

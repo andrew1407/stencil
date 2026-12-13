@@ -3,7 +3,7 @@
 // and a line drawn on either side lands on the other. No collaboration server anywhere.
 import { test, expect } from '../../../helpers/pairing/contexts.js';
 import { gotoApp } from '../../../helpers/boot.js';
-import { pairTabs } from '../../../helpers/pairing/tabs.js';
+import { pairTabs, storedPairAddresses, twoTabs } from '../../../helpers/pairing/tabs.js';
 
 const hostBlank = (page) => page.evaluate(async () => {
   await window.stencil.blank('#ffffff', { size: { width: 400, height: 300 } });
@@ -50,14 +50,16 @@ test('two tabs of one browser pair through the tab relay and co-edit', async ({ 
 });
 
 test('two isolated browsers pair by invite and answer codes and co-edit', async ({ browser }) => {
-  const host = await gotoApp(await (await browser.newContext()).newPage());
-  const guest = await gotoApp(await (await browser.newContext()).newPage());
+  const { host, guest } = await twoTabs(browser);
   await hostBlank(host);
   const { offer, answer, accepted } = await pairTabs(host, guest);
   expect(offer).toMatch(/^STENCIL-OFFER-1:/);
   expect(answer).toMatch(/^STENCIL-ANSWER-1:/);
   expect(await guest.evaluate(() => window.stencil.pair.verification)).toBe(accepted.verification);
   await coEdit(host, guest);
+  // The pair address is never saved, on either side: not as a server, not with the project.
+  expect(await storedPairAddresses(host)).toEqual([]);
+  expect(await storedPairAddresses(guest)).toEqual([]);
   await host.evaluate(() => window.stencil.pair.leave());
   await expect.poll(() => guest.evaluate(() => window.stencil.pair.status)).toBe('ended');
   expect(await guest.evaluate(() => window.stencil.connections)).toEqual([]);

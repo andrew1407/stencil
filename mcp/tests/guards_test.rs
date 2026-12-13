@@ -1,14 +1,15 @@
 //! The Phase-1 spawn/response guards, each proven by the thing it blocks: the per-invocation
 //! CLI deadline (a hung child is killed, not abandoned) and the response-body cap.
 
-use std::io::{Read, Write};
-use std::net::TcpListener;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use stencil_mcp::args::EditParams;
 use stencil_mcp::config::cli_timeout;
 use stencil_mcp::llmtransport::{LlmError, LlmTransport, PlainHttpTransport};
+
+mod common;
+use common::rest::canned;
 
 // ── The CLI spawn deadline ──
 
@@ -18,6 +19,27 @@ static CLI_ENV: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 fn cli_env() -> std::sync::MutexGuard<'static, ()> {
     CLI_ENV.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// Puts the run's own value of each variable back when dropped (a failing assert included), so a
+/// test that points `STENCIL_CLI` at a stub never hides the real CLI from the live tests after it.
+struct EnvRestore(Vec<(&'static str, Option<std::ffi::OsString>)>);
+
+impl EnvRestore {
+    fn save(names: &[&'static str]) -> Self {
+        Self(names.iter().map(|n| (*n, std::env::var_os(n))).collect())
+    }
+}
+
+impl Drop for EnvRestore {
+    fn drop(&mut self) {
+        for (name, value) in &self.0 {
+            match value {
+                Some(v) => std::env::set_var(name, v),
+                None => std::env::remove_var(name),
+            }
+        }
+    }
 }
 
 /// A `/bin/sh` stub standing in for the CLI: sleep well past the deadline, then touch
@@ -36,6 +58,7 @@ fn sleeping_cli(dir: &Path, marker: &Path) -> PathBuf {
 #[tokio::test]
 async fn a_hung_cli_is_killed_at_the_deadline_and_reported_in_the_clis_error_shape() {
     let _env = cli_env();
+    let _restore = EnvRestore::save(&["STENCIL_CLI", "STENCIL_CLI_TIMEOUT_SECONDS"]);
     let dir = stencil_mcp::temp::tempdir().expect("a temp dir");
     let marker = dir.path().join("survived");
     let stub = sleeping_cli(dir.path(), &marker);
@@ -71,36 +94,15 @@ async fn a_hung_cli_is_killed_at_the_deadline_and_reported_in_the_clis_error_sha
     assert_eq!(cli_timeout(), Duration::from_secs(120));
     std::env::remove_var("STENCIL_CLI_TIMEOUT_SECONDS");
     assert_eq!(cli_timeout(), Duration::from_secs(120));
-    std::env::remove_var("STENCIL_CLI");
 }
 
 // ── The response-body cap ──
-
-/// Answer one connection with `response` once the request head has arrived, then close.
-fn canned_server(response: &'static str) -> String {
-    let listener = TcpListener::bind("127.0.0.1:0").expect("bind an ephemeral port");
-    let addr = listener.local_addr().unwrap();
-    std::thread::spawn(move || {
-        let (mut stream, _) = listener.accept().expect("accept");
-        stream.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
-        let mut request: Vec<u8> = Vec::new();
-        let mut block = [0u8; 4096];
-        while !request.windows(4).any(|w| w == b"\r\n\r\n") {
-            match stream.read(&mut block) {
-                Ok(0) | Err(_) => break,
-                Ok(n) => request.extend_from_slice(&block[..n]),
-            }
-        }
-        stream.write_all(response.as_bytes()).ok();
-    });
-    format!("http://{addr}")
-}
 
 /// The cap matches the collaboration server's `ReplyReadCap` (40 MiB: `reply.maxBytes` plus one
 /// `maxClipBytes` clip as base64); a declared `Content-Length` over it is refused unread.
 #[test]
 fn a_declared_body_over_40_mib_is_refused_without_being_read() {
-    let base = canned_server(
+    let (base, _) = canned(
         "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 41943041\r\n\r\n",
     );
     let err = PlainHttpTransport::with_timeout(Duration::from_secs(5))
@@ -112,14 +114,23 @@ fn a_declared_body_over_40_mib_is_refused_without_being_read() {
     }
 }
 
-/// One byte under the cap is still a normal response — the guard is a ceiling, not a ban.
+/// The guard is a ceiling, not a ban: a body of exactly the cap is read whole, and an undeclared
+/// one (read to the end of the stream) is refused at its first byte past it.
 #[test]
-fn a_body_at_the_cap_is_still_accepted() {
-    let base = canned_server("HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\n{}");
-    let body = PlainHttpTransport::with_timeout(Duration::from_secs(5))
-        .post_json(&base, &[], "{}")
-        .expect("a small body still succeeds");
-    assert_eq!(body, "{}");
+fn a_body_at_the_cap_is_accepted_and_one_byte_past_it_is_refused() {
+    const CAP: usize = 40 << 20;
+    let transport = PlainHttpTransport::with_timeout(Duration::from_secs(30));
+    let mut at_cap = format!("HTTP/1.1 200 OK\r\nContent-Length: {CAP}\r\n\r\n").into_bytes();
+    at_cap.resize(at_cap.len() + CAP, b' ');
+    let body = transport.post_json(&canned(at_cap).0, &[], "{}").expect("a body at the cap");
+    assert_eq!(body.len(), CAP);
+
+    let mut past = b"HTTP/1.1 200 OK\r\nConnection: close\r\n\r\n".to_vec();
+    past.resize(past.len() + CAP + 1, b' ');
+    match transport.post_json(&canned(past).0, &[], "{}") {
+        Err(LlmError::BadResponse(message)) => assert_eq!(message, "response body exceeds 40 MiB"),
+        other => panic!("expected BadResponse, got {:?}", other.map(|body| body.len())),
+    }
 }
 
 /// A server that answers and closes at once: on macOS the read timeout can no longer be set on that
@@ -127,7 +138,7 @@ fn a_body_at_the_cap_is_still_accepted() {
 #[test]
 fn a_reply_from_a_server_that_already_closed_is_still_read() {
     for round in 0..50 {
-        let base = canned_server("HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: 2\r\n\r\n{}");
+        let (base, _) = canned("HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: 2\r\n\r\n{}");
         let body = PlainHttpTransport::with_timeout(Duration::from_secs(5))
             .post_json(&base, &[], "{}")
             .unwrap_or_else(|e| panic!("round {round}: {e:?}"));

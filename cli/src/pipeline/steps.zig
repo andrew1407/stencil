@@ -78,7 +78,11 @@ pub fn loadLayoutDoc(gpa: std.mem.Allocator, io: std.Io, src: []const u8) !layou
     const bytes = try loadText(gpa, io, src);
     defer gpa.free(bytes);
     var doc = layout_mod.parse(gpa, bytes) catch |e| {
-        const why = if (e == error.InvalidLayout) "not a JSON object" else @errorName(e);
+        const why = switch (e) {
+            error.InvalidLayout => "not a JSON object",
+            error.LayoutTooLarge => "larger than LIMITS.layoutBytesMax",
+            else => @errorName(e),
+        };
         report.err("could not read layout '{s}' ({s})\n", .{ src, why });
         return e;
     };

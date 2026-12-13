@@ -81,13 +81,6 @@ class ReplLlmConfigTest(unittest.TestCase):
     self.assertIn("error: /llm takes provider | url | model | key | server",
            out.getvalue())
 
-  def test_help_lists_llm_commands(self) -> None:
-    out = io.StringIO()
-    cli._Repl(out).run(io.StringIO("/help\n"))
-    text = out.getvalue()
-    self.assertIn("/prompt <text>", text)
-    self.assertIn("/llm [key value]", text)
-
   def test_stencil_server_reuses_live_connection_token(self) -> None:
     # A /connect-ed server whose URL matches (or the first one, when no server
     # URL is configured) lends its bearer token to the LLM client.

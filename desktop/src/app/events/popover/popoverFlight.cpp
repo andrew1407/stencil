@@ -1,9 +1,14 @@
 #include "popoverFlight.hpp"
 #include "../../../support/genie/GenieGhost.hpp"
 #include "../../../support/motionPrefs.hpp"
+#include "../../../support/motion/DisintegrateOverlay.hpp"
+#include "../../../support/modal/modalReveal.hpp"
+#include "mainWindowShellParts.hpp"
 
 #include <QEasingCurve>
 #include <QGraphicsOpacityEffect>
+#include <QLabel>
+#include <QPalette>
 #include <QPainter>
 #include <QVariantAnimation>
 #include <QPointer>
@@ -133,6 +138,44 @@ namespace stencil::gui {
     }
     fx->setOpacity(1.0);
     morph(overlay, fx, overlay->geometry(), fromBox, /*growing=*/false, ms, std::move(end));
+  }
+
+
+  void popoverOpen(QWidget* host, QWidget* overlay, const QRect& fromBox, const QRect& box, int flightMs) {
+    const QPixmap shot = overlay->grab();
+    gui::DisintegrateOverlay* dust =
+        shot.isNull() ? nullptr
+                      : gui::DisintegrateOverlay::overSurface(
+                            shot, box, host, fromBox.center(), /*gather=*/true,
+                            POPOVER_OPEN_MS, overlay->palette().color(QPalette::WindowText),
+                            support::DIALOG_DUST_MAX_CELLS);
+    QGraphicsOpacityEffect* fx = gui::veilBehindDust(overlay);
+    if (dust) {
+      auto* fade = new QPropertyAnimation(fx, "opacity", overlay);
+      fade->setDuration(support::motionMs(POPOVER_OPEN_MS));
+      fade->setKeyValueAt(0.0, 0.0);
+      fade->setKeyValueAt(0.55, 0.0);
+      fade->setKeyValueAt(1.0, 1.0);
+      fade->start(QAbstractAnimation::DeleteWhenStopped);
+    } else {
+      popoverEntrance(host, overlay, fx, shot, fromBox, box, flightMs);
+    }
+  }
+
+  bool popoverCloseDust(QWidget* host, QWidget* overlay, QWidget* dlg, const QPoint& home, QPixmap& shot) {
+    shot = dlg ? dlg->grab() : QPixmap();
+    if (dlg) {
+      auto* frozen = new QLabel(overlay);
+      frozen->setPixmap(shot);
+      frozen->setGeometry(dlg->geometry());
+      frozen->show();
+    }
+    if (shot.isNull() || !gui::DisintegrateOverlay::overSurface(
+                             shot, overlay->geometry(), host, home, /*gather=*/false, POPOVER_CLOSE_MS,
+                             overlay->palette().color(QPalette::WindowText), support::DIALOG_DUST_MAX_CELLS))
+      return false;
+    overlay->hide();
+    return true;
   }
 
 }  // namespace stencil::gui

@@ -114,6 +114,7 @@ class MainWindowGuiTest : public QObject {
     stencil::llm::ChatMessage said;
     said.role = QStringLiteral("user");
     said.text = QStringLiteral("open %1").arg(url);
+    said.typed = true;
     win->chatSession->chatHistory.append(said);
     stencil::llm::LlmReply reply;
     reply.ok = true;

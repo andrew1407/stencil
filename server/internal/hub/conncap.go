@@ -64,29 +64,40 @@ func (c *ipCounter) drop(ip string) {
 	c.live[ip]--
 }
 
-// refusalLog sums the connections a cap or the hello throttle turned away and reports them at most
-// once per `every`, so a flood writes one line a minute instead of one per socket.
+// refusalLog sums the connections a cap, the hello throttle or a first frame that was no hello turned
+// away and reports them once per `every`, so a flood writes one line a minute instead of one per socket.
 type refusalLog struct {
 	every time.Duration
 	mu    sync.Mutex
 	count int
-	since time.Time
+	timer *time.Timer // armed by a window's first refusal, nil while none is counted
 }
 
 // refused reports whether err was a refusal (and counts it); anything else is the caller's to log.
-func (r *refusalLog) refused(err error, now time.Time) bool {
-	if !errors.Is(err, errTooManyConns) && !errors.Is(err, errServerFull) && !errors.Is(err, errHelloThrottled) {
+func (r *refusalLog) refused(err error) bool {
+	if !errors.Is(err, errTooManyConns) && !errors.Is(err, errServerFull) && !errors.Is(err, errHelloThrottled) &&
+		!errors.Is(err, errNotHello) {
 		return false
 	}
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	if r.since.IsZero() {
-		r.since = now
-	}
-	r.count++
-	if now.Sub(r.since) >= r.every {
-		log.Printf("hub: %d connections refused (rate or connection caps) in the last %v", r.count, now.Sub(r.since).Round(time.Second))
-		r.count, r.since = 0, now
+	if r.count++; r.timer == nil {
+		r.timer = time.AfterFunc(r.every, r.flush)
 	}
 	return true
+}
+
+// flush writes the summary of the refusals counted so far, so a burst that quiet follows is still reported.
+func (r *refusalLog) flush() {
+	r.mu.Lock()
+	n := r.count
+	r.count = 0
+	if r.timer != nil {
+		r.timer.Stop()
+		r.timer = nil
+	}
+	r.mu.Unlock()
+	if n > 0 {
+		log.Printf("hub: %d connections refused (rate or connection caps, or no hello) within %v", n, r.every)
+	}
 }

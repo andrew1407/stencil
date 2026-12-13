@@ -678,7 +678,7 @@ interface PairFacade {
   readonly shared: string[];
   /** As host: guests follow this editor — open what it opens, clear when it clears (contract §6a). On unless turned off. */ follow: boolean;
   /** As host: one assistant chat for every guest, answered here (contract §6c); off unless turned on. */ shareChat: boolean;
-  /** Six digits both sides show; equal codes mean nothing sits between them. */
+  /** Eight digits both sides show; equal codes mean nothing sits between them. */
   readonly verification: string;
   /** As guest, what the host lets this tab do (contracts/pair §6b). */
   readonly access: 'edit' | 'view';
@@ -807,7 +807,7 @@ interface StencilServers {
   /**
    * Co-edit with another Stencil directly, no server between.
    *
-   * pair.host() shares the open project; pair.invite() gives a code to hand over and pair.accept(answer) lets that guest in. A guest calls pair.join(code) and sends back the answer it returns. pair.tabs() and pair.inviteTab(id) pair with another tab of this browser. pair.verification is the six-digit code both sides show; a host's pair.setAccess(id, 'view' or 'edit') sets what one guest of pair.peers may do and pair.remove(id) disconnects it alone; pair.leave() ends the pairing.
+   * pair.host() shares the open project; pair.invite() gives a code to hand over and pair.accept(answer) lets that guest in. A guest calls pair.join(code) and sends back the answer it returns. pair.tabs() and pair.inviteTab(id) pair with another tab of this browser. pair.verification is the eight-digit code both sides show; a host's pair.setAccess(id, 'view' or 'edit') sets what one guest of pair.peers may do and pair.remove(id) disconnects it alone; pair.leave() ends the pairing.
    *
    * ```js
    * const code = await stencil.pair.invite();
@@ -896,7 +896,7 @@ interface Stencil extends StencilSettings, StencilServers {
   /**
    * The crop rectangle in the rotated original’s pixels.
    *
-   * Rotated-original px, {x,y,w,h} plus width/height aliases; null before an image loads.
+   * Rotated-original px, {x,y,w,h}; null before an image loads.
    *
    * ```js
    * const { x, y, w, h } = stencil.cropRect ?? {};

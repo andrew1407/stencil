@@ -73,3 +73,35 @@ test('a followed flight with no clip keeps its picture a viewport past the edge;
   assert.deepEqual(laid(huge, { follow: frame, clip: box(0, 100, 1000, 600) }), { left: 0, top: 0, right: 1000, bottom: 800 });
   assert.deepEqual(laid(huge, { follow: frame }), { left: -1000, top: -800, right: 2000, bottom: 1600 });
 });
+
+test('a flight handed no usable length runs its direction\'s tuned length and lands', () => {
+  for (const [opts, lastFrame] of [[{ opening: true }, 560], [{ opening: false }, 480], [{ opening: false, ms: NaN }, 480]]) {
+    frames.length = 0;
+    let landed = 0;
+    playGenie({ width: 100, height: 100 }, box(10, 410, 680, 280), box(300, 698, 80, 2), { ...opts, done: () => { landed += 1; } });
+    frames.shift()(lastFrame - 1);
+    assert.equal(landed, 0, 'still flying a millisecond short of its length');
+    assert.equal(frames.length, 1, 'and asking for its next frame');
+    frames.shift()(lastFrame);
+    assert.equal(landed, 1, 'it lands at its length');
+    assert.equal(frames.length, 0, 'and asks for no frame after');
+  }
+});
+
+test('a cancelled flight lifts its canvas and drops its frame at once, lands once, and a second cancel does nothing', (t) => {
+  frames.length = 0;
+  const dropped = [];
+  const keep = globalThis.cancelAnimationFrame;
+  globalThis.cancelAnimationFrame = (id) => dropped.push(id);
+  t.after(() => { globalThis.cancelAnimationFrame = keep; });
+  let landed = 0;
+  const cancel = playGenie({ width: 100, height: 100 }, box(10, 410, 680, 280), box(300, 698, 80, 2),
+    { opening: false, ms: 500, done: () => { landed += 1; } });
+  const canvas = globalThis.document.body.children.at(-1);
+  frames.shift()(100);
+  const pending = frames.length;   // the id requestAnimationFrame handed back for the next frame
+  cancel();
+  assert.deepEqual([globalThis.document.body.children.includes(canvas), dropped, landed], [false, [pending], 1]);
+  cancel();
+  assert.deepEqual([dropped.length, landed], [1, 1], 'over is over');
+});

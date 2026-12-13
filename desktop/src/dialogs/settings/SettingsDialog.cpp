@@ -60,13 +60,13 @@ namespace stencil::gui {
     r.col->addWidget(empty);
     r.col->addStretch(1);
 
-    buildFooter(chrome);
+    buildFooter(chrome, body.scroll);
     // What a double-click puts each row back to (support/control/dblReset.hpp).
-    // Accent and motion: the skin's look while one is on (support/skin/skinDefaults.hpp).
+    // Appearance, accent and motion: the skin's look while one is on (support/skin/skinDefaults.hpp).
     const Settings d;
     const support::SkinDefaults look = support::skinDefaults();
     for (const auto& [w, v] : std::initializer_list<std::pair<QWidget*, QVariant>>{
-             {theme, d.themeMode}, {accent, look.accent},
+             {theme, look.theme}, {accent, look.accent},
              {style, d.defaultStyle}, {drawAnim, look.drawing},
              {multiWindow, d.multiWindow},
              {motionMode, look.motionMode},

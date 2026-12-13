@@ -8,16 +8,14 @@ import { FakeRTCPeerConnection } from '../../helpers/fakeRtc.js';
 import { loopbackPair, PairLink } from '../../../js/net/pair/link.js';
 import { PairHost } from '../../../js/net/pair/host/guests.js';
 import { PairGuest } from '../../../js/net/pair/tunnel.js';
-import { PairController } from '../../../js/net/pair/controller.js';
 import { PairSession } from '../../../js/net/pair/session.js';
 import { CodeInvites } from '../../../js/net/pair/rtc/codeInvites.js';
 import { ConnectionManager } from '../../../js/net/connectionManager.js';
 import { decodeFrame, encodeFrame } from '../../../js/net/pair/frames.js';
 import { chunkMessage, jsonBytes, streamParts } from '../../../js/net/pair/endpoint.js';
-import { seededStore } from '../../helpers/pairRig.js';
+import { pairController, seededStore, SECRET } from '../../helpers/pairRig.js';
+import { until } from '../../helpers/timers.js';
 
-const SECRET = 'AQEBAQEBAQEBAQEBAQEBAQ';
-const tick = (ms = 5) => new Promise((r) => setTimeout(r, ms));
 const HEAD = { method: 'PUT', path: '/projects/p1', query: '', headers: {} };
 const LEAD = streamParts(HEAD)[0].byteLength;   // the u32 and the head: what a request holds before its body
 
@@ -47,9 +45,9 @@ test('all guests\' unfinished requests share caps.maxGuestBytes: the link holdin
   const big = await rawGuest(host, { caps });
   const small = await rawGuest(host, { caps });
   partial(big.link, 1, 500);
-  await tick();
+  await until(() => host.heldBytes === LEAD + 500, 'the first request is held');
   partial(small.link, 1, 1000 - 2 * LEAD - 500 + 1);
-  await tick();
+  await until(() => big.seen.closed || small.seen.closed, 'a link closed');
   assert.equal(big.seen.closed, 'bodyTooLarge', 'the bigger holder goes, though another link crossed the cap');
   assert.equal(small.seen.closed, '');
   assert.equal(host.heldBytes, 1000 - LEAD - 500 + 1, 'the closed link gave back all it held');
@@ -64,9 +62,9 @@ test('on a tie the link that crossed the cap closes; the host\'s own guest is ne
   const second = await rawGuest(host, { caps });
   partial(own.link, 1, 5000);
   partial(first.link, 1, 100);
-  await tick();
+  await until(() => host.heldBytes === LEAD + 100, 'the first guest\'s request is held, the host\'s own uncounted');
   partial(second.link, 1, 100);
-  await tick();
+  await until(() => own.seen.closed || first.seen.closed || second.seen.closed, 'a link closed');
   assert.deepEqual([own.seen.closed, first.seen.closed, second.seen.closed], ['', '', 'bodyTooLarge']);
   assert.equal(host.heldBytes, LEAD + 100);
   host.close();
@@ -90,7 +88,7 @@ test('a guest that reads too slowly for what waits for it is closed idle; the ho
   host.addLink(own, { own: true, caps });
   helloInto(slow, SECRET);
   helloInto(own, '');
-  await tick();
+  await until(() => host.guests.length === 2, 'both were welcomed');
   for (let i = 0; i < 5 && !slow.closed; i++) host.store.create({ name: 'n'.repeat(1000) });
   assert.equal(slow.closeCode, 'idle');
   assert.equal(own.closed, false);
@@ -120,12 +118,8 @@ test('one guest\'s chat messages wait at most caps.maxChatPendingPerGuest; anoth
   ann.guest.close(); bob.guest.close(); host.close();
 });
 
-const STORE = { get: () => null, getMeta: () => null, upsert: () => {}, list: () => [] };
-const controller = (Impl = FakeRTCPeerConnection) => new PairController({ connections: new ConnectionManager(), activeProjectId: null, storage: { store: STORE } },
-  { RTCPeerConnectionImpl: Impl, name: () => 'Host' });
-
 test('invites made at once never pass caps.maxGuests: each holds its place while it gathers', async (t) => {
-  const host = controller();
+  const host = pairController('Host');
   t.after(() => host.dispose());
   const all = await Promise.allSettled(Array.from({ length: PAIR.caps.maxGuests + 2 }, () => host.invite()));
   const made = all.filter((r) => r.status === 'fulfilled').map((r) => r.value);
@@ -139,7 +133,7 @@ test('invites made at once never pass caps.maxGuests: each holds its place while
 class NoOffer extends FakeRTCPeerConnection { async createOffer() { throw new Error('no offer'); } }
 
 test('an invite whose offer cannot be made gives its place back', async (t) => {
-  const host = controller(NoOffer);
+  const host = pairController('Host', NoOffer);
   t.after(() => host.dispose());
   await assert.rejects(host.invite(), /no offer/);
   assert.equal(host.inviteRoom, PAIR.caps.maxGuests);

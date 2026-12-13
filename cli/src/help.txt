@@ -58,6 +58,8 @@
                              (absolute or ~); for adapters forwarding chosen paths
       --strict-fetch         Refuse loopback on every fetch of the run (also
                              STENCIL_FETCH_STRICT=1); for adapters forwarding URLs
+      --no-launch-links      Refuse a launch link as the input instead of reading
+                             its server or picture; for adapters forwarding URLs
       --no-clobber           Refuse to overwrite an existing output (checked after
                              the missing extension is filled in)
       --probe                Print -i's format, size, alpha and bytes as JSON (a

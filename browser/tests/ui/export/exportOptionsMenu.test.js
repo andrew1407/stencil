@@ -161,3 +161,19 @@ test('no image loaded → the popover does not open', () => {
   assert.equal(menuOf().hidden, true);
   assert.equal(menuOf().children.length, 0);
 });
+
+// A binding is the user's own (or an imported settings file's): its keys are printed, never parsed.
+test('a row prints a rebound combo\'s keys as text', () => {
+  const { el, menuOf } = makeTrigger();
+  hotkeys.set('copyImageOriginal', 'Alt+<img src=x onerror=alert(1)>');
+  try {
+    wireExportOptionsMenu(el, { image: {}, imageFilter: 'none', lines: [{ points: [] }] }, {
+      run() {}, hotkeyIds: { current: 'copyImage', original: 'copyImageOriginal' },
+    });
+    openViaDblclick(el);
+    const original = menuOf().children.at(-1);
+    assert.match(original.innerHTML, /class="ctx-hotkey"/, 'the row shows the binding');
+    assert.doesNotMatch(original.innerHTML, /<img/, 'no element is made from a key name');
+    assert.ok(original.innerHTML.includes('&lt;img src=x onerror=alert(1)&gt;'));
+  } finally { hotkeys.reset('copyImageOriginal'); }
+});

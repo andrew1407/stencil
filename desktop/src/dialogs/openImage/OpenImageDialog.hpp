@@ -108,8 +108,14 @@ namespace stencil::gui {
 
     // The ctor's three build steps, one TU each; all three fill the scroll body's column.
     void buildTabs(QVBoxLayout* layout, int blankW, int blankH);
+    QWidget* buildFileTab();   // buildTabs' pages: Choose File, the URL and Preview, the blank fill and size
+    QWidget* buildUrlTab();
+    QWidget* buildBlankTab(int blankW, int blankH);
     void buildPreviewColumn(QVBoxLayout* layout);
     void buildCropRows(QVBoxLayout* layout);
+    void buildOptionRows(QVBoxLayout* layout);   // then Incognito, Save to and Replace, the footer, the wiring
+    void buildFooterActions(struct ModalChrome& chrome);
+    void wirePreview();
 
     void browse();
     void pickCustomColor();
@@ -172,22 +178,17 @@ namespace stencil::gui {
     // Source tabs: 0 = Local file, 1 = URL link, 2 = Blank.
     QTabWidget* tabs = nullptr;
 
-    QLineEdit* path = nullptr;
-    QLineEdit* url = nullptr;
-    QSpinBox* frame = nullptr;
-    QSlider* frameSlider = nullptr;  // scrub the frame; synced with frame (video only)
+    QLineEdit *path = nullptr, *url = nullptr;
+    QSpinBox* frame = nullptr; QSlider* frameSlider = nullptr;  // scrub the frame; synced with frame (video only)
     QWidget* frameRow = nullptr;     // video frame controls — shown only for video
     QCheckBox* incognito = nullptr;
-    QWidget* incogRow = nullptr;  // the Incognito .vs-row (hidden on the Blank tab)
-    QCheckBox* rename = nullptr;
-    QCheckBox* keep = nullptr;
+    QWidget *incogRow = nullptr, *targetRow = nullptr;  // the Incognito .vs-row (hidden on the Blank tab); Save to's
+    QCheckBox *rename = nullptr, *keep = nullptr;
     QComboBox* target = nullptr;     // "Save to": local or a connected server
-    QWidget* targetRow = nullptr;
     QStringList serverUrls;
 
     QPushButton* previewBtn = nullptr;
-    QLabel* previewLabel = nullptr;  // the rendered image/frame
-    QLabel* previewHint = nullptr;   // status / dimensions / errors
+    QLabel *previewLabel = nullptr, *previewHint = nullptr;  // the rendered image/frame; status / dimensions / errors
 
     QWidget* quickcropRow = nullptr;
     QCheckBox* cropPage = nullptr;
@@ -200,8 +201,7 @@ namespace stencil::gui {
     QWidget* cropSizeRow = nullptr;
     QComboBox* cropPageSize = nullptr;
     QWidget* cropSizeCustomGroup = nullptr;   // W × H, shown only when "custom" is picked
-    QDoubleSpinBox* cropSizeW = nullptr;
-    QDoubleSpinBox* cropSizeH = nullptr;
+    QDoubleSpinBox *cropSizeW = nullptr, *cropSizeH = nullptr;
     QString pageSeed = "A3";  // canonical format name (findData miss ⇒ A3)
 
     BlankControls blank;  // the blank tab's fill and size

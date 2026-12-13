@@ -138,8 +138,10 @@ namespace stencil::gui {
     // Escape, app-wide (KeyPress AND ShortcutOverride): closes a popover first, then leaves fullscreen (the mode's own flag — isFullScreen() is unreliable on macOS).
     if (const auto r = w.parts.popover.filterEscape(obj, event)) return r;
     if (isEscape && w.chatCompactShowing()) {
+      // Accepted, or the window's own Esc shortcut (Deselect) takes the key and the KeyPress never comes.
+      event->accept();
       if (isPress && w.acts.chat) w.acts.chat->setChecked(false);
-      return true;   // the ShortcutOverride claim keeps focused widgets from eating it
+      return true;
     }
     // An open window owns Escape first (browser parity): only a press aimed at this window leaves fullscreen.
     if (isEscape && w.parts.fullscreen.state.active) {

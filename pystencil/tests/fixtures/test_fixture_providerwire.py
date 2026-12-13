@@ -30,9 +30,10 @@ def _wire_client(case) -> LlmClient:
   if provider == "stencil-server":
     cfg = LlmConfig(provider=provider, server_url=s["serverUrl"], model=s.get("model", ""))
     return LlmClient(cfg, token=case.get("token", ""))
+  # unsetBaseUrl: LlmConfig fills an empty base_url with the provider's defaultBaseUrl.
   cfg = LlmConfig(
-    provider=provider, base_url=s["baseUrl"], model=s.get("model", ""),
-    api_key=s.get("apiKey", ""),
+    provider=provider, base_url="" if case.get("unsetBaseUrl") else s["baseUrl"],
+    model=s.get("model", ""), api_key=s.get("apiKey", ""),
   )
   return LlmClient(cfg)
 
@@ -72,6 +73,12 @@ class TestProviderWireFixtures(unittest.TestCase):
     for case in _CASES:
       with self.subTest(case=case["name"]):
         client = _wire_client(case)
+        if case.get("expectNoRequest"):
+          # An endpoint never resolved: the builder refuses, so nothing is sent.
+          with self.assertRaises(LlmError) as ctx:
+            client._build_request(_wire_messages(case["chat"]), case["chat"]["system"])
+          self.assertEqual((case["expectError"]["kind"], ctx.exception.code), ("config", "config"))
+          continue
         req = client._build_request(_wire_messages(case["chat"]), case["chat"]["system"])
         self.assertEqual(req.full_url, case["expectUrl"])
         self.assertEqual(req.get_method(), "POST")
@@ -88,6 +95,7 @@ class TestProviderWireFixtures(unittest.TestCase):
       with self.subTest(case=case["name"]):
         client = _wire_client(case)
         self.assertNotIn(case["name"], overrides)  # no pinned wire divergences remain
+        if case.get("expectNoRequest"): continue  # judged where the request is built
         if "response" in case and "expectReply" in case:
           self.assertEqual(client._extract_reply(case["response"]), case["expectReply"])
         else:
@@ -97,7 +105,7 @@ class TestProviderWireFixtures(unittest.TestCase):
               client._extract_reply(case["response"])
           else:
             with self.assertRaises(LlmError) as ctx:
-              raise LlmClient._error_from(_http_error(case))
+              raise client._wire_error(_http_error(case))
           e = ctx.exception
           # Kind mapping: pystencil types errors via code/stop_reason.
           kind = err["kind"]
@@ -116,12 +124,16 @@ class TestProviderWireFixtures(unittest.TestCase):
             self.assertEqual(kind, "http")
             self.assertIsNone(e.stop_reason)
           self.assertEqual(e.status, err.get("status"))
+          # A configured key the provider echoes back never reaches the error text.
+          api_key = case["settings"].get("apiKey", "")
+          if len(api_key) >= 8:
+            self.assertNotIn(api_key, str(e))
           # The schema lets a walker substitute its own sanitizer output; pystencil only reads the
           # server-shaped {code,message} error body.
           if "errorResponse" in case:
             body = case["errorResponse"]["body"]
             if isinstance(body, dict) and body.get("message"):
-              want_msg = _clean_detail(body["message"])
+              want_msg = _clean_detail(body["message"], case["settings"].get("apiKey", ""))
             else:
               want_msg = "HTTP %d" % case["errorResponse"]["status"]
             self.assertEqual(e.message, want_msg)

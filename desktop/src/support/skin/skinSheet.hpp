@@ -1,11 +1,15 @@
 #pragma once
-// What the session skins' sheets share (retrowave/sheet.cpp, vice/sheet.cpp): a colour in a sheet's spelling, the
-// accent a sheet is built for, a base token's alias among a skin's own tokens, and a Palette or tokens kept per face.
+// What the session skins' sheets share (each skin's sheet.cpp): the overlay read once and filled, the app sheet under it,
+// a colour in a sheet's spelling, the accent a sheet is built for, a base token's alias among a skin's own tokens, and a
+// Palette or tokens kept per face.
 #include "../skinPrefs.hpp"
+#include "../aqua/still.hpp"
 #include "../theme/theme.hpp"
 #include "../sheets/artCache.hpp"
+#include "../sheets/skinSelectors.hpp"
 
 #include <QColor>
+#include <QHash>
 #include <QImage>
 #include <QPainter>
 #include <QString>
@@ -61,6 +65,22 @@ namespace stencil::support {
       p.drawPolyline(pts, 3);
       return img;
     });
+  }
+
+  // resources/qss/<sheet>/ in stylesheetPieces' order, read once, `values` and the shared selector lists filled in.
+  inline QString skinOverlay(const char* sheet, QHash<QString, QString> values) {
+    static QHash<QString, QString> read;
+    auto tpl = read.constFind(QLatin1String(sheet));
+    if (tpl == read.constEnd()) tpl = read.insert(QLatin1String(sheet), stencil::gui::readStylesheet(QLatin1String(sheet)));
+    values.insert(skinSelectorTokens());
+    return stencil::gui::fillStylesheetTokens(*tpl, values);
+  }
+
+  // The app sheet without its hover fills, which would cover the painted tiles (the overlay states each hover itself),
+  // under `overlay`; the accent is the skin's first, as the overlay's tokens read it.
+  inline QString hoverlessSkinStylesheet(bool dark, const QString& accentKey, QString (*overlay)(bool, const QString&)) {
+    setSkinAccent(stencil::gui::accentPrimary(accentKey));
+    return withoutHover(stencil::gui::buildStylesheet(dark, accentKey)) + overlay(dark, accentKey);
   }
 
   inline QString skinRgba(const QColor& c) {

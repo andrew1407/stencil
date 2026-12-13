@@ -74,7 +74,11 @@ namespace stencil::net::fetchGuard {
       return true;
     }
 
+    // Qt chokes downloadProgress, so a claimed length past the cap is refused on the headers, not later.
     void capSize(QNetworkReply* reply) {
+      QObject::connect(reply, &QNetworkReply::metaDataChanged, reply, [reply] {
+        if (reply->header(QNetworkRequest::ContentLengthHeader).toLongLong() > maxFetchBytes()) reply->abort();
+      });
       QObject::connect(reply, &QNetworkReply::downloadProgress, reply,
                        [reply](qint64 got, qint64 total) {
                          if (got > maxFetchBytes() || total > maxFetchBytes()) reply->abort();
@@ -152,12 +156,30 @@ namespace stencil::net::fetchGuard {
 
   bool isNumericHost(const QString& host) { return !hostAddress(host).isNull(); }
 
+  namespace {
+    Resolver& installedResolver() {
+      static Resolver resolver;
+      return resolver;
+    }
+
+    // What a name's addresses say: "" to fetch, else the reason; none at all fails closed.
+    QString resolvedVerdict(const QString& host, const QList<QHostAddress>& addresses, bool strict) {
+      if (addresses.isEmpty()) return QStringLiteral("refusing to fetch host '%1' — it does not resolve").arg(host);
+      for (const QHostAddress& a : addresses)
+        if (classify(a, strict)) return refusal(host);
+      return {};
+    }
+
+    QList<QHostAddress> addressesOf(const QHostInfo& info) {
+      return info.error() == QHostInfo::NoError ? info.addresses() : QList<QHostAddress>();
+    }
+  }  // namespace
+
+  void setResolver(Resolver resolver) { installedResolver() = std::move(resolver); }
+
   bool resolvesToBlocked(const QString& host, bool strict) {
-    const QHostInfo info = QHostInfo::fromName(host);
-    if (info.error() != QHostInfo::NoError || info.addresses().isEmpty()) return true;
-    for (const QHostAddress& a : info.addresses())
-      if (classify(a, strict)) return true;
-    return false;
+    const Resolver& r = installedResolver();
+    return !resolvedVerdict(host, r ? r(host) : addressesOf(QHostInfo::fromName(host)), strict).isEmpty();
   }
 
   QString blockedReason(const QUrl& url, bool strict) {
@@ -177,14 +199,13 @@ namespace stencil::net::fetchGuard {
       QTimer::singleShot(0, ctx, [reason, done = std::move(done)] { done(reason); });
       return;
     }
-    QHostInfo::lookupHost(host, ctx,
-                          [strict, host, done = std::move(done)](const QHostInfo& info) {
-                            if (info.error() != QHostInfo::NoError || info.addresses().isEmpty())
-                              return done(QStringLiteral("refusing to fetch host '%1' — it does not resolve").arg(host));
-                            bool blocked = false;
-                            for (const QHostAddress& a : info.addresses()) blocked = blocked || classify(a, strict);
-                            done(blocked ? refusal(host) : QString());
-                          });
+    if (const Resolver& r = installedResolver()) {
+      QTimer::singleShot(0, ctx, [why = resolvedVerdict(host, r(host), strict), done = std::move(done)] { done(why); });
+      return;
+    }
+    QHostInfo::lookupHost(host, ctx, [strict, host, done = std::move(done)](const QHostInfo& info) {
+      done(resolvedVerdict(host, addressesOf(info), strict));
+    });
   }
 
   QNetworkRequest request(const QUrl& url) {

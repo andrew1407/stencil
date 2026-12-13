@@ -1,7 +1,7 @@
 import { StencilElement, hostTag, define, wireModalShell, attachSearchFilter, rowMatches } from '../base.js';
 import { visualsModalInner } from './markup.js';
 import { setVal, setRadioGroup, notify } from '../../utils.js';
-import { defaultAccent } from '../skin/defaults.js';
+import { defaultAccent, defaultThemeMode } from '../skin/defaults.js';
 import { buildAccentPicker } from '../accent/picker.js';
 import { motionModeIcon } from '../motion/icons.js';
 import { enhanceSelect } from '../control/customSelect.js';
@@ -194,6 +194,7 @@ export class StencilVisualsModal extends StencilElement {
       if (!(await app.confirm(...RESET_ASK))) return;
       Object.assign(app, VIS_DEFAULTS);
       if (app.customAccent || app.accent !== defaultAccent()) app.accents.setAccent(defaultAccent());
+      if (app.accents.themeMode !== defaultThemeMode()) app.accents.setThemeMode(defaultThemeMode(), resetBtn);
       const held = motionPrefs();
       for (const [k, v] of motionDefaults()) if (motionOverridden() || held[k] !== v) app.settings.setMotion(k, v);
       for (const row of ownRows) row.reset();

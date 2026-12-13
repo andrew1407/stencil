@@ -45,6 +45,17 @@ class MainWindowGuiTest : public QObject {
     dock->setBusy(false);
     QVERIFY(clearBtn->isEnabled());
 
+    // The model-side state a turn leaves behind, so the clear below has something to drop.
+    stencil::llm::ChatMessage m;
+    m.role = "user";
+    m.text = "make it sepia";
+    win.chatSession->pushChatHistory(m);
+    win.chatSession->chatVideoPath = "/tmp/clip.mp4";
+    win.chatSession->chatVideoFrames = 42;
+    win.chatSession->chatImageDigest = QByteArray("digest");
+    win.chatSession->chatImageEncoded.data = QByteArray("cached");
+    QVERIFY(!win.chatSession->chatHistory.isEmpty());
+
     // Click: transcript emptied, chips back, attachments + model state dropped;
     // the provider config survives.
     const QString providerBefore = win.parts.chatAppliers.currentLlmSettings().provider;

@@ -15,27 +15,22 @@ import { startOffer, answerOffer } from '../../../js/net/pair/rtc/link.js';
 import { decodeCode, encodeCode } from '../../../js/net/pair/rtc/codes.js';
 import { ConnectionManager } from '../../../js/net/connectionManager.js';
 import { ServerConnection } from '../../../js/net/serverConnection.js';
-import { seededStore } from '../../helpers/pairRig.js';
-
-const SECRET = 'AQEBAQEBAQEBAQEBAQEBAQ';
-const tick = (ms = 5) => new Promise((r) => setTimeout(r, ms));
-const timers = () => process.getActiveResourcesInfo().filter((r) => r === 'Timeout').length;
-const STORE = { get: () => null, getMeta: () => null, upsert: () => {}, list: () => [] };
+import { seededStore, SECRET, STORE } from '../../helpers/pairRig.js';
+import { flush, timerLedger, until } from '../../helpers/timers.js';
 
 class RefusesOnce extends ConnectionManager {
   refuse = true;
   adopt(conn) { if (this.refuse) { this.refuse = false; throw new Error('no room'); } return super.adopt(conn); }
 }
 
-test('a host that cannot start gives back its links and timers, and the next host starts', async () => {
-  await tick(20);
-  const before = timers();
+test('a host that cannot start gives back its links and timers, and the next host starts', async (t) => {
+  const ledger = timerLedger(t);
   const connections = new RefusesOnce();
   const session = new PairSession({ connections, name: 'Host' });
   await assert.rejects(session.host(), /no room/);
   assert.deepEqual([session.status, session.active], ['ended', false]);
-  await tick(10);
-  assert.equal(timers(), before, 'both loopback endpoints\' pings and the hello timer are gone');
+  assert.ok(ledger.started > 0, 'the host did arm its timers');
+  await ledger.settled('both loopback endpoints\' pings and the hello timer are gone');
   const ctl = new PairController({ connections: new RefusesOnce(), activeProjectId: null, storage: { store: STORE } }, { name: () => 'Host' });
   await assert.rejects(ctl.host(), /no room/);
   assert.equal((await ctl.host()).status, 'hosting', 'a failed host holds no place');
@@ -47,35 +42,36 @@ class NeverOpens extends FakeRTCPeerConnection {
   async setRemoteDescription(d) { if (d.type === 'offer') return super.setRemoteDescription(d); }
 }
 
-test('a cancel settles a pending accept at once, though a closing peer connection fires no event', async () => {
-  await tick(20);
-  const before = timers();
+test('a cancel settles a pending accept at once, though a closing peer connection fires no event', async (t) => {
+  const ledger = timerLedger(t);
   const RTC = { RTCPeerConnectionImpl: NeverOpens };
   const offer = await startOffer(RTC);
   const answer = await answerOffer(offer.sdp, RTC);
   const accepted = offer.accept(answer.sdp);
-  await tick();
+  await until(() => ledger.held.length === 2, 'the accept waits under its own open timer, beside the answer\'s');
   offer.cancel();
   answer.cancel();
   await assert.rejects(accepted, /cancelled/);
   await assert.rejects(answer.link, /cancelled/);
-  await tick(10);
-  assert.equal(timers(), before, 'no open timer waits out helloTimeoutMs');
+  await ledger.settled('no open timer waits out helloTimeoutMs');
   assert.equal(live.size, 0);
 });
 
 test('an invite cancelled while its answer opens is given up once', async (t) => {
+  const ledger = timerLedger(t);
   const host = new PairController({ connections: new ConnectionManager(), activeProjectId: null, storage: { store: STORE } }, { RTCPeerConnectionImpl: NeverOpens, name: () => 'Host' });
   t.after(() => host.dispose());
   const inv = await host.invite();
   const answer = await answerOffer((await decodeCode('offer', inv.code)).sdp, { RTCPeerConnectionImpl: NeverOpens });
-  const accepted = inv.accept(await encodeCode('answer', { sdp: answer.sdp, name: 'Ann' }));
-  await tick();
+  const code = await encodeCode('answer', { sdp: answer.sdp, name: 'Ann' });
+  const waiting = ledger.held.length;
+  const accepted = inv.accept(code);
+  await until(() => ledger.held.length > waiting, 'the accept waits under its open timer');
   let changes = 0;
   host.onChange(() => { changes += 1; });
   inv.cancel();
   await assert.rejects(accepted, /cancelled/);
-  await tick();
+  await flush();
   assert.equal(changes, 1, 'the cancel told once, the failed accept nothing more');
   assert.equal(host.inviteRoom, PAIR.caps.maxGuests);
   answer.cancel();
@@ -150,13 +146,14 @@ test('a host whose change listener throws keeps its guest and leaves no unhandle
   host.addLink(a, { secret: SECRET });
   const guest = new PairGuest(b, { name: 'Ann', secret: SECRET });
   await guest.open();
-  await tick(10);
+  await until(() => host.guests.length === 1, 'the host welcomed its guest');
+  await flush();
   assert.deepEqual([unhandled.length, host.guests.length, guest.closed], [0, 1, false]);
   guest.close();
   host.close();
 });
 
-test('a host closed while it shares its chat keeps no transcript, picture or waiting message', () => {
+test('a host closed while it shares its chat stops sharing and serves no picture of it', () => {
   const host = new PairHost(seededStore(), { name: 'Host' });
   host.chat.share([{ id: 1, role: 'user', text: 'hi', by: 'Ann' }]);
   const id = host.chat.image('image/png', new Uint8Array(8));

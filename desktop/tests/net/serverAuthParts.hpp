@@ -37,12 +37,7 @@ using stencil::net::ServerClient;
 
 namespace serverauth {
 
-inline void pumpUntil(const std::function<bool()>& pred, int timeoutMs = 3000) {
-  QElapsedTimer t;
-  t.start();
-  while (!pred() && t.elapsed() < timeoutMs)
-    QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
-}
+inline const stencil::test::Pump pumpUntil{3000, stencil::test::PACE_10MS};
 
 // One mock server whose answer per path is scriptable at runtime.
 struct MockServer {

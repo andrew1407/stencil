@@ -1,7 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert';
 import { ctxKeyStep, CTX_NAV_KEYS, ctxFocusables } from '../../../js/ui/contextMenu/contextMenu.js';
-import { COMPONENTS_CSS, ANIMATIONS_CSS } from '../../helpers/css.js';
 import { mountContextMenu } from '../../helpers/ctxMenuMountRig.js';
 
 const ASSIST = { provider: 'ollama', baseUrl: 'http://localhost:11434' };
@@ -65,8 +64,7 @@ test('the open menu owns the arrow keys in the capture phase, so the pan never s
 });
 
 test('the keyboard row wears the hover look, and the pointer takes it back on a real move', async (t) => {
-  const css = COMPONENTS_CSS;
-  assert.match(css, /\.ctx-item:hover, \.ctx-item\.ctx-open-sub, \.ctx-item\.ctx-kb \{\s*background: var\(--bg-coord-hover\);/);
+  // Its hover look is a CSS row: tests/ui/cssContracts/menus.test.js.
   const m = await mountContextMenu(t, { settings: ASSIST });
   const lit = () => { m.doc.key('ArrowDown'); assert.strictEqual(m.kb().length, 1); };
   m.open(50, 60);
@@ -137,10 +135,4 @@ test('Tab walks the open flyout\'s own controls, wrapping, and only falls back t
   assert.strictEqual(ctxFocusables(level).length, 1, 'enabled + rendered only');
 });
 
-test('the keyboard row plays the hover motion too: icon, keycap shake and the content nudge', () => {
-  const anim = ANIMATIONS_CSS;
-  const comp = COMPONENTS_CSS;
-  assert.ok(anim.includes('.ctx-item:not(.is-loading):not(.swapping):not([id^="toggle-"]).ctx-kb\n    > :is(.ctx-icon, .ctx-check)'), 'icon motion on .ctx-kb');
-  assert.ok(anim.includes('.ctx-item:hover, .ctx-item.ctx-kb { padding-left: 17px; padding-right: 11px; }'), 'the row nudge');
-  assert.ok(comp.includes('.ctx-item.ctx-kb > .ctx-hotkey .tip-key'), 'the keycap shake');
-});
+// The keyboard row plays the hover motion too (icon, keycap shake, the content nudge): tests/ui/cssContracts/menus.test.js.

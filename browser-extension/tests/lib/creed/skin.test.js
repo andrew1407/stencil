@@ -1,33 +1,16 @@
 // The creed skin on an extension page (lib/creed/, the StencilSkin half in lib/prefs/shellPrefs.js): its word stores
 // Water, Aqua and the light face and gives them back, the hold opens it where the browser's row does, the sky goes in
 // behind the page and comes out on an off, and the mark is the crest while the glyphs keep their line-art.
+// The word's look, stored and given back, is one table over the skins: tests/lib/skin/wordLook.test.js.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { loadAccent } from '../../helpers/accentSandbox.js';
 import { heldShow, heldSkin } from '../../../src/lib/skin/hold.js';
-import { installSkins } from '../../../src/lib/skin/install.js';
-import { fakePage } from '../../helpers/aquaPage.js';
+import { installSkins, loadSkinPainters } from '../../../src/lib/skin/install.js';
+import { fakePage, holdWin } from '../../helpers/aquaPage.js';
 import { CREED, OFF_TOAST, creedFavicon } from '../../../src/lib/creed/rules.js';
 import { swapCreedLogo } from '../../../src/lib/creed/skin.js';
 
-test('the word stores Water, Aqua and light as the user\'s own; off gives back all three', () => {
-  const page = loadAccent({ stored: { stencil_motion: 'fire', stencil_accent: 'grass', stencil_theme: 'dark' } });
-  assert.equal(page.skin.creed.set(true), true);
-  assert.equal(page.dataSkin(), 'creed');
-  assert.equal(page.store.get('stencil_motion'), CREED.look.motion.mode);
-  assert.equal(page.store.get('stencil_accent'), CREED.look.accent);
-  assert.equal(page.dataTheme(), CREED.look.theme);
-  page.skin.creed.set(false);
-  assert.equal(page.dataSkin(), null);
-  assert.equal(page.motion.get(), 'fire');
-  assert.equal(page.store.get('stencil_accent'), 'grass');
-  assert.equal(page.theme.get(), 'dark');
-});
-
-const holdWin = (accent, motion, theme) => ({
-  StencilAccent: { get: () => accent }, StencilMotion: { get: () => motion }, StencilSkin: { aqua: { get: () => false } },
-  document: { documentElement: { style: { getPropertyValue: () => '' }, getAttribute: (k) => (k === 'data-theme' ? theme : null) } },
-});
+await loadSkinPainters('creed');   // fetched on a skin's first wear; here, before the pages are built
 
 test('the hold opens creed on Aqua, Water and light; on the dark face it is the water show', () => {
   assert.equal(heldShow(holdWin('aqua', 'water', 'light')), 'stencilCreed');

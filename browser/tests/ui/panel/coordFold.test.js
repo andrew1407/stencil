@@ -49,7 +49,6 @@ test('particles: a short list breaks over its own card, never the column below i
   try {
     reset('particles', true);
     toggle();
-    assert.ok(!panel.classes.has('coord-tall'), 'the fold never takes the column');
     const host = panel.__dustHost;
     assert.notEqual(host.style.height, '800px', 'the cloud spans the card and its rows, never the column');
     test.mock.timers.tick(2000);
@@ -76,30 +75,6 @@ test('opening, the grains gather in from the right over the picture, the card ba
   assert.ok(panel.classes.has(VEILED_CLASS));
   test.mock.timers.tick(1);
   assert.deepEqual(lifted, ['coord-folding', VEILED_CLASS], 'the table is never held out as it lands');
-});
-
-// Sliding pictures the card as it stands, never the column below it (user report).
-test('slide: its picture is the card, the column never stretched or painted in', async () => {
-  const hadRect = panel.getBoundingClientRect;
-  const hadImage = globalThis.Image;
-  const set = panel.style.setProperty;
-  const touched = [];
-  panel.getBoundingClientRect = () => rect(888, 70, 324, 140);
-  panel.style.setProperty = (k, v) => { if (k === '--coord-card-h' || k === '--coord-tall-fill') touched.push(k); return set.call(panel.style, k, v); };
-  try {
-    globalThis.Image = class {};
-    reset('slide', true);
-    touched.length = 0;
-    toggle();
-    assert.ok(!panel.classes.has('coord-tall'), 'the column is never taken');
-    assert.deepEqual(touched, [], 'nothing stretched or painted in under the card');
-    await new Promise((r) => setImmediate(r));   // the picture's promise settles here, not in the next case
-    test.mock.timers.tick(2000);
-  } finally {
-    panel.getBoundingClientRect = hadRect;
-    panel.style.setProperty = set;
-    globalThis.Image = hadImage;
-  }
 });
 
 test('slide, none and the OS preference: no veil, no cloud, the CSS slide as before', () => {
@@ -154,27 +129,8 @@ test('the panel clocks are motion.json PANEL_*, handed to its CSS, which names n
   const all = css('collapse.css') + readFileSync(new URL('../../../css/layout/coord/panel.css', import.meta.url), 'utf8');
   for (const name of Object.keys(fold.PANEL_CLOCK_VARS)) {
     assert.ok(all.includes(`var(${name})`), `${name} drives a transition`);
-    assert.doesNotMatch(all, new RegExp(`${name}\\s*:`), `${name} is never given a value in CSS`);
   }
-  // The id outranks any skin's card; the open card's look stands pinned under the picture, so nothing pops after.
-  const veil = /:is\(#coord-panel, \.coordinates-panel\)\.coord-veiled \{([^}]*)\}/.exec(css('collapse.css'))[1];
-  assert.match(veil, /background: transparent !important/);
-  const standIn = /:is\(#coord-panel, \.coordinates-panel\)\.coord-veiled::before \{([^}]*)\}/.exec(css('collapse.css'))[1];
-  assert.match(standIn, /left: var\(--pin-card-left\)/);
-  assert.match(standIn, /background: var\(--veil-background\)/);
-  assert.match(css('collapse.css'), /:is\(#coord-panel, \.coordinates-panel\)\.coord-under-copy \{[^}]*border-color: transparent !important/);
-  assert.doesNotMatch(veil, /transition/, 'the veiled panel keeps the slide its rail takes');
-  assert.match(css('collapse.css'), /--fold-ease: cubic-bezier\(0\.39, 0\.575, 0\.565, 1\);/, 'as panelSlideEase');
-  // The opening picture is taken with transitions off: its chevron already faces the way the panel opens.
-  assert.match(css('collapse.css'), /\.coordinates-panel\.fold-instant #toggle-coord-panel \.ic \{ transition: none !important; \}/,
-    'the chevron is photographed turned, not mid-spin');
-  // As the desktop's: one outlined square folded or not, and a keyboard ring the narrow rail cannot clip.
-  const panelCss = readFileSync(new URL('../../../css/layout/coord/panel.css', import.meta.url), 'utf8');
-  assert.doesNotMatch(panelCss, /coord-collapsed #toggle-coord-panel \{ border: none/, 'the folded chevron keeps its square');
-  assert.match(panelCss, /#toggle-coord-panel:focus-visible \{ outline-offset: -2px; \}/, 'its ring drawn inside its edge');
-  const cloud = css('dust.css');
-  assert.match(cloud, /\.disintegrate-host\.dust-leaving\.dust-over-picture \{ animation: none; \}/,
-    'leaving, a grain shows at full strength as it goes: no ramp over a picture already fading (user report)');
-  assert.match(cloud, /@keyframes dustHostSettle \{ 0%, 55% \{ opacity: 1; \} 80%, 100% \{ opacity: 0; \} \}/);
+  // Never given a value in CSS, the veil, the stand-in card, the fold curve, the chevron's square and ring, and the dust
+  // over a picture: rows in tests/ui/cssContracts/panel.test.js.
 });
 

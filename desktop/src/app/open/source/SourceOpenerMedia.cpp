@@ -30,17 +30,28 @@ namespace stencil::gui {
     *hooks.mediaLoader = new MediaLoader(&w);
     QObject::connect(*hooks.mediaLoader, &MediaLoader::loaded, &w,
                      [this](const QImage& image, const QString& localPath) {
-                       if (hooks.canvas()->pictureGeneration() != hooks.projectHost->docSource.mediaLoad) return;   // a newer load won
+                       // A newer load won (a new media load would have cancelled this one, so it was a
+                       // file or paste): what this one carried must not reach the next media load.
+                       if (hooks.canvas()->pictureGeneration() != hooks.projectHost->docSource.mediaLoad)
+                         return dropPendingLoad();
                        onLaunchImageLoaded(image, localPath);
                      });
     QObject::connect(*hooks.mediaLoader, &MediaLoader::failed, &w, [this](const QString& msg) {
-      hooks.projectHost->docSource.pendingLaunchLayout.clear();
-      hooks.projectHost->docSource.pendingLaunchLayoutJson.clear();
-      hooks.projectHost->docSource.pendingProvSource.clear();
-      hooks.projectHost->docSource.pendingProvResource.clear();
+      dropPendingLoad();
       hooks.projectHost->docSource.pendingServerTarget.clear();
+      ++hooks.projectHost->docSource.loadFailures;
       hooks.notify()->error(msg);
     });
+  }
+
+  void SourceOpener::dropPendingLoad() {
+    DocumentSource& doc = hooks.projectHost->docSource;
+    doc.pendingLaunchLayout.clear();
+    doc.pendingLaunchStrict = false;
+    doc.pendingLaunchLayoutJson.clear();
+    doc.pendingProvSource.clear();
+    doc.pendingProvResource.clear();
+    doc.pendingCrop = {};
   }
 
   // A data: source (a browser hand-off, a dragged bitmap) is just another candidate here.
@@ -142,12 +153,8 @@ namespace stencil::gui {
       hooks.projectHost->docSource.pendingServerTarget = placed->address;
       hooks.projectHost->activeProjectId.clear();  // pasted image is a fresh editor (a new project)
       hooks.canvas()->loadFromImage(img);
-      hooks.fitToWindow();   // a small picture magnified to the frame, as the browser's settle fits it
-      hooks.playImageArrival();
       hooks.projectHost->docSource.setBytes({}, {});  // clipboard pixels have no encoded source → re-encode on bundle
-      hooks.projectHost->docSource.currentSource.clear();
-      hooks.projectHost->docSource.currentResource.clear();
-      hooks.refreshActions();
+      settleArrival();   // a pasted picture has no provenance, and is no blank
       hooks.notify()->success("Image pasted from clipboard");
       hooks.projectHost->adoptCanvasAsLocalProject();
       return;

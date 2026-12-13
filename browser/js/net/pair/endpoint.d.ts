@@ -21,6 +21,8 @@ export declare class PairEndpoint {
     wanted?: (head: RequestHead) => boolean;
     /** Hears what the link's unfinished laned messages hold; throws to refuse (Reassembler). */
     hold?: (delta: number, held: number) => void;
+    /** A guest's: the most the response body on `stream` may hold, under caps.maxBodyBytes (§4). */
+    bodyCap?: (stream: number) => number;
     /** Bytes of waiting outgoing messages past which the link closes `idle` (§4). */
     backlogCap?: number;
     onMessage: (m: PairMessage) => void; onClose?: (code: string) => void;

@@ -127,6 +127,7 @@ namespace stencil::gui {
       updateImageSizeInfo();
       scheduleAutosave();
     };
+    h.loadFailures = [this] { return projectHost.docSource.loadFailures; };
     return h;
   }
 

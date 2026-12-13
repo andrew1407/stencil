@@ -1,5 +1,5 @@
 // Shared by pins.js (the render pass) and pinRow.js (one row).
-import { fetchAsDataUrl } from '../lib/stencil.js';
+import { fetchAsDataUrl, isImageDataUrl } from '../lib/stencil.js';
 import { createFilterTransition } from '../lib/motion.js';
 
 export const siteSel = document.getElementById('pin-site');
@@ -9,6 +9,8 @@ export const pinClearBtn = document.getElementById('pin-clear');
 export const pinSearchEl = document.getElementById('pin-search');
 export const pinSearchModeEl = document.getElementById('pin-search-mode');
 export const hostLabel = (origin) => { try { return new URL(origin).host; } catch { return origin || '(unknown site)'; } };
+
+export const openableSource = (source) => /^https?:\/\//i.test(String(source || '')) || isImageDataUrl(source);
 
 // Both lists rebuild wholesale on every filter change; a pin is keyed by the pair that
 // identifies it in storage, a connection by its URL (the data-url the animations find it by).

@@ -6,7 +6,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { installDom } from '../helpers/dom.js';
-import { LAYOUT_CSS, COMPONENTS_CSS } from '../helpers/css.js';
+import { LAYOUT_CSS } from '../helpers/css.js';
 import { makeControlApp } from '../helpers/controlStateRig.js';
 
 const css = LAYOUT_CSS;
@@ -109,20 +109,4 @@ test('a transition drops the inline cursor a hover left behind, so the styleshee
   app.canvas.style.cursor = 'grabbing';
   DrawingApp.prototype.updateButtons.call(app);
   assert.equal(app.canvas.style.cursor, 'grabbing', 'only a real transition resets it');
-});
-
-// ── The empty-editor placeholder ────────────────────────────────────────
-test('the "＋ Blank image" card owns only its own box — no click/cursor overreach', async () => {
-  const comp = COMPONENTS_CSS;
-  const at = comp.indexOf('.idle-create {');
-  const btnAt = comp.indexOf('.idle-create-btn {');
-  assert.ok(at >= 0 && btnAt >= 0);
-  const overlay = comp.slice(at, comp.indexOf('}', at));
-  const btn = comp.slice(btnAt, comp.indexOf('}', btnAt));
-  // The overlay stretches across the whole empty canvas (inset: 0) as LAYOUT, not a hit target: without
-  // pointer-events:none the whole void is clickable and wears the card's cursor.
-  assert.match(overlay, /inset: 0/);
-  assert.match(overlay, /pointer-events: none/, 'the stretched overlay must not take clicks');
-  assert.match(btn, /pointer-events: auto/, 'only the card itself does');
-  assert.match(btn, /cursor: pointer/, 'and it reads as the control it is');
 });

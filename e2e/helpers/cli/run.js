@@ -14,6 +14,14 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const CLI_BIN = process.env.STENCIL_CLI || path.resolve(HERE, '../../../cli/zig-out/bin/stencil');
 export const cliAvailable = () => existsSync(CLI_BIN);
 
+// A CLI spec without the binary is a reported skip; E2E_REQUIRE_CLI=1 fails it instead, so the
+// CLI coverage cannot fall away unseen. Called inside the spec's describe.
+export const needsCli = (test) => {
+  if (cliAvailable()) return;
+  if (!process.env.E2E_REQUIRE_CLI) return test.skip(true, 'build the CLI first: (cd cli && zig build) or set STENCIL_CLI');
+  test.beforeEach(() => { throw new Error(`E2E_REQUIRE_CLI is set and the CLI is not built at ${CLI_BIN}`); });
+};
+
 // Run the CLI, `input` (if any) on its stdin. Returns { code, stdout, stderr, out } (out =
 // stdout+stderr combined, since the human-readable outcome lines go to stderr).
 export function runCli(args, { cwd, input } = {}) {

@@ -28,12 +28,14 @@ export declare class PairHostStore {
   readonly caps: Record<string, number>;
   onEvent(cb: (e: ProjectEvent) => void): () => void;
   has(id: string): boolean;
-  /** An id already shared keeps its entry and version. */
-  share(entry: ShareEntry): ProjectRecord;
+  /** An id already shared keeps its entry and version; null, sharing nothing, for a record over caps.maxRecordBytes. */
+  share(entry: ShareEntry): ProjectRecord | null;
   /** Announced to guests as `deleted`; false when it was not shared. */
   unshare(id: string): boolean;
   list(): ProjectRecord[];
   get(id: string): { project: ProjectRecord; layout: object | null } | null;
+  /** The record alone, with no copy of the layout; null when not shared. */
+  project(id: string): ProjectRecord | null;
   /** -1 when not shared. */
   version(id: string): number;
   /** `guest` charges the write to caps.maxGuestProjects / maxGuestBytes; 'full' past either, 'bad' for a field of the wrong type or a record over caps.maxRecordBytes. */

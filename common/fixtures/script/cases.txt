@@ -556,6 +556,18 @@ block 0 file "a.png"
   op open "a.png" 1
 --- diagnostics
 2:19:2: error: '@0' is outside this template's 1 argument(s) (from the @use stencil at 5:5) [E_TEMPLATE_PARAM_INDEX]
+=== err-template-recursion
+--- script
+@stencil loop:
+    @use stencil loop
+
+@source a.png:
+    @use stencil loop
+--- dump
+block 0 file "a.png"
+  op open "a.png" 1
+--- diagnostics
+2:5:4: error: templates nest more than 16 deep — is one using itself? (from the @use stencil at 5:5) [E_TEMPLATE_RECURSION]
 === err-undefined-template
 --- script
 @source a.png:

@@ -165,7 +165,7 @@ classDiagram
   background tab to save and a focused one to open; a server save is `POST /projects` then its original.
 - **The session skins.** `StencilSkin` stores one skin at a time and stamps `<html data-skin>`
   pre-paint; turning one on stores its look as the user's (`webcore` None and Gray, `aqua` Sliding
-  and Blue, `retrowave` Neon, Violet and the dark face, `vice` Neon, Pink and the dark face, `destiny` Fire, Crimson and the dark face, `creed` Water, Aqua and the light face, `playstencil` Transition, Blue and the light face, `feelstencil` Transition, Grass and the light face), and an off on the same page gives back what the look replaced unless the user moved it. A skin on wears its motion on every page load, unless the user picked one under it (`stencil_skin_motion_pick` holds the skin the pick was made under; where it was never written, a stored motion that differs from the skin's counts as that pick). `installSkins` (`lib/skin/install.js`) is the one watch over the stamp,
+  and Blue, `retrowave` Neon, Violet and the dark face, `vice` Neon, Pink and the dark face, `destiny` Fire, Crimson and the dark face, `creed` Water, Aqua and the light face, `playstencil` Transition, Blue and the light face, `feelstencil` Transition, Grass and the light face), and an off on the same page gives back what the look replaced unless the user moved it. A skin on wears its motion on every page load, unless the user picked one under it (`stencil_skin_motion_pick` holds the skin the pick was made under; where it was never written, a stored motion that differs from the skin's counts as that pick). A skin's sheets and painters are fetched on its first wear: a page's classic `lib/skin/sheets.js`, its tag standing after the page's own sheets and before `lib/skin/`'s shared ones, links the stored skin's render-blocking before first paint and any other's through `StencilSkinSheets.wear`, and `StencilSkin` stamps a skin not yet fetched only once its sheets and painters are in, so no frame wears it unstyled (a flood out of the mark waits for that fetch before it starts). `installSkins` (`lib/skin/install.js`) is the one watch over the stamp,
   the face and the accent: it wears the skin stamped, sheds the one that left and dresses what is
   added meanwhile, each skin a `SessionSkin` of painters (`lib/webcore/skin.js` swaps the glyphs to
   the pinned `iconsWebcore.json` copy; `lib/aqua/skin.js` repaints its gel in the accent on screen over the pinned `aqua.json` tint
@@ -207,7 +207,8 @@ classDiagram
   LLM keys and server tokens live in `storage.local`. A content script asks the worker
   (`MSG.STORE_READ`, `background/handlers/pageStore.js`), which answers only the keys in
   `CONTENT_KEYS`; the page API's filter write is `MSG.PAGE_SET_FILTERS`, bounded there; and each
-  change to a content-visible key reaches every tab as `MSG.STORE_CHANGED`, secrets cut out. The
+  change to a content-visible key reaches every tab as `MSG.STORE_CHANGED`, secrets cut out and
+  pin and ledger rows cut to that tab's own site. The
   worker asks Chrome to restrict `local` and `sync` to trusted contexts where it allows that.
 - **The editor-origin trust boundary.** Every worker-bound `MSG` passes one gate first,
   `SENDER_CLASS` (`background/senderTrust.js`): an extension-page type is refused from a content
@@ -285,6 +286,7 @@ that wakes a fresh worker reads it back. Each panel document
    What the page-API bridge tells a page is that page's own: its site's pins and opened-ledger
    entries, never another site's, and a filter write it accepts is the popup's shape, bounded.
    The text search is the popup's alone: never pushed to a page, never written by one.
+   A desktop hand-off asked through either bridge needs the user's own click or key press.
 5. **Imports into an editor go through the editor's own flows** (`loadImageFromFile`,
    `replaceProjectImage`, `projectTransfer.switchToProject`); the extension never touches its
    project registry; "New project" is the fallback whenever the editor's state is unknown.

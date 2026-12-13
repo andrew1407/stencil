@@ -51,6 +51,7 @@ class _PromptCommands:
     # Anything else is an ordinary prompt and simply retires the card.
     answer = ask_answer_text(self._ask, arg)
     if self._ask is not None: self._ask = None
+    self._from_card = answer is not None
     if answer is not None:
       self._say("→ %s" % answer)
       arg = answer
@@ -116,7 +117,7 @@ class _PromptCommands:
         else:
           self._chat.client = client
         _reply, plan = self._chat.send(
-          arg, images=images, system=system, transient_images=transient
+          arg, images=images, system=system, transient_images=transient, card=self._from_card
         )
       else:
         raw = client.chat(
@@ -127,7 +128,7 @@ class _PromptCommands:
       # §10 openUrl guard: the model may only ECHO the user — a URL absent from the user's own
       # messages this conversation fails the whole plan, nothing executes.
       history = self._chat.history if self._chat_on and self._chat is not None else []
-      blocked = blocked_open_url(plan, history, arg)
+      blocked = blocked_open_url(plan, history, "" if self._from_card else arg)
       if blocked is not None:
         self._err(
           'openUrl blocked: "%s" is not a URL you gave in this '
@@ -135,6 +136,7 @@ class _PromptCommands:
         )
         self._keep_pictures(client, first_round)
         return False
+      self._load_missed = False
       outputs = execute_op_plan(
         plan, self._editor, attachments=self._attachments, console=self
       )
@@ -170,4 +172,4 @@ class _PromptCommands:
       self._ask = plan.ask
       self._say(format_ask(plan.ask))
       return False
-    return _load_only_plan(plan) and self._editor.has_image()
+    return _load_only_plan(plan) and self._editor.has_image() and not self._load_missed

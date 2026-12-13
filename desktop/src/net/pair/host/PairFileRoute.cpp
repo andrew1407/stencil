@@ -52,11 +52,14 @@ namespace stencil::net::pair {
       if (had && guest && removed) removed(id, kind);
       return empty(204);
     }
-    // A guest gives a project its first picture (its create claims `hasImage`); replacing a
-    // stored one is the host's alone (§6a).
+    // A guest gives a project its first picture (its create claims `hasImage`) and its first
+    // video; replacing a stored one is the host's alone (§6a).
     PairFile stored;
-    if (guest && kind == QLatin1String("original") && store.getFile(id, kind, stored).isEmpty())
-      return err(403, QStringLiteral("forbidden"), QStringLiteral("only the host replaces a project's image"));
+    const bool video = kind == QLatin1String("video");
+    if (guest && (video || kind == QLatin1String("original")) && store.getFile(id, kind, stored).isEmpty())
+      return err(403, QStringLiteral("forbidden"),
+                 video ? QStringLiteral("only the host replaces a project's video")
+                       : QStringLiteral("only the host replaces a project's image"));
     const QUrlQuery q(QString(req.query).replace('+', QLatin1String("%20")));
     QString bad;
     const int max = store.caps().maxRecordSide;

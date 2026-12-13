@@ -2069,7 +2069,8 @@
         "font-size": "16px",
         "font-family": "Arial, sans-serif",
         "justify-content": "flex-end",
-        "align-items": "center"
+        "align-items": "center",
+        "overflow": "hidden"
       }
     },
     {
@@ -2097,7 +2098,7 @@
         "background-color": "rgb(124, 58, 237)",
         "border-color": "rgb(255, 255, 255)",
         "border-radius": "6px",
-        "font-size": "12.5px",
+        "font-size": "14px",
         "font-family": "Arial",
         "text-align": "center",
         "align-items": "center",
@@ -2112,7 +2113,7 @@
         "display": "block",
         "color": "rgb(255, 255, 255)",
         "border-color": "rgb(255, 255, 255)",
-        "font-size": "12.5px",
+        "font-size": "14px",
         "font-family": "Arial",
         "text-align": "center"
       }
@@ -2125,7 +2126,7 @@
         "display": "block",
         "color": "rgb(255, 255, 255)",
         "border-color": "rgb(255, 255, 255)",
-        "font-size": "12.5px",
+        "font-size": "14px",
         "font-family": "Arial",
         "text-align": "center"
       },

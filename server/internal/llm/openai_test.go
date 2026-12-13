@@ -5,7 +5,9 @@ package llm
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -117,5 +119,28 @@ func TestOpenAIClampsMaxTokens(t *testing.T) {
 		if sent.MaxTokens != tc.want {
 			t.Fatalf("asked %d: max_tokens %d, want %d", tc.asked, sent.MaxTokens, tc.want)
 		}
+	}
+}
+
+// A reply's clip is tens of megabytes, so reading it copies the payload once (the kept picture's data),
+// not once per layer of the reply's JSON.
+func TestOpenAIReplyCopiesAPictureOnce(t *testing.T) {
+	png := base64.StdEncoding.EncodeToString(append([]byte("\x89PNG\r\n\x1a\n"), make([]byte, 3<<20)...))
+	raw := []byte(`{"choices":[{"message":{"content":[{"type":"text","text":"a "},` +
+		`{"type":"image_url","image_url":{"url":"data:image/png;base64,` + png + `"}}]},"finish_reason":"stop"}]}`)
+	var before, after runtime.MemStats
+	runtime.ReadMemStats(&before)
+	var parsed openAIResponse
+	if err := json.Unmarshal(raw, &parsed); err != nil {
+		t.Fatal(err)
+	}
+	message := parsed.Choices[0].Message
+	text, pictures := openAIReply(testWires.ReplyImages, message.Content, message.Images)
+	runtime.ReadMemStats(&after)
+	if text == nil || *text != "a " || len(pictures) != 1 || pictures[0] == nil || pictures[0].Data != png {
+		t.Fatalf("read text %v and %d pictures, want the text and the picture whole", text, len(pictures))
+	}
+	if grew := after.TotalAlloc - before.TotalAlloc; grew > 2*uint64(len(raw)) {
+		t.Fatalf("reading a %d-byte reply allocated %d bytes, want under two copies of it", len(raw), grew)
 	}
 }

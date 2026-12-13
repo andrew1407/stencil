@@ -4,6 +4,8 @@ import { writeChain, viaWorker } from './writeChain.js';
 
 export const LEDGER_KEY = 'stencil-opened';
 const MAX_ENTRIES = 500;
+// Characters, the pin store's caps: a source and its page are URLs, the name a label.
+const TEXT_MAX = 8192, NAME_MAX = 256;
 
 const norm = (s) => String(s || '').trim();
 
@@ -43,7 +45,8 @@ const saveLedger = async (entries) => {
 // Dedups on (source, resource, name); a repeat open bumps `count`.
 const applyRecordOpened = async ({ source, resource, name, editorUrl, t }) => {
   if (!trackableSource(source)) return null;
-  const src = norm(source), res = norm(resource), nm = norm(name);
+  const src = norm(source), res = norm(resource), nm = norm(name).slice(0, NAME_MAX);
+  if (src.length > TEXT_MAX || res.length > TEXT_MAX) return null;
   return ledgerTurn(async () => {
     const entries = await loadLedger();
     const i = entries.findIndex(e =>
@@ -56,7 +59,12 @@ const applyRecordOpened = async ({ source, resource, name, editorUrl, t }) => {
     };
     const after = entries.filter((_, j) => j !== i);
     after.unshift(rec);
-    if (after.length > MAX_ENTRIES) after.length = MAX_ENTRIES;
+    // Full: the opening page's origin gives up its own oldest, so a page opening in bulk never evicts another site's.
+    if (after.length > MAX_ENTRIES) {
+      const site = originOf(res);
+      const own = after.findLastIndex((e, j) => j > 0 && originOf(e.resource) === site);
+      after.splice(own > 0 ? own : MAX_ENTRIES, own > 0 ? 1 : after.length - MAX_ENTRIES);
+    }
     await saveLedger(after);
     return rec;
   });

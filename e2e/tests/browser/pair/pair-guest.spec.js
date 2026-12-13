@@ -2,8 +2,7 @@
 // the host and starts on it, the host's image is never the guest's to replace or remove, a blank the guest
 // makes lands on the host as a project of its own, and the project menus offer the host but never its removal.
 import { test, expect } from '../../../helpers/pairing/contexts.js';
-import { gotoApp } from '../../../helpers/boot.js';
-import { pairTabs } from '../../../helpers/pairing/tabs.js';
+import { pairTabs, twoTabs } from '../../../helpers/pairing/tabs.js';
 
 const menuOf = async (page, row) => {
   await row.locator('.project-more').click();
@@ -13,8 +12,7 @@ const menuOf = async (page, row) => {
 };
 
 test('a guest keeps the host\'s image the host\'s, and a new blank goes to the host', async ({ browser }) => {
-  const host = await gotoApp(await (await browser.newContext()).newPage());
-  const guest = await gotoApp(await (await browser.newContext()).newPage());
+  const { host, guest } = await twoTabs(browser);
   await host.evaluate(async () => {
     await window.stencil.blank('#ff0000', { size: { width: 400, height: 300 } });
     await window.stencil.pair.host();
@@ -49,8 +47,7 @@ test('a guest keeps the host\'s image the host\'s, and a new blank goes to the h
 });
 
 test('a guest recolours the host\'s blank: the colour goes, and the host redraws its picture', async ({ browser }) => {
-  const host = await gotoApp(await (await browser.newContext()).newPage());
-  const guest = await gotoApp(await (await browser.newContext()).newPage());
+  const { host, guest } = await twoTabs(browser);
   await host.evaluate(async () => {
     await window.stencil.blank('#ff0000', { size: { width: 400, height: 300 } });
     await window.stencil.pair.host();
@@ -73,8 +70,7 @@ test('a guest recolours the host\'s blank: the colour goes, and the host redraws
 });
 
 test('the Projects menus offer the host: save, move or copy a local project; a local copy of the host\'s', async ({ browser }) => {
-  const host = await gotoApp(await (await browser.newContext()).newPage());
-  const guest = await gotoApp(await (await browser.newContext()).newPage());
+  const { host, guest } = await twoTabs(browser);
   await host.evaluate(() => { window.stencil.pair.follow = false; });
   await host.evaluate(async () => {
     await window.stencil.blank('#ff0000', { size: { width: 400, height: 300 } });

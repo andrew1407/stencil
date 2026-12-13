@@ -55,13 +55,18 @@ test('a sweep feeds the model: undo opens with history and the hotkey reads the 
 
 test('the viewer lock writes through the model when the sweep hands it the setter', () => {
   const app = { remoteLink: { address: 'https://abcd1234.pair.invalid' }, pairing: { viewing: () => true } };
-  const doc = { getElementById: () => createStubElement('button') };
+  const nodes = new Map();
+  const doc = { getElementById: (id) => nodes.get(id) ?? nodes.set(id, createStubElement('button')).get(id) };
   const writes = [];
   viewerGates(app, () => {}, doc, (id, off) => writes.push([id, off]));
   assert.ok(writes.length > 5 && writes.every(([, off]) => off === true));
   assert.ok(writes.some(([id]) => id === 'undo'));
+  const lockedIds = writes.map(([id]) => id);
+  writes.length = 0;
   app.pairing.viewing = () => false;
   viewerGates(app, () => {}, doc, (id, off) => writes.push([id, off]));
+  assert.deepEqual(writes, lockedIds.map((id) => [id, false]), 'lifting the lock writes each one back on, through the model');
+  assert.ok([...nodes.values()].every((n) => n.dataset.viewerReason === undefined && n.dataset.disabledReason === undefined));
 });
 
 const el = (reason) => ({ disabled: false, dataset: reason ? { disabledReason: reason } : {} });

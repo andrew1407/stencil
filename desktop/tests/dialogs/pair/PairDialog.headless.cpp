@@ -116,8 +116,11 @@ int main(int argc, char** argv) {
   check(pumpUntil([&hostDlg] { return cardsOf(&hostDlg).size() == 1; }), "a second invite once the first is done");
   const QString secondCode = QApplication::clipboard()->text();
   check(secondCode != firstCode && firstCode.startsWith(QLatin1String("FAKE-OFFER")), "each invite copies its own code");
+  int closed = 0;   // the windows are never shown, so a button that closes one shows only as `finished`
+  for (QDialog* d : {static_cast<QDialog*>(&hostDlg), static_cast<QDialog*>(&bobDlg)})
+    QObject::connect(d, &QDialog::finished, d, [&closed] { ++closed; });
   check(joinOn(bobDlg, bob, cardsOf(&hostDlg).at(0), secondCode, true), "Return joins and lets the second guest in, as the buttons do");
-  check(hostDlg.isVisible() == annDlg.isVisible() && host.state().status == QLatin1String("hosting"), "…and fires no other button of either window");
+  check(closed == 0 && host.state().status == QLatin1String("hosting"), "…and fires no other button of either window");
   check(pumpUntil([&] { return hostNote->isHidden(); }), "the second guest's note clears too");
 
   const QString annCode = pending.value(firstCode).verification, bobCode = pending.value(secondCode).verification;

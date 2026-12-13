@@ -40,12 +40,16 @@ namespace llmexec {
             "loader got the URL + incognito");
     }
     {
-      // The base PlanTarget has no loader — a typed failure, not a crash.
-      CanvasPlanTarget target(img, a4);
+      // The base PlanTarget has no loader — a typed failure, not a crash. The URL is echoed, so the
+      // refusal is the loader's own, past the guard.
+      struct Echoed : CanvasPlanTarget {
+        using CanvasPlanTarget::CanvasPlanTarget;
+        QString userTypedText() const override { return QStringLiteral("open https://a.example/cat.jpg"); }
+      } target(img, a4);
       const auto p2 = parseOpPlan(
           R"({"reply":"o","actions":[{"op":"openUrl","url":"https://a.example/cat.jpg"}]})");
       const ExecResult res = executePlan(p2.plan, target);
-      check(!res.ok, "default target rejects openUrl (guard or loader)");
+      check(!res.ok && res.error.contains("not available here"), "default target has no URL loader");
     }
   }
 
@@ -82,10 +86,13 @@ namespace llmexec {
       check(target.opened == QStringList{"~/Pictures/cat.png"}, "target got the path as typed");
     }
     {
-      // The base PlanTarget cannot read files — a typed failure, not a crash.
-      CanvasPlanTarget target(img, a4);
+      // The base PlanTarget cannot read files — a typed failure, not a crash, past the echo guard.
+      struct Echoed : CanvasPlanTarget {
+        using CanvasPlanTarget::CanvasPlanTarget;
+        QString userTypedText() const override { return QStringLiteral("please open ~/Pictures/cat.png"); }
+      } target(img, a4);
       const ExecResult res = executePlan(parsed.plan, target);
-      check(!res.ok, "default target rejects openFile (guard or reader)");
+      check(!res.ok && res.error.contains("not available here"), "default target cannot read files");
     }
     // Only the formats the editor opens, and never a URL or a folder.
     check(!parseOpPlan(R"({"reply":"o","actions":[{"op":"openFile","path":"~/notes.txt"}]})").ok,

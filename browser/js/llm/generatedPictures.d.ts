@@ -12,9 +12,10 @@ export interface PictureDestination { kind: 'local' | 'server' | 'host'; address
 export declare const GENERATED_IMAGE: string;
 /** '' for none, else the one warning line, pluralised. */
 export declare const droppedPicturesNote: (n: number) => string;
-export declare const measureReplyPicture: (img: ChatImage) => Promise<{ width: number; height: number }>;
+/** `maxSide` (default replyImages.maxSide) lets a GIF's measure refuse an oversize screen before any decode. */
+export declare const measureReplyPicture: (img: ChatImage, maxSide?: number) => Promise<{ width: number; height: number }>;
 export declare const settleReplyPictures: (images?: ChatImage[],
-  measure?: (img: ChatImage) => Promise<{ width: number; height: number }>, maxSide?: number) =>
+  measure?: (img: ChatImage, maxSide?: number) => Promise<{ width: number; height: number }>, maxSide?: number) =>
   Promise<{ pictures: ReplyPicture[]; dropped: number }>;
 /** §14.2 Download's extension for a media type: png, jpg, webp, gif, mp4, webm; png for any other. */
 export declare const pictureExtension: (mediaType: string) => string;

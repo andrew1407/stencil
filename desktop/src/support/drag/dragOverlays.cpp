@@ -150,7 +150,11 @@ namespace stencil::support {
     if (!target) return;
     const QRect r(target->mapTo(parentWidget(), QPoint(0, 0)), target->size());
     setGeometry(r.adjusted(-TARGET_PAD, -TARGET_PAD, TARGET_PAD, TARGET_PAD));
-    raise();
+    // Under the drag's ghost and the glows lit after it: raised past them it trades places with each on every move,
+    // and each swap repaints both.
+    const QObjectList& stack = parentWidget()->children();
+    for (auto above = stack.crbegin(); above != stack.crend() && *above != this; ++above)
+      if (!dynamic_cast<const DragGhost*>(*above) && !dynamic_cast<const DropGlow*>(*above)) return raise();
   }
 
   // Concentric rounded rims fading outward: the browser's 2px ring plus its blurred shadow.
@@ -202,6 +206,15 @@ namespace stencil::support {
     }
     glow->setOver(over);
     glow->track();
+  }
+
+  void clearDropTargets() {
+    const QHash<const QWidget*, QPointer<DropGlow>> lit = glows();
+    for (auto it = lit.begin(); it != lit.end(); ++it) {
+      // A glow its window already took names a target that may be gone as well.
+      if (it.value()) markDropTarget(const_cast<QWidget*>(it.key()), false);
+      else glows().remove(it.key());
+    }
   }
 
 }  // namespace stencil::support

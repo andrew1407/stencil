@@ -11,10 +11,14 @@ class QWidget;
 
 namespace stencil::support {
 
+  class ViceShadowCache;
+
   class ViceFrames : public QObject {
    public:
     explicit ViceFrames(QObject* parent);
     ~ViceFrames() override;
+
+    ViceShadowCache* shadowCache() const { return shadows; }
 
    protected:
     bool eventFilter(QObject* o, QEvent* e) override;
@@ -28,6 +32,7 @@ namespace stencil::support {
     void clearHead(QHeaderView* head, bool on);
 
     QSet<QObject*> inside;   // widgets whose own paint is running under ours
+    ViceShadowCache* shadows;   // each widget's parent walk for its words' shadow, a child
   };
 
   // The filter the vice look installed, or null while the skin is off (support/vice/look.cpp).

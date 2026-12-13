@@ -61,9 +61,6 @@ class ScriptCorpusTests(NativeCase):
     super().setUpClass()
     cls.cases = read_cases(CASES_PATH)
 
-  def test_the_corpus_is_present(self):
-    self.assertGreaterEqual(len(self.cases), 40, "the corpus shrank — a case was deleted?")
-
   def test_every_case_matches_its_recorded_dump(self):
     wrong = list()
     for case in self.cases:
@@ -90,6 +87,11 @@ class ScriptCorpusTests(NativeCase):
     for cut in range(0, len(src), 7):
       with parse_script(src[:cut]) as program:
         self.assertIsInstance(program.ops, tuple)
+
+
+class ScriptCorpusPresentTests(unittest.TestCase):
+  def test_the_corpus_is_present(self):
+    self.assertGreaterEqual(len(read_cases(CASES_PATH)), 40, "the corpus shrank — a case was deleted?")
 
 
 if __name__ == "__main__":

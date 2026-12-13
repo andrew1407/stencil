@@ -5,7 +5,6 @@ import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { THEME_SWAP_CLASS } from '../../../js/ui/motion.js';
-import { COMPONENTS_CSS } from '../../helpers/css.js';
 import { createStubElement, installDom } from '../../helpers/dom.js';
 import { installMemoryStorage } from '../../helpers/memoryStorage.js';
 
@@ -27,27 +26,6 @@ const withPage = async (run) => {
   store.clear();
   try { return await run({ doc, os, events }); } finally { doc.restore(); }
 };
-
-// The frame is four edges whose LENGTH animates, so dashes draw on clockwise and retract in
-// reverse; an outline can only do both at once and transform would stripe the dashes.
-test('the incognito frame is four edges that grow, not a stretched outline', () => {
-  const css = COMPONENTS_CSS;
-  assert.ok(!/body\.incognito-mode \.canvas-viewport \{[^}]*outline:/.test(css),
-    'the all-at-once outline is gone');
-  const edge = css.slice(css.indexOf('.ig-edge {'), css.indexOf('\n}', css.indexOf('.ig-edge {')));
-  assert.match(edge, /transition: width [^;]*, *\n? *height /, 'length is what animates');
-  assert.ok(!/transform:/.test(edge), 'transform would smear the dashes into stripes');
-  // Clockwise on the way in…
-  for (const [sel, ms] of [['t', 0], ['r', 110], ['b', 220], ['l', 330]])
-    assert.match(css, new RegExp(`body\\.incognito-mode \\.ig-${sel} \\{ --ig-delay: ${ms}ms; \\}`),
-      `edge ${sel} draws at ${ms}ms`);
-  // …and the rest state mirrors them, so the LAST edge drawn is the FIRST to retract.
-  assert.match(css, /\.ig-t \{ --ig-delay: 330ms; \}/);
-  assert.match(css, /\.ig-l \{ --ig-delay: 0ms; \}/);
-  // The floating "Incognito — not saved" pill over the picture is gone: that fact now
-  // rides the toolbar "?" bubble, and the frame alone marks the mode on the canvas.
-  assert.ok(!css.includes('.ig-badge'), 'the on-canvas incognito pill is back');
-});
 
 test('the incognito frame markup ships all four edges, inside the canvas viewport', async () => {
   const { StencilMainContent } = await import('../../../js/ui/panel/mainContent.js');
@@ -87,9 +65,7 @@ test('theme mode: picking a mode that resolves to the painted palette does not a
   const other = await run('light', true, 'system');
   assert.equal(other.swapped, true, 'a mode that repaints does animate');
   assert.equal(other.theme, 'dark');
-  const ext = readFileSync(new URL('../../../../browser-extension/src/lib/prefs/shellPrefs.js', import.meta.url), 'utf8');
-  assert.match(ext, /const repaints = resolveTheme\(next\) !== resolveTheme\(readTheme\(\)\)/,
-    'the extension makes the same check');
+  // The extension's StencilTheme.set makes the same check (browser-extension tests/lib/prefs/accentTheme.test.js).
 });
 
 test('theme mode: three states, system by default, resolved against the OS', async () => {

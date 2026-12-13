@@ -23,6 +23,28 @@ export async function launchExtension() {
   return { context, background, extId };
 }
 
+// Seed chrome.storage from the service worker `sw`, then wait until the content scripts those
+// settings drive are registered: the editor bridge scoped to `sync.editorUrl`'s origin, and the
+// MAIN-world page API when `sync.exposeWindowStencil` is on. A page opened after this gets them.
+export async function seedExtension(sw, { sync = {}, local = {} } = {}) {
+  await sw.evaluate(({ sync, local }) => Promise.all([
+    chrome.storage.sync.set(sync), chrome.storage.local.set(local),
+  ]), { sync, local });
+  const want = [];
+  if (sync.editorUrl) want.push({ id: 'stencil-editor-bridge', match: `${new URL(sync.editorUrl).origin}/*` });
+  if (sync.exposeWindowStencil) {
+    for (const id of ['stencil-page-bridge', 'stencil-page-main']) want.push({ id, match: '<all_urls>' });
+  }
+  await sw.evaluate(async (want) => {
+    for (let waited = 0; ; waited += 50) {
+      const have = await chrome.scripting.getRegisteredContentScripts();
+      if (want.every((w) => have.some((s) => s.id === w.id && s.matches?.includes(w.match)))) return;
+      if (waited > 15_000) throw new Error(`content scripts not registered: ${JSON.stringify(have.map((s) => [s.id, s.matches]))}`);
+      await new Promise((r) => setTimeout(r, 50));
+    }
+  }, want);
+}
+
 // The in-page modal mounts its shell in a CLOSED shadow root (the host page must not reach the
 // iframe), so a spec reads it through the DevTools protocol, whose pierce walk sees closed roots:
 // `fn` runs with `this` bound to the shadow root of the element whose id is `hostId`.

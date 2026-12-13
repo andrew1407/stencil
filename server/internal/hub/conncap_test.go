@@ -5,8 +5,10 @@ package hub
 import (
 	"bytes"
 	"errors"
+	"io"
 	"log"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 )
@@ -39,26 +41,73 @@ func TestDefaultServerCapAndItsOption(t *testing.T) {
 	}
 }
 
-func TestRefusalsAreSummedNotLoggedEach(t *testing.T) {
-	var out bytes.Buffer
-	prev := log.Writer()
-	log.SetOutput(&out)
+// logSink collects the lines the log writes from any goroutine, a refusal window's timer among them.
+type logSink struct {
+	mu  sync.Mutex
+	buf bytes.Buffer
+}
+
+func (s *logSink) Write(p []byte) (int, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.buf.Write(p)
+}
+
+func (s *logSink) String() string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.buf.String()
+}
+
+func captureLog(t *testing.T) *logSink {
+	t.Helper()
+	out, prev := &logSink{}, log.Writer()
+	log.SetOutput(out)
 	t.Cleanup(func() { log.SetOutput(prev) })
-	r := refusalLog{every: time.Minute}
-	t0 := time.Unix(1000, 0)
-	for i := 0; i < 50; i++ {
-		if !r.refused(errHelloThrottled, t0.Add(time.Duration(i)*time.Second/10)) {
-			t.Fatal("a throttled hello is a refusal")
+	return out
+}
+
+func TestRefusalsAreSummedNotLoggedEach(t *testing.T) {
+	out := captureLog(t)
+	r := refusalLog{every: time.Hour}
+	refusals := []error{errHelloThrottled, errTooManyConns, errServerFull, errors.Join(errNotHello, io.ErrUnexpectedEOF)}
+	for i := 0; i < 52; i++ {
+		if !r.refused(refusals[i%len(refusals)]) {
+			t.Fatalf("%v is a refusal", refusals[i%len(refusals)])
 		}
 	}
-	if out.Len() != 0 {
-		t.Fatalf("logged inside the window: %q", out.String())
+	if r.refused(errors.New("peer went away")) {
+		t.Fatal("an ordinary end is not a refusal")
 	}
-	r.refused(errTooManyConns, t0.Add(time.Minute))
-	if got := out.String(); strings.Count(got, "\n") != 1 || !strings.Contains(got, "51 connections refused") {
+	if got := out.String(); got != "" {
+		t.Fatalf("logged inside the window: %q", got)
+	}
+	r.flush()
+	r.flush() // nothing counted since: no second line
+	if got := out.String(); strings.Count(got, "\n") != 1 || !strings.Contains(got, "52 connections refused") {
 		t.Fatalf("one summary line expected, got %q", got)
 	}
-	if r.refused(errors.New("peer went away"), t0) {
-		t.Fatal("an ordinary end is not a refusal")
+}
+
+// A burst that quiet follows is reported when its window ends: no later refusal has to arrive first.
+func TestARefusalBurstIsReportedWhenItsWindowEnds(t *testing.T) {
+	out := captureLog(t)
+	r := refusalLog{every: 20 * time.Millisecond}
+	for i := 0; i < 3; i++ {
+		r.refused(errTooManyConns)
+	}
+	waitFor(t, func() bool { return strings.Contains(out.String(), "3 connections refused") })
+	r.refused(errServerFull)
+	waitFor(t, func() bool { return strings.Contains(out.String(), "1 connections refused") })
+}
+
+// A closing hub reports the refusals of the window it ends in.
+func TestACloseReportsThePendingRefusals(t *testing.T) {
+	out := captureLog(t)
+	h := newTestHub(t)
+	h.refusals.refused(errTooManyConns)
+	h.Close()
+	if got := out.String(); !strings.Contains(got, "1 connections refused") {
+		t.Fatalf("the closing hub logged %q, want its pending refusal", got)
 	}
 }

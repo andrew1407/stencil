@@ -92,6 +92,27 @@ test('inside an open shadow root the probe resolves the node under the pointer, 
   assert.equal(ctxSent().at(-1).data.url, 'https://shop.example/in-shadow.png');
 });
 
+// A closed root hands the listener its host alone, and the probe asks for nothing behind it.
+test('behind a closed shadow root only the host is read', () => {
+  const inner = el('div', { bg: 'url("/sealed.png")' });
+  const host = el('div', { shadowRoot: null, children: [inner] });
+  const { fire, ctxSent } = probe();
+  fire('contextmenu', { target: host, composedPath: () => [host], clientX: 1, clientY: 1 });
+  assert.equal(ctxSent().at(-1).data, null);
+});
+
+// The page owns what sits under the pointer, so a script-made event tells the worker nothing a
+// real one could not: the same find, and never a field the event itself carried.
+test('a contextmenu the page dispatched resolves like a real one and adds nothing of its own', () => {
+  const tile = el('div', { bg: 'url("/tile.png")' });
+  const { fire, ctxSent } = probe();
+  fire('contextmenu', { isTrusted: true, target: tile, clientX: 5, clientY: 6 });
+  fire('contextmenu', { isTrusted: false, target: tile, clientX: 5, clientY: 6, data: { url: 'https://evil.example/x' }, detail: { video: true } });
+  const [real, made] = ctxSent().slice(-2).map((m) => JSON.parse(JSON.stringify(m)));
+  assert.deepEqual(made, real);
+  assert.deepEqual(made, { type: MSG.CTX, data: { url: 'https://shop.example/tile.png' }, point: { x: 5, y: 6 } });
+});
+
 // Players strip <video poster> once playback starts; the capture listener stamps it first.
 test('a poster stamped at play survives the player stripping it', () => {
   const video = at(el('video', { videoWidth: 640, videoHeight: 360, paused: true, currentTime: 0, readyState: 0, poster: '/before.jpg' }), 0, 0, 640, 360);

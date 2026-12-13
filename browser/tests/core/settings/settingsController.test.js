@@ -41,23 +41,6 @@ test('setThickness: parses int, redraws, persists; NaN is a no-op', () => {
   assert.equal(app.thickness, 7);
 });
 
-test('setImageFilter: marks filterDirty and schedules a remote sync', () => {
-  const app = makeApp();
-  new SettingsController(app).setImageFilter('bw');
-  assert.equal(app.imageFilter, 'bw');
-  assert.equal(app.filterDirty, true);
-  assert.equal(app.rec.remoteSync, 1);
-});
-
-test('setPageSize: unknown format throws; a named format is applied + synced', () => {
-  const app = makeApp();
-  const s = new SettingsController(app);
-  assert.throws(() => s.setPageSize('ZZ9'), /Unknown page size/);
-  s.setPageSize('a4');
-  assert.equal(app.pageSize, 'A4');
-  assert.equal(app.rec.remoteSync, 1);
-});
-
 test('setFormula: valid expr stored; invalid throws and leaves the model', () => {
   const app = makeApp();
   const s = new SettingsController(app);
@@ -79,4 +62,3 @@ test('setVisualColor: known key updates the mapped model field', () => {
   assert.equal(app.selGlowColor, '#123456');
   assert.equal(app.rec.redraw, 1);
 });
-

@@ -45,7 +45,7 @@ class ServerTargetGuardTests(unittest.TestCase):
     conn = ServerConnection("http://nas.example:8090", "t")
     lan = [(2, 1, 6, "", ("192.168.1.10", 0))]
     with mock.patch("socket.getaddrinfo", return_value=lan), \
-         mock.patch.object(server_connection, "_http_open", return_value=(200, b"[]")) as opened:
+         mock.patch.object(server_connection, "_http_open", return_value=(200, b'{"projects": []}')) as opened:
       conn.list_projects()
     opened.assert_called_once()
 

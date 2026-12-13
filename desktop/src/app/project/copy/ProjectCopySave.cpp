@@ -151,7 +151,7 @@ namespace stencil::gui {
           });
         });
       });
-    });
+    }, extra);
   }
 
 }  // namespace stencil::gui

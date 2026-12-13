@@ -106,8 +106,6 @@ class MainWindowGuiTest : public QObject {
     QLabel* speedTitle = caption(QStringLiteral("Animation speed"));
     QVERIFY(speedTitle);
     QCOMPARE(speedTitle->cursor().shape(), Qt::ArrowCursor);   // a title, not a link
-    for (QLabel* l : dlg.findChildren<QLabel*>())
-      QVERIFY2(l->text() != QStringLiteral("Dim and blur behind windows"), "Multiple windows alone decides the backdrop");
     QTest::mouseDClick(speedTitle, Qt::LeftButton);
     QTRY_COMPARE(slider->value(), 37);
     QCOMPARE(applied.motionSpeed, 0.37);
@@ -149,12 +147,8 @@ class MainWindowGuiTest : public QObject {
 
   // Hover feedback follows the speed too: a button's glass sweep, read as it starts.
   void motionSpeedScalesAHoverSweep() {
-    const QByteArray noAnim = qgetenv("STENCIL_NO_ANIM");
-    qunsetenv("STENCIL_NO_ANIM");
-    const auto restore = qScopeGuard([&] {
-      if (!noAnim.isEmpty()) qputenv("STENCIL_NO_ANIM", noAnim);
-      stencil::support::setMotionSpeed(0.37);
-    });
+    const auto motion = withMotion();
+    const auto restore = qScopeGuard([] { stencil::support::setMotionSpeed(0.37); });
     QWidget host;
     auto* btn = new QPushButton(QStringLiteral("Sweep"), &host);
     btn->resize(120, 30);
@@ -178,12 +172,8 @@ class MainWindowGuiTest : public QObject {
 
   // The picture's quarter turn: the tuned ROTATE_MS at the default, 0.37 of it at the fastest.
   void motionSpeedScalesTheRotateFlight() {
-    const QByteArray noAnim = qgetenv("STENCIL_NO_ANIM");
-    qunsetenv("STENCIL_NO_ANIM");
-    const auto restore = qScopeGuard([&] {
-      if (!noAnim.isEmpty()) qputenv("STENCIL_NO_ANIM", noAnim);
-      stencil::support::setMotionSpeed(0.37);
-    });
+    const auto motion = withMotion();
+    const auto restore = qScopeGuard([] { stencil::support::setMotionSpeed(0.37); });
     QWidget viewport;
     viewport.resize(300, 200);
     auto* canvas = new QWidget(&viewport);

@@ -51,7 +51,7 @@ func (d dialer) dial(ctx context.Context) (*conn, error) {
 		}
 		nc = tc
 	}
-	c := &conn{nc: nc, r: bufio.NewReaderSize(nc, 64<<10), w: bufio.NewWriter(nc), ioTimeout: d.ioTimeout}
+	c := &conn{nc: nc, r: bufio.NewReaderSize(nc, maxLineBytes), w: bufio.NewWriter(nc), ioTimeout: d.ioTimeout}
 	if err := c.handshake(ctx, ep); err != nil {
 		c.close()
 		return nil, err
@@ -88,8 +88,18 @@ func (c *conn) do(ctx context.Context, args ...string) (reply, error) {
 		deadline = d
 	}
 	c.nc.SetDeadline(deadline)
-	stop := context.AfterFunc(ctx, func() { c.nc.SetDeadline(time.Now()) })
-	defer stop()
+	poked := make(chan struct{})
+	stop := context.AfterFunc(ctx, func() {
+		defer close(poked)
+		c.nc.SetDeadline(time.Now())
+	})
+	// A cancellation's poke that has started lands before do returns: later, it would cut short the next
+	// command on a connection the pool handed on.
+	defer func() {
+		if !stop() {
+			<-poked
+		}
+	}()
 	if err := c.send(args...); err != nil {
 		return reply{}, err
 	}

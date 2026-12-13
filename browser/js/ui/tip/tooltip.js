@@ -6,6 +6,10 @@ import { decideHover, refreshHover, scheduleReveal } from './tooltipHover.js';
 import { tipsHeld, onTipsHeld } from './tipHold.js';
 import { createCoordLatch } from './coordLatch.js';
 import { getPageDimensions, pixelToPageCoords } from '../../core/parse/pageMetrics.js';
+const SCREEN_EDGE_PX = 10;   // position(): never nearer a viewport edge
+const ROW_PX = 35;           // a .tooltip-table row until one is measured: 15px text, 8px padding each side, its 1px line
+// The body rows a box `room` px tall holds under its header row and 2px border (desktop tipTable fitTipRows).
+export const tipRowsFit = (room, rowPx = ROW_PX) => Math.max(1, Math.floor((room - rowPx - 4) / rowPx));
 // ── Component: hover/coordinate tooltip ─────────────────────────
 // Owns its dynamically-filled DOM and the show/hide/position logic.
 export class StencilTooltip extends StencilElement {
@@ -22,6 +26,7 @@ export class StencilTooltip extends StencilElement {
   lastCursor = null;      // the pointer it was last placed at: where it leaves back to
   isFlying = false;       // its entrance is still in the air: it stays where that aims
   coordLatch = createCoordLatch();   // Ctrl/⌘ tapped twice: the coordinate readout as if held
+  rowPx = ROW_PX;         // a line table's body row as last measured, px
 
   static inner() { return ''; } // content is rendered on demand by show()/showLine()
   static template() { return hostTag('stencil-tooltip', 'id="tooltip" class="tooltip"', StencilTooltip.inner()); }
@@ -95,7 +100,11 @@ export class StencilTooltip extends StencilElement {
     let header = '';
     if (showAll || pts.length <= 2) {
       header = `<tr><th>#</th><th>Pixel</th><th>Page (${lbl})</th></tr>`;
-      bodyRows = pts.map((p, i) => fmtRow(String(i + 1), p)).join('');
+      // Every point of a long line is asked for under Shift: the box keeps to the viewport, its last row counting the rest.
+      const keep = tipRowsFit((globalThis.innerHeight ?? Infinity) - 2 * SCREEN_EDGE_PX, this.rowPx);
+      const shown = pts.length <= keep ? pts : pts.slice(0, keep - 1);
+      bodyRows = shown.map((p, i) => fmtRow(String(i + 1), p)).join('')
+        + (shown === pts ? '' : `<tr><td><strong>…</strong></td><td colspan="2">${pts.length - shown.length} more</td></tr>`);
     } else {
       header = `<tr><th>Point</th><th>Pixel</th><th>Page (${lbl})</th></tr>`;
       bodyRows = fmtRow('Start', pts[0]) + fmtRow('End', pts[pts.length - 1]);
@@ -107,6 +116,8 @@ export class StencilTooltip extends StencilElement {
       <thead>${header}</thead>
       <tbody>${bodyRows}</tbody>
     </table>${hint}`);
+    const rowH = this.querySelector?.('tbody tr')?.getBoundingClientRect().height;
+    if (rowH > 0) this.rowPx = rowH;
     this.reveal(clientX, clientY);
   }
 
@@ -182,8 +193,8 @@ export class StencilTooltip extends StencilElement {
     let top = clientY + 15;
     if (left + tooltipRect.width > viewportWidth) left = clientX - tooltipRect.width - 15;
     if (top + tooltipRect.height > viewportHeight) top = clientY - tooltipRect.height - 15;
-    if (left < 0) left = 10;
-    if (top < 0) top = 10;
+    if (left < 0) left = SCREEN_EDGE_PX;
+    if (top < 0) top = SCREEN_EDGE_PX;
     this.style.left = left + 'px';
     this.style.top = top + 'px';
   }

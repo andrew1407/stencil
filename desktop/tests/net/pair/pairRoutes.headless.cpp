@@ -99,7 +99,8 @@ namespace paircorpus {
   }
 
   // The guests' caps charge what guests hold: the host's own writes are free, a rewrite swaps its
-  // charge, a delete and an unshare give back (browser/tests/net/pair/corpus.test.js).
+  // charge, a delete and an unshare give back (browser/tests/net/pair/corpus.test.js); a record too
+  // large for one event is never shared (browser/tests/net/pair/hostGuards.test.js).
   void checkCharges() {
     const QJsonObject c = corpus("pair/routes.json");
     PairHostStore store({});
@@ -124,6 +125,15 @@ namespace paircorpus {
     check(put(true, "variant2", 200) == 201, "the freed bytes take a new write");
     store.unshare("p2");
     check(store.chargedBytes() == 0, "an unshared project gives back everything it held");
+
+    // The host's own project whose record could ride no event is refused, never shared (§6).
+    int announced = 0;
+    QObject::connect(&store, &PairHostStore::projectEvent, &store, [&announced] { ++announced; });
+    QJsonObject big{{"id", "big"}, {"name", "Notes"}, {"description", QString(caps.maxRecordBytes, 'd')}};
+    check(store.share({big, QJsonValue::Null, {}}).isEmpty() && !store.has("big") && announced == 0,
+          "a record over caps.maxRecordBytes is not shared");
+    big.insert("description", QStringLiteral("short"));
+    check(!store.share({big, QJsonValue::Null, {}}).isEmpty() && store.has("big"), "once it fits, it shares");
   }
 
   void checkAddress() {

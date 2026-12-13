@@ -7,8 +7,6 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"stencil/server/internal/eventbus"
-	"stencil/server/internal/filestore"
 	"stencil/server/internal/testutil"
 )
 
@@ -48,13 +46,8 @@ func TestListProjectsRevalidatesByETag(t *testing.T) {
 // PROJECTS_PAGE_SIZE pages a bare list (with a cursor), and an explicit ?limit= still wins.
 // A walk that sends only ?after=, as every client's does, still reaches every row once.
 func TestListProjectsDefaultPageSize(t *testing.T) {
-	fs, err := filestore.New(t.TempDir())
-	if err != nil {
-		t.Fatal(err)
-	}
 	st := testutil.NewMemStore()
-	api := New(Deps{Projects: st, Sessions: st, Files: fs, Bus: eventbus.NewInProc(),
-		AdminToken: testAdmin, ProjectsPageSize: 2})
+	api := apiWith(t, Deps{Projects: st, Sessions: st, ProjectsPageSize: 2})
 	tok := issueToken(t, api, "")
 	seedProjects(st, 5)
 	if resp := listProjects(t, api, tok, ""); len(resp.Projects) != 2 || resp.NextCursor == "" {

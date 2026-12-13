@@ -9,19 +9,7 @@ import { ProjectsStore, REGISTRY_KEY, PROJECT_PREFIX } from '../../../../js/core
 import { THUMB_PREFIX } from '../../../../js/core/project/store/projectThumbs.js';
 import { IMAGE_PREFIX } from '../../../../js/core/project/store/projectImages.js';
 import { blobOfDataUrl } from '../../../../js/core/project/store/thumbBlobs.js';
-import { createMemoryStorage } from '../../../helpers/memoryStorage.js';
-
-const makeKv = (init = {}) => {
-  const m = new Map(Object.entries(init));
-  const kv = {
-    _map: m, sets: [], gets: 0,
-    async get(k) { kv.gets++; return m.has(k) ? m.get(k) : undefined; },
-    async set(k, v) { kv.sets.push(k); m.set(k, v); },
-    async remove(k) { m.delete(k); },
-    async entries() { return Array.from(m.entries()); },
-  };
-  return kv;
-};
+import { createMemoryStorage, makeKv } from '../../../helpers/memoryStorage.js';
 
 const JPEG = (n) => `data:image/jpeg;base64,${btoa(`jpeg-bytes-${n}`)}`;
 const PNG = (n) => `data:image/png;base64,${btoa(`png-bytes-${n}`.repeat(50))}`;

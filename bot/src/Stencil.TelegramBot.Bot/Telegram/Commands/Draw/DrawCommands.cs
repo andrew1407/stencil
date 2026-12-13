@@ -130,7 +130,7 @@ public sealed class DrawCommands
         value = 0;
         return args.Count > 0
             && double.TryParse(args[0], NumberStyles.Float, CultureInfo.InvariantCulture, out value)
-            && value >= 0;
+            && double.IsFinite(value) && value >= 0;
     }
 
     public async Task PenStyleAsync(long userId, long chatId, BotCommand cmd, CancellationToken ct)

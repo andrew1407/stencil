@@ -21,16 +21,16 @@ impl Handler for StencilServer {
     async fn handle(
         &self,
         method: &str,
-        params: Value,
+        mut params: Value,
         context: RequestContext,
     ) -> Result<Value, McpError> {
+        let arguments = params.get_mut("arguments").map(Value::take);
         let text = |key: &str| params.get(key).and_then(Value::as_str);
         let result = match method {
             "tools/list" => json!({ "tools": self.list_tools() }),
             "tools/call" => {
                 let name = text("name").ok_or_else(|| McpError::invalid_params("no tool name"))?;
-                let arguments = params.get("arguments").cloned().unwrap_or(Value::Null);
-                to_value(self.call_tool(name, arguments, context).await?)?
+                to_value(self.call_tool(name, arguments.unwrap_or(Value::Null), context).await?)?
             }
             "resources/list" => json!({ "resources": catalog::resources() }),
             "resources/templates/list" => json!({ "resourceTemplates": [] }),
@@ -40,7 +40,7 @@ impl Handler for StencilServer {
             "prompts/list" => json!({ "prompts": catalog::prompts() }),
             "prompts/get" => {
                 let name = text("name").ok_or_else(|| McpError::invalid_params("no prompt name"))?;
-                catalog::prompt(name, params.get("arguments"))?
+                catalog::prompt(name, arguments.as_ref())?
             }
             _ => return Err(McpError::method_not_found(method)),
         };

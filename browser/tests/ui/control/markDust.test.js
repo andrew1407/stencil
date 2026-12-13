@@ -6,7 +6,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { installDustDom, rect, boxEl, cloudKind } from '../../helpers/dustRig.js';
-import { ANIMATIONS_CSS } from '../../helpers/css.js';
 
 const dust = installDustDom();
 const {
@@ -15,7 +14,6 @@ const {
   markIn, markOut, markSwap, revealControls, disintegrate, MARK_LEAVING_CLASS,
 } = await import('../../../js/ui/motion.js');
 const { setMotionPrefs } = await import('../../../js/ui/motion/motionPrefs.js');
-const animCss = ANIMATIONS_CSS;
 
 // A group whose box is its natural size while displayed, nothing while display:none; every
 // read of offsetWidth (the reflow) notes the size property it committed.
@@ -194,13 +192,6 @@ test('a revealed group\'s cloud FOLLOWS the group while a sibling\'s slot moves 
   at = rect(300, 300, 120, 24);
   dust.frame();
   assert.equal(out.style.left, '40px', 'a finished flight is no longer followed');
-});
-
-test('animations.css: the slot collapse is a real transition, reduced motion off', () => {
-  assert.match(animCss, /\.reveal-group-transition \{[^}]*transition: max-width var\(--reveal-ms/);
-  assert.match(animCss, /max-height var\(--reveal-ms/, 'both axes ride the one class');
-  assert.match(animCss,
-    /@media \(prefers-reduced-motion: reduce\) \{\s*\.reveal-group-transition \{ transition: none; \}/);
 });
 
 test('an in-place swap plays two clouds over one element, and neither cancels the other', () => {

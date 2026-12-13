@@ -20,7 +20,7 @@ carries along with `ffmpeg` — so results match the browser and desktop editors
 Register it with Claude Code from the folder it should work in:
 
 ```sh
-claude mcp add stencil -- docker run --rm -i -v "$PWD:$PWD" -w "$PWD" andrew1407/stencil-mcp
+claude mcp add stencil -- docker run --rm -i --user "$(id -u):$(id -g)" -v "$PWD:$PWD" -w "$PWD" andrew1407/stencil-mcp
 ```
 
 Or in any client's `mcpServers` config:
@@ -30,15 +30,17 @@ Or in any client's `mcpServers` config:
   "mcpServers": {
     "stencil": {
       "command": "docker",
-      "args": ["run", "--rm", "-i", "-v", "/path/to/work:/path/to/work", "-w", "/path/to/work",
-               "andrew1407/stencil-mcp"]
+      "args": ["run", "--rm", "-i", "--user", "1000:1000", "-v", "/path/to/work:/path/to/work",
+               "-w", "/path/to/work", "andrew1407/stencil-mcp"]
     }
   }
 }
 ```
 
 Mount the folder **at the same path** inside the container: a client hands the server its workspace
-as host paths, and every write must land inside them. `-i` is required — MCP runs over stdin.
+as host paths, and every write must land inside them. `-i` is required — MCP runs over stdin. The
+image runs as a non-root user; `--user` with your own uid and gid (`id -u`, `id -g`) lets it write
+into a mounted folder you own.
 
 Then ask in plain words: *"Crop photo.jpg to its centre 80%, turn it right and save out.png"*,
 *"Grab frame 24 of clip.mp4"*, *"Check tour.stc and tell me what it would write"*.

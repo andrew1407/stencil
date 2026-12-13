@@ -52,11 +52,13 @@ namespace stencil::gui {
         p.drawRoundedRect(QRectF(box).adjusted(-0.25, -0.25, 0.25, 0.25), 10.25, 10.25);
         p.setPen(QPen(t.a, 1.5));
         p.drawPath(tube);
-      } else if (u > 0.001) {
-        p.fillPath(tube, rwAlpha(t.a, 0.1 * u));
-        support::paintShadows(p, box, 10, {{8 * k, rwAlpha(t.a, 0.2 * u), true}});
-        p.setPen(QPen(rwAlpha(t.a, 0.6 * u), 1.5));
+      } else if (u > 0.001) {   // the hover at full strength under the fade: one kept light, not one per eased step
+        p.setOpacity(u);
+        p.fillPath(tube, rwAlpha(t.a, 0.1));
+        support::paintShadows(p, box, 10, {{8 * k, rwAlpha(t.a, 0.2), true}});
+        p.setPen(QPen(rwAlpha(t.a, 0.6), 1.5));
         p.drawPath(tube);
+        p.setOpacity(1.0);
       }
       const QColor ink = !usable ? rwAlpha(t.muted, 0.45) : (open || u > 0.5) ? t.ink : t.a;
       const QString glyph = glyphs.value(i);

@@ -3,25 +3,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert';
 import { shrinkWrapWidth } from '../../../js/ui/chat/view.js';
-import { ANIMATIONS_CSS } from '../../helpers/css.js';
 import { installDustPage, rect } from '../../helpers/dustRig.js';
+import { setClassList } from '../../helpers/dom.js';
 
-test('animations.css: an arriving entry is VEILED, never faded up under its own dust', () => {
-  const css = ANIMATIONS_CSS;
-  const rule = css.slice(css.indexOf('.chat-transcript > .chat-entering'));
-  // A veil, not a keyframed fade: the entry is not seen at all until the motes land, so
-  // the animation can never play over an already-visible message (the reported bug).
-  assert.match(rule, /^\.chat-transcript > \.chat-entering[\s\S]{0,200}?opacity: 0 !important;/);
-  assert.match(rule.slice(0, 400), /animation: none !important;/,
-    'the dust is a photograph of where the entry IS — nothing may move under it');
-  assert.match(rule.slice(0, 400), /transition: none !important;/);
-  assert.match(css, /\.ctx-assist-transcript > \.chat-entering/, 'the flyout transcript too');
-  // The old fade is gone for good — keeping it would re-introduce exactly the bug.
-  assert.ok(!/chatCardEnter/.test(css), 'no fade-up keyframes survive');
-  // The entry keeps its HEIGHT while veiled (opacity only, never display/height), so the
-  // transcript grows and scrolls to it exactly as it always did.
-  assert.ok(!/\.chat-entering[\s\S]{0,200}?(display: none|height: 0)/.test(rule.slice(0, 400)));
-});
+// animations.css veils an arriving entry (never a fade-up under its own dust, the flyout transcript too):
+// tests/ui/cssContracts/chat-transcript.test.js.
 
 test('chatIn: veils at once, lifts only when the motes have landed', async () => {
   const { chatIn, CHAT_ENTER_MS, CHAT_ENTERING_CLASS, ITEM_DUST_MS } = await import('../../../js/ui/motion.js');
@@ -30,11 +16,7 @@ test('chatIn: veils at once, lifts only when the motes have landed', async () =>
   assert.ok(CHAT_ENTER_MS < ITEM_DUST_MS && CHAT_ENTER_MS >= ITEM_DUST_MS / 2,
     `chat arrival ${CHAT_ENTER_MS}ms of a ${ITEM_DUST_MS}ms message flight`);
   const classes = new Set();
-  const el = { classList: {
-    add: (...c) => c.forEach((x) => classes.add(x)),
-    remove: (...c) => c.forEach((x) => classes.delete(x)),
-    contains: (c) => classes.has(c),
-  } };
+  const el = { classList: setClassList(classes) };
   globalThis.matchMedia = () => ({ matches: false });
   const p = chatIn(el);
   // SYNCHRONOUSLY veiled — before the caller returns, so no frame ever paints the entry

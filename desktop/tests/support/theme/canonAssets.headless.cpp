@@ -7,6 +7,7 @@
 #include "launchOptions.hpp"
 #include "MediaLoader.hpp"
 #include "opRegistry.hpp"
+#include "skinPrefs.hpp"
 #include "theme.hpp"
 
 #include <QApplication>
@@ -81,12 +82,14 @@ int main(int argc, char** argv) {
 
   // ── qss/app/ → the token map in theme.cpp ─────────────────────────────────
   {
-    for (const QString& name : {QStringLiteral("app"), QStringLiteral("webcore")}) {
+    QStringList sheets{QStringLiteral("app")};
+    for (const auto& [skin, word] : stencil::support::SKIN_NAMES) sheets << QString::fromLatin1(word);
+    for (const QString& name : sheets) {
       QStringList listed = QDir(":/qss/" + name).entryList(QDir::Files), loaded;
       for (const QString& piece : stylesheetPieces(name)) loaded << piece + ".qss";
       listed.sort();
       loaded.sort();
-      check(!listed.isEmpty() && listed == loaded, "every qrc piece of the sheet loads, once");
+      check(!listed.isEmpty() && listed == loaded, qPrintable("every qrc piece of the " + name + " sheet loads, once"));
     }
     const QString sheet = readStylesheet(QStringLiteral("app"));
     check(sheet.size() > 40000, "the app pieces join into the whole stylesheet");
@@ -98,6 +101,9 @@ int main(int argc, char** argv) {
       check(!left.hasMatch(), "every %TOKEN% in qss/app/ is one theme.cpp fills");
       if (left.hasMatch()) std::printf("       unfilled: %s\n", qPrintable(left.captured(0)));
       check(built.size() > sheet.size() - 4000, "the built sheet is the template, filled");
+      // A generic family alone names no face on macOS: the coordinate read-out fell to the proportional one.
+      static const QRegularExpression generic(QStringLiteral("font-family:\\s*(monospace|serif|sans-serif)\\s*[;}]"));
+      check(!generic.match(built).hasMatch(), "every font-family names a real face before its generic one");
     }
   }
 
@@ -113,6 +119,8 @@ int main(int argc, char** argv) {
     for (const QJsonValue& v : image) all = all && isImageFileName("shot." + v.toString());
     check(all, "every canon suffix is recognised (upper/lower aside)");
     check(isVideoFileName("clip.MP4") && isImageFileName("shot.JPEG"), "suffixes are case-folded");
+    check(isVideoFileName("/tmp/a.webm") && !isVideoFileName("photo.png") && !isImageFileName("clip.mp4"),
+          "a path is judged by its suffix alone, and a picture is never a clip nor a clip a picture");
     // Outside surfaces.desktop: the contract set's extras stay unrecognised until that
     // widening is its own, stated change (the asset's `drift` note).
     check(!isVideoFileName("clip.gifv") && !isImageFileName("shot.avif"),

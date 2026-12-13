@@ -73,6 +73,17 @@ stencil_headless_test(stencil_cleanpreview_headless
     ${STENCIL_THEME_SOURCES} resources/app.qrc
   LIBS stencil_core Qt6::Widgets)
 
+# The idle card after an arrival that was owed and never played: at rest, never left out of sight.
+stencil_headless_test(stencil_idlecardarrival_headless
+  SOURCES ${STENCIL_DUSTKIT_SOURCES}
+    src/support/genie/SurfaceCover.cpp
+    src/support/genie/stripPaint.cpp
+    src/support/genie/GenieGhost.cpp src/support/genie/neonPaint.cpp
+    ${STENCIL_DISINTEGRATE_SOURCES}
+    tests/canvas/idleCardArrival.headless.cpp ${STENCIL_CANVAS_SOURCES} ${STENCIL_IDLECARD_SOURCES}
+    ${STENCIL_THEME_SOURCES} resources/app.qrc
+  LIBS stencil_core Qt6::Widgets)
+
 # A large picture's filter rebuilt on the pool (canvas/paint/CanvasFilter.cpp); a small one inline.
 stencil_headless_test(stencil_asyncfilter_headless
   SOURCES ${STENCIL_DUSTKIT_SOURCES}

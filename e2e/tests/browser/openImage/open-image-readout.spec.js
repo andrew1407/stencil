@@ -3,7 +3,7 @@
 // height. Before this it was a display: none toggle — one 25px jump, gap included.
 // Desktop twin: OpenImageDialog::slideCropDims, on the same clock.
 import { test, expect } from '@playwright/test';
-import { gotoApp } from '../../../helpers/boot.js';
+import { gotoApp, stillBoxes } from '../../../helpers/boot.js';
 import { pngFile } from '../../../helpers/png.js';
 
 // Motion is ON: the slide is what is under test.
@@ -14,7 +14,7 @@ async function openWithPicture(page) {
   await expect(page.locator('#open-image-modal-overlay')).toHaveClass(/modal-open/);
   await page.setInputFiles('#open-image-file', pngFile(900, 1300));
   await expect(page.locator('#open-image-crop-row')).toBeVisible({ timeout: 10_000 });
-  await page.waitForTimeout(600);   // the picture's own arrival, out of the way
+  await stillBoxes(page, '#open-image-modal-overlay');   // the picture's own arrival, out of the way
 }
 
 // Click the toggle and sample the read-out's height across the flight, in the page.

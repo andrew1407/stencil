@@ -1,4 +1,6 @@
-// Templates, history and source classification. Mirrors core/tests/script/scriptLower.test.cpp.
+// Templates, history and source classification. Mirrors core/tests/script/scriptLower.test.cpp, less the
+// cases common/fixtures/script/cases.txt already pins whole (dump + diagnostics, tests/core/scriptFixtures.test.js):
+// template prefix/params/arity/unused/recursion, undo/redo selectors and replay, @frame, source kinds.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import constants from '../../../../common/config/constants.json' with { type: 'json' };
@@ -8,35 +10,6 @@ import { editDistance, didYouMean } from '../../../js/core/script/diagnostics.js
 import {
   MAX_LINES, MAX_OPS, MAX_POINTS_PER_LINE, MAX_TEMPLATE_DEPTH, unitIndexOfColumn, utf8Length, utf8Truncate,
 } from '../../../js/core/script/types.js';
-
-const codesOf = (src) => parseScript(src).diagnostics.map((d) => d.code);
-const kindOf = (src) => parseScript(src).blocks[0].kind;
-
-test('templates: longest defined name wins, parameters fill positionally', () => {
-  const p = parseScript('@stencil style:\n  @use line red\n\n@stencil style bold:\n'
-    + '  @use line blue, 5px\n\n@source a.png:\n  @use stencil style bold:\n  @line (1,1) (2,2)\n');
-  assert.equal(p.ops[1].strs[0], 'blue');
-  assert.equal(p.ops[1].nums[0], 5);
-
-  const q = parseScript('@stencil s p:\n  @use line @1, @2\n\n'
-    + '@source a.png:\n  @use stencil s p red cm:\n  @line (1,1) (2,2)\n');
-  assert.equal(q.hasErrors, false);
-  assert.equal(q.ops[1].strs[0], 'red');
-  assert.equal(q.ops[1].toks[0], '1cm');
-});
-
-test('templates: wrong arity, unknown name and no use are all reported', () => {
-  assert.ok(codesOf('@stencil two p:\n  @use line @1, @2\n\n@source a.png:\n'
-    + '  @use stencil two p red:\n').includes('E_TEMPLATE_ARITY'));
-  assert.ok(codesOf('@source a.png:\n  @use stencil nowhere:\n').includes('E_UNDEFINED_TEMPLATE'));
-  assert.ok(codesOf('@stencil unused:\n  @filter bw\n\n@source a.png:\n  @filter sepia\n')
-    .includes('W_UNUSED_TEMPLATE'));
-});
-
-test('a template that reaches itself stops at the depth cap', () => {
-  const src = '@stencil loop:\n  @use stencil loop:\n\n@source a.png:\n  @use stencil loop:\n';
-  assert.ok(codesOf(src).includes('E_TEMPLATE_RECURSION'));
-});
 
 test('a template-body diagnostic carries its outermost call as a related span, once', () => {
   const p = parseScript('@stencil inner:\n  @line (0,0)\n\n@stencil outer:\n'
@@ -50,15 +23,6 @@ test('a template-body diagnostic carries its outermost call as a related span, o
   assert.deepEqual(body.related, { line: 9, col: 3, len: 4 });
 });
 
-test('undo rewinds and replays so each save sees the right state', () => {
-  const p = parseScript('@source a.png:\n  @filter bw\n  @rect (1,1) (2,2)\n'
-    + '  @save one.png\n  @undo\n  @save two.png\n  @redo\n  @save three.png\n');
-  assert.equal(p.hasErrors, false);
-  // One rewind before the second save, and the rect replayed after @redo.
-  assert.equal(p.ops.filter((o) => o.kind === 'undo').length, 1);
-  assert.equal(p.ops.filter((o) => o.kind === 'rect').length, 2);
-});
-
 test('undoing the first edit rewinds past every later one and replays them', () => {
   const p = parseScript('@source a.png:\n  @filter bw\n  @rect (1,1) (2,2)\n'
     + '  @crop 10%\n  @undo 1\n  @save out.png\n');
@@ -66,30 +30,6 @@ test('undoing the first edit rewinds past every later one and replays them', () 
   const undo = p.ops.filter((o) => o.kind === 'undo').at(-1);
   assert.ok(undo);
   assert.equal(undo.nums[0], 3);
-});
-
-test('undo selectors: by index, from the end, and by text', () => {
-  const base = '@source a.png:\n  @filter bw\n  @rect (1,1) (2,2)\n';
-  assert.equal(parseScript(`${base}  @undo -1\n`).hasErrors, false);
-  assert.equal(parseScript(`${base}  @undo @rect (1,1) (2,2)\n`).hasErrors, false);
-  assert.ok(codesOf('@source a.png:\n  @filter bw\n  @undo 99\n').includes('E_UNDO_OUT_OF_RANGE'));
-  assert.ok(codesOf('@source a.png:\n  @filter bw\n  @redo\n').includes('W_NOTHING_TO_REDO'));
-  assert.ok(codesOf('@source a.png:\n  @filter bw\n  @undo\n  @redo 10foo\n').includes('E_BAD_TOKEN'));
-  assert.ok(codesOf('@source a.png:\n  @filter bw\n  @undo\n  @redo 1 2\n').includes('E_BAD_TOKEN'));
-});
-
-test('@frame starts a fresh set of edits and rejects a repeat', () => {
-  const p = parseScript('@source clip.mp4:\n  @frame 8\n  @filter bw\n  @save\n  @frame 90\n  @save\n');
-  assert.equal(p.hasErrors, false);
-  assert.ok(codesOf('@source clip.mp4:\n  @frame 8\n  @frame 8\n').includes('E_DUPLICATE_FRAME'));
-  assert.ok(codesOf('@frame 3\n').includes('E_FRAME_OUTSIDE_SOURCE'));
-});
-
-test('a source spec is classified for the adapter that opens it', () => {
-  assert.equal(kindOf('@source a.png:\n  @filter bw\n'), 'file');
-  assert.equal(kindOf('@source shots/:\n  @filter bw\n'), 'dir');
-  assert.equal(kindOf('@source shots/a*.png:\n  @filter bw\n'), 'glob');
-  assert.equal(kindOf('@filter bw\n'), 'project');
 });
 
 test('a block body ends where its indentation does', () => {

@@ -14,7 +14,11 @@ export declare const PERIOD_ORDER: readonly RefreshPeriod[];
 export declare const periodMs: (period: string | null | undefined) => number;
 export declare const addPeriod: (from: number, period: string | null | undefined) => number;
 
-/** expiresAt of 0 (or absent) == keep forever. */
+/** The largest stamp both sides hold exactly (Number.MAX_SAFE_INTEGER). */
+export declare const MAX_STAMP: number;
+/** The stored stamp: no number or 0 → 0 (keep forever); negative, under 1 or non-finite → -1 (expired). */
+export declare const expiryStamp: (raw: unknown) => number;
+/** expiresAt of 0 (or absent) == keep forever; a negative stamp is expired. */
 export declare const isExpired: (meta: ProjectMeta | null | undefined, now: number) => boolean;
 export declare const expiresAt: (meta: ProjectMeta | null | undefined) => number | null;
 /** Due within WARN_MS; an already-expired project is false. */

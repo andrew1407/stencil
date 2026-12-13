@@ -6,10 +6,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createStubElement, installDom } from '../../helpers/dom.js';
-
-const IDS = ['confirm-modal-close', 'confirm-modal-cancel', 'confirm-modal-confirm',
-             'confirm-modal-title-text', 'confirm-modal-title-icon', 'confirm-modal-message',
-             'confirm-modal-confirm-text', 'confirm-modal-cancel-text'];
+import { registerConfirmModal } from '../../helpers/confirmModalRig.js';
 
 const rectOf = (r) => () => ({ ...r, right: r.left + r.width, bottom: r.top + r.height });
 const BOX = { left: 400, top: 300, width: 200, height: 150 };
@@ -18,11 +15,6 @@ const TOOLBAR = { left: 820, top: 12, width: 28, height: 24 };
 // A 40px box on the viewport's centre — imageAnchor.js IMAGE_ANCHOR_PX.
 const CANVAS_HOME = { left: 380, top: 280, right: 420, bottom: 320, width: 40, height: 40 };
 
-const box = createStubElement('div', { getBoundingClientRect: rectOf(BOX) });
-const bodyEl = createStubElement('div');
-const overlay = createStubElement('div', {
-  querySelector: (sel) => (sel === '.app-modal' ? box : sel === '.settings-body' ? bodyEl : null),
-});
 const footer = createStubElement('div');
 
 const doc = installDom({
@@ -36,8 +28,7 @@ const doc = installDom({
             addEventListener() {}, removeEventListener() {} },
   matchMedia: () => ({ matches: false }),
 });
-doc.register('confirm-modal-overlay', overlay);
-for (const id of IDS) doc.register(id, createStubElement('button', { id }));
+const { overlay, body: bodyEl, box } = registerConfirmModal(doc, { rect: rectOf(BOX) });
 footer.appendChild(doc.getElementById('confirm-modal-cancel'));
 const viewportEl = doc.register('canvas-viewport', createStubElement('div', { getBoundingClientRect: rectOf(VIEWPORT) }));
 // The toolbar pair: #open-image-btn shows once an image is open, #load-image-btn before that

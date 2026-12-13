@@ -16,6 +16,19 @@ test('mergeSaved: the live set first, then saved servers neither live nor discon
     { url: 'http://a:1', token: 'new-a' }, { url: 'http://b:2', token: 'b' }]);
 });
 
+test('a saved set that is no JSON list reads as none, and rows with no address are dropped', () => {
+  for (const raw of ['{not json', '{"url":"http://a:1"}', '"http://a:1"', '7', 'null', '']) {
+    localStorage.setItem('drawingApp_servers', raw);
+    assert.deepEqual(loadSavedServers(), [], raw);
+  }
+  localStorage.setItem('drawingApp_servers', JSON.stringify([null, 'http://x', 7, {}, { token: 't' }, { url: '' }, { url: 'http://a:1', token: 'tok-a', expired: true }]));
+  assert.deepEqual(loadSavedServers(), [{ url: 'http://a:1', token: 'tok-a', expired: true }]);
+  saveServers([{ url: 'http://a:1', token: 'tok-a', kind: 'admin', status: 'connected', conn: {} }, { url: 'http://b:2' }]);
+  assert.deepEqual(JSON.parse(localStorage.getItem('drawingApp_servers')),
+    [{ url: 'http://a:1', token: 'tok-a', kind: 'admin' }, { url: 'http://b:2', token: '' }], 'only the address, the credential and its kind are written');
+  localStorage.removeItem('drawingApp_servers');
+});
+
 test('a saved server that fails to connect is still saved; disconnecting it removes it', async () => {
   const up = makeMockServer();
   globalThis.WebSocket = StubWS;

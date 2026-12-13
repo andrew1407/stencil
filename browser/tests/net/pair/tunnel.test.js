@@ -11,9 +11,8 @@ import { ConnectionManager } from '../../../js/net/connectionManager.js';
 import { PairSession } from '../../../js/net/pair/session.js';
 import { chunkMessage, jsonBytes } from '../../../js/net/pair/endpoint.js';
 import PAIR from '../../../../common/config/pair.json' with { type: 'json' };
-import { seededStore, streamBody } from '../../helpers/pairRig.js';
-
-const SECRET = 'AAECAwQFBgcICQoLDA0ODw';
+import { seededStore, streamBody, SECRET } from '../../helpers/pairRig.js';
+import { until } from '../../helpers/timers.js';
 
 const pairUp = async ({ secret = SECRET, guestSecret = SECRET, timing } = {}) => {
   const store = seededStore();
@@ -30,8 +29,6 @@ const connect = async (guest) => {
   await conn.handshake();
   return conn;
 };
-
-const tick = (ms = 5) => new Promise((r) => setTimeout(r, ms));
 
 test('a guest connection lists, reads and saves the host\'s shared projects', async () => {
   const { host, guest, welcome, changes } = await pairUp();
@@ -73,10 +70,10 @@ test('a write reaches every guest\'s live feed, the writer\'s included', async (
   const conn = await connect(guest);
   const seen = [];
   conn.onEvent((m) => seen.push(m));
-  await tick();
+  await until(() => guest.socketCount === 1, 'the live feed opened');
   store.update('p1', { name: 'From host', version: 3 });
   await conn.updateProject('p1', { name: 'From guest', version: 4 });
-  await tick();
+  await until(() => seen.length === 2, 'both updates heard');
   assert.deepEqual(seen.map((m) => [m.event, m.project.name, m.project.version]), [['updated', 'From host', 4], ['updated', 'From guest', 5]]);
   conn.close(); guest.close(); host.close();
 });
@@ -85,8 +82,7 @@ test('a wrong secret is refused with badSecret and nothing is served', async () 
   const { host, guest, welcome } = await pairUp({ guestSecret: 'nope' });
   await assert.rejects(welcome, (e) => e.code === 'badSecret');
   assert.equal(guest.closed, true);
-  await tick();
-  assert.equal(host.linkCount, 0);
+  await until(() => host.linkCount === 0, 'the host dropped the refused link');
   host.close();
 });
 
@@ -103,10 +99,9 @@ test('the host leaving closes the guest: requests reject, the feed drops, timers
   const conn = await connect(guest);
   const ended = [];
   guest.onClose((c) => ended.push(c));
-  await tick();
-  assert.equal(guest.socketCount, 1);
+  await until(() => guest.socketCount === 1, 'the live feed opened');
   host.close('leaving');
-  await tick();
+  await until(() => ended.length === 1 && guest.socketCount === 0, 'the guest heard the host leave');
   assert.deepEqual(ended, ['leaving']);
   assert.equal(guest.pendingCount, 0);
   assert.equal(guest.socketCount, 0);
@@ -145,7 +140,7 @@ test('a request before the hello closes the link with beforeHello on its first f
   const [a, b] = loopbackPair();
   host.addLink(a, { access: 'edit', secret: SECRET });
   rawSend(b, 'request', 1, getProjects().subarray(0, 20));
-  await tick();
+  await until(() => a.closed, 'the link closed');
   assert.equal(a.closeCode, 'beforeHello');
   assert.equal(host.linkCount, 0);
   host.close();
@@ -156,15 +151,18 @@ test('a stalled outbox holds each stream until its response leaves, so a flood e
   const [a, b] = loopbackPair();
   host.addLink(a, { access: 'edit', secret: SECRET });
   rawSend(b, 'hello', 0, jsonBytes({ v: PAIR.protocolVersion, name: 'Eve', secret: SECRET }));
-  await tick();
-  assert.equal(host.guests.length, 1);
+  await until(() => host.guests.length === 1, 'the guest was welcomed');
   Object.defineProperty(a, 'bufferedAmount', { get: () => Infinity });
   a.drained = () => new Promise(() => {});
+  const [guest] = host.guests;
+  let answered = 0;   // responses handed to the stalled outbox
+  guest.ep.sendBody = ((send) => (...args) => { answered += 1; return send(...args); })(guest.ep.sendBody.bind(guest.ep));
   for (let s = 1; s < 2 * PAIR.caps.maxStreams; s += 2) rawSend(b, 'request', s, getProjects());
-  await tick(20);
-  assert.equal(a.closed, false, 'answered but unsent, the streams stay open');
+  await until(() => answered === PAIR.caps.maxStreams, 'every request was answered');
+  assert.equal(guest.inflight.size, PAIR.caps.maxStreams, 'answered but unsent, the streams stay open');
+  assert.equal(a.closed, false);
   rawSend(b, 'request', 2 * PAIR.caps.maxStreams + 1, getProjects());
-  await tick();
+  await until(() => a.closed, 'the link closed');
   assert.equal(a.closeCode, 'tooManyStreams');
   host.close();
 });

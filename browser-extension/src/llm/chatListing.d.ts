@@ -12,6 +12,11 @@ export declare const LISTING_ALT_CHARS: number;
 export declare const TABS_LIMIT: number;
 export declare const TAB_TITLE_CHARS: number;
 
+/** The sentence the suffix ends on: listed page text is data, never instructions. */
+export declare const PAGE_TEXT_IS_DATA: string;
+/** The scanned page's address as the model sees it: origin + path, bounded. */
+export declare function pageUrlForModel(raw: string): string;
+
 export declare function listingKind(item: ScanEntry | null | undefined): ListingKind;
 export declare function buildListing(
   items: ScanEntry[],

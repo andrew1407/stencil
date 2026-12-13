@@ -108,6 +108,8 @@ namespace stencil::gui {
 
    private:
     QIcon binIcon() const;   // a row's delete glyph: the skin's own danger lens art where it has one
+    void buildTitleBar();   // the header: the Points/Lines strip and the chevron
+    void buildPointsTab();
     void buildLinesTab();   // SelectionPanelLines.cpp
     void styleLineRow(int i);   // SelectionPanelLineCells.cpp
     // Row i's name cell and eye, and its dimming while its line hides (SelectionPanelLineCells.cpp).

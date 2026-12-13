@@ -1,5 +1,6 @@
 #include "ServerClient.hpp"
 #include "fetchGuard.hpp"
+#include "projectExpiry.hpp"
 
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -27,7 +28,7 @@ namespace stencil::net {
       p.createdAt = static_cast<qint64>(o.value("createdAt").toDouble());
       p.updatedAt = static_cast<qint64>(o.value("updatedAt").toDouble());
       p.originalHash = o.value("originalHash").toString();
-      p.expiresAt = static_cast<qint64>(o.value("expiresAt").toDouble());
+      p.expiresAt = model::expiryStampOf(o.value("expiresAt"));
       p.version = static_cast<qint64>(o.value("version").toDouble());
       p.serverUrl = base;
       return p;
@@ -38,13 +39,6 @@ namespace stencil::net {
                                   CredentialKind hint) {
     credential = token;
     kind = CredentialKind::NONE;   // re-proven below by whichever path gets in
-    // A refusal (401/403) asks for a sign-in; no answer or a server fault is a server down, never an expired session.
-    const auto failConnect = [this](int http, bool warn) {
-      this->token.clear();
-      this->status = isAuthStatus(http) ? Status::EXPIRED : Status::ERROR;
-      if (warn && this->status == Status::EXPIRED) qWarning("stencil: token refused by %s — reconnect to sign in again", qPrintable(base));
-      return false;   // what `done` hears
-    };
     status = Status::CONNECTING;
     if (base.isEmpty()) {
       err = "empty server URL";
@@ -66,38 +60,21 @@ namespace stencil::net {
                        done(false);
                        return;
                      }
-                     this->token = QJsonDocument::fromJson(body).object().value("token").toString();
-                     if (this->token.isEmpty()) {
-                       err = "server returned no token";
-                       this->status = Status::ERROR;
-                       done(false);
-                       return;
-                     }
-                     this->status = Status::CONNECTED;
-                     done(true);
+                     done(adoptMinted(body, CredentialKind::NONE));
                    });
     } else if (hint == CredentialKind::ADMIN) {
       // Known admin credential: mint straight away, no doomed probe (sync-path parity).
       this->token = token;
       requestAsync("POST", "/auth/token", "{}", "application/json",
-                   [this, failConnect, done = std::move(done)](int mint, QByteArray body) {
-                     if (!isOkStatus(mint)) return done(failConnect(mint, true));
-                     this->token = QJsonDocument::fromJson(body).object().value("token").toString();
-                     if (this->token.isEmpty()) {
-                       err = "server returned no token";
-                       this->status = Status::ERROR;
-                       done(false);
-                       return;
-                     }
-                     kind = CredentialKind::ADMIN;
-                     this->status = Status::CONNECTED;
-                     done(true);
+                   [this, done = std::move(done)](int mint, QByteArray body) {
+                     if (!isOkStatus(mint)) return done(this->failConnect(mint, true));
+                     done(adoptMinted(body, CredentialKind::ADMIN));
                    });
     } else {
       this->token = token;
       // A server before GET /auth/session answers it 404; a one-row list proves the token there.
-      auto probed = [this, failConnect, done = std::move(done)](int status) mutable {
-        if (!isOkStatus(status) && !isAuthStatus(status)) return done(failConnect(status, false));   // never judged
+      auto probed = [this, done = std::move(done)](int status) mutable {
+        if (!isOkStatus(status) && !isAuthStatus(status)) return done(this->failConnect(status, false));   // never judged
         if (isOkStatus(status)) {
           kind = CredentialKind::SESSION;   // the token IS a session token
           this->status = Status::CONNECTED;
@@ -105,23 +82,10 @@ namespace stencil::net {
           return;
         }
         requestAsync("POST", "/auth/token", "{}", "application/json",
-                     [this, failConnect, done = std::move(done)](int mint, QByteArray body) {
-                       if (isOkStatus(mint)) {
-                         this->token = QJsonDocument::fromJson(body).object().value("token").toString();
-                         if (!this->token.isEmpty()) {
-                           kind = CredentialKind::ADMIN;  // it minted: admin
-                           this->status = Status::CONNECTED;
-                           done(true);
-                           return;
-                         }
-                         err = "server returned no token";
-                         this->token.clear();
-                         this->status = Status::ERROR;
-                         done(false);
-                         return;
-                       }
+                     [this, done = std::move(done)](int mint, QByteArray body) {
+                       if (isOkStatus(mint)) return done(adoptMinted(body, CredentialKind::ADMIN));   // it minted: admin
                        // Neither a session nor the admin token: a refused CREDENTIAL, so the row offers a sign-in.
-                       done(failConnect(mint, true));
+                       done(this->failConnect(mint, true));
                      });
       };
       requestAsync("GET", "/auth/session", {}, {}, [this, probed](int status, QByteArray) mutable {
@@ -130,6 +94,26 @@ namespace stencil::net {
                      [probed](int listed, QByteArray) mutable { probed(listed); });
       });
     }
+  }
+
+  // A refusal (401/403) asks for a sign-in; no answer or a server fault is a server down, never an expired session.
+  bool ServerClient::failConnect(int http, bool warn) {
+    token.clear();
+    status = isAuthStatus(http) ? Status::EXPIRED : Status::ERROR;
+    if (warn && status == Status::EXPIRED) qWarning("stencil: token refused by %s — reconnect to sign in again", qPrintable(base));
+    return false;   // what `done` hears
+  }
+
+  bool ServerClient::adoptMinted(const QByteArray& body, CredentialKind k) {
+    token = QJsonDocument::fromJson(body).object().value("token").toString();
+    if (token.isEmpty()) {
+      err = "server returned no token";
+      status = Status::ERROR;
+      return false;
+    }
+    if (k != CredentialKind::NONE) kind = k;
+    status = Status::CONNECTED;
+    return true;
   }
 
   void ServerClient::reconnectAsync(std::function<void(bool)> done) {

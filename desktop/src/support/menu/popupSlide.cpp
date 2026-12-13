@@ -8,9 +8,7 @@
 #include <QLabel>
 #include <QLayout>
 #include <QEvent>
-#include <QParallelAnimationGroup>
 #include <QPointer>
-#include <QPropertyAnimation>
 #include <QTimer>
 #include <QWidget>
 
@@ -94,7 +92,6 @@ namespace stencil::support {
 
       // Idempotent: lands on the exact target, or just unveils a list that never ran.
       void settle(bool land = true) {
-        if (group) { group->stop(); group = nullptr; }
         if (!popup) return;
         popup->setWindowOpacity(1.0);
         if (!playing) return;
@@ -108,7 +105,6 @@ namespace stencil::support {
       }
 
       QPointer<QWidget> popup;
-      QPointer<QParallelAnimationGroup> group;
       QRect target;
       QSize savedMin;
       int run = 0;   // which start() a pending tick belongs to

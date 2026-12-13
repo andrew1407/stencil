@@ -7,7 +7,7 @@ import { spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { availableParallelism, tmpdir } from 'node:os';
 import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { pathToFileURL } from 'node:url';
 
 export const MAX_WORKERS = 6;
 
@@ -45,9 +45,11 @@ export const folderFloorsFor = (dir, args) => {
 };
 
 // One message per folder whose tests (one file path per test, as testFiles writes) fall under its floor.
+// `tests/*` counts only the files directly in tests/, so the root's lints keep a floor of their own.
 export const folderVerdicts = (name, files, floors) => Object.entries(floors).flatMap(([dir, floor]) => {
-  const prefix = `${dir.replace(/\/+$/, '')}/`;
-  const count = files.filter((f) => f.startsWith(prefix)).length;
+  const direct = dir.endsWith('/*');
+  const prefix = `${dir.replace(/\/\*$/, '').replace(/\/+$/, '')}/`;
+  const count = files.filter((f) => f.startsWith(prefix) && !(direct && f.slice(prefix.length).includes('/'))).length;
   return count < floor ? [`${name} ${dir} collapsed to ${count} tests, floor is ${floor}`] : [];
 });
 
@@ -72,7 +74,8 @@ if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   const reporters = scratch ? ['--test-reporter=spec', '--test-reporter-destination=stdout'] : [];
   if (tapFile) reporters.push('--test-reporter=tap', `--test-reporter-destination=${tapFile}`);
   if (filesFile) {
-    reporters.push(`--test-reporter=${fileURLToPath(import.meta.url)}`,
+    // As a file: URL — a Windows drive path is no module specifier.
+    reporters.push(`--test-reporter=${import.meta.url}`,
       `--test-reporter-destination=${filesFile}`);
   }
   const child = spawn(process.execPath,

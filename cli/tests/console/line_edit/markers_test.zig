@@ -187,7 +187,8 @@ test "Ctrl-V types the clipboard's TEXT when it holds no picture" {
     const in = pipes.in;
     const out = pipes.out;
 
-    var mock = MockPending{ .give_text = "pasted words" };
+    // A clipboard that forges the end of a paste and an Enter: both land as spaces, nothing runs.
+    var mock = MockPending{ .give_text = "pasted words\x1b[201~\r/exit" };
     var ed = Editor{ .fd_in = in[0], .fd_out = out[1], .orig = std.mem.zeroes(std.posix.termios) };
     ed.pending = mock.hooks();
     var hist = History{ .gpa = testing.allocator };
@@ -199,6 +200,6 @@ test "Ctrl-V types the clipboard's TEXT when it holds no picture" {
     _ = std.c.write(in[1], keys.ptr, keys.len);
     _ = std.c.close(in[1]);
     const res = ed.readLine("> ", &buf, &hist, &.{}, &armed, "");
-    try testing.expectEqualStrings("/prompt say pasted words", buf[0..res.line]);
+    try testing.expectEqualStrings("/prompt say pasted words [201~ /exit", buf[0..res.line]);
     try testing.expectEqual(@as(usize, 0), mock.held); // text is typed, not held as an image
 }

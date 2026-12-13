@@ -6,6 +6,8 @@
 #include "ServerClient.hpp"
 #include "displayName.hpp"
 #include "PairTarget.hpp"
+#include "fetchGuard.hpp"
+#include "fileBytes.hpp"
 #include "../../support/localPath.hpp"
 
 #include <QDateTime>
@@ -69,6 +71,20 @@ namespace stencil::gui {
     hooks.planTarget()->openFileThen(ref, landed);
   }
 
+  void ConsoleHost::applyLayoutFrom(const QString& ref, support::ConsoleDone done) {
+    if (isWebUrl(ref)) {
+      return net::fetchGuard::get(hooks.window, QUrl(ref), /*strict=*/false, [this, ref, done](const QByteArray& body, const QString& err) {
+        if (!err.isEmpty()) return done(ConsoleOutput::error(QStringLiteral("could not fetch %1: %2").arg(ref, err)));
+        applyLayoutJson(QString::fromUtf8(body), done);
+      });
+    }
+    const QString path = support::expandHomePath(ref);
+    QByteArray bytes;
+    if (!QFileInfo(path).isFile() || QFileInfo(path).size() > net::fetchGuard::maxFetchBytes() || !readFileBytes(path, bytes))
+      return done(ConsoleOutput::error(QStringLiteral("no layout file at %1 — give a path or an http(s) URL").arg(ref)));
+    applyLayoutJson(QString::fromUtf8(bytes), std::move(done));
+  }
+
   void ConsoleHost::open(const QString& ref, support::ConsoleDone done) {
     if (openLaunchLink(ref, done)) return;   // ConsoleHostLaunch.cpp
     if (isWebUrl(ref) || QFileInfo::exists(support::expandHomePath(ref))) return upload(ref, std::move(done));
@@ -87,7 +103,7 @@ namespace stencil::gui {
       const auto* p = matchServerProject(all, ref, QString());
       if (!p) return done(ConsoleOutput::error(QStringLiteral("no project called '%1' — '/projects' lists them").arg(ref)));
       hooks.projects->flows.openServerProject(p->serverUrl, p->id);
-      done(ConsoleOutput::plain(QStringLiteral("opening %1 from %2").arg(p->name, p->serverUrl)));
+      done(ConsoleOutput::plain(QStringLiteral("opening %1 from %2").arg(p->name, pairTarget::spokenPlace(p->serverUrl))));
     });
   }
 
@@ -118,10 +134,13 @@ namespace stencil::gui {
   void ConsoleHost::projectsThen(const QString& serverUrl, bool longForm, std::function<void(QStringList)> done) {
     QVector<QStringList> rows = serverUrl.isEmpty() ? localProjectCells(longForm) : QVector<QStringList>{};
     if (!hooks.remote->conns()) return done(padColumns(rows));
-    hooks.remote->conns()->sharedProjectsAsync([serverUrl, longForm, rows, done](QVector<stencil::net::ServerProject> all) mutable {
+    // A pairing's address is never printed (contracts/pair §7): its rows name the host.
+    hooks.remote->conns()->sharedProjectsAsync([this, serverUrl, longForm, rows, done](QVector<stencil::net::ServerProject> all) mutable {
       for (const auto& p : all) {
         if (!serverUrl.isEmpty() && p.serverUrl != serverUrl) continue;
-        QStringList row{QStringLiteral("  ") + orDefault(p.name, "Untitled"), QStringLiteral("server ") + p.serverUrl};
+        const QString where = net::ServerClient::isPairAddress(p.serverUrl) ? pairTarget::hostBadgeLabel(hooks.pairing(), p.serverUrl)
+                                                                            : QStringLiteral("server ") + p.serverUrl;
+        QStringList row{QStringLiteral("  ") + orDefault(p.name, "Untitled"), where};
         if (longForm) row << (p.imageW > 0 ? QStringLiteral("%1x%2").arg(p.imageW).arg(p.imageH) : QString()) << p.color << when(p.updatedAt);
         rows.push_back(row);
       }
@@ -162,7 +181,7 @@ namespace stencil::gui {
       const auto* p = matchServerProject(all, name, serverUrl);
       if (!p) return done(ConsoleOutput::error(QStringLiteral("no server project called '%1'").arg(name)));
       hooks.projects->flows.openServerProject(p->serverUrl, p->id);
-      done(ConsoleOutput::plain(QStringLiteral("fetched %1 from %2").arg(p->name, p->serverUrl)));
+      done(ConsoleOutput::plain(QStringLiteral("fetched %1 from %2").arg(p->name, pairTarget::spokenPlace(p->serverUrl))));
     });
   }
 

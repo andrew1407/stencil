@@ -3,10 +3,10 @@
 // matters is which ranges each colour lands on.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { setTimeout as delay } from 'node:timers/promises';
 
 import { parseScript } from '../src/parser/index.js';
 import { installVscodeStub, makeContext, makeDocument, makeEditor, makeVscode } from './helpers/vscodeStub.js';
+import { settled } from './helpers/settled.js';
 
 import * as families from '../src/lib/vocab/colorFamilies.js';
 const { DEFAULTS, FAMILIES, FAMILY_TYPE, overridesFor } = families;
@@ -158,7 +158,8 @@ test('the types are disposed when the context is, so a reload leaks nothing', as
   }, { source: '#00ff00' });
 });
 
-test('an edit in another language never schedules a repaint', async () => {
+test('an edit in another language never schedules a repaint', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
   await withHost(async ({ calls, decorations }) => {
     decorations.register(makeContext());
     const editor = makeEditor(makeDocument({ text: '@source a.png:\n', version: 1 }));
@@ -166,10 +167,12 @@ test('an edit in another language never schedules a repaint', async () => {
     editor.painted.clear();
     const [onChange] = calls.events.change;
     onChange({ document: makeDocument({ languageId: 'markdown', text: 'hi' }) });
-    await delay(decorations.DEBOUNCE_MS * 2);
+    t.mock.timers.tick(decorations.DEBOUNCE_MS * 2);
+    await settled();
     assert.equal(editor.painted.size, 0, 'a .md keystroke repainted a .stc editor');
     onChange({ document: editor.document });
-    await delay(decorations.DEBOUNCE_MS * 2);
+    t.mock.timers.tick(decorations.DEBOUNCE_MS);
+    await settled(() => editor.painted.size > 0);
     assert.ok(editor.painted.size > 0, 'a .stc keystroke still repaints');
   });
 });

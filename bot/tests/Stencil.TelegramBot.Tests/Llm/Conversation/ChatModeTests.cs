@@ -66,7 +66,7 @@ public sealed class ChatModeTests : ChatModeTestBase
         _llm.CannedReplies.Enqueue(new LlmReply(
             """{"reply":"Made it black & white.","actions":[{"op":"filter","mode":"bw"}]}"""));
 
-        await Send("upload image b&w, highlight face and head: https://example.com/a.jpg");
+        await Send("upload image b&w, highlight face and head: https://93.184.216.34/a.jpg");
 
         // The link still loads as the working image (rendered back to the chat)…
         Assert.NotEmpty(_bot.Requests.OfType<SendPhotoRequest>());
@@ -77,7 +77,7 @@ public sealed class ChatModeTests : ChatModeTestBase
         LlmChatRequest turn = Assert.Single(_llm.Requests);
         string sent = turn.Messages.Last().Text;
         Assert.Contains("highlight face and head", sent);
-        Assert.DoesNotContain("https://example.com/a.jpg", sent);
+        Assert.DoesNotContain("https://93.184.216.34/a.jpg", sent);
         Assert.Equal("bw", _cli.LastRequest!.Filter);
     }
 
@@ -86,7 +86,7 @@ public sealed class ChatModeTests : ChatModeTestBase
     {
         await Send("/chat");
 
-        await Send("https://example.com/a.jpg");
+        await Send("https://93.184.216.34/a.jpg");
 
         Assert.NotEmpty(_bot.Requests.OfType<SendPhotoRequest>());
         Assert.Empty(_llm.Requests);   // nothing to ask about — the link is the whole message
@@ -95,7 +95,7 @@ public sealed class ChatModeTests : ChatModeTestBase
     [Fact]
     public async Task Should_Keep_Loading_Only_The_Link_For_A_Link_With_Words_Outside_Chat_Mode()
     {
-        await Send("look at this https://example.com/a.jpg");
+        await Send("look at this https://93.184.216.34/a.jpg");
 
         Assert.NotEmpty(_bot.Requests.OfType<SendPhotoRequest>());
         Assert.Empty(_llm.Requests);

@@ -56,9 +56,13 @@ namespace stencil::gui {
     return s;
   }
 
+  // A script suspends across its loads: it holds the plan gate, as every other run does, so no chat plan,
+  // reload or second run edits the canvas between its ops.
   void ConsoleHost::runScript(const QString& text, support::ConsoleDone done) {
+    auto gate = hooks.holdPlanGate();
+    if (!gate) return done(ConsoleOutput::error(QStringLiteral("wait for the running plan or script to finish")));
     auto target = hooks.planTarget();
-    runScriptThen(model::ScriptDoc::parse(text), *target, [target, done](const ScriptRunResult& r) {
+    runScriptThen(model::ScriptDoc::parse(text), *target, [target, gate, done](const ScriptRunResult& r) {
       if (r.isOk) return done(ConsoleOutput());
       done(ConsoleOutput::error(r.line > 0 ? QStringLiteral("line %1: %2").arg(r.line).arg(r.error) : r.error));
     });

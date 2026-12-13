@@ -68,6 +68,19 @@ public static class ProjectLayoutWriter
     public static string BuildJson(string? baseLayoutJson, EditState edits, int resultWidth, int resultHeight) =>
         Build(baseLayoutJson, edits, resultWidth, resultHeight).ToJsonString();
 
+    // The base a session keeps: the layout as read, its lines emptied, since they live in EditState and
+    // Build always writes them, so the session holds the shared layout once. The key stays where it was
+    // and a layout that does not read is kept as it came, so Build's output is unchanged.
+    public static string? SessionBase(string? layoutJson)
+    {
+        if (tryParseObject(layoutJson) is not JsonObject root || root["lines"] is not JsonArray { Count: > 0 })
+        {
+            return layoutJson;
+        }
+        root["lines"] = new JsonArray();
+        return root.ToJsonString();
+    }
+
     // bw/sepia/invert/contour stay named; any colour becomes a custom tint; null is none.
     private static (string Mode, string? Color) filterFields(string? filter)
     {

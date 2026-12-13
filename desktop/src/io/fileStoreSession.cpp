@@ -1,6 +1,7 @@
 #include "fileStore.hpp"
 #include "fileStoreIo.hpp"
 #include "pageFitCore.hpp"
+#include "projectExpiry.hpp"
 #include "accentDefaults.hpp"
 #include "deferredWrite.hpp"
 #include <QFile>
@@ -65,7 +66,7 @@ namespace stencil::gui {
     pr.meta.name = o.value("name").toString().toStdString();
     pr.meta.createdAt = o.value("createdAt").toVariant().toLongLong();
     pr.meta.updatedAt = o.value("updatedAt").toVariant().toLongLong();
-    pr.meta.expiresAt = o.value("expiresAt").toVariant().toLongLong();   // absent = 0, never (browser normalizeMeta)
+    pr.meta.expiresAt = model::expiryStampOf(o.value("expiresAt"));
     pr.meta.refreshPeriod = o.contains("refreshPeriod")
       ? o.value("refreshPeriod").toString().toStdString()
       : std::string(core::ProjectsStore::DEFAULT_PERIOD);

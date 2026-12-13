@@ -135,11 +135,13 @@ func (s *FileService) putRecorded(ctx context.Context, put FilePut, body io.Read
 	return &rec, resp, nil
 }
 
-// restore points the row back at the file it named before an upload whose bytes never moved into place.
+// restore points the row back at the file it named before an upload whose bytes never moved into place:
+// a row that had no image has none again. The version moves on, since the row was readable in between.
 func (s *FileService) restore(ctx context.Context, put FilePut, prev protocol.ProjectRecord) {
 	file := store.StoredFile{Kind: put.Kind, Path: prev.ResultPath}
 	if put.Kind == protocol.KindOriginal {
-		file = store.StoredFile{Kind: put.Kind, Path: prev.OriginalPath, W: prev.ImageW, H: prev.ImageH, Hash: prev.OriginalHash}
+		file = store.StoredFile{Kind: put.Kind, Path: prev.OriginalPath, W: prev.ImageW, H: prev.ImageH,
+			Hash: prev.OriginalHash, NoImage: !prev.HasImage}
 	}
 	octx, cancel := withOpTimeout(context.WithoutCancel(ctx), s.OpTimeout)
 	defer cancel()

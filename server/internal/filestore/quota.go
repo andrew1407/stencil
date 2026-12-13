@@ -18,7 +18,7 @@ import (
 type usageMeter interface {
 	// ownedDirs asks owned for the owner's directories only when a per-owner quota needs them.
 	ownedDirs(owned func() ([]string, error)) ([]string, error)
-	// ownerKey names the lock every move of the bytes of dir's owner takes; "" where no owner is counted.
+	// ownerKey names the lock a move of bytes inside dir takes; "" where no owner is counted.
 	ownerKey(dir string, owned []string) string
 	// commit runs swap, which replaces whatever (dir, kind) held with n new bytes; refused past a quota.
 	// owned lists the directories of every project dir's owner holds (nil = no owner).
@@ -38,11 +38,11 @@ func (unmetered) free(_ string, _ func() int64, remove func() error) error { ret
 func (unmetered) ownerKey(string, []string) string                         { return "" }
 
 // capped meters against the aggregate cap, one owner's cap, or both; a zero quota is no cap. An owner's
-// directories are walked under that owner's lock alone, so the process-wide mu spans one directory read.
+// directories are walked under their own locks alone, so the process-wide mu spans one directory read.
 type capped struct {
 	quota    int64
 	perOwner int64
-	owners   KeyLock // keyed by the owner's least directory, which every upload of that owner names
+	owners   KeyLock // keyed by directory: a walk holds every one it reads, a move the one it moves in
 	mu       sync.Mutex
 	usage    int64 // total bytes under root, guarded by mu; kept only under an aggregate quota
 }
@@ -71,12 +71,29 @@ func (c *capped) ownerKey(dir string, dirs []string) string {
 	if len(dirs) == 0 {
 		return ""
 	}
-	return min(dir, slices.Min(dirs))
+	return dir
+}
+
+// lockOwned takes the lock of dir and of every directory in dirs, in one order so two walks cannot
+// deadlock: two uploads of an owner exclude each other whichever of its projects has since gone.
+func (c *capped) lockOwned(dir string, dirs []string) func() {
+	keys := append([]string{dir}, dirs...)
+	slices.Sort(keys)
+	keys = slices.Compact(keys)
+	unlocks := make([]func(), 0, len(keys))
+	for _, key := range keys {
+		unlocks = append(unlocks, c.owners.Lock(key))
+	}
+	return func() {
+		for _, unlock := range unlocks {
+			unlock()
+		}
+	}
 }
 
 func (c *capped) commit(dir, kind string, n int64, dirs []string, swap func() error) error {
-	if owner := c.ownerKey(dir, dirs); owner != "" {
-		defer c.owners.Lock(owner)()
+	if len(dirs) > 0 {
+		defer c.lockOwned(dir, dirs)()
 		if ownedBytes(dir, dirs)+n-kindBytes(dir, kind) > c.perOwner {
 			return ErrQuotaExceeded
 		}
@@ -95,7 +112,7 @@ func (c *capped) commit(dir, kind string, n int64, dirs []string, swap func() er
 }
 
 // A rename inside an owner's walk hides the file from the walk's directory read, so the owner's count
-// comes up short by it: a move of that owner's bytes waits for the walk.
+// comes up short by it: a move inside a directory waits for the walk that holds it.
 func (c *capped) free(owner string, measure func() int64, remove func() error) error {
 	if owner != "" {
 		defer c.owners.Lock(owner)()

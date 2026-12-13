@@ -57,7 +57,7 @@ namespace stencil::llm {
           upstreamReason(status, message.isEmpty() ? QString() : e.value("type").toString(), message);
       if (!reason.isEmpty()) return reason;
       const QString head = QStringLiteral("the LLM provider returned an error (HTTP %1)").arg(status);
-      const QString detail = sanitizeProviderText(message);
+      const QString detail = sanitizeProviderText(message, key);
       return detail.isEmpty() || containsSecretFragment(detail, key) ? head : head + QStringLiteral(": ") + detail;
     }
 

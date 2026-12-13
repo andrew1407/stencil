@@ -15,6 +15,8 @@ const easeInOutSine = (t) => -(Math.cos(Math.PI * t) - 1) / 2;
 const easeOutSine = (t) => Math.sin((t * Math.PI) / 2);
 // Room past the flight's own span (CSS px), so the seam overlap is never clipped.
 const BOUNDS_PAD_PX = 4;
+// A flight's length (ms): `ms`, at least one; with no usable `ms`, the tuned length of its direction.
+const flightMs = (ms, opening) => (Number.isFinite(ms) ? Math.max(1, ms) : opening ? GENIE_OPEN_MS : GENIE_CLOSE_MS);
 
 // Paints the warp at progress `p` onto `ctx` (CSS px; the context carries the device scale).
 const clear = (ctx) => {
@@ -126,9 +128,9 @@ export function playGenie(shot, win, target, { opening, ms, zIndex = 100005, don
     canvas.remove();
     done?.();
   };
-  const t0 = globalThis.performance.now();
+  const t0 = globalThis.performance.now(), span = flightMs(ms, opening);
   const step = (now) => {
-    const t = Math.min(1, Math.max(0, (now - t0) / Math.max(1, ms)));
+    const t = Math.min(1, Math.max(0, (now - t0) / span));
     place();
     paint(progressAt(t));
     if (t >= 1) finish();

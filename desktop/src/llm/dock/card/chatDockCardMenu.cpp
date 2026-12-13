@@ -24,6 +24,7 @@
 #include <QToolButton>
 #include <QAction>
 #include <QStringList>
+#include "../../../support/sheets/solidBorders.hpp"
 
 namespace stencil::gui {
 
@@ -108,7 +109,7 @@ namespace stencil::gui {
 
     void styleChatCardMore(QToolButton* more, const QColor& chip, const QColor& border, const QColor& accent,
                            const QColor& muted) {
-      more->setStyleSheet(support::chatRowMenuButtonSheet(chip, border, GHOST_REST_OPACITY));
+      more->setStyleSheet(stencil::support::solidSheet(support::chatRowMenuButtonSheet(chip, border, GHOST_REST_OPACITY)));
       if (auto* glow = qobject_cast<QGraphicsDropShadowEffect*>(more->graphicsEffect())) glow->setColor(accent);
       const bool neon = support::skinTraits().hasNeonGlyphs;   // tiles.css: a neon skin's glyph is its neon
       more->setIcon(themedIcon("more", neon ? support::skinLook().iconInk(Palette{}, support::skinDark()) : moreInk(muted, chip), 16));

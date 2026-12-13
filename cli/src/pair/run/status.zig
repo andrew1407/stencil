@@ -4,6 +4,7 @@
 const config = @import("../config.zig");
 const addressMod = @import("../address.zig");
 const pairing = @import("pairing.zig");
+const hostMod = @import("../host/host.zig");
 
 pub const Peer = struct {
     name_buf: config.NameBuf = undefined,
@@ -66,16 +67,20 @@ pub fn status(p: *pairing.Pairing) Status {
     };
     if (p.host) |h| for (h.guests.items) |g| {
         if (g.own or !g.welcomed or g.ep.closed or s.peer_count == s.peers.len) continue;
-        const peer = &s.peers[s.peer_count];
-        peer.* = .{ .verification = g.verification, .has_verification = g.has_verification, .access = g.access };
-        @memcpy(peer.name_buf[0..g.name().len], g.name());
-        peer.name_len = g.name().len;
+        s.peers[s.peer_count] = peerOf(g);
         s.peer_count += 1;
     };
     for (p.invites.items) |inv| {
         if (!inv.spent) s.invites_open += 1;
     }
     return s;
+}
+
+/// One guest as the console names it; the caller holds the lock.
+pub fn peerOf(g: *const hostMod.Guest) Peer {
+    var peer = Peer{ .verification = g.verification, .has_verification = g.has_verification, .access = g.access, .name_len = g.name().len };
+    @memcpy(peer.name_buf[0..peer.name_len], g.name());
+    return peer;
 }
 
 /// The ended state seen: the pairing is idle again and may host or join anew.

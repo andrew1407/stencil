@@ -15,6 +15,7 @@
 #include <QLineEdit>
 #include <QUrl>
 #include <QVBoxLayout>
+#include "../../support/sheets/solidBorders.hpp"
 
 namespace stencil::gui {
 
@@ -82,6 +83,11 @@ namespace stencil::gui {
     apiKeyDiv = rowDivider();
     buildAnthropicKeyRows();
 
+    buildServerRow(current.llmServerUrl);
+    buildStatusRow();
+  }
+
+  void LlmSettingsForm::buildServerRow(const QString& serverUrl) {
     server = new SearchComboBox(this, /*searchable=*/false);
     server->setObjectName("llmServer");
     support::setResetDefault(server, 0);   // the first saved server, as the browser picks
@@ -93,15 +99,17 @@ namespace stencil::gui {
       for (const auto& s : saved) server->addItem(s.url, s.url);
       if (server->count() == 0)
         server->addItem("(no saved servers — connect first)", QString());
-      const int idx = server->findData(current.llmServerUrl);
+      const int idx = server->findData(serverUrl);
       server->setCurrentIndex(idx >= 0 ? idx : 0);
     }
     server->setSizeAdjustPolicy(QComboBox::AdjustToContents);
     form->addRow("Server", server);
     hugRight(server);
     serverDiv = rowDivider();
+  }
 
-    // Browser #chat-server-status-row: no "Status" label, just the dot and the muted text.
+  // Browser #chat-server-status-row: no "Status" label, just the dot and the muted text.
+  void LlmSettingsForm::buildStatusRow() {
     auto* statusRow = new QWidget(this);
     statusRow->setObjectName("llmStatusRow");
     auto* statusLay = new QHBoxLayout(statusRow);
@@ -194,7 +202,7 @@ namespace stencil::gui {
       // the outer QVBoxLayout it inherits the QStyle's own metric, a real ~70px gap (user report).
       form->addRow(noteBox);
     } else {
-      saveChatsHint->setStyleSheet(support::paletteMidTextSheet());
+      saveChatsHint->setStyleSheet(stencil::support::solidSheet(support::paletteMidTextSheet()));
       form->addRow(saveChatsHint);
     }
   }

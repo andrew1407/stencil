@@ -80,9 +80,11 @@ pub fn route(gpa: std.mem.Allocator, store: *Store, id: []const u8, kind: []cons
         store.deleteFile(id, kind) catch |e| return if (e == error.OutOfMemory) e else responder.notFound(gpa);
         return .{ .status = 204 };
     }
-    // A guest gives a project its first stored picture, though its create claims `hasImage`.
-    if (guest and std.mem.eql(u8, kind, "original")) {
-        if (store.getFile(id, kind)) |_| return responder.fail(gpa, 403, "forbidden", "only the host replaces a project's image") else |_| {}
+    // A guest gives a project its first stored picture, though its create claims `hasImage`, and its
+    // first video; one the project already holds is the host's to replace.
+    if (guest and (std.mem.eql(u8, kind, "original") or std.mem.eql(u8, kind, "video"))) {
+        const what = if (std.mem.eql(u8, kind, "video")) "only the host replaces a project's video" else "only the host replaces a project's image";
+        if (store.getFile(id, kind)) |_| return responder.fail(gpa, 403, "forbidden", what) else |_| {}
     }
     const w = switch (try sideOf(gpa, req.query, "w", store.caps.maxRecordSide)) {
         .ok => |n| n,

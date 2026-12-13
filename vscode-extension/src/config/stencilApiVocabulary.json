@@ -170,7 +170,7 @@
       "signature": "stencil.cropRect: (Required<WireCropRect>) | null",
       "summary": "The crop rectangle in the rotated original’s pixels.",
       "readOnly": true,
-      "detail": "Rotated-original px, {x,y,w,h} plus width/height aliases; null before an image loads.",
+      "detail": "Rotated-original px, {x,y,w,h}; null before an image loads.",
       "example": "const { x, y, w, h } = stencil.cropRect ?? {};"
     },
     "mirrored": {
@@ -741,7 +741,7 @@
       "signature": "stencil.pair: PairFacade",
       "summary": "Co-edit with another Stencil directly, no server between.",
       "readOnly": true,
-      "detail": "pair.host() shares the open project; pair.invite() gives a code to hand over and pair.accept(answer) lets that guest in. A guest calls pair.join(code) and sends back the answer it returns. pair.tabs() and pair.inviteTab(id) pair with another tab of this browser. pair.verification is the six-digit code both sides show; a host's pair.setAccess(id, 'view' or 'edit') sets what one guest of pair.peers may do and pair.remove(id) disconnects it alone; pair.leave() ends the pairing.",
+      "detail": "pair.host() shares the open project; pair.invite() gives a code to hand over and pair.accept(answer) lets that guest in. A guest calls pair.join(code) and sends back the answer it returns. pair.tabs() and pair.inviteTab(id) pair with another tab of this browser. pair.verification is the eight-digit code both sides show; a host's pair.setAccess(id, 'view' or 'edit') sets what one guest of pair.peers may do and pair.remove(id) disconnects it alone; pair.leave() ends the pairing.",
       "example": "const code = await stencil.pair.invite();"
     },
     "publishIncognito": {

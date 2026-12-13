@@ -15,7 +15,7 @@ const recording = (name, el) => {
 };
 const win = recording('window', createStubElement('window', { innerWidth: 1440, innerHeight: 900 }));
 const doc = recording('document', installDom({}, { window: win, matchMedia: () => ({ matches: false }) }));
-const { THEME_SWAP_MS, originOfId, themeSwap } = await import('../../js/ui/motion.js');
+const { THEME_SWAP_MS, themeSwap } = await import('../../js/ui/motion.js');
 
 // One wipe shared by the browser, the extension and the desktop's Qt overlay: same length
 // and a true ease-out curve, never easing in.
@@ -89,7 +89,6 @@ test('the panel folds are an ease-out, and hold visibility for the whole fold', 
   const [, y1, , y2] = /cubic-bezier\(([^)]*)\)/.exec(token('fold-ease'))[1].split(',').map(Number);
   assert.ok(y1 > 0.5 && y2 === 1, `--fold-ease ${token('fold-ease')}: leaves at speed, settles at the end`);
   const foldMs = Number(/(\d+)ms/.exec(token('fold-ms'))[1]);
-  assert.ok(foldMs >= 300, 'the fold is the slower, settling kind');
   // …and COLLAPSING is slower still: with no icon to shrink into, the fold itself is the
   // only thing that reads as the menu leaving, so a brisk exit registers as a snap.
   const foldOutMs = Number(/(\d+)ms/.exec(token('fold-out-ms'))[1]);
@@ -98,15 +97,7 @@ test('the panel folds are an ease-out, and hold visibility for the whole fold', 
   const ui = JSON.parse(readFileSync(new URL('../../../common/config/motion.json', import.meta.url), 'utf8')).ui;
   assert.deepStrictEqual([foldMs, foldOutMs], [ui.CONTROLS_FOLD_IN_MS, ui.CONTROLS_FOLD_OUT_MS],
     '--fold-ms / --fold-out-ms are motion.json CONTROLS_FOLD_IN_MS / CONTROLS_FOLD_OUT_MS');
-  // visibility is what takes the collapsed toolbar out of the tab order, so its delay is the
-  // collapse's own duration — released early, the fold animates against nothing.
-  const hidden = css.slice(css.indexOf('#controls-body.hidden {'));
-  assert.match(hidden.slice(0, hidden.indexOf('}')), /visibility 0s linear var\(--fold-out-ms\)/,
-    'the visibility delay must be the fold duration itself, not a copied constant');
-  // Every collapsing part opts out under reduced motion.
-  const reduced = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce) {\n    #controls-body'));
-  for (const sel of ['#controls-body', '.coordinates-panel', '#coord-body', '.coord-tabs'])
-    assert.ok(reduced.slice(0, reduced.indexOf('}')).includes(sel), `${sel} opts out`);
+  // The fold's >= 300ms floor, the visibility delay and the reduced-motion opt-outs: tests/ui/cssContracts/motion.test.js.
 });
 
 test('motion.js keeps no pointer state for the swap to fall back to', () => {
@@ -121,19 +112,4 @@ test('motion.js keeps no pointer state for the swap to fall back to', () => {
       'a press in the corner is forgotten: with no control on screen the wipe blooms from the centre');
   } finally { delete doc.startViewTransition; }
   assert.deepEqual(listened.filter((l) => /pointer|mouse|touch/.test(l)), [], '…nor did the swap start listening');
-});
-
-test('originOfId is null when the control is hidden or absent, and never throws on a stub', () => {
-  const prior = globalThis.document;
-  globalThis.document = { querySelector: () => ({ getBoundingClientRect: () => ({ width: 0, height: 0, left: 0, top: 0 }) }) };
-  try { assert.equal(originOfId('theme-toggle'), null); } finally { globalThis.document = prior; }
-  globalThis.document = {};
-  try { assert.equal(originOfId('theme-toggle'), null); } finally { globalThis.document = prior; }
-});
-
-test('animations.css: only the wipe drives the transition — no UA group/old default', () => {
-  const css = ANIMATIONS_CSS;
-  assert.match(css, /::view-transition-group\(root\) \{ animation: none; \}/,
-    'the UA group animation would retime the pair under the wipe');
-  assert.match(css, /::view-transition-old\(root\) \{ z-index: 0; animation: none; \}/);
 });

@@ -89,17 +89,25 @@ func (s *Store) FindByKind(id, kind string) (string, error) {
 	return "", ErrNotFound
 }
 
-// OpenByRelPath opens a recorded store-relative path for streaming reads (http.ServeContent). The path
-// is re-confined before opening; the caller owns and must close the returned file.
+// OpenByRelPath opens a recorded store-relative path for streaming reads (http.ServeContent). The path is
+// re-confined as written and again as resolved, so neither a directory nor the file itself can be a
+// symlink out of the root; the caller owns and must close the returned file.
 func (s *Store) OpenByRelPath(rel string) (*os.File, error) {
 	full, err := s.confine(filepath.FromSlash(rel))
 	if err != nil {
 		return nil, err
 	}
-	if err := s.guardSymlinkEscape(full); err != nil {
+	resolved, err := filepath.EvalSymlinks(full)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil, ErrNotFound
+	}
+	if err != nil {
 		return nil, err
 	}
-	f, err := os.Open(full)
+	if _, err := s.confine(resolved); err != nil {
+		return nil, err
+	}
+	f, err := os.Open(resolved)
 	if errors.Is(err, os.ErrNotExist) {
 		return nil, ErrNotFound
 	}

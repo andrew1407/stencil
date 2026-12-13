@@ -1,5 +1,5 @@
 // Applies the launch query (core/launch/query.js) through window.stencil once at boot, after the
-// `#stencil=` hand-off: look, assistant, servers, picture, layout, project, chat, in that order.
+// `#stencil=` hand-off: look, servers, assistant, picture, layout, project, chat, in that order.
 import type { DrawingApp } from '../core/drawingApp.js';
 import type { LaunchQuery } from '../core/launch/query.js';
 import type { Stencil } from './stencilApi.js';

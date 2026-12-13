@@ -40,11 +40,22 @@ test('codes.json fingerprints and verify: the same code from either side', async
   assert.equal(await verificationOfSdp(a.sdp, 'v=0'), '');
 });
 
+// A paste whose characters count their own reads: how far the decoder walked, with no clock.
+const countedPaste = (length, charAt) => {
+  const paste = { reads: 0 };
+  return new Proxy(paste, { get: (o, k) => (k === 'length' ? length : k === 'reads' ? o.reads : (o.reads += 1, charAt(Number(k)))) });
+};
+
 test('a paste past code.maxCodeChars is refused as it is read, however long', async () => {
-  const huge = PAIR.code.offerPrefix + 'A'.repeat(PAIR.code.maxCodeChars * 300);
-  const started = Date.now();
+  const max = PAIR.code.maxCodeChars;
+  const prefix = PAIR.code.offerPrefix;
+  const huge = countedPaste(max * 300, (i) => prefix[i] ?? 'A');
   await assert.rejects(decodeCode('offer', huge), (e) => e.reason === 'tooLong');
-  assert.ok(Date.now() - started < 1000, 'never scanned whole');
-  const spaced = ' '.repeat(PAIR.code.maxCodeChars * 2) + PAIR.code.offerPrefix;
-  await assert.rejects(decodeCode('offer', spaced), (e) => e.reason !== 'tooLong', 'white space does not count');
+  assert.equal(huge.reads, max + 1, 'read to one past the cap, never whole');
+  await assert.rejects(decodeCode('offer', prefix + 'A'.repeat(max * 3)), (e) => e.reason === 'tooLong', 'a real string the same');
+  const gaps = max * 2;
+  const spaced = countedPaste(gaps + prefix.length, (i) => (i < gaps ? ' \t\r\n'[i % 4] : prefix[i - gaps]));
+  await assert.rejects(decodeCode('offer', spaced), (e) => e.reason === 'truncated', 'white space does not count');
+  assert.equal(spaced.reads, gaps + prefix.length, 'white space is read through, for the code after it');
+  for (const v of [null, undefined, 7, {}]) await assert.rejects(decodeCode('offer', v), (e) => e.reason === 'prefix', 'not a text');
 });

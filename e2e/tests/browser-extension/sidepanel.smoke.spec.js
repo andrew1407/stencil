@@ -2,10 +2,9 @@
 // opened as an ordinary chrome-extension:// page in the persistent context and scans the ACTIVE
 // tab of its window, so a fixture host tab is brought to front to give it something to list.
 // Runs headed; CI wraps the job in xvfb.
-import { setTimeout as sleep } from 'node:timers/promises';
 import { test, expect } from '@playwright/test';
 import { APP_URL, SITE_URL } from '../../helpers/config.js';
-import { inClosedShadow, launchExtension } from '../../helpers/extension.js';
+import { inClosedShadow, launchExtension, seedExtension } from '../../helpers/extension.js';
 
 const FIXTURE_URL = SITE_URL + '__e2e__/page-with-image.html';
 const SIDEPANEL = 'src/sidepanel/sidepanel.html';
@@ -20,9 +19,7 @@ test.describe('extension popup + side panel UI', () => {
     context = ext.context;
     extId = ext.extId;
     // Point the editor hand-off at the harness app so nothing reaches a real host.
-    const sw = await ext.background();
-    await sw.evaluate((editorUrl) => new Promise((r) => chrome.storage.sync.set({ editorUrl }, r)), APP_URL);
-    await sleep(500);
+    await seedExtension(await ext.background(), { sync: { editorUrl: APP_URL } });
   });
 
   test.afterAll(async () => { await context?.close(); });

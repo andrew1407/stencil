@@ -37,6 +37,7 @@ test.describe('projects list: open gestures', () => {
   });
 
   test('double click opens immediately — the modal never even flashes', async ({ page }) => {
+    await page.clock.install();   // runFor below fires the deferred single click, if one was armed
     await gotoApp(page, { motion: 'none' });
     const { target } = await seedAndOpenList(page);
     const targetId = await target.getAttribute('data-id');
@@ -53,7 +54,7 @@ test.describe('projects list: open gestures', () => {
     await target.dblclick();
     await expect(page.locator('#projects-modal-overlay')).not.toHaveClass(/modal-open/);
     expect(String(await activeId(page))).toBe(String(targetId));
-    await page.waitForTimeout(600);   // well past the double-click deferral
+    await page.clock.runFor(600);   // every timer due well past the double-click deferral fires: no deferred click
     expect(await page.evaluate(() => window.__modalFlashes), 'no confirmation modal at all').toBe(0);
     await expect(confirmModal(page)).not.toHaveClass(/modal-open/);
   });
@@ -77,6 +78,7 @@ test.describe('projects list: open gestures', () => {
   });
 
   test('⌘/Ctrl + double click opens a NEW TAB immediately, no modal', async ({ page, context }) => {
+    await page.clock.install();
     await gotoApp(page, { motion: 'none' });
     const { target } = await seedAndOpenList(page);
     const before = await activeId(page);
@@ -86,7 +88,7 @@ test.describe('projects list: open gestures', () => {
     const tab = await opened;
     await tab.waitForLoadState('domcontentloaded');
     await expect(confirmModal(page)).not.toHaveClass(/modal-open/);
-    await page.waitForTimeout(600);
+    await page.clock.runFor(600);   // the same: past the double-click deferral, no deferred click
     await expect(confirmModal(page)).not.toHaveClass(/modal-open/);
     expect(await activeId(page)).toBe(before);
     await tab.close();

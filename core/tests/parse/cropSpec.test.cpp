@@ -196,7 +196,6 @@ TEST_CASE("resolveCropRect: a ratio too long for a double fails, not NaN") {
 }
 
 TEST_CASE("resolveCropRect: an edge may pass its bound by CROP_EDGE_SLACK_PX, never more") {
-  CHECK(CROP_EDGE_SLACK_PX == 1e-6);  // LIMITS.cropEdgeSlackPx in common/config/constants.json
   CropResolveParams p;
   p.imageW = 200; p.imageH = 200;
   p.pxPerCmX = 10; p.pxPerCmY = 10;

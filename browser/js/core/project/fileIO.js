@@ -1,6 +1,6 @@
 // The session side of the .stencil file (file.js is the pure (de)serializer): gather
 // the state, apply a parsed file, prompt on a live-sync conflict, paint the live-sync button.
-import { validateLayout, mergeLines, capLayoutPoints } from '../layout.js';
+import { validateLayout, mergeLines, capLayoutPoints, normalizeCropRect } from '../layout.js';
 import { isAccent } from '../settings/accents.js';
 import { editorMemento } from '../historyStack.js';
 import { portableSource } from './store/projectSources.js';
@@ -79,7 +79,8 @@ export const applyProjectFileInPlace = (app, project, opts = {}) => {
   app.lines = opts.mergeLines ? capLayoutPoints(mergeLines(verdict.lines, app.lines)) : verdict.lines;
   if (Number.isInteger(layout.rotationQuarters)) app.rotationQuarters = layout.rotationQuarters;
   app.mirrored = layout.mirrored === true;
-  if (layout.cropRect) app.cropRect = app.imageModel.roundRect(layout.cropRect);
+  const crop = normalizeCropRect(layout.cropRect);
+  if (crop) app.cropRect = app.imageModel.roundRect(crop);
   app.imageModel.rebuildCroppedImage();
   app.remoteSync.adoptServerFilter(layout);
   app.remoteSync.adoptServerFormulas(layout);

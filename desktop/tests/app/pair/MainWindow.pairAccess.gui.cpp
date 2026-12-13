@@ -19,19 +19,15 @@
 using namespace stencil::gui;
 namespace pair = stencil::net::pair;
 
+using stencil::guitest::PairPlan;
+
 class MainWindowGuiTest : public QObject {
   Q_OBJECT
 
   // `host` shares its open local project (a white picture, or a blank); `guest` joins it over a loopback link.
+  static bool pairOver(MainWindow& host, MainWindow& guest, const stencil::guitest::PairPlan& plan, QString* sharedId = nullptr);
   static bool pairUp(MainWindow& host, MainWindow& guest, bool blank = false) {
-    PairFollow::writeOn(true);
-    if (blank) host.parts.sourceOpener.createBlankImage(QColor("#ffffff"), 200, 150);
-    else host.loadImageWithLayout(QImage::fromData(stencil::guitest::pngOf(Qt::white)), stencil::guitest::layoutOf({}));
-    if (!blank) host.projectHost.createLocalProject(QStringLiteral("access %1").arg(QDateTime::currentMSecsSinceEpoch()), false);
-    // an editor guest, as an edit invite makes it
-    if (!linkPair(*host.pairing, *guest.pairing, QStringLiteral("edit"), QStringLiteral("gui-secret")))
-      return false;
-    return waitFor([&] { return guest.canvas->hasImage(); });
+    return pairOver(host, guest, {"edit", "gui-secret", blank ? "" : "access", PairPlan::IMAGE, /*show=*/false});   // an editor guest
   }
 
   static bool saysViewOnly(MainWindow& w) {
@@ -198,6 +194,8 @@ class MainWindowGuiTest : public QObject {
     QCOMPARE(dlg.findChild<QFrame*>(QStringLiteral("pairPeerRow")), row);   // kept: only the select follows
   }
 };
+
+#include "../../MainWindowPairUp.gui.hpp"
 
 STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.pairAccess.gui.moc"

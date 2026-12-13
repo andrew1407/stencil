@@ -4,11 +4,30 @@
 // strategy skin/SkinLookStrategy.hpp installs. Header-only like motionPrefs.hpp; nothing here reaches disk.
 #include <QBrush>
 #include <QColor>
+#include <QString>
 #include <optional>
 
 namespace stencil::support {
 
   enum class Skin { DEFAULT, WEBCORE, AQUA, RETROWAVE, VICE, DESTINY, CREED, PLAYSTENCIL, FEELSTENCIL };
+
+  // Each skin's word: the key the store keeps (browser drawingApp_skin), its show's name and its resources/qss/ folder.
+  struct SkinName { Skin skin; const char* name; };
+  inline constexpr SkinName SKIN_NAMES[] = {{Skin::WEBCORE, "webcore"}, {Skin::AQUA, "aqua"}, {Skin::RETROWAVE, "retrowave"},
+                                            {Skin::VICE, "vice"}, {Skin::DESTINY, "destiny"}, {Skin::CREED, "creed"},
+                                            {Skin::PLAYSTENCIL, "playstencil"}, {Skin::FEELSTENCIL, "feelstencil"}};
+  // "" for DEFAULT, which has no word.
+  inline const char* skinName(Skin s) {
+    for (const SkinName& n : SKIN_NAMES)
+      if (n.skin == s) return n.name;
+    return "";
+  }
+  // nullopt for a word no skin has.
+  inline std::optional<Skin> skinNamed(const QString& name) {
+    for (const SkinName& n : SKIN_NAMES)
+      if (name == QLatin1String(n.name)) return n.skin;
+    return std::nullopt;
+  }
 
   // The skin's raised box (browser css/webcore/tokens.css --wc-raised): face and ink, the title strip's two
   // stops (--wc-title runs a to b), the outer band pair, then the pair one pixel in; pushed with the palette.

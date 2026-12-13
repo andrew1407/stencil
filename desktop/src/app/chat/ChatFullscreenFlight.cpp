@@ -4,6 +4,7 @@
 #include "ChatFullscreen.hpp"
 #include "ChatDock.hpp"
 #include "PanelSlide.hpp"
+#include "pourEdges.hpp"
 #include "windowMotion.hpp"   // foldOutMs
 #include "../../support/genie/GenieGhost.hpp"
 #include "../../support/genie/SurfaceCover.hpp"
@@ -16,8 +17,6 @@
 #include <QLayout>
 #include <QMainWindow>
 
-#include <algorithm>
-
 namespace stencil::gui {
 
   namespace {
@@ -28,17 +27,6 @@ namespace stencil::gui {
         case FsChat::Side::BOTTOM: return Qt::BottomDockWidgetArea;
         default: return Qt::RightDockWidgetArea;
       }
-    }
-    // Sliding's home: a 24×2 strip just past the group's outer edge where the pointer crossed it (GLOBAL), the
-    // same strip each part pours from alone (DockChromePour pointerOnEdge).
-    QRect edgeHome(const QRect& at, Qt::DockWidgetArea edge, const QPoint& c) {
-      const bool across = edge == Qt::TopDockWidgetArea || edge == Qt::BottomDockWidgetArea;
-      const int lo = (across ? at.left() : at.top()) + 12, hi = std::max(lo, (across ? at.right() : at.bottom()) - 12);
-      const int v = std::clamp(across ? c.x() : c.y(), lo, hi);
-      if (edge == Qt::TopDockWidgetArea) return QRect(v - 12, at.top() - 2, 24, 2);
-      if (edge == Qt::BottomDockWidgetArea) return QRect(v - 12, at.bottom() + 1, 24, 2);
-      if (edge == Qt::LeftDockWidgetArea) return QRect(at.left() - 2, v - 12, 2, 24);
-      return QRect(at.right() + 1, v - 12, 2, 24);
     }
     void settleLayout(QMainWindow* window) {
       for (int pass = 0; pass < 3; ++pass) {
@@ -92,7 +80,8 @@ namespace stencil::gui {
       if (show) covers << support::genie::besideCover(window, view, edge, before);
       const auto land = [covers, gripBack] { for (const QPointer<QWidget>& c : covers) delete c.data(); gripBack(); };
       const QRect at(window->mapToGlobal(local.topLeft()), local.size());
-      if (!support::genie::fly(window, shot, at, edgeHome(at, edge, fs.pointer.value_or(QCursor::pos())), show, /*asWindow=*/false, land, ms)) land();
+      // Home: the strip past the group's outer edge where the pointer crossed it, the one each part pours from alone.
+      if (!support::genie::fly(window, shot, at, edgeStripAt(at, edge, fs.pointer.value_or(QCursor::pos())), show, /*asWindow=*/false, land, ms)) land();
       return true;
     }
     QPointer<DisintegrateOverlay> fx = DisintegrateOverlay::overSurface(

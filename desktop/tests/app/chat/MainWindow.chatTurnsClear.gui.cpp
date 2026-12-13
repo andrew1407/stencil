@@ -15,7 +15,6 @@ class MainWindowGuiTest : public QObject {
     QVERIFY(showSized(win, 1200, 800));
     auto* dock = openChatDock(win);
     QVERIFY(dock && dock->width() > 200);
-    auto* chat = win.findChild<QAction*>("actChat");
 
     // The button lives in the COMPOSER row (browser #chat-clear parity), after
     // the settings gear — NOT in the title bar with the placement chevrons.
@@ -61,7 +60,7 @@ class MainWindowGuiTest : public QObject {
       QMimeData mime;
       mime.setImageData(dragged);
       const int before = dock->attachedImages().size();
-      QDragEnterEvent enter(at, Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
+      QDragEnterEvent enter(QPointF(at), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
       QVERIFY(qApp->sendEvent(inputArea, &enter));
       QVERIFY2(enter.isAccepted(), "the composer refused an image drag");
       QVERIFY2(!cue->isHidden(), "no drop cue while a drag hovers the composer");
@@ -71,11 +70,11 @@ class MainWindowGuiTest : public QObject {
       }
       // Off the box (the buttons' corner) the cue goes out mid-drag…
       const QPoint offBox(inputArea->width() - 3, inputArea->height() - 3);
-      QDragMoveEvent wander(offBox, Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
+      QDragMoveEvent wander(QPointF(offBox), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
       QVERIFY(qApp->sendEvent(inputArea, &wander));
       QVERIFY2(cue->isHidden(), "the cue lit over the composer's buttons");
       // …and back over it the cue returns; the drop there attaches.
-      QDragMoveEvent back(at, Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
+      QDragMoveEvent back(QPointF(at), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
       QVERIFY(qApp->sendEvent(inputArea, &back));
       QVERIFY2(!cue->isHidden(), "the cue did not come back over the input box");
       QDropEvent drop(QPointF(at), Qt::CopyAction, &mime, Qt::LeftButton, Qt::NoModifier);
@@ -137,15 +136,6 @@ class MainWindowGuiTest : public QObject {
         if (!l->pixmap().isNull()) plainThumbs++;
       QCOMPARE(plainThumbs, 0);
     }
-    stencil::llm::ChatMessage m;
-    m.role = "user";
-    m.text = "make it sepia";
-    win.chatSession->pushChatHistory(m);
-    win.chatSession->chatVideoPath = "/tmp/clip.mp4";
-    win.chatSession->chatVideoFrames = 42;
-    win.chatSession->chatImageDigest = QByteArray("digest");
-    win.chatSession->chatImageEncoded.data = QByteArray("cached");
-    QVERIFY(!win.chatSession->chatHistory.isEmpty());
     auto* suggest = dock->findChild<QWidget*>("chatSuggest");
     QVERIFY(suggest && !suggest->isVisible());  // hidden by the first card
 

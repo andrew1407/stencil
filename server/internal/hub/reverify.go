@@ -15,9 +15,9 @@ import (
 
 // liveSession is one authenticated session with every live connection it holds.
 type liveSession struct {
-	id      string
-	token   string
-	checked time.Time
+	id        string
+	tokenHash []byte
+	checked   time.Time
 }
 
 // reverifyLoop runs reverifyOnce every ReverifyEvery until the hub closes.
@@ -34,14 +34,14 @@ func (h *Hub) reverifyLoop() {
 	}
 }
 
-// reverifyOnce verifies up to ReverifyBatch sessions, the longest unchecked first, one lookup at a time.
+// reverifyOnce verifies one tick's batch (reverifyBatch) of sessions, the longest unchecked first, one lookup at a time.
 // A token the store no longer resolves hangs its connections up as a revocation would; a failed lookup
 // leaves them alone, so a store outage never empties the feed.
 func (h *Hub) reverifyOnce(ctx context.Context) {
 	due := h.dueSessions(clock.NowMs())
 	for _, s := range due {
 		vctx, cancel := context.WithTimeout(ctx, h.tune.OpTimeout)
-		_, err := auth.Verify(vctx, h.resolver, s.token, clock.NowMs())
+		_, err := auth.VerifyHash(vctx, h.resolver, s.tokenHash, clock.NowMs())
 		cancel()
 		if ctx.Err() != nil {
 			return
@@ -53,7 +53,7 @@ func (h *Hub) reverifyOnce(ctx context.Context) {
 	}
 }
 
-// dueSessions snapshots the authenticated sessions, oldest check first, capped at ReverifyBatch. A session
+// dueSessions snapshots the authenticated sessions, oldest check first, capped at reverifyBatch. A session
 // already past its expiry is left to its own expiry timer, which tells the peer why.
 func (h *Hub) dueSessions(nowMs int64) []liveSession {
 	h.mu.Lock()
@@ -64,7 +64,7 @@ func (h *Hub) dueSessions(nowMs int64) []liveSession {
 		}
 		s, seen := bySession[reg.session]
 		if !seen || reg.checked.Before(s.checked) {
-			bySession[reg.session] = liveSession{id: reg.session, token: reg.token, checked: reg.checked}
+			bySession[reg.session] = liveSession{id: reg.session, tokenHash: reg.tokenHash, checked: reg.checked}
 		}
 	}
 	h.mu.Unlock()
@@ -73,10 +73,21 @@ func (h *Hub) dueSessions(nowMs int64) []liveSession {
 		out = append(out, s)
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].checked.Before(out[j].checked) })
-	if len(out) > h.tune.ReverifyBatch {
-		out = out[:h.tune.ReverifyBatch]
+	if n := reverifyBatch(h.tune, len(out)); len(out) > n {
+		out = out[:n]
 	}
 	return out
+}
+
+// reverifyBatch is how many of live sessions one tick verifies: ReverifyBatch, raised to
+// ceil(live × ReverifyEvery / ReverifyPass) so a full pass ends within ReverifyPass.
+func reverifyBatch(t Tuning, live int) int {
+	ticks := int64(t.ReverifyPass / t.ReverifyEvery)
+	if ticks < 1 {
+		ticks = 1
+	}
+	need := int((int64(live) + ticks - 1) / ticks)
+	return max(t.ReverifyBatch, need)
 }
 
 // markChecked stamps every connection of the session as verified now.

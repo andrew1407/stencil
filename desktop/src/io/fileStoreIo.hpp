@@ -50,6 +50,8 @@ namespace stencil::gui {
     return o;
   }
 
+  // {x,y,w,h}, or the legacy {x,y,width,height} projects saved before the rename carry (canonical keys winning), as the
+  // browser's normalizeCropRect reads it (common/fixtures/layout/_schema.md).
   inline core::CropRect cropRectFromJson(const QJsonObject& o) {
     const double w = o.contains("w") ? o.value("w").toDouble() : o.value("width").toDouble();
     const double h = o.contains("h") ? o.value("h").toDouble() : o.value("height").toDouble();

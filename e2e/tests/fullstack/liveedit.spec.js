@@ -2,35 +2,27 @@
 // the server, and A receives the project-event over its live feed and auto-reloads
 // (the remote sync controller's onServerProjectEvent → reloadRemoteActive) with no user action.
 // The peer is a REST writer, which drives the same server event path a second browser would.
-import { test, expect } from '@playwright/test';
-import { gotoApp, PNG_DATA_URL, serverProjectIds, waitForNewServerProjectId } from '../../helpers/boot.js';
-import { issueToken, bearer, SERVER_URL, stackEnabled } from '../../helpers/server/api.js';
+import { test, expect, describeStack, connectPage, openLinked } from '../../helpers/server/stack.js';
+import { PNG_DATA_URL } from '../../helpers/boot.js';
+import { bearer, SERVER_URL } from '../../helpers/server/api.js';
+import { watchServer } from '../../helpers/server/traffic.js';
 
-test.describe('live update propagation', () => {
-  test.skip(!stackEnabled, 'requires the backing stack (E2E_STACK=1)');
-
-  test('A auto-reloads a peer\'s server-side edit', async ({ page, request }) => {
+describeStack('live update propagation', () => {
+  test('A auto-reloads a peer\'s server-side edit', async ({ page, request, token }) => {
     test.slow();
-    const token = await issueToken(request);
-    await gotoApp(page);
-    await page.evaluate(async ({ url, token }) => { await window.stencil.connect({ url, token }); }, { url: SERVER_URL, token });
+    await page.clock.install();   // runFor below moves the page's clock past its self-echo window
+    const traffic = await watchServer(page);
+    await connectPage(page, token);
 
-    // Baseline of server ids, then A opens a server-LINKED project (uploads the original
-    // image so the live reload has bytes to re-fetch). It starts with zero lines.
-    const baseline = new Set(await serverProjectIds(page));
-    const size = await page.evaluate(async ({ url, dataUrl }) => {
-      await window.stencil.load(dataUrl, { address: url, name: 'live.png' });
-      return window.stencil.imageSize;
-    }, { url: SERVER_URL, dataUrl: PNG_DATA_URL });
+    // A opens a server-LINKED project (uploading the original image so the live reload has bytes
+    // to re-fetch), by its server id; it starts with zero lines.
+    const projectId = await openLinked(page, traffic, { dataUrl: PNG_DATA_URL, name: 'live.png' });
+    const size = await page.evaluate(() => window.stencil.imageSize);
     expect(await page.evaluate(() => window.stencil.lines.length)).toBe(0);
-
-    // The project's server id (A's local current.id can differ from the server id).
-    const projectId = await waitForNewServerProjectId(page, baseline);
-    expect(projectId, 'A\'s linked project should exist on the server').toBeTruthy();
 
     // A peer edits the project on the server: replace the layout with TWO lines, guarded
     // by the current version. This publishes a project-event 'updated' on A's live feed.
-    await page.waitForTimeout(300); // clear the brief self-echo window
+    await page.clock.runFor(300);   // past the self-echo window of that write
     const cur = await (await request.get(`${SERVER_URL}/projects/${projectId}`, { headers: bearer(token) })).json();
     const peerLayout = {
       imageWidth: size.width, imageHeight: size.height,

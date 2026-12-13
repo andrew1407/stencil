@@ -3,7 +3,7 @@
 // the canvas menu a long press opens sits inside the screen, its Assistant entry opening the chat; and a
 // dimmed window holds the page still under a finger, its backdrop over the whole screen, until it closes.
 import { test, expect } from '@playwright/test';
-import { gotoApp, settleModalAnimations } from '../../../helpers/boot.js';
+import { gotoApp, settleModalAnimations, stillScroll } from '../../../helpers/boot.js';
 
 test.use({ viewport: { width: 393, height: 851 }, hasTouch: true, isMobile: true });   // Pixel 5
 
@@ -43,7 +43,7 @@ test('the canvas menu a long press opens sits inside the screen, and its Assista
   await gotoApp(page, { motion: 'none' });
   await blank(page);
   // The open menu follows the canvas as the page moves, so the press waits for the page to stop scrolling.
-  await expect.poll(async () => { const a = await page.evaluate(() => scrollY); await page.waitForTimeout(150); return a === await page.evaluate(() => scrollY); }).toBe(true);
+  await stillScroll(page);
   const box = await page.locator('#canvas').boundingBox();
   const at = { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + Math.min(box.height / 2, 200)) };
   await page.evaluate(({ x, y }) => document.getElementById('canvas').dispatchEvent(

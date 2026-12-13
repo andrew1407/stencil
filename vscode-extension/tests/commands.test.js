@@ -53,18 +53,13 @@ test('run-on-image with no pick sends nothing', async () => {
 test('a path holding a quote, a space or a semicolon cannot break out of its argument',
   { skip: process.platform === 'win32' ? 'POSIX shell round-trip' : false }, async () => {
     const nasty = "a b'; rm -rf ~; #.stc";
-    await withHost({}, async ({ calls, commands, dir, host, vscode }) => {
+    await withHost({}, async ({ calls, commands, dir, vscode }) => {
       openScript(vscode, dir, nasty);
       await commands.runScript();
-      assert.match(calls.terminals[0].sent.at(-1), /--script '.*'$/,
-        'the whole path is one quoted argument');
-
-      // The real proof: a shell reading the composed line hands the argument back whole.
-      const { commandLine } = await host.import('lib/spawn/terminal.js');
-      const echoed = spawnSync('/bin/sh', ['-c', commandLine('printf', ['%s', nasty])],
-        { encoding: 'utf8' });
-      assert.equal(echoed.stdout, nasty);
-      assert.equal(echoed.status, 0);
+      // A real shell reading the sent line hands the path back whole, as the one --script argument.
+      const sent = calls.terminals[0].sent.at(-1);
+      const argv = spawnSync('/bin/sh', ['-c', `set -- ${sent}; printf '%s\\n' "$#" "$(basename "$3")"`], { encoding: 'utf8' });
+      assert.equal(argv.stdout, `3\n${nasty}\n`, sent);
     });
   });
 

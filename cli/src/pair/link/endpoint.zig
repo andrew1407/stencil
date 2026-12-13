@@ -7,6 +7,9 @@ const frame = @import("../wire/frame.zig");
 const reassembler = @import("../wire/reassembler.zig");
 const Link = @import("link.zig").Link;
 const Blob = @import("../wire/blob.zig").Blob;
+const outbox_mod = @import("outbox.zig");
+const Out = outbox_mod.Out;
+const freeOut = outbox_mod.freeOut;
 
 pub const Message = reassembler.Message;
 
@@ -21,30 +24,13 @@ pub const Owner = struct {
 
 const none: []u8 = &.{};
 
-/// `front` (owned, often empty) goes on the wire before `bytes`, so a response's body is never joined to its head.
-const Out = struct { type: config.FrameType, stream: u32, front: []u8 = none, bytes: []u8, blob: ?*Blob = null, at: usize = 0, cancelled: bool = false };
-
-/// A message's lane (§3): its stream for a request, its cancel and a response; 0, shared, for the rest.
-fn laneOf(t: config.FrameType, stream: u32) u32 {
-    return if (t == .request or t == .response or t == .cancel) stream else 0;
-}
-
-/// A hello carries its invite's secret (§5): wiped before its bytes go back.
-fn freeOut(gpa: std.mem.Allocator, o: Out) void {
-    if (o.type == .hello) for ([_][]u8{ o.front, o.bytes }) |b| std.crypto.secureZero(u8, b);
-    gpa.free(o.front);
-    if (o.blob) |b| b.release(gpa) else gpa.free(o.bytes);
-}
-
 pub const Endpoint = struct {
     gpa: std.mem.Allocator,
     link: Link,
     rx: reassembler.Reassembler,
     owner: Owner,
     timing: config.Timing = .{},
-    outbox: std.ArrayList(Out) = .empty,
-    /// The waiting lanes, the next to put a frame on the link first.
-    turns: std.ArrayList(u32) = .empty,
+    outbox: outbox_mod.Outbox = .{},
     /// A frame left since the last tick; and the tick from which none has, null while nothing waits.
     took: bool = false,
     stalled_ms: ?i64 = null,
@@ -62,9 +48,7 @@ pub const Endpoint = struct {
     }
 
     pub fn deinit(self: *Endpoint) void {
-        for (self.outbox.items) |o| freeOut(self.gpa, o);
         self.outbox.deinit(self.gpa);
-        self.turns.deinit(self.gpa);
         self.rx.deinit();
         self.link.ended(self.close_code);
     }
@@ -102,7 +86,7 @@ pub const Endpoint = struct {
 
     /// §4: frames waiting and none taken for `timing.idleTimeoutMs`, counted from the first tick that saw it.
     fn stalled(self: *Endpoint, now: i64) bool {
-        const queued = self.outbox.items.len != 0;
+        const queued = self.outbox.count != 0;
         if (self.took or !queued) {
             self.took = false;
             self.stalled_ms = if (queued) now else null;
@@ -113,15 +97,8 @@ pub const Endpoint = struct {
         return now - since > self.timing.idleTimeoutMs;
     }
 
-    fn waits(self: *const Endpoint, t: config.FrameType) bool {
-        for (self.outbox.items) |o| if (o.type == t) return true;
-        return false;
-    }
-
-    /// The oldest message of `lane` still in the outbox.
-    fn head(self: *const Endpoint, lane: u32) ?usize {
-        for (self.outbox.items, 0..) |o, i| if (laneOf(o.type, o.stream) == lane) return i;
-        return null;
+    fn waits(self: *Endpoint, t: config.FrameType) bool {
+        return self.outbox.waits(t);
     }
 
     /// Queues one message (`bytes` taken); false once the endpoint has closed.
@@ -132,24 +109,15 @@ pub const Endpoint = struct {
     /// Queues one message that is `front` then `bytes`, both taken; `bytes` are `blob`'s when it is set.
     pub fn queueParts(self: *Endpoint, t: config.FrameType, stream: u32, front: []u8, bytes: []u8, blob: ?*Blob) bool {
         const out = Out{ .type = t, .stream = stream, .front = front, .bytes = bytes, .blob = blob };
-        if (self.closed or !self.reserve()) {
+        if (self.closed or !self.outbox.push(self.gpa, out)) {
             freeOut(self.gpa, out);
             self.close(.linkLost);
             return false;
         }
-        const lane = laneOf(t, stream);
-        if (self.head(lane) == null) self.turns.appendAssumeCapacity(lane);
-        self.outbox.appendAssumeCapacity(out);
         self.waiting += front.len + bytes.len;
         self.flush();
         if (self.max_waiting) |cap| if (self.waiting > cap) self.close(.idle);
         return !self.closed;
-    }
-
-    fn reserve(self: *Endpoint) bool {
-        self.outbox.ensureUnusedCapacity(self.gpa, 1) catch return false;
-        self.turns.ensureUnusedCapacity(self.gpa, 1) catch return false;
-        return true;
     }
 
     pub fn queueCopy(self: *Endpoint, t: config.FrameType, stream: u32, bytes: []const u8) bool {
@@ -158,17 +126,12 @@ pub const Endpoint = struct {
 
     /// Response streams whose last frame has not yet left.
     pub fn queuedResponses(self: *const Endpoint) usize {
-        var n: usize = 0;
-        for (self.outbox.items) |o| n += @intFromBool(o.type == .response);
-        return n;
+        return self.outbox.responses();
     }
 
     /// The guest cancelled `stream`: its response ends with one empty FIN instead of the rest.
     pub fn dropResponse(self: *Endpoint, stream: u32) void {
-        for (self.outbox.items) |*o| if (o.type == .response and o.stream == stream and !o.cancelled) {
-            self.waiting -= o.front.len + o.bytes.len - o.at;
-            o.cancelled = true;
-        };
+        self.waiting -= self.outbox.dropResponse(stream);
     }
 
     /// A guest no longer wants `stream`'s answer: what arrives of it from here is dropped.
@@ -180,20 +143,17 @@ pub const Endpoint = struct {
     /// One frame of each waiting lane in turn (§3), while the link's buffer is under its high mark.
     pub fn flush(self: *Endpoint) void {
         var buf: [config.chunk_loopback]u8 = undefined;
-        while (self.turns.items.len != 0 and !self.closed) {
+        while (self.outbox.turns.items.len != 0 and !self.closed) {
             if (self.link.bufferedAmount() > config.buffered_high_bytes) return;
-            const lane = self.turns.orderedRemove(0);
-            const i = self.head(lane) orelse continue;
-            const o = &self.outbox.items[i];
+            const lane = self.outbox.nextTurn().?;
+            const o = self.outbox.headOf(lane) orelse continue;
             if (o.cancelled) o.at = 0;
             const front: []const u8, const bytes: []const u8 = if (o.cancelled) .{ &.{}, &.{} } else .{ o.front, o.bytes };
             const f = frame.nextFrameOf(&buf, o.type, o.stream, front, bytes, &o.at, self.link.maxChunk());
             if (!self.link.sendWiped(f, o.type == .hello)) return self.close(.linkLost);
             self.took = true;
             self.waiting -= f.len - config.header_bytes;
-            const done: ?Out = if (o.at < front.len + bytes.len) null else self.outbox.orderedRemove(i);
-            if (self.head(lane) != null) self.turns.appendAssumeCapacity(lane);
-            const sent = done orelse continue;
+            const sent = self.outbox.took(self.gpa, lane, o.at >= front.len + bytes.len) orelse continue;
             freeOut(self.gpa, sent);
             if (self.owner.sent) |tell| tell(self.owner.ctx, sent.type, sent.stream);
         }
@@ -214,9 +174,7 @@ pub const Endpoint = struct {
         if (self.closed) return;
         self.closed = true;
         self.close_code = code;
-        for (self.outbox.items) |o| freeOut(self.gpa, o);
-        self.outbox.clearRetainingCapacity();
-        self.turns.clearRetainingCapacity();
+        self.outbox.clear(self.gpa);
         self.waiting = 0;
         self.rx.clear();
         self.owner.closed(self.owner.ctx, code);

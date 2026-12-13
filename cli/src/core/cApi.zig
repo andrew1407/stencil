@@ -30,7 +30,7 @@ pub extern fn stencil_cli_applyFilter(mode: [*c]const u8, data: [*c]u8, pixelCou
 pub extern fn stencil_cli_filterName(mode: [*c]const u8) [*c]const u8;
 pub extern fn stencil_cli_applyContour(data: [*c]u8, width: c_int, height: c_int) void;
 pub extern fn stencil_cli_rasterizeLine(buf: [*c]u8, w: c_int, h: c_int, pts: [*c]const f64, nPts: c_int, color: [*c]const u8, thickness: f64, pointSize: f64, style: [*c]const u8, locked: c_int, fillColor: [*c]const u8, pointColor: [*c]const u8) void;
-pub extern fn stencil_cli_layoutCaps(lines: [*c]c_int, linePoints: [*c]c_int, points: [*c]c_int) void;
+pub extern fn stencil_cli_layoutCaps(lines: [*c]c_int, linePoints: [*c]c_int, points: [*c]c_int, bytes: [*c]c_int) void;
 pub extern fn stencil_cli_historyCaps(steps: [*c]c_int, points: [*c]c_int) void;
 pub extern fn stencil_cli_mergeLinesKeep(sNums: [*c]const f64, sNumsLen: c_int, sText: [*c]const u8, sTextLen: c_int, lNums: [*c]const f64, lNumsLen: c_int, lText: [*c]const u8, lTextLen: c_int, keep: [*c]u8, keepCap: c_int) c_int;
 pub extern fn stencil_cli_validateFormula(expr: [*c]const u8, @"var": c_int) c_int;

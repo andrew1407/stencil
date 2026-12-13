@@ -22,13 +22,7 @@ const terminal = @import("console/screen/terminal.zig");
 
 /// A panic hands the terminal back before it reports: raw mode, the alternate screen and
 /// mouse tracking would otherwise outlive the process.
-pub const panic = std.debug.FullPanic(panicRestoring);
-
-fn panicRestoring(msg: []const u8, first_trace_addr: ?usize) noreturn {
-    // The console, and so a held terminal, exists only on POSIX.
-    if (builtin.os.tag != .windows) terminal.restoreTerminal();
-    std.debug.defaultPanic(msg, first_trace_addr);
-}
+pub const panic = std.debug.FullPanic(terminal.restoringPanic(std.debug.defaultPanic));
 
 pub fn main(init: std.process.Init) !void {
     // Colour off when NO_COLOR is set; the severity prefixes also need stderr (the human
@@ -51,8 +45,8 @@ pub fn main(init: std.process.Init) !void {
         std.process.exit(2);
     };
     // A launch URI given as the input stands for the flags it carries (contracts/launch/).
-    _ = args.expandLaunchUri(arena, &opts) catch {
-        logo.err(messages.launch_source_clash, .{});
+    _ = args.expandLaunchUri(arena, &opts) catch |e| {
+        if (e == error.LaunchLinksOff) logo.err(messages.launch_links_off, .{}) else logo.err(messages.launch_source_clash, .{});
         std.process.exit(2);
     };
     opts.env_tokens = .{

@@ -40,6 +40,7 @@ set(STENCIL_CLI_SOURCES
 set(STENCIL_GUI_SOURCES
   src/app/MainWindow.cpp
   src/app/setup/WindowAssemblySignals.cpp
+  src/app/setup/WindowAssemblyPanel.cpp
   src/app/events/popover/MainWindowPopover.cpp
   src/app/events/popover/PopoverControllerExec.cpp
   src/app/events/popover/popoverFlight.cpp
@@ -74,6 +75,7 @@ set(STENCIL_GUI_SOURCES
   src/app/chrome/MainWindowDockChrome.cpp
   src/app/view/MainWindowEditorView.cpp
   src/app/theme/MainWindowTheme.cpp
+  src/app/theme/ThemePainterPaint.cpp
   src/app/theme/ThemePainter.cpp
   src/app/theme/ThemePainterIcons.cpp
   src/app/theme/ThemePainterFaces.cpp
@@ -152,7 +154,8 @@ set(STENCIL_GUI_SOURCES
   src/app/project/ProjectHostName.cpp
   src/app/project/ProjectTitleController.cpp
   src/app/project/ProjectTitleControllerEdit.cpp
-  src/app/view/MainWindowRefresh.cpp
+  src/app/view/MainWindowActionGate.cpp
+  src/app/view/ActionGate.cpp
   src/app/ScriptHost.cpp
   src/app/ScriptHostLaunch.cpp
   src/app/scriptRun.cpp
@@ -172,6 +175,7 @@ set(STENCIL_GUI_SOURCES
   src/app/setup/DropHintFold.cpp
   src/app/setup/WindowAssembly.cpp
   src/app/setup/WindowAssemblyChat.cpp
+  src/app/setup/WindowAssemblyChatShare.cpp
   src/app/setup/WindowAssemblyPictures.cpp
   src/app/setup/WindowAssemblyState.cpp
   src/app/setup/WindowAssemblyWidgets.cpp
@@ -214,8 +218,8 @@ set(STENCIL_GUI_SOURCES
   src/app/logo/LogoLineAims.cpp
   src/app/theme/ThemePainterSkins.cpp
   src/app/theme/ThemePainterSkinScene.cpp
-  src/app/theme/ThemePainterLens.cpp
-  src/app/theme/ThemeLens.cpp
+  src/app/theme/lens/ThemePainterLens.cpp
+  src/app/theme/lens/ThemeLens.cpp
   src/app/meta/DockZonesOverlay.cpp
   src/app/meta/DataExportController.cpp
   src/app/meta/DataExportImage.cpp
@@ -223,8 +227,9 @@ set(STENCIL_GUI_SOURCES
   src/app/remote/RemoteSyncController.cpp
   src/app/remote/RemoteSyncControllerResult.cpp
   src/app/pair/PairController.cpp
-  src/app/pair/MainWindowPair.cpp
-  src/app/pair/MainWindowPairBacking.cpp
+  src/app/pair/window/MainWindowPair.cpp
+  src/app/pair/window/PairWindow.cpp
+  src/app/pair/window/PairWindowBacking.cpp
   src/app/pair/PairControllerInvites.cpp
   src/app/pair/PairControllerNotices.cpp
   src/app/pair/PairControllerFollow.cpp

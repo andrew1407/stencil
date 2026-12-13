@@ -177,7 +177,8 @@ namespace stencil::gui {
     w->setProperty(HEADED, show);
     auto* anim = w->findChild<QVariantAnimation*>(QLatin1String(SLIDE_NAME), Qt::FindDirectChildrenOnly);
     if (!dlg->isVisible() || !w->parentWidget() || !w->parentWidget()->isVisible() || support::motionReduced()) {
-      if (anim) anim->stop();
+      // Run to its end, never stopped: only `finished` lets go of the window height a slide holds.
+      if (anim && anim->state() == QAbstractAnimation::Running) anim->setCurrentTime(anim->duration());
       release(w, show);
       if (dlg->isVisible()) PairDialog::fitToPage(dlg, tabs, false);
       return true;

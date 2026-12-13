@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createStencil, makeApp, called, lastCall } from '../helpers/stencilApiRig.js';
+import { createStencil, cropApp, makeApp, called, lastCall } from '../helpers/stencilApiRig.js';
 import { CROP_EDGE_SLACK_PX } from '../../js/console/api/cropApi.js';
 import constants from '../../../common/config/constants.json' with { type: 'json' };
 
@@ -28,15 +28,7 @@ test('crop throws without an image, and otherwise commits a rect via applyCrop',
   assert.throws(() => stencil.crop({ x1: 10 }), /No image loaded/);
 
   // Loaded image: provide the geometry crop() reads, assert applyCrop gets a numeric rect.
-  const app2 = makeApp({
-    originalImage: {},
-    cropRect: { x: 0, y: 0, width: 100, height: 100 },
-    effectiveOriginalDims: () => ({ width: 200, height: 200 }),
-    getPageDimensions: () => ({ width: 21, height: 29.7 }),
-    canvas: { width: 200, height: 200 },
-    defaultCropRect: () => ({ x: 0, y: 0, width: 200, height: 200 }),
-    applyCrop: function (rect, opts) { this.calls.push(['applyCrop', rect, opts]); },
-  });
+  const app2 = cropApp({ x: 0, y: 0, width: 100, height: 100 });
   const stencil2 = createStencil(app2);
   assert.equal(stencil2.crop({ x1: 10, x2: 90 }), stencil2);
   const [, rect, opts] = lastCall(app2, 'applyCrop');
@@ -45,15 +37,7 @@ test('crop throws without an image, and otherwise commits a rect via applyCrop',
 });
 
 test('crop derives the missing axis from the page proportion when only one axis is given', () => {
-  const makeCropApp = () => makeApp({
-    originalImage: {},
-    cropRect: { x: 5, y: 7, width: 100, height: 100 },
-    effectiveOriginalDims: () => ({ width: 2000, height: 2000 }),
-    getPageDimensions: () => ({ width: 21, height: 29.7 }),   // A4 proportions
-    canvas: { width: 200, height: 200 },
-    defaultCropRect: () => ({ x: 0, y: 0, width: 200, height: 200 }),
-    applyCrop: function (rect, o) { this.calls.push(['applyCrop', rect, o]); },
-  });
+  const makeCropApp = () => cropApp({ x: 5, y: 7, width: 100, height: 100 }, { image: 2000, canvas: 200, full: 200 });
   const near = (a, b) => Math.abs(a - b) < 0.5;
 
   // Only the x axis is given, so height = width × (29.7 / 21) for portrait and the unspecified y
@@ -116,15 +100,7 @@ test('crop({ scale }) scales the rect about its centre via applyCrop; rejects no
 });
 
 test('crop refuses an edge outside the image (core cropSpec twin) and a non-finite aspect', () => {
-  const makeCropApp = () => makeApp({
-    originalImage: {},
-    cropRect: { x: 0, y: 0, width: 100, height: 100 },
-    effectiveOriginalDims: () => ({ width: 100, height: 100 }),
-    getPageDimensions: () => ({ width: 21, height: 29.7 }),
-    canvas: { width: 100, height: 100 },
-    defaultCropRect: () => ({ x: 0, y: 0, width: 100, height: 100 }),
-    applyCrop: function (rect, o) { this.calls.push(['applyCrop', rect, o]); },
-  });
+  const makeCropApp = () => cropApp({ x: 0, y: 0, width: 100, height: 100 }, { image: 100 });
   for (const spec of [{ y2: '-200%' }, { x1: '0px', x2: '101px' }, { x1: -20 }]) {
     const app = makeCropApp();
     assert.throws(() => createStencil(app).crop(spec), /lies outside the image/, JSON.stringify(spec));
@@ -144,15 +120,7 @@ test('the crop edge slack is one value: constants.json, cropApi and core cropSpe
   assert.equal(CROP_EDGE_SLACK_PX, constants.LIMITS.cropEdgeSlackPx);
   const hpp = readFileSync(new URL('../../../core/parse/cropSpec.hpp', import.meta.url), 'utf8');
   assert.equal(Number(/CROP_EDGE_SLACK_PX\s*=\s*([0-9.eE+-]+)/.exec(hpp)?.[1]), CROP_EDGE_SLACK_PX);
-  const app = makeApp({
-    originalImage: {},
-    cropRect: { x: 0, y: 0, width: 100, height: 100 },
-    effectiveOriginalDims: () => ({ width: 100, height: 100 }),
-    getPageDimensions: () => ({ width: 21, height: 29.7 }),
-    canvas: { width: 100, height: 100 },
-    defaultCropRect: () => ({ x: 0, y: 0, width: 100, height: 100 }),
-    applyCrop: function (rect, o) { this.calls.push(['applyCrop', rect, o]); },
-  });
+  const app = cropApp({ x: 0, y: 0, width: 100, height: 100 }, { image: 100 });
   createStencil(app).crop({ x1: '0px', x2: `${100 + CROP_EDGE_SLACK_PX / 2}px` });
   assert.equal(called(app, 'applyCrop').length, 1);
   assert.throws(() => createStencil(app).crop({ x2: `${100 + CROP_EDGE_SLACK_PX * 10}px` }), /lies outside the image/);

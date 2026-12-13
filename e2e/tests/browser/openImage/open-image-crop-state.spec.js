@@ -3,7 +3,7 @@
 // Both used to drop the row (and the rect) while the picture stayed, so a ticked Crop
 // simply vanished. Desktop twin: OpenImageDialog::stalePreview / applyMode.
 import { test, expect } from '@playwright/test';
-import { SITE_URL } from '../../../helpers/boot.js';
+import { SITE_URL, stillBoxes } from '../../../helpers/boot.js';
 import { pngFile } from '../../../helpers/png.js';
 import { cropBox, cropRow, openModal, toggle } from '../../../helpers/openImage.js';
 
@@ -130,11 +130,11 @@ test.describe('Open Image crop rect persistence', () => {
     // waited out explicitly so it cannot still be in flight and race the state under test.
     await page.setInputFiles('#open-image-file', pngFile(900, 700, 'other.png'));
     await expect(page.locator('#open-image-preview-img')).toHaveJSProperty('complete', true, { timeout: 10_000 });
-    await page.waitForTimeout(200);
+    await stillBoxes(page, '#open-image-modal-overlay');
     await page.locator('#oi-tab-url').click();
     await expect(cropBox(page)).toBeVisible();
     await expect(page.locator('#open-image-preview-img')).toHaveJSProperty('complete', true, { timeout: 10_000 });
-    await page.waitForTimeout(200);
+    await stillBoxes(page, '#open-image-modal-overlay');
     const restored = await page.evaluate(readRel);
     expect(Math.abs(restored.x - dragged.x)).toBeLessThan(2);
     expect(Math.abs(restored.y - dragged.y)).toBeLessThan(2);

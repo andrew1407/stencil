@@ -35,7 +35,7 @@ namespace stencil::gui {
       return;
     }
     if (routedElsewhere(text)) return;
-    chatLastPrompt = turnBy.isEmpty() ? text : QString();   // a stopped turn offers this back as Retry; a guest's, none
+    keepForRetry(text);
     // Provider "none" = assistant off: the Configure-provider card + Retry, answered locally; `text` itself is the retry.
     if (h.llmSettings().provider == QLatin1String("none")) {
       chatDock->appendUser(text);
@@ -49,24 +49,10 @@ namespace stencil::gui {
     }
     h.ensureClient();
     // `peer`: a paired guest's message (§6c) — never the user's own words, and the host's staged pictures stay the host's.
-    llm::ChatMessage user{QStringLiteral("user"), text, {}, !turnBy.isEmpty()};
-    // A model that already rejected images this session stops receiving the auto-attached working image.
+    llm::ChatMessage user{QStringLiteral("user"), text, {}, !turnBy.isEmpty(), chatLastTyped};
     const llm::LlmSettings llmCfg = h.llmSettings();
     const QString llmKey = QStringList{llmCfg.provider, llmCfg.baseUrl, llmCfg.model, llmCfg.serverUrl}.join(QLatin1Char('|'));
-    const bool textOnlyModel = !chatTextOnlyKey.isEmpty() && chatTextOnlyKey == llmKey;
-    bool edgeMapRides = false;   // §7: the edge map goes with the snapshot, wire-only
-    if (!textOnlyModel && chatDock->useCurrentImage() && canvas->hasImage() && (!user.peer || turnPicture)) {
-      // Re-encode only when the rendered pixels changed (digest match reuses the downscale + PNG + base64).
-      const QImage rendered = canvas->renderToImage(/*withOverlay=*/true);
-      const QByteArray digest = imageDigest(rendered);
-      if (digest != chatImageDigest) {
-        chatImageEncoded = encodeChatImage(rendered);
-        chatEdgeMapEncoded = encodeEdgeMap(rendered);
-        chatImageDigest = digest;
-      }
-      user.images.append(chatImageEncoded);
-      edgeMapRides = true;
-    }
+    const bool edgeMapRides = attachWorkingImage(user, llmKey);   // §7: the edge map goes with the snapshot, wire-only
     const QList<QImage> staged = user.peer ? std::exchange(turnImages, {}) : chatDock->attachedImages();
     for (const QImage& img : staged) user.images.append(encodeChatImage(img));
     // USER attachments only (the working image rides every turn, §7). Kept across turns: a plan on an empty canvas adopts them.
@@ -87,40 +73,7 @@ namespace stencil::gui {
     chatMirrorPending(true);
     chatDock->setBusy(true);
     chatMirrorBusy(true);
-    QPointer<ChatSessionController> self(this);
-    const bool hadImages = !user.images.isEmpty();
-    // §7 edge map: WIRE copy only, never chatHistory — never replayed or persisted.
-    QVector<llm::ChatMessage> wire = wireChatMessages();
-    QString suffix = chatSystemSuffix();
-    if (edgeMapRides) {
-      wire.last().images.insert(1, chatEdgeMapEncoded);
-      suffix += QLatin1Char(' ') + QString::fromUtf8(EDGE_MAP_SUFFIX);
-    }
-    llmClient->chat(h.llmSettings(), wire, suffix,
-                     [self, hadImages, llmKey](llm::LlmReply reply) {
-                       if (!self) return;  // window closed while in flight
-                       // Text-only model rejected the images: strip them from the history, remember the model, retry ONCE.
-                       if (!reply.ok && hadImages && !self->chatStopRequested &&
-                           reply.error.contains(QLatin1String("multimodal"), Qt::CaseInsensitive)) {
-                         self->chatTextOnlyKey = llmKey;
-                         for (auto& m : self->chatHistory) m.images.clear();
-                         self->chatNote(QStringLiteral(
-                             "This model is text-only — the image was not sent; retrying without it. "
-                             "Pick a vision model to chat about the picture itself."));
-                         self->llmClient->chat(
-                             self->h.llmSettings(), self->wireChatMessages(),
-                             self->chatSystemSuffix(), [self](llm::LlmReply retry) {
-                               if (!self) return;
-                               self->chatDock->setBusy(false);
-                               self->chatMirrorBusy(false);
-                               self->onChatReply(retry);
-                             });
-                         return;
-                       }
-                       self->chatDock->setBusy(false);
-                       self->chatMirrorBusy(false);
-                       self->onChatReply(reply);
-                     });
+    sendChatTurn(!user.images.isEmpty(), edgeMapRides, llmKey);
   }
 
   // §7 shape test: continue once when the actions CONTAIN a load op and drew NO layout. Browser twin: controller.js planLoadsWithoutTracing.
@@ -188,6 +141,12 @@ namespace stencil::gui {
     chatHeldReply.clear();
     chatHeldWarnings.clear();
     chatHeldNotes.clear();
+  }
+
+  // A stopped turn offers its text back as Retry (a guest's, none), typed or not as it was sent (§10's echo guard).
+  void ChatSessionController::keepForRetry(const QString& text) {
+    chatLastPrompt = turnBy.isEmpty() ? text : QString();
+    chatLastTyped = turnBy.isEmpty() && !chatDock->property(chatdock::NEXT_UNTYPED_PROPERTY).toBool();
   }
 
   // A paired guest while its host's chat shows (§6c): the host answers; nothing here is asked or logged.

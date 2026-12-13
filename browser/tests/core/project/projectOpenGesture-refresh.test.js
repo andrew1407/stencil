@@ -75,8 +75,12 @@ test('a single-row removal retires its key with the row', () => {
   assert.match(src, /const retireKey = \(key\) => \{\s*\n\s*doomed\.add\(key\);\s*\n\s*selected\.delete\(key\);\s*\n\s*updateBatchBar\(\);/);
   // Every leaveThenRemove of ONE row is preceded by its retireKey, and the undo waits for
   // that path's settle render — never for the box collapse alone.
-  assert.equal((src.match(/const revive = retireKey\(/g) || []).length, 4);
-  assert.equal((src.match(/await settle\(\);\s*\n\s*revive\(\);/g) || []).length, 4);
+  // The two local removals hold their own; both server deletes go through leaveThenDelete (list/rowMotion.js),
+  // whose settle and revive run whether the server took the delete or refused it.
+  assert.equal((src.match(/const revive = retireKey\(/g) || []).length, 2);
+  assert.equal((src.match(/leaveThenDelete\(\{ row: rowById\(meta\.id\), beginRemoval, retire: \(\) => retireKey\(remoteKey\(meta\)\),/g) || []).length, 2);
+  assert.match(src, /const revive = retire\(\);[\s\S]*?\} catch \(err\) \{ failed = err; \}\s*\n\s*await settle\(\);\s*\n\s*revive\(\);/);
+  assert.equal((src.match(/await settle\(\);\s*\n\s*revive\(\);/g) || []).length, 3);
 });
 
 // A project row comes apart in the same sand as a connection row — the finer grain and tighter
@@ -85,7 +89,7 @@ test('project rows scatter on the shared list-row grain and throw', () => {
   const src = projectsModalSource();
   // Every site leaves through rowLeave (list/rowMotion.js), the one road to leaveThenRemove.
   const removals = (src.match(/\browLeave\((?!el, opts)/g) || []).length;
-  assert.ok(removals >= 6, `every removal site (${removals})`);
+  assert.ok(removals >= 5, `every removal site (${removals})`);
   assert.match(src, /export function rowLeave\(el, opts = \{\}\) \{[\s\S]*?return leaveThenRemove\(el,/);
   // …and each one takes the shared recipe on this list's card clock, nothing hand-rolled.
   assert.equal((src.match(/rowLeaveDust\([^)]*ITEM_DUST_MS\)/g) || []).length, removals);

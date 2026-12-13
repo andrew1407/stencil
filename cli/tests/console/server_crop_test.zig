@@ -1,6 +1,7 @@
 //! A fetched or pulled server layout's cropRect as the console adopts it (layoutJson.parseLayoutInto):
-//! the canonical {x,y,w,h} every GUI writes, the legacy {width,height}, and canonical winning when
-//! both are there — the spellings common/fixtures/layout/payload.json pins.
+//! {x,y,w,h}, the spelling every GUI writes and common/fixtures/layout/payload.json pins; the legacy
+//! {width,height} older uploads carry still reads (canonical keys winning); a rect missing a member is
+//! no crop (the whole rotated original).
 const std = @import("std");
 const layoutJson = @import("../../src/console/session/layoutJson.zig");
 const EditState = @import("../../src/console/session/state.zig").EditState;
@@ -30,10 +31,12 @@ test "a server layout's canonical cropRect {x,y,w,h} keeps its size" {
     try testing.expect(w.walked > 0);
 }
 
-test "a legacy {width,height} cropRect still reads, and canonical wins when both are named" {
+test "a legacy {width,height} cropRect still reads, canonical wins when both are named, one missing a member is no crop" {
     const legacy = (try cropOf("{\"cropRect\":{\"x\":75,\"y\":0,\"width\":362,\"height\":512}}")).?;
+    try testing.expectEqual(@as(i32, 75), legacy.x);
     try testing.expectEqual(@as(i32, 362), legacy.w);
     try testing.expectEqual(@as(i32, 512), legacy.h);
+    try testing.expect((try cropOf("{\"cropRect\":{\"x\":0,\"y\":0,\"w\":40}}")) == null);
     const both = (try cropOf("{\"cropRect\":{\"x\":0,\"y\":0,\"w\":40,\"h\":30,\"width\":9,\"height\":9}}")).?;
     try testing.expectEqual(@as(i32, 40), both.w);
     try testing.expectEqual(@as(i32, 30), both.h);

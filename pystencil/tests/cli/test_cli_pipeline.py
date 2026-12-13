@@ -13,7 +13,7 @@ import os
 from pystencil import cli
 from pystencil import codecs
 
-from tests.helpers.clicase import _PipelineCase
+from tests.helpers.clicase import _ArgvCase, _PipelineCase
 
 
 class CliPipelineTest(_PipelineCase):
@@ -28,14 +28,6 @@ class CliPipelineTest(_PipelineCase):
     w, h, _ = codecs.decode(raw)
     self.assertEqual((w, h), (40, 30))
 
-  def test_blank_with_bw_filter(self) -> None:
-    # `--blank 40 30 --filter bw out.png` runs the filter and writes the image.
-    out = self._path("bw.png")
-    self._run(["--blank", "40", "30", "--filter", "bw", out])
-    with open(out, "rb") as fh:
-      w, h, _ = codecs.decode(fh.read())
-    self.assertEqual((w, h), (40, 30))
-
   def test_save_layout_json_contains_image_width(self) -> None:
     # `--blank 40 30 --save-layout lay.json` writes a JSON layout file.
     lay = self._path("lay.json")
@@ -47,31 +39,6 @@ class CliPipelineTest(_PipelineCase):
     parsed = json.loads(text)
     self.assertEqual(parsed["imageWidth"], 40)
     self.assertEqual(parsed["imageHeight"], 30)
-
-  def test_save_layout_dot_json_passthrough(self) -> None:
-    # A path ending in .json is written verbatim (path semantics, /layout parity).
-    lay = self._path("exact.json")
-    self._run(["--blank", "20", "20", "--save-layout", lay])
-    self.assertTrue(os.path.exists(lay))
-
-  def test_save_layout_directory_prefix(self) -> None:
-    # A non-.json path is a directory/prefix → "<dir>/<project>.json"; the
-    # project name for a blank source is "blank".
-    subdir = self._path("layouts")
-    os.makedirs(subdir, exist_ok=True)
-    self._run(["--blank", "20", "20", "--save-layout", subdir])
-    expected = os.path.join(subdir, "blank.json")
-    self.assertTrue(os.path.exists(expected), "expected %s" % expected)
-    with open(expected, "r", encoding="utf-8") as fh:
-      self.assertIn("imageWidth", fh.read())
-
-  def test_no_source_is_an_error(self) -> None:
-    # With neither --input nor --blank the pipeline reports an error.
-    err = io.StringIO()
-    with contextlib.redirect_stderr(err):
-      code = cli.main([self._path("nope.png")])
-    self.assertNotEqual(code, 0)
-    self.assertIn("error:", err.getvalue())
 
   def test_consume_blank_leading_format_token(self) -> None:
     # `[format] [w h] [color]`: a case-insensitive named format leads; a colour
@@ -100,11 +67,36 @@ class CliPipelineTest(_PipelineCase):
     # `--blank` and `/blank` read the same tokens through the same type.
     self.assertEqual(cli.BlankSpec.from_arg("b5 pink"), cli.BlankSpec.parse(["b5", "pink"]))
 
-  def test_blank_named_format_writes_that_page(self) -> None:
-    # `--blank b5 out.png` sizes the page from the B5 table entry (17.6×25cm @96dpi).
+  def test_named_page_filter_and_layout_directory_reach_the_editor(self) -> None:
+    # One argv run per flag the editor owns the meaning of: `--blank b5` sizes the page from
+    # the B5 entry (test_editor_layout: named pages), `--filter bw` greys a red page
+    # (test_editor: bw), and a non-.json `--save-layout` is a directory taking
+    # "<dir>/blank.json" (test_editor_layout: save-layout paths).
     from pystencil.core import get_core
 
-    out = self._path("b5.png")
-    stderr = self._run(["--blank", "b5", out])
+    out, subdir = self._path("b5.png"), self._path("layouts")
+    os.makedirs(subdir, exist_ok=True)
+    stderr = self._run(["--blank", "b5", "red", "--filter", "bw", "--save-layout", subdir, out])
     w, h = get_core().default_blank_size_px(17.6, 25.0)
     self.assertIn("wrote %s (%dx%d)" % (out, w, h), stderr)
+    with open(out, "rb") as fh:
+      dw, dh, rgba = codecs.decode(fh.read())
+    self.assertEqual((dw, dh), (w, h))
+    r, g, b, a = rgba[:4]
+    self.assertEqual((r, g, b), (r, r, r), "bw left colour in the pixel")
+    self.assertNotEqual(r, 255, "the red page was written unfiltered")
+    self.assertEqual(a, 255)
+    with open(os.path.join(subdir, "blank.json"), "r", encoding="utf-8") as fh:
+      parsed = json.load(fh)
+    self.assertEqual((parsed["imageWidth"], parsed["imageHeight"]), (w, h))
+
+
+class CliNoSourceTest(_ArgvCase):
+  def test_no_source_is_an_error(self) -> None:
+    # With neither --input nor --blank the pipeline reports an error.
+    err = io.StringIO()
+    with contextlib.redirect_stderr(err):
+      code = cli.main([self._path("nope.png")])
+    self.assertNotEqual(code, 0)
+    self.assertIn("error:", err.getvalue())
+

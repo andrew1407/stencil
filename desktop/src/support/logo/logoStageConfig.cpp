@@ -57,21 +57,8 @@ namespace stencil::support {
       if (a.size() == 2) { out[0] = a.at(0).toDouble(out[0]); out[1] = a.at(1).toDouble(out[1]); }
     }
 
-    LogoStageConfig parseConfig() {
-      LogoStageConfig c;
-      QFile f(":/config/logoStage.json");
-      if (!f.open(QIODevice::ReadOnly)) return c;
-      const QJsonObject root = QJsonDocument::fromJson(f.readAll()).object();
-      c.holdMs = root.value("holdMs").toInt(c.holdMs);
-      c.typeGapMs = root.value("typeGapMs").toInt(c.typeGapMs);
-      c.toast = root.value("toast").toString();
-      c.toastGold = root.value("toastGold").toString();
-      c.toastInk = root.value("toastInk").toString();
-      c.toastGlow = root.value("toastGlow").toString();
-      const QJsonObject shows = root.value("shows").toObject();
-      for (auto it = shows.begin(); it != shows.end(); ++it) {
-        if (const auto show = readShow(it.key(), it.value().toObject())) c.shows.push_back(*show);
-      }
+    // The stage geometry and its timings, the halo glow and the sun's spokes.
+    void readStageKeys(const QJsonObject& root, LogoStageConfig& c) {
       const QJsonObject st = root.value("stage").toObject();
       c.logoShare = st.value("logoShare").toDouble(c.logoShare);
       c.bounceBigShare = st.value("bounceBigShare").toDouble(c.bounceBigShare);
@@ -101,6 +88,10 @@ namespace stencil::support {
       c.sunAlphaMax = s.value("alphaMax").toDouble(c.sunAlphaMax);
       c.sunSoftWidthShare = s.value("softWidthShare").toDouble(c.sunSoftWidthShare);
       c.sunBrightWidthShare = s.value("brightWidthShare").toDouble(c.sunBrightWidthShare);
+    }
+
+    // The cloud, the bounce, the follow / escape / fly physics and the pink heart.
+    void readMotionKeys(const QJsonObject& root, LogoStageConfig& c) {
       const QJsonObject cl = root.value("cloud").toObject();
       c.cloudRate = cl.value("rate").toDouble(c.cloudRate);
       readPair(cl, "lifeMs", c.cloudLifeMs);
@@ -138,6 +129,25 @@ namespace stencil::support {
       c.heartThickness = p.value("heartThickness").toDouble(c.heartThickness);
       c.heartInsetShare = p.value("heartInsetShare").toDouble(c.heartInsetShare);
       c.heartPoints = p.value("heartPoints").toInt(c.heartPoints);
+    }
+
+    LogoStageConfig parseConfig() {
+      LogoStageConfig c;
+      QFile f(":/config/logoStage.json");
+      if (!f.open(QIODevice::ReadOnly)) return c;
+      const QJsonObject root = QJsonDocument::fromJson(f.readAll()).object();
+      c.holdMs = root.value("holdMs").toInt(c.holdMs);
+      c.typeGapMs = root.value("typeGapMs").toInt(c.typeGapMs);
+      c.toast = root.value("toast").toString();
+      c.toastGold = root.value("toastGold").toString();
+      c.toastInk = root.value("toastInk").toString();
+      c.toastGlow = root.value("toastGlow").toString();
+      const QJsonObject shows = root.value("shows").toObject();
+      for (auto it = shows.begin(); it != shows.end(); ++it) {
+        if (const auto show = readShow(it.key(), it.value().toObject())) c.shows.push_back(*show);
+      }
+      readStageKeys(root, c);
+      readMotionKeys(root, c);
       return c;
     }
   }  // namespace

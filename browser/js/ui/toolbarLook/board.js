@@ -88,9 +88,9 @@ export const wireBoard = (root, { onChange = () => {} } = {}) => {
       if (shouldKeep && t && t !== sec.title) commit({ sections: layout.sections.map((s) => (s === sec ? { ...s, title: t } : s)) });
       else render();
     };
-    input.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') { e.preventDefault(); finish(true); }
-      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finish(false); }
+    input.addEventListener('keydown', (e) => {   // a key that confirms or drops an IME candidate is the composition's
+      if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); finish(true); }
+      if (e.key === 'Escape' && !e.isComposing) { e.preventDefault(); e.stopPropagation(); finish(false); }
     });
     input.addEventListener('blur', () => finish(true));
   };

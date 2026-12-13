@@ -17,10 +17,11 @@ _PIXEL_WIDTH, _PIXEL_HEIGHT = 0xB0, 0xBA
 
 def frame_size(media_type: str, data: bytes) -> Any:
   """``(width, height)`` of ``data`` as ``media_type`` when its header names one, else None."""
+  # A view, so stepping over a box or an element (an `mdat`, a Cluster) copies none of it.
   if media_type == "video/mp4":
-    size = _mp4_boxes(data, 0)
+    size = _mp4_boxes(memoryview(data), 0)
   elif media_type == "video/webm":
-    w, h = _webm_elements(data, 0)
+    w, h = _webm_elements(memoryview(data), 0)
     size = (w, h) if w is not None and h is not None else None
   else:
     size = image_dimensions(data)

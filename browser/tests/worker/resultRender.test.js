@@ -91,14 +91,22 @@ test('the job is a snapshot: edits after the capture never reach the result', as
   assert.equal(await text(await resultPngBytes(job)), before);
 });
 
-test('a worker that fails paints the result on this thread instead', async () => {
+// The module keeps its one worker, so the failure is the live worker's own answer to the task.
+test('a worker task that fails paints the result on this thread instead, and the next one goes to the worker again', async () => {
   const app = makeApp();
   const inline = await text(await resultPngBytes(restingJob(app)));
-  class FailingWorker extends BridgedWorker {
-    postMessage(msg) { queueMicrotask(() => this.onmessage({ data: { id: msg.id, ok: false, error: 'oom' } })); }
-  }
-  globalThis.Worker = FailingWorker;
+  globalThis.Worker = BridgedWorker;
+  await resultPngBytes(restingJob(app));
+  const live = BridgedWorker.live;
+  let refused = 0;
+  live.postMessage = (msg) => { refused++; queueMicrotask(() => live.onmessage({ data: { id: msg.id, ok: false, error: 'oom' } })); };
+  try {
+    assert.equal(await text(await resultPngBytes(restingJob(app))), inline);
+    assert.equal(refused, 1, 'the worker was asked, and said no');
+  } finally { delete live.postMessage; }
+  posted = [];
   assert.equal(await text(await resultPngBytes(restingJob(app))), inline);
+  assert.equal(posted.length, 1, 'one failed task retires nothing');
 });
 
 test('the thumbnail composed in the worker is the inline one: the result, halved down to 480px', async () => {

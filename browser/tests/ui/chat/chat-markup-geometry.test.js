@@ -44,7 +44,7 @@ test('resizeFloatRect: each edge/corner resizes with the opposite edge anchored'
   const min = resizeFloatRect(r, 'w', 999, 0, vw, vh);
   assert.deepStrictEqual(min, { x: 400 + 360 - FLOAT_MIN_W, y: 300, w: FLOAT_MIN_W, h: 300 });
   const minN = resizeFloatRect(r, 'n', 0, 999, vw, vh);
-  assert.deepStrictEqual(minN, { x: 400, y: 300 + 300 - FLOAT_MIN_H, w: FLOAT_MIN_H === 220 ? 360 : 360, h: FLOAT_MIN_H });
+  assert.deepStrictEqual(minN, { x: 400, y: 300 + 300 - FLOAT_MIN_H, w: 360, h: FLOAT_MIN_H });
   // Growing stops at the viewport: the moving edge is clamped, the anchor stays.
   assert.deepStrictEqual(resizeFloatRect(r, 'e', 9999, 0, vw, vh), { x: 400, y: 300, w: vw - 400, h: 300 });
   assert.deepStrictEqual(resizeFloatRect(r, 'w', -9999, 0, vw, vh), { x: 0, y: 300, w: 760, h: 300 });

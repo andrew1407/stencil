@@ -141,7 +141,7 @@ namespace stencil::net::pair {
     if (inflated != InflateResult::OK) return failed(reason, "inflate");
     if (json.size() != qsizetype(declared)) return failed(reason, "length");
     QJsonObject v;
-    if (!parseObject(json, v, config().caps.maxJsonDepth)) return failed(reason, "json");
+    if (!parseObject(json, v)) return failed(reason, "json");
     return normalize(kind, v, payload, reason);
   }
 

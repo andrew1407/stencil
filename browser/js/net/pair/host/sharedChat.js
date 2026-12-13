@@ -70,10 +70,10 @@ export class SharedChat {
     };
   }
 
+  // A replaced entry keeps its place (§6c): a Map's set on a held key leaves its order alone.
   #keep(msg) {
     if (msg.id < 1) return;
     const was = this.#entries.get(msg.id);
-    this.#entries.delete(msg.id);
     this.#entries.set(msg.id, msg);
     let gone = was ? was.images.filter((p) => !msg.images.some((q) => q.id === p.id)) : [];
     while (this.#entries.size > PAIR.caps.maxChatEntries) {

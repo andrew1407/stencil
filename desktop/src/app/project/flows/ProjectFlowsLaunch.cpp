@@ -47,11 +47,15 @@ namespace stencil::gui {
         break;
       }
     }
-    // A drive-by link must not silently persist a connection to an unknown origin; known origins skip the prompt.
-    if (!known) {
+    // A drive-by link must not silently persist a connection to an unknown origin, nor act as another identity
+    // on a known one: a token other than the saved one is asked about too. A known origin on its own token skips.
+    const bool differs = known && !linkToken.isEmpty() && linkToken != saved.token;
+    if (!known || differs) {
       ConfirmSpec spec;
-      spec.title = intent.title;
-      spec.message = intent.message.arg(url);
+      spec.title = differs ? MainWindow::tr("Connect with another token") : intent.title;
+      spec.message = differs ? QStringLiteral("This link signs in to %1 with a token other than the one saved for it.\n"
+                                              "Connect with the link's token for this session?").arg(url)
+                             : intent.message.arg(url);
       spec.confirmLabel = MainWindow::tr("Connect");
       spec.confirmIcon = QStringLiteral("server");
       if (!confirmModal(w.window, spec)) return;
@@ -69,7 +73,7 @@ namespace stencil::gui {
       if (then) then(url);
     };
     // A link never replaces a saved credential: a differing token connects for this session only.
-    if (known && !linkToken.isEmpty() && linkToken != saved.token) {
+    if (differs) {
       mgr->connectSessionOnlyAsync(url, token, saved, landed);
       return;
     }

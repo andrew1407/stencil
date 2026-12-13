@@ -2,25 +2,11 @@
          a black rim on its drop, under the pointer or chosen the slanted green bar. The plate and the bar are painted
          under the control (vice/frames.cpp); the sheet keeps the geometry and the words: the legend's bold type in ink,
          pink on the bar. ── */
-      QToolButton, QToolButton:pressed, QToolButton:checked, QToolButton:disabled, QToolButton:checked:disabled,
-      QToolButton[zoomFit="true"], QToolButton#controlsPill, QToolButton#controlsPill:pressed, QToolButton#drawFaceBtn,
-      QToolButton[nameAffordance="true"], QToolButton[nameAffordance="true"]:pressed, QToolButton[nameAffordance="true"][open="true"],
-      QToolButton[nameAffordance="true"]:disabled, QToolButton[chatAccent="true"], QToolButton[chatAccent="true"]:pressed,
-      QToolButton[chatAccent="true"]:disabled, QToolButton[toolFill="accent"], QToolButton[toolFill="accent"]:pressed,
-      QToolButton[toolFill="danger"], QToolButton[toolFill="danger"]:pressed, QToolButton[toolFill="accent"]:disabled,
-      QToolButton[toolFill="danger"]:disabled, QToolButton[drawToggle="idle"], QToolButton[drawToggle="idle"]:pressed,
-      QToolButton[drawToggle="on"], QToolButton[drawToggle="on"]:pressed, QToolButton[drawToggle="idle"]:disabled,
-      QToolButton[drawToggle="on"]:disabled, QToolButton[toolGhostBox="true"], QToolButton[toolGhostBox="true"]:pressed,
-      QToolButton[toolGhostBox="true"]:checked, QToolButton[toolGhostBox="true"]:disabled,
-      QToolButton[toolGhostBox="true"]:checked:disabled {
+      %NEON_TOOLS% {
         color: %VC_INK%; background: transparent; border: 2px solid transparent; border-radius: 9px;
         font-family: Verdana, "DejaVu Sans", Geneva, sans-serif; font-weight: bold; text-transform: lowercase;
       }
-      QPushButton, QPushButton:pressed, QPushButton[accentCta="true"], QPushButton:disabled,
-      QPushButton[accentCta="true"]:disabled, QPushButton[successCta="true"], QPushButton[successCta="true"]:disabled,
-      QPushButton#dangerButton, QPushButton[dangerCta="true"], QPushButton#dangerButton:disabled,
-      QPushButton[dangerCta="true"]:disabled, QPushButton[primaryCta="true"], QPushButton[modalDangerGhost="true"],
-      QPushButton#chatSuggestChip, QPushButton#oiChooseBtn, QPushButton#cropAlbumBtn {
+      %NEON_PUSHES% {
         color: %VC_INK%; background: transparent; border: 2px solid transparent; border-radius: 9px;
         font-family: Verdana, "DejaVu Sans", Geneva, sans-serif; font-weight: bold; text-transform: lowercase;
       }
@@ -37,9 +23,7 @@
       QPushButton#chatConfigureCta { font-size: 12px; font-weight: bold; }
       QPushButton#chatConfigureCta:!hover:!pressed { color: %VC_INK%; }
       QPushButton#dangerButton:hover, QPushButton[dangerCta="true"]:hover, QToolButton[toolFill="danger"]:hover { color: %VC_INK%; }
-      QToolButton:disabled, QPushButton:disabled, QPushButton[accentCta="true"]:disabled, QPushButton[successCta="true"]:disabled,
-      QPushButton#dangerButton:disabled, QPushButton[dangerCta="true"]:disabled, QToolButton[toolFill="accent"]:disabled,
-      QToolButton[toolFill="danger"]:disabled, QToolButton[drawToggle="idle"]:disabled { color: %VC_DEAD_INK%; }
+      %NEON_DEAD% { color: %VC_DEAD_INK%; }
       /* A selector shows its value in the pink, as a pause menu's chosen setting; a dead one keeps its grey. */
       QComboBox:!editable, QComboBox:!editable:disabled {
         color: %VC_PINK%; background: transparent; border: 2px solid transparent; border-radius: 9px; padding: 5px 24px 5px 10px;

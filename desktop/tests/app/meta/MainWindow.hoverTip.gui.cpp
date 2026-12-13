@@ -1,5 +1,6 @@
 // MainWindow GUI e2e — The canvas hover tooltip hits what the browser's does (ui/tip/tooltipHover.js):
-// HIT.pointRadiusPx and HIT.lineRadiusPx over the zoom, hitTest.js's point order, the topmost line.
+// HIT.pointRadiusPx and HIT.lineRadiusPx over the zoom, hitTest.js's point order, the topmost line; a
+// huge line's rows trimmed to the screen.
 // Shared ground (helpers, the loaded window, the motion pins) is in MainWindow.gui.hpp.
 #include "../../MainWindow.gui.hpp"
 
@@ -83,6 +84,30 @@ class MainWindowGuiTest : public QObject {
     QVERIFY2(hitAt(win, 200, 151).isEmpty(), "a hidden stroke is never labelled");
     win.canvas->setShowLines(true);
     QVERIFY(hitAt(win, 200, 151).startsWith(QStringLiteral("line:0:")));
+  }
+
+  // Shift over a line of 20000 points formats only the rows the screen holds: the first points, numbered
+  // from 1, and a last row counting every point left out.
+  void shiftOverAHugeLineShowsWhatFitsAndCountsTheRest() {
+    MainWindow win(nullptr, false);
+    win.resize(1000, 760);
+    win.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&win));
+    QImage img(400, 300, QImage::Format_RGB32);
+    img.fill(Qt::white);
+    win.loadImageWithLayout(img, QJsonObject());
+    win.settings.tooltipEnabled = true;
+    std::vector<stencil::core::Point> zigzag;
+    for (int i = 0; i < 20000; ++i) zigzag.push_back(i % 2 ? stencil::core::Point{390, 290} : stencil::core::Point{10, 10});
+    win.canvas->setLines({lineOf(zigzag)});
+    win.setZoom(1.0);
+    win.parts.hoverTip.hideHoverTooltip();
+    win.parts.hoverTip.onHoverDetail(200, 150, QPoint(10, 10), Qt::ShiftModifier, /*immediate=*/true);
+    const stencil::gui::TipTable& shown = win.overlays.tooltip->shownTable();
+    QVERIFY(shown.rows.size() > 2 && shown.rows.size() < 1000);
+    QCOMPARE(shown.rows.first().first(), QStringLiteral("1"));
+    QCOMPARE(shown.rows[shown.rows.size() - 2].first(), QString::number(shown.rows.size() - 1));
+    QCOMPARE(shown.rows.last(), (QStringList{QStringLiteral("…"), QStringLiteral("%1 more").arg(20000 - (shown.rows.size() - 1))}));
   }
 
   // Ctrl/⌘ tapped twice over the canvas pins the coordinate readout with no key held (browser

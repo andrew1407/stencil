@@ -6,7 +6,6 @@ import { readFileSync } from 'node:fs';
 
 import { DOUBLE_CLICK_MS, DRAG_SLOP_PX } from '../../../js/core/project/openGesture.js';
 import { isTouchLike, TOUCH_MEDIA } from '../../../js/utils.js';
-import { COMPONENTS_CSS } from '../../helpers/css.js';
 import { mountContextMenu } from '../../helpers/ctxMenuMountRig.js';
 import { mountProjectsModal } from '../../helpers/projectsModalRig.js';
 import { projectsModalSource } from '../../helpers/moduleSource.js';
@@ -101,12 +100,7 @@ test('the touch rule is the app-wide media query, shared with the chat surfaces'
 test('constants + focus ring; the hold stays the reorder pickup, unstyled by us', () => {
   assert.strictEqual(DOUBLE_CLICK_MS, 250);
   assert.strictEqual(DRAG_SLOP_PX, 10);
-  const css = COMPONENTS_CSS;
-  assert.ok(css.includes('.project-row:focus-visible'), 'keyboard focus is visible');
-  assert.strictEqual(css.split('.project-row.project-holding').length - 1, 0,
-    'no press state of ours — the drag ghost is the hold feedback');
-  // The list still scrolls by finger and the drag pickup keeps its own dim state.
-  assert.ok(css.includes('touch-action: pan-y') && css.includes('.project-row.project-dragging'));
+  // The focus ring, no press state, the finger scroll and the drag dim: tests/ui/cssContracts/core.test.js.
   // The touch reorder engine still owns the hold (its own threshold, unchanged).
   const drag = readFileSync(new URL('../../../js/ui/canvas/touchDrag.js', import.meta.url), 'utf8');
   assert.ok(drag.includes('longPressMs = 280'), 'reorder pickup threshold untouched');
@@ -134,13 +128,7 @@ test('the hover preview renders larger than the thumbnail', () => {
   assert.match(src, /img\.style\.height = `\$\{Math\.round\(zoomSize\.nh \* scale\)\}px`/, 'height from the SAME factor');
   // Alt held doubles the glance — the factor rides both the zoom cap and the ceilings.
   assert.match(src, /const f = zoomAlt \? 2 : 1;/, 'the Alt factor is named');
-  const css = COMPONENTS_CSS;
-  // A hover preview is a GLANCE, not a lightbox: capped to a quarter of the width and a fifth of
-  // the height, with `width: auto` so the HEIGHT cap binds on portrait images.
-  const zoom = css.slice(css.indexOf('.project-thumb-zoom img {'));
-  assert.match(zoom.slice(0, 260), /max-width: 25vw/, 'capped to a quarter of the viewport width');
-  assert.match(zoom.slice(0, 260), /max-height: 20vh/, 'and a fifth of its height');
-  assert.match(zoom.slice(0, 260), /width: auto/, 'so the height cap binds on tall thumbnails');
+  // The CSS glance caps (25vw × 20vh, width: auto): tests/ui/cssContracts/core.test.js.
 });
 
 // canRefreshList is the shared gate — no rebuild mid-drag or while a removal is in flight:

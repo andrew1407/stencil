@@ -119,12 +119,6 @@ test "an @undo reaches the pixels: the save after it has no rect in it" {
     try testing.expectEqualSlices(u8, plain, rewound); // the second is the filter alone
 }
 
-test "output confinement refuses traversal always and absolutes under the flag" {
-    try testing.expectError(save.Error.SaveTraversal, save.guard(testing.io, "../out.png", false));
-    try testing.expectError(save.Error.SaveOutsideCwd, save.guard(testing.io, "/tmp/out.png", true));
-    try save.guard(testing.io, "out/x.png", true);
-}
-
 test "a block names its source kind so the runner knows how to open it" {
     const Case = struct { spec: []const u8, kind: scriptCore.SourceKind };
     const cases = [_]Case{

@@ -15,6 +15,7 @@ set(STENCIL_PROJECTS_DIALOG_SOURCES
   src/dialogs/projects/list/ProjectDragMenuMotion.cpp
   src/dialogs/projects/row/ProjectRowDelegate.cpp
   src/dialogs/projects/row/ProjectRowDelegateRow.cpp
+  src/dialogs/projects/row/projectRowPaint.cpp
   src/dialogs/projects/list/ProjectsBatchBar.cpp
   src/dialogs/projects/list/ProjectsFilter.cpp
   src/dialogs/projects/row/ProjectsHoverPreview.cpp
@@ -22,6 +23,7 @@ set(STENCIL_PROJECTS_DIALOG_SOURCES
   src/dialogs/projects/ProjectsRename.cpp
   src/dialogs/projects/row/projectsRowChrome.cpp
   src/dialogs/projects/row/ProjectsRowIcons.cpp
+  src/dialogs/projects/row/ProjectsRowEdits.cpp
   src/dialogs/projects/row/ProjectsRowMenu.cpp
   src/dialogs/projects/row/ProjectsRowHost.cpp
   src/dialogs/projects/row/ProjectsRowShare.cpp
@@ -40,16 +42,18 @@ set(STENCIL_CONNECTDIALOG_SOURCES
   src/dialogs/connect/ConnectDialogActions.cpp
   src/dialogs/connect/ConnectDialogAuth.cpp)
 
-# The Pairing window (dialogs/pair/): the band and the tabs.
+# The Pairing window (dialogs/pair/): the band and the tabs, and the Host page's parts (dialogs/pair/host/).
 set(STENCIL_PAIRDIALOG_SOURCES
   src/dialogs/pair/PairDialog.cpp
-  src/dialogs/pair/PairDialogInvites.cpp
-  src/dialogs/pair/PairDialogGuests.cpp
+  src/dialogs/pair/host/PairInviteCardsMint.cpp
+  src/dialogs/pair/host/PairInviteCards.cpp
   src/dialogs/pair/PairDialogCodes.cpp
   src/dialogs/pair/PairDialogAccess.cpp
-  src/dialogs/pair/PairDialogPeers.cpp
-  src/dialogs/pair/PairDialogShares.cpp
+  src/dialogs/pair/PairDialogWords.cpp
+  src/dialogs/pair/host/PairPeerList.cpp
+  src/dialogs/pair/host/PairShareList.cpp
   src/dialogs/pair/PairDialogTabs.cpp
+  src/dialogs/pair/PairJoinPage.cpp
   src/dialogs/pair/PairDialogRoles.cpp
   src/dialogs/pair/PairAdvancedTab.cpp
   src/dialogs/pair/PairWindowsSection.cpp

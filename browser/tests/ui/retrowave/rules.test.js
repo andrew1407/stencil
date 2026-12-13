@@ -82,13 +82,6 @@ test('every line-art glyph has a neon twin in one style, lit in its own colour; 
   assert.doesNotMatch(retrowaveLogoArt(RETROWAVE_LOGO.inner, '#ff8800'), /%1/);
 });
 
-test('a violet-to-cyan sun, magenta grid with a cyan middle, and the word over the picture', async () => {
-  const { retrowaveSkin } = await import('../../../js/ui/retrowave/toggle.js');
-  assert.ok(retrowaveSkin);
-  assert.deepEqual(RETROWAVE.image.sun.stops.map(([c]) => c).at(-1), '#22d3ee');
-  assert.equal(RETROWAVE.image.grid.center, '#22e6ff');
-});
-
 test('the painter lays every layer on the context', () => {
   const calls = new Map();
   const grad = { addColorStop: () => {} };

@@ -112,11 +112,16 @@ test('hot swap: same language keeps the instance and swaps callbacks; a new lang
   assert.strictEqual(sr.instances.length, 2);
 });
 
-test('a refused level meter does not stop recognition', () => {
+// The meter refuses asynchronously: what it must not do is judged after its rejection has landed.
+test('a refused level meter does not stop recognition', async () => {
   const { sr, engine, meter, session, log } = makeEngine();
   meter.fail = true;
   engine.start(session());
   sr.last.fire.start();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.strictEqual(meter.started, 1, 'the meter was asked');
   assert.strictEqual(engine.listening, true);
   assert.deepStrictEqual(log.errors, []);
+  sr.last.fire.result([{ text: 'still heard', isFinal: true }]);
+  assert.strictEqual(log.transcripts.at(-1).text, 'still heard');
 });

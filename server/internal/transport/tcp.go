@@ -76,7 +76,7 @@ func (t *tcpConn) Read(ctx context.Context) ([]byte, error) {
 }
 
 // readFrame collects one line into a fresh slice, refusing it as soon as it outgrows the read limit; a
-// final unterminated line at EOF still counts as a frame.
+// final unterminated line at EOF still counts as a frame, under the same limit.
 func (t *tcpConn) readFrame() ([]byte, error) {
 	limit := int(t.limit.Load())
 	var out []byte
@@ -91,6 +91,8 @@ func (t *tcpConn) readFrame() ([]byte, error) {
 			return out[:len(out)-1], nil
 		case errors.Is(err, bufio.ErrBufferFull):
 			continue
+		case errors.Is(err, io.EOF) && len(out) > limit:
+			return nil, ErrFrameTooLarge
 		case errors.Is(err, io.EOF) && len(out) > 0:
 			return out, nil
 		default:

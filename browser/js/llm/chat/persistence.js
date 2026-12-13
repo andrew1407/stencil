@@ -4,8 +4,9 @@
 // persist. Changes snapshot SYNCHRONOUSLY, keyed by the active project id at that instant (no
 // debounce, so a switch cannot misfile a conversation), and write best-effort.
 import {
-  chatLog, onChatLog, appendChatRow, clearChatLog, sharedChatController, peekChatController,
+  chatLog, onChatLog, appendChatRow, clearChatLog, sharedChatController, peekChatController, stopChatTurn,
 } from './session.js';
+import { planRunning } from './turn.js';
 import { loadLlmSettings } from '../settings.js';
 import { createChatStore, buildChatDoc, rowsToMessages, parseChatDoc, sanitizeChatMessages } from './store.js';
 
@@ -32,6 +33,15 @@ const sharedRows = (app) => {
   };
 };
 
+// §12.1 at the point of use: a shared document may have been written by a build that
+// serialised MODEL history — never hand the model its own machinery back as user text.
+const restore = (app, doc) => {
+  const messages = sanitizeChatMessages(doc.messages);
+  if (!messages.length) return;
+  for (const m of messages) appendChatRow({ role: m.role, text: m.text });
+  sharedChatController(app).seedHistory(messages);
+};
+
 export const createChatPersistence = ({
   app,
   store = createChatStore(),
@@ -41,6 +51,7 @@ export const createChatPersistence = ({
   let muted = 0;   // >0 while WE mutate the log (restore/clear)
   const shared = sharedRows(app);   // held while a pairing's shared chat shows (§6c)
   let writes = Promise.resolve();   // serialized writes; awaited by the test seam
+  let opened = 0;   // counts projectOpened calls: a restore still loading when the next one starts is stale
 
   const enabled = () => getSettings().saveChats === true;
 
@@ -99,9 +110,10 @@ export const createChatPersistence = ({
   };
 
   // Only meaningful when saving is on: with it off, the session-long conversation survives project switches.
-  const projectOpened = (id) => {
+  const swapIn = (id) => {
     if (!enabled() || shared.held) return Promise.resolve();
     muted++;
+    const turn = ++opened;
     const swap = (async () => {
       const ctrl = id != null ? sharedChatController(app) : peekChatController(app);
       ctrl?.clearConversation();
@@ -109,17 +121,14 @@ export const createChatPersistence = ({
       if (id == null) return;
       const doc = (await store.load(id)) || (await fetchServer(id));
       if (!doc || !doc.messages?.length) return;
-      if (app.storage?.activeId !== id) return;   // switched again mid-load
-      // §12.1 at the point of use: a shared document may have been written by a build that
-      // serialised MODEL history — never hand the model its own machinery back as user text.
-      const messages = sanitizeChatMessages(doc.messages);
-      if (!messages.length) return;
-      for (const m of messages) appendChatRow({ role: m.role, text: m.text });
-      sharedChatController(app).seedHistory(messages);
+      // Switched again mid-load; back on this project, the newer restore is the one that lands.
+      if (turn === opened && app.storage?.activeId === id) restore(app, doc);
     })();
     // Always unmute, even if the store throws mid-restore.
     return swap.finally(() => { muted--; });
   };
+  // llm-contract §7: a project the user opens mid-turn stops that turn, as Stop does; the plan's own project ops go on.
+  const projectOpened = (id) => { if (!planRunning()) stopChatTurn(); return swapIn(id); };
 
   // A whole-project copy takes its source's saved chat along, whatever the toggle says: the
   // document is the project's. `from` / `to` name a local id or a { conn, remoteId } server file.
@@ -141,7 +150,7 @@ export const createChatPersistence = ({
 
   const controller = {
     projectOpened, projectCopied, saving: enabled,
-    hold: (on) => { if (!shared.hold(!!on) || !enabled()) return false; projectOpened(app.storage?.activeId ?? null); return true; },
+    hold: (on) => { if (!shared.hold(!!on) || !enabled()) return false; swapIn(app.storage?.activeId ?? null); return true; },
     // Stored chats are cleaned up with their projects REGARDLESS of the toggle —
     // a project that no longer exists must not leave its conversation behind.
     projectRemoved: (id) => store.remove(id),

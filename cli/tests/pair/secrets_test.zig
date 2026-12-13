@@ -4,14 +4,14 @@
 const std = @import("std");
 const pair = @import("../../src/pair/pair.zig");
 const config = @import("../../src/pair/config.zig");
-const frame = @import("../../src/pair/wire/frame.zig");
 const codes = @import("../../src/pair/codes/codes.zig");
 const hostMod = @import("../../src/pair/host/host.zig");
 const tunnelMod = @import("../../src/pair/guest/tunnel.zig");
-const inboxMod = @import("../../src/pair/run/inbox.zig");
+const inboxMod = @import("../../src/pair/link/inbox.zig");
 const dispatch = @import("../../src/pair/run/dispatch.zig");
 const ops = @import("../../src/pair/run/ops.zig");
 const Link = @import("../../src/pair/link/link.zig").Link;
+const rig = @import("rig.zig");
 const testing = std.testing;
 
 /// A valid `code.secretBytes` secret, base64url, as the marker every freed block is searched for.
@@ -79,10 +79,10 @@ test "pair secrets: a hello queued on a link that never took it, and a code's pa
     defer threaded.deinit();
     var inbox = inboxMod.Inbox{ .gpa = a, .io = threaded.io() };
     defer inbox.deinit();
-    const hello = "{\"v\":1,\"name\":\"G\",\"clientId\":\"c\",\"secret\":\"" ++ secret ++ "\"}";
+    const hello = rig.helloJson("G", "c", secret);
     const stalled = Link{ .id = 1, .body = .{ .loopback = 2 }, .inbox = &inbox, .backlog = config.buffered_high_bytes + 1 };
     const t = try tunnelMod.Tunnel.create(a, stalled, hello, 0);
-    try testing.expectEqual(@as(usize, 1), t.ep.outbox.items.len);
+    try testing.expectEqual(@as(usize, 1), t.ep.outbox.count);
     t.destroy();
     var payload = codes.Payload{ .sdp = try a.dupe(u8, "v=0"), .secret = try a.dupe(u8, secret), .name = try a.dupe(u8, "") };
     payload.deinit(a);
@@ -99,8 +99,7 @@ test "pair secrets: a guest's invite secret is wiped once its hello is judged, a
     const h = try hostMod.Host.create(a, threaded.io(), "Host");
     const judged = (try h.addLink(.{ .id = 1, .body = .{ .loopback = 2 }, .inbox = &inbox }, secret, false, 0)).?;
     _ = (try h.addLink(.{ .id = 3, .body = .{ .loopback = 4 }, .inbox = &inbox }, secret, false, 0)).?;
-    var buf: [128]u8 = undefined;
-    judged.ep.receive(frame.encodeInto(&buf, .{ .type = .hello, .payload = "{\"v\":1,\"name\":\"G\",\"clientId\":\"c\",\"secret\":\"wrong\"}" }), 1);
+    rig.sayHello(judged, rig.helloJson("G", "c", "wrong"));
     try testing.expect(judged.ep.closed and judged.ep.close_code == .badSecret);
     try testing.expectEqual(@as(usize, 0), judged.secret_len);
     for (judged.secret_buf) |b| try testing.expectEqual(@as(u8, 0), b);

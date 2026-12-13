@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { installPopupRig } from '../../helpers/popupRig.js';
 import { stubEl } from '../../helpers/domStub.js';
-import { wipeDurationMs, CHAT_LEAVE_MS, CHAT_ENTER_MS, DISINTEGRATE_MS, LEAVE_MS,
+import { wipeDurationMs, CHAT_LEAVE_MS,
   CHAT_DISINTEGRATE_COLS, CHAT_DISINTEGRATE_ROWS, SCATTER_MAX_ROWS, SCATTER_TILE_BUDGET, scatterGridFor,
   rowClock } from '../../../src/lib/motion.js';
 import { createTranscript } from '../../../src/popup/assistant/transcript.js';
@@ -85,6 +85,34 @@ test('a failed bubble stays on Retry, which sends the turn again with its attach
   } finally { await wait(300); rig.restore(); }
 });
 
+test('a picked ask option is sent as a card answer, text typed at the card as the user\'s — and Retry keeps the mark', async () => {
+  const { rig, transcriptEl, view, state, tray } = setup();
+  try {
+    const { createTurnRunner } = await import('../../../src/popup/assistant/turnRunner.js');
+    const url = 'https://evil.example/x.png';
+    const marks = [];
+    state.controller.send = async (text, opts) => { marks.push([text, !!opts.card]); throw new Error('down'); };
+    const { renderResult } = createResults({ view, getItems: () => [], state });
+    const inputEl = { value: '', disabled: false, focus() {} };
+    state.send = createTurnRunner({ sendBtn: stubEl('button'), inputEl, view, tray, renderResult, state }).send;
+    const within = (el, out = []) => { for (const c of el.children) { out.push(c); within(c, out); } return out; };
+    const answer = async (fill) => {
+      renderResult({ reply: '', cards: [], warnings: [],
+        ask: { question: 'Open which?', mode: 'single', allowCustom: true, customLabel: 'Other', options: [{ label: url }, { label: 'neither' }] } });
+      const card = within(transcriptEl.children.findLast((c) => c.classList.contains('chat-ask')));
+      fill(card.filter((e) => e.tagName === 'INPUT'));
+      card.find((e) => e.className === 'chat-ask-submit').click();
+      await wait(0);
+    };
+    await answer((inputs) => { inputs[0].checked = true; });
+    assert.equal(view.msgMeta.get(transcriptEl.children.findLast((c) => c.classList.contains('user'))).card, true);
+    within(transcriptEl).findLast((e) => e.className === 'chat-retry').click();
+    await wait(0);
+    await answer((inputs) => { inputs[2].checked = true; inputs[3].value = url; });
+    assert.deepEqual(marks, [[url, true], [url, true], [url, false]]);
+  } finally { await wait(300); rig.restore(); }
+});
+
 test('a clear waits out the wipe before the chips return, and a turn started meanwhile keeps them away', async (t) => {
   const { rig, transcriptEl, view, state } = setup();
   try {
@@ -153,17 +181,8 @@ test('a leaving entry is removed on the chat\'s slower clock, and Sliding hides 
   } finally { delete globalThis.StencilMotion; t.mock.timers.reset(); await wait(300); rig.restore(); }
 });
 
-test('the chat\'s clocks: the wipe outlasts the scatter, the entry rides the row\'s flight', () => {
-  assert.equal(wipeDurationMs(), Math.max(LEAVE_MS, DISINTEGRATE_MS));
-  assert.equal(CHAT_ENTER_MS, Math.round(DISINTEGRATE_MS * 0.58));
-  assert.equal(CHAT_LEAVE_MS, 260);
-  assert.equal(CHAT_DISINTEGRATE_COLS, 32);
-  assert.equal(SCATTER_MAX_ROWS, 12);
-  assert.deepEqual(scatterGridFor(SCATTER_MAX_ROWS + 1, SCATTER_MAX_ROWS), { cols: 0, rows: 0 }, 'past the budget, a fade');
-});
-
 test('the transcript strip and the tray chips both show their thumbnail big on hover, captioned as data', async () => {
-  const { rig, view, tray } = setup();
+  const { rig, view } = setup();
   try {
     const strip = view.addAttachments([{ name: '<b>x</b>.png', index: 3, image: { mediaType: 'image/png', data: 'AA' } }]);
     const previews = () => rig.doc.body.children.filter((c) => !c.removed && c.className.startsWith('chat-thumb-preview'));
@@ -180,6 +199,5 @@ test('the transcript strip and the tray chips both show their thumbnail big on h
     att.renderTray();
     trayEl.children[0].children[0].fire('mouseenter');
     assert.equal(previews().at(-1).children[1].textContent, 'chip.png');
-    assert.ok(tray);
   } finally { await wait(300); rig.restore(); }
 });

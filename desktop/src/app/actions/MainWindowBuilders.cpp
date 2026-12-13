@@ -30,7 +30,7 @@ namespace stencil::gui {
     h.buttonForAction = [this](QAction* act) { return buttonForAction(act); };
     h.openChatCompact = [this](QWidget* anchor) { openChatCompact(anchor); };
     h.openCropDialog = [this] { openCropDialog(); };
-    h.openPairDialog = [this] { openPairDialog(); };
+    h.openPairDialog = [this] { parts.pair.openDialog(); };
     h.persistSettings = [this] { persistSettings(); };
     h.refreshActions = [this] { refreshActions(); };
     h.saveSessionNow = [this] { saveSessionNow(); };

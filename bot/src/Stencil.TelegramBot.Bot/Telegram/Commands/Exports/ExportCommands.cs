@@ -1,6 +1,7 @@
 using System.Text;
 using Stencil.TelegramBot.Application.Editing;
 using Stencil.TelegramBot.Domain.Abstractions;
+using Stencil.TelegramBot.Domain.Project;
 using Stencil.TelegramBot.Domain.Sessions;
 using Stencil.TelegramBot.Bot.Telegram.Api;
 using Stencil.TelegramBot.Bot.Telegram.Messaging;
@@ -31,7 +32,7 @@ public sealed class ExportCommands
         }
         string json = _editing.ExportLayoutJson(session);
         byte[] bytes = Encoding.UTF8.GetBytes(json);
-        string fileName = $"{safeLabel(session.ImageLabel)}.json";
+        string fileName = $"{StencilProjectFile.FileStem(session.ImageLabel, "layout")}.json";
         using MemoryStream stream = new(bytes);
         InputFile document = InputFile.FromStream(stream, fileName);
         await _bot.SendDocument(chatId, document, caption: Replies.ExportLayoutCaption(), cancellationToken: ct);
@@ -46,24 +47,9 @@ public sealed class ExportCommands
             return;
         }
         byte[] bytes = await _editing.ExportProjectFileAsync(userId, ct);
-        string fileName = $"{safeLabel(session.ImageLabel)}.stencil";
+        string fileName = $"{StencilProjectFile.FileStem(session.ImageLabel, "layout")}.stencil";
         using MemoryStream stream = new(bytes);
         InputFile document = InputFile.FromStream(stream, fileName);
         await _bot.SendDocument(chatId, document, caption: Replies.ExportProjectCaption(), cancellationToken: ct);
-    }
-
-    private static string safeLabel(string? label)
-    {
-        if (string.IsNullOrWhiteSpace(label))
-        {
-            return "layout";
-        }
-        StringBuilder sb = new();
-        foreach (char c in label)
-        {
-            sb.Append(char.IsLetterOrDigit(c) || c is '-' or '_' ? c : '_');
-        }
-        string cleaned = sb.ToString().Trim('_');
-        return cleaned.Length == 0 ? "layout" : cleaned;
     }
 }

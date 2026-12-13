@@ -55,12 +55,6 @@ public sealed class OpPlanProfileTests
             """{"reply":"ok","actions":[{"op":"renameProject","name":" Poster draft "}]}""");
         Assert.Null(ok.Error);
         Assert.Equal("Poster draft", Assert.IsType<RenameProjectAction>(ok.Plan!.Actions[0]).Name);
-
-        Assert.NotNull(RecordedPlans.Parse(
-            """{"reply":"x","actions":[{"op":"renameProject","name":"   "}]}""").Error);
-        string over = new('x', 81);
-        Assert.NotNull(RecordedPlans.Parse(
-            $$"""{"reply":"x","actions":[{"op":"renameProject","name":"{{over}}"}]}""").Error);
     }
 
     [Fact]
@@ -79,7 +73,6 @@ public sealed class OpPlanProfileTests
             $$"""{"reply":"x","actions":[{"op":"describe","text":"{{over}}"}]}""");
         Assert.Null(tooLong.Plan);
         Assert.Contains("500", tooLong.Error);
-        Assert.NotNull(RecordedPlans.Parse("""{"reply":"x","actions":[{"op":"describe"}]}""").Error);
     }
 
     [Fact]
@@ -94,11 +87,6 @@ public sealed class OpPlanProfileTests
         Assert.Equal("lavender", Assert.IsType<BlankColorAction>(ok.Plan!.Actions[0]).Color);
         Assert.Equal("#ec4899", Assert.IsType<ProjectColorAction>(ok.Plan.Actions[1]).Color);
         Assert.Equal("", Assert.IsType<ProjectColorAction>(ok.Plan.Actions[2]).Color);
-
-        // blankColor takes hex/CSS names; projectColor only hex or "" (the clear).
-        Assert.NotNull(RecordedPlans.Parse("""{"reply":"x","actions":[{"op":"blankColor","color":"#12345"}]}""").Error);
-        Assert.NotNull(RecordedPlans.Parse("""{"reply":"x","actions":[{"op":"blankColor"}]}""").Error);
-        Assert.NotNull(RecordedPlans.Parse("""{"reply":"x","actions":[{"op":"projectColor","color":"pink"}]}""").Error);
     }
 
     [Fact]
@@ -109,9 +97,6 @@ public sealed class OpPlanProfileTests
         Assert.Null(ok.Error);
         Assert.Equal("layout", Assert.IsType<ExportAction>(ok.Plan!.Actions[0]).What);
         Assert.Equal("project", Assert.IsType<ExportAction>(ok.Plan.Actions[1]).What);
-
-        Assert.NotNull(RecordedPlans.Parse("""{"reply":"x","actions":[{"op":"export","what":"video"}]}""").Error);
-        Assert.NotNull(RecordedPlans.Parse("""{"reply":"x","actions":[{"op":"export"}]}""").Error);
     }
 
     // ── §2 widened forms: page custom dims, blank cm dims, formula enabled/empty ──

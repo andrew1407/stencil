@@ -16,6 +16,7 @@
 #include <QTextCursor>
 #include <QToolButton>
 #include <functional>
+#include "../../support/sheets/solidBorders.hpp"
 
 namespace stencil::gui {
 
@@ -41,7 +42,7 @@ namespace stencil::gui {
         status == ChatDock::ProviderStatus::OK            ? QString(CHAT_STATUS_OK_COLOR)
         : status == ChatDock::ProviderStatus::UNREACHABLE ? QString(CHAT_STATUS_BAD_COLOR)
                                                           : pal.color(QPalette::Mid).name();
-    dot->setStyleSheet(support::chatStatusDotSheet(color));
+    dot->setStyleSheet(stencil::support::solidSheet(support::chatStatusDotSheet(color)));
     gear->setToolTip(richTooltip);
     dot->setToolTip(richTooltip);
   }
@@ -151,7 +152,7 @@ namespace stencil::gui {
     if (!chips) return;
     const QString qss = support::chatSuggestChipSheet(pal);
     for (QPushButton* chip : chips->findChildren<QPushButton*>(QStringLiteral("chatSuggestChip")))
-      chip->setStyleSheet(qss);
+      chip->setStyleSheet(stencil::support::solidSheet(qss));
   }
 
   void ChatDock::buildSuggestions() {

@@ -105,6 +105,17 @@ test('writes are swallowed in private mode, and the attribute still updates', ()
   assert.equal(page.dataTheme(), 'dark');
 });
 
+// The browser's theme setter makes the same check (browser accent/motionIncognitoTheme.test.js).
+test('a mode resolving to the palette already shown stores and stamps it with no wipe; one that repaints wipes', () => {
+  const page = loadAccent({ stored: { stencil_theme: 'light' }, prefersDark: false, withViewTransitions: true });
+  assert.equal(page.theme.set('system'), 'system');
+  assert.deepEqual([page.swapOrigin(), page.theme.get(), page.dataTheme()], [null, 'system', 'light'], 'no wipe over an unchanged screen');
+  assert.equal(JSON.stringify(page.mirrored.at(-1)), '{"stencil_theme":"system","stencil_theme_resolved":"light"}', 'and still announced');
+  page.theme.set('dark');
+  assert.notEqual(page.swapOrigin(), null, 'a repaint wipes');
+  assert.equal(page.dataTheme(), 'dark');
+});
+
 test('no matchMedia is not fatal — it resolves light', () => {
   const page = loadAccent({ withMatchMedia: false });
   assert.equal(page.theme.resolved(), 'light');

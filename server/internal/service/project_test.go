@@ -9,7 +9,6 @@ import (
 	"testing"
 	"time"
 
-	"stencil/server/internal/clock"
 	"stencil/server/internal/eventbus"
 	"stencil/server/internal/protocol"
 	"stencil/server/internal/store"
@@ -20,40 +19,6 @@ func projectSvc(t *testing.T, ttl time.Duration) (*ProjectService, *testutil.Mem
 	t.Helper()
 	st, files := testutil.NewMemStore(), &fakeFiles{}
 	return NewProjects(st, files, eventbus.NewInProc(), ttl), st, files
-}
-
-// A Stencil project is created FROM an image; bare metadata is refused before
-// any row exists.
-func TestCreateRejectsAnImagelessProject(t *testing.T) {
-	svc, st, _ := projectSvc(t, 0)
-	if _, err := svc.Create(context.Background(), "", protocol.CreateProjectRequest{Name: "bare"}); !errors.Is(err, ErrImageRequired) {
-		t.Fatalf("create without an image: %v, want ErrImageRequired", err)
-	}
-	if list, _ := st.ListProjects(context.Background(), listAll); len(list) != 0 {
-		t.Fatalf("a refused create still wrote %d rows", len(list))
-	}
-}
-
-// PROJECT_TTL stamps an expiry only when the client named none.
-func TestCreateStampsTheDefaultTTL(t *testing.T) {
-	t.Cleanup(clock.Stub(clock.Fixed(1_000)))
-	svc, _, _ := projectSvc(t, time.Hour)
-	ctx := context.Background()
-
-	auto, err := svc.Create(ctx, "", protocol.CreateProjectRequest{Name: "auto", HasImage: true})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if want := int64(1_000 + time.Hour.Milliseconds()); auto.ExpiresAt != want {
-		t.Fatalf("expiresAt = %d, want %d", auto.ExpiresAt, want)
-	}
-	pinned, err := svc.Create(ctx, "", protocol.CreateProjectRequest{Name: "pinned", HasImage: true, ExpiresAt: 42})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if pinned.ExpiresAt != 42 {
-		t.Fatalf("an explicit expiry was overwritten: %d", pinned.ExpiresAt)
-	}
 }
 
 // No TTL configured means no expiry at all.

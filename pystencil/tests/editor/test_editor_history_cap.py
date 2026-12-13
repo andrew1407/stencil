@@ -7,6 +7,8 @@ after any number of edits. Both numbers are core's, read through ``history_caps(
 
 from __future__ import annotations
 
+import unittest
+
 from tests.helpers.nativecase import NativeCase
 
 from pystencil.editor import Editor
@@ -71,15 +73,6 @@ class HistoryCapTests(NativeCase):
   def test_the_caps_are_cores(self):
     self.assertEqual(Editor()._get_core().history_caps(), (_MAX_STATES, 2_000_000))
 
-  def test_evictions_take_the_oldest_edits_never_the_pristine_or_the_newest(self):
-    def states(*pts):
-      return [_Snapshot(points=n) for n in pts]
-    self.assertEqual(_evictions(states(0, 3, 3), 4, 6), 0)
-    self.assertEqual(_evictions(states(0, 3, 3, 1), 3, 100), 1)
-    self.assertEqual(_evictions(states(0, 3, 3, 3), 64, 6), 1)
-    self.assertEqual(_evictions(states(0, 3, 3, 9), 64, 6), 2)  # the newest alone stays
-    self.assertEqual(_evictions(states(4, 1, 1, 1), 64, 5), 2)  # the pristine points count
-
   def test_a_push_past_the_points_cap_drops_the_oldest_edit(self):
     ed = Editor().blank(8, 8)
     core = ed._get_core()
@@ -100,6 +93,19 @@ class HistoryCapTests(NativeCase):
     ed.draw([line(4)], combine=False)
     self.assertEqual([s.points for s in ed._history], [0, 4])
     self.assertEqual(ed._cursor, 1)
+
+
+class EvictionRuleTests(unittest.TestCase):
+  """The eviction rule alone, over bare snapshots: no core."""
+
+  def test_evictions_take_the_oldest_edits_never_the_pristine_or_the_newest(self):
+    def states(*pts):
+      return [_Snapshot(points=n) for n in pts]
+    self.assertEqual(_evictions(states(0, 3, 3), 4, 6), 0)
+    self.assertEqual(_evictions(states(0, 3, 3, 1), 3, 100), 1)
+    self.assertEqual(_evictions(states(0, 3, 3, 3), 64, 6), 1)
+    self.assertEqual(_evictions(states(0, 3, 3, 9), 64, 6), 2)  # the newest alone stays
+    self.assertEqual(_evictions(states(4, 1, 1, 1), 64, 5), 2)  # the pristine points count
 
 
 if __name__ == "__main__":

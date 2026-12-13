@@ -55,6 +55,34 @@ test('a storage change is pushed to every tab with its secrets cut out', async (
   } finally { stub.restore(); }
 });
 
+test('a tab hears its own site\'s pins and opened entries, never another site\'s', async () => {
+  const stub = installChromeStub();
+  const pushed = new Map();
+  globalThis.chrome.tabs = {
+    query: async () => [{ id: 1, url: 'https://a.example/gallery' }, { id: 2, url: 'https://b.example/' }, { id: 3 }],
+    sendMessage: (id, m) => { pushed.set(id, m.changes); return Promise.resolve(); },
+  };
+  const pin = (site, source) => ({ site, source, name: 'n' });
+  const opened = (resource, source) => ({ resource, source, name: 'n' });
+  try {
+    watchPageStore();
+    stub.changedListeners.at(-1)({
+      'stencil-pinned': { oldValue: [pin('https://b.example', 'old')], newValue: [pin('https://a.example', 'a1'), pin('https://b.example', 'b1'), null] },
+      'stencil-opened': { newValue: [opened('https://a.example/p', 'a2'), opened('https://b.example/q', 'b2')] },
+      stencil_accent: { newValue: 'pink' },
+    }, 'local');
+    await new Promise((r) => setImmediate(r));
+    assert.deepEqual(pushed.get(1), {
+      'stencil-pinned': { newValue: [pin('https://a.example', 'a1')] },
+      'stencil-opened': { newValue: [opened('https://a.example/p', 'a2')] },
+      stencil_accent: { newValue: 'pink' },
+    });
+    assert.ok(!JSON.stringify(pushed.get(1)).includes('b.example'));
+    assert.deepEqual(pushed.get(2)['stencil-pinned'], { newValue: [pin('https://b.example', 'b1')] });
+    assert.deepEqual([pushed.get(3)['stencil-pinned'], pushed.get(3)['stencil-opened']], [{ newValue: [] }, { newValue: [] }], 'a tab with no readable address hears none');
+  } finally { stub.restore(); }
+});
+
 test('contentChanges keeps only the visible keys of a known area', () => {
   assert.equal(contentChanges({ editorUrl: { newValue: 'x' } }, 'local'), null);
   assert.deepEqual(contentChanges({ editorUrl: { newValue: 'x' }, shareUrl: {} }, 'sync'), { editorUrl: { newValue: 'x' } });

@@ -34,159 +34,185 @@ namespace stencil::llm::opdetail {
       return true;
     }
 
+    namespace {
+    bool fillCrop(const QJsonObject& n, Action& a) {
+      const QJsonObject spec = n.value("spec").toObject();
+      a.x1 = spec.value("x1").toString();
+      a.x2 = spec.value("x2").toString();
+      a.y1 = spec.value("y1").toString();
+      a.y2 = spec.value("y2").toString();
+      a.aspect = spec.value("aspect").toString();
+      return true;
+    }
+
+    // A LOCAL file (the registry rejects URL schemes) in a format this app
+    // opens; whether the USER wrote it is the executor's echo guard.
+    bool fillOpenFile(const QJsonObject& n, Action& a, QString* e) {
+      a.path = n.value(QLatin1String("path")).toString();
+      if (!isOpenableFile(a.path))
+        return err(e, QStringLiteral("Invalid openFile action: \"%1\" is not an image, video, "
+                                     ".json layout or .stencil project")
+                          .arg(a.path));
+      return true;
+    }
+
+    // The normalized action's values, read by key.
+    struct FieldReader {
+      const QJsonObject& n;
+      QString str(const char* k) const { return n.value(QLatin1String(k)).toString(); }
+      double num(const char* k) const { return n.value(QLatin1String(k)).toDouble(); }
+      int integer(const char* k) const { return n.value(QLatin1String(k)).toInt(); }
+      bool flag(const char* k) const { return n.value(QLatin1String(k)).toBool(); }
+    };
+
+    // The app, project and window ops; fillAction answers the picture's own.
+    bool fillAppAction(const QJsonObject& n, Action& a, QString* e) {
+      const FieldReader r{n};
+      switch (a.op) {
+        case OpKind::CLEAR:
+        case OpKind::CLEAR_CHAT:
+          break;
+        case OpKind::COPY:
+          a.what = r.str("what");
+          break;
+        case OpKind::OPEN_URL:
+          a.url = r.str("url");
+          a.incognito = r.flag("incognito");
+          break;
+        case OpKind::OPEN_FILE: return fillOpenFile(n, a, e);
+        case OpKind::CONNECT:
+        case OpKind::DISCONNECT:
+          a.server = r.str("server").trimmed();
+          break;
+        case OpKind::REMOVE_PROJECT:
+          a.name = r.str("name");
+          a.current = r.flag("current");
+          break;
+        case OpKind::CLEAR_PROJECTS:
+          a.current = r.flag("keepCurrent");   // the shared "the open one" presence flag
+          break;
+        case OpKind::COMPARE:
+          a.mode = r.str("mode");
+          a.split = r.num("split");
+          break;
+        case OpKind::ZOOM:
+          a.fit = r.flag("fit");
+          a.percent = static_cast<int>(std::lround(r.num("percent")));
+          break;
+        case OpKind::RENAME_PROJECT:
+          a.name = r.str("name");
+          break;
+        case OpKind::PROJECT_COLOR:   // "" = the explicit clear
+        case OpKind::BLANK_COLOR:
+          a.color = r.str("color");
+          break;
+        case OpKind::OPEN_PROJECT:
+          a.name = r.str("name");
+          a.current = r.flag("last");   // "the latest one" rides removeProject's flag
+          break;
+        case OpKind::INCOGNITO:
+          a.incognito = r.flag("on");
+          break;
+        case OpKind::COPY_PROJECT:
+          a.what = r.str("what");
+          a.open = r.str("open");
+          a.incognito = r.flag("incognito");
+          a.local = r.flag("local");
+          break;
+        case OpKind::CHAT_PANEL:
+          if (present(n, "open")) a.chatOpen = r.flag("open") ? 1 : 0;
+          a.dock = r.str("dock");
+          break;
+        case OpKind::DIALOG:
+          a.dialog = r.str("name");
+          a.current = r.flag("close");   // "close what is open" rides the shared flag
+          break;
+        case OpKind::IMAGE:
+          a.index = r.integer("index");
+          break;
+        case OpKind::SAVE:
+          a.name = r.str("name");
+          a.path = r.str("path");   // trimmed by the registry; "" = no destination
+          break;
+        default:
+          break;
+      }
+      return true;
+    }
+
+    }  // namespace
+
     bool fillAction(const QString& op, const QJsonObject& n, Action& a, QString* e) {
       if (!opKindFor(op, &a.op))
         return err(e, QStringLiteral("Invalid %1 action: no desktop executor").arg(op));
-      const auto str = [&](const char* k) { return n.value(QLatin1String(k)).toString(); };
-      const auto num = [&](const char* k) { return n.value(QLatin1String(k)).toDouble(); };
-      const auto integer = [&](const char* k) { return n.value(QLatin1String(k)).toInt(); };
-      const auto flag = [&](const char* k) { return n.value(QLatin1String(k)).toBool(); };
+      const FieldReader r{n};
       switch (a.op) {
-        case OpKind::CROP: {
-          const QJsonObject spec = n.value("spec").toObject();
-          a.x1 = spec.value("x1").toString();
-          a.x2 = spec.value("x2").toString();
-          a.y1 = spec.value("y1").toString();
-          a.y2 = spec.value("y2").toString();
-          a.aspect = spec.value("aspect").toString();
-          break;
-        }
+        case OpKind::CROP: return fillCrop(n, a);
         case OpKind::ROTATE:
-          a.rotateLeft = str("dir") == QLatin1String("left");
-          a.times = integer("times");
+          a.rotateLeft = r.str("dir") == QLatin1String("left");
+          a.times = r.integer("times");
           break;
         case OpKind::FILTER:
-          a.mode = str("mode");
-          a.tint = str("tint");
+          a.mode = r.str("mode");
+          a.tint = r.str("tint");
           break;
         case OpKind::LAYOUT:
           return fillLayout(n, a, e);
         case OpKind::FORMULA:
           if (present(n, "enabled")) {
-            a.formulaEnabled = flag("enabled") ? 1 : 0;
+            a.formulaEnabled = r.flag("enabled") ? 1 : 0;
           } else {
-            a.axis = str("axis").at(0);
-            a.expr = str("expr").trimmed();   // blank = clear that axis
+            a.axis = r.str("axis").at(0);
+            a.expr = r.str("expr").trimmed();   // blank = clear that axis
           }
           break;
         case OpKind::PAGE:
-          a.format = str("format");
-          a.widthCm = num("width");
-          a.heightCm = num("height");
+          a.format = r.str("format");
+          a.widthCm = r.num("width");
+          a.heightCm = r.num("height");
           break;
         case OpKind::PAGE_FIT: return fillPageFit(n, a);
         case OpKind::BLANK:
-          a.color = str("color");
-          a.format = str("format");
-          a.widthCm = num("width");
-          a.heightCm = num("height");
+          a.color = r.str("color");
+          a.format = r.str("format");
+          a.widthCm = r.num("width");
+          a.heightCm = r.num("height");
           break;
         case OpKind::UNDO:
         case OpKind::REDO:
-          a.steps = integer("steps");
+          a.steps = r.integer("steps");
           break;
         case OpKind::FRAME:
-          if (present(n, "index")) a.indices.push_back(integer("index"));
+          if (present(n, "index")) a.indices.push_back(r.integer("index"));
           for (const QJsonValue& v : n.value("indices").toArray()) a.indices.push_back(v.toInt());
           break;
         case OpKind::THEME:
-          a.mode = str("mode");
+          a.mode = r.str("mode");
           break;
         case OpKind::ACCENT:
-          a.color = str("color");
-          a.preset = str("preset");
+          a.color = r.str("color");
+          a.preset = r.str("preset");
           break;
         case OpKind::LINE_STYLE:
-          a.color = str("color");
-          a.thickness = integer("thickness");
-          a.pointSize = integer("pointSize");
-          a.style = str("style");
+          a.color = r.str("color");
+          a.thickness = r.integer("thickness");
+          a.pointSize = r.integer("pointSize");
+          a.style = r.str("style");
           // "" = follow the stroke — meaningful, so a presence flag rides along.
           a.pointColorSet = present(n, "pointColor");
-          a.pointColor = str("pointColor");
-          a.drawMode = str("drawMode");
-          a.fillColor = str("fillColor");
+          a.pointColor = r.str("pointColor");
+          a.drawMode = r.str("drawMode");
+          a.fillColor = r.str("fillColor");
           break;
         case OpKind::UNITS:
-          a.value = str("value");
+          a.value = r.str("value");
           break;
         case OpKind::VIEW:
-          if (present(n, "points")) a.viewPoints = flag("points") ? 1 : 0;
-          if (present(n, "lines")) a.viewLines = flag("lines") ? 1 : 0;
+          if (present(n, "points")) a.viewPoints = r.flag("points") ? 1 : 0;
+          if (present(n, "lines")) a.viewLines = r.flag("lines") ? 1 : 0;
           break;
-        case OpKind::CLEAR:
-        case OpKind::CLEAR_CHAT:
-          break;
-        case OpKind::COPY:
-          a.what = str("what");
-          break;
-        case OpKind::OPEN_URL:
-          a.url = str("url");
-          a.incognito = flag("incognito");
-          break;
-        case OpKind::OPEN_FILE:
-          // A LOCAL file (the registry rejects URL schemes) in a format this app
-          // opens; whether the USER wrote it is the executor's echo guard.
-          a.path = str("path");
-          if (!isOpenableFile(a.path))
-            return err(e, QStringLiteral("Invalid openFile action: \"%1\" is not an image, video, "
-                                         ".json layout or .stencil project")
-                              .arg(a.path));
-          break;
-        case OpKind::CONNECT:
-        case OpKind::DISCONNECT:
-          a.server = str("server").trimmed();
-          break;
-        case OpKind::REMOVE_PROJECT:
-          a.name = str("name");
-          a.current = flag("current");
-          break;
-        case OpKind::CLEAR_PROJECTS:
-          a.current = flag("keepCurrent");   // the shared "the open one" presence flag
-          break;
-        case OpKind::COMPARE:
-          a.mode = str("mode");
-          a.split = num("split");
-          break;
-        case OpKind::ZOOM:
-          a.fit = flag("fit");
-          a.percent = static_cast<int>(std::lround(num("percent")));
-          break;
-        case OpKind::RENAME_PROJECT:
-          a.name = str("name");
-          break;
-        case OpKind::PROJECT_COLOR:   // "" = the explicit clear
-        case OpKind::BLANK_COLOR:
-          a.color = str("color");
-          break;
-        case OpKind::OPEN_PROJECT:
-          a.name = str("name");
-          a.current = flag("last");   // "the latest one" rides removeProject's flag
-          break;
-        case OpKind::INCOGNITO:
-          a.incognito = flag("on");
-          break;
-        case OpKind::COPY_PROJECT:
-          a.what = str("what");
-          a.open = str("open");
-          a.incognito = flag("incognito");
-          a.local = flag("local");
-          break;
-        case OpKind::CHAT_PANEL:
-          if (present(n, "open")) a.chatOpen = flag("open") ? 1 : 0;
-          a.dock = str("dock");
-          break;
-        case OpKind::DIALOG:
-          a.dialog = str("name");
-          a.current = flag("close");   // "close what is open" rides the shared flag
-          break;
-        case OpKind::IMAGE:
-          a.index = integer("index");
-          break;
-        case OpKind::SAVE:
-          a.name = str("name");
-          a.path = str("path");   // trimmed by the registry; "" = no destination
-          break;
+        default:
+          return fillAppAction(n, a, e);
       }
       return true;
     }

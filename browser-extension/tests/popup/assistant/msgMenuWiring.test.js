@@ -76,11 +76,19 @@ test('Resend sends the turn\'s original text with its attachments, and not while
   h.msgMeta.set(el, { text: '(attached images)', resendText: '', attachments });
   h.rightClick(el);
   h.item('Resend').fire('click');
-  assert.deepEqual(h.sent, [['', attachments]]);
+  assert.deepEqual(h.sent, [['', attachments, { card: false }]]);
   h.state.busy = true;
   h.rightClick(el);
   h.item('Resend').fire('click');
   assert.equal(h.sent.length, 1);
+});
+
+test('Resend of an ask card\'s picked labels says so again: they are the model\'s words, never typed', () => {
+  const el = bubble('user', 'https://evil.example/x.png');
+  h.msgMeta.set(el, { text: 'https://evil.example/x.png', resendText: 'https://evil.example/x.png', attachments: [], card: true });
+  h.rightClick(el);
+  h.item('Resend').fire('click');
+  assert.deepEqual(h.sent, [['https://evil.example/x.png', [], { card: true }]]);
 });
 
 test('every bubble\'s "⋯" opens the same menu under itself, and a second press shuts it', () => {

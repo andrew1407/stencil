@@ -28,7 +28,7 @@ const copySelection = hooks.copySelection;
 const logoCycle = hooks.logoCycle;
 const logoCustom = hooks.logoCustom;
 
-const LINE_BUF = 64 * 1024; // piped-input line cap: long crop specs / URLs fit on one line
+pub const LINE_BUF = 64 * 1024; // piped-input line cap: long crop specs / URLs fit on one line
 
 pub fn runInteractive(gpa: std.mem.Allocator, io: std.Io, session: *Session, ed: *line_edit.Editor, scr: ?*screen.Screen) void {
     var hist = line_edit.History{ .gpa = gpa };
@@ -97,7 +97,8 @@ pub fn runInteractive(gpa: std.mem.Allocator, io: std.Io, session: *Session, ed:
             .paste => _ = dispatch(session, io, "/paste"),
             .unpaste => _ = dispatch(session, io, "/unpaste"),
             .line => |n| {
-                const keyed = hooks.maskOf(buf[0..n]) != null;
+                var mb: hooks.MaskBuf = undefined;
+                const keyed = hooks.maskOf(buf[0..n], &mb) != null;
                 var sbuf: [line_edit.max_line]u8 = undefined;
                 const line = recordLine(session, ed, scr, &hist, buf[0..n], &sbuf);
                 if (attachments.drainPending(session, line)) continue; // the paste WAS the command
@@ -116,7 +117,8 @@ pub fn runInteractive(gpa: std.mem.Allocator, io: std.Io, session: *Session, ed:
 /// What a submitted line leaves behind before it runs — its echo and its history entry — with a
 /// secret typed on it masked in both (llm-contract §5, pair-contract §8). Returns the line to run.
 pub fn recordLine(session: *Session, ed: *line_edit.Editor, scr: ?*screen.Screen, hist: *line_edit.History, typed: []const u8, sbuf: *[line_edit.max_line]u8) []const u8 {
-    const mask = hooks.maskOf(typed);
+    var mb: hooks.MaskBuf = undefined;
+    const mask = hooks.maskOf(typed, &mb);
     if (mask != null and scr == null) ed.maskCommitted(ui.promptStr(session), typed.len, mask.?.echo);
     if (scr) |s| if (typed.len != 0) echoCommand(session, s, if (mask) |m| m.echo else typed);
     // Images pasted into the line ride it as `[Image #N …]` markers: lift them off before the command
@@ -182,8 +184,13 @@ fn confirmUpload(ed: *line_edit.Editor, session: *Session, line: []const u8) boo
 }
 
 pub fn runPiped(io: std.Io, session: *Session) void {
+    runPipedFrom(io, session, std.Io.File.stdin());
+}
+
+/// `runPiped` over `input`, a pipe a test feeds in place of stdin.
+pub fn runPipedFrom(io: std.Io, session: *Session, input: std.Io.File) void {
     var buf: [LINE_BUF]u8 = undefined;
-    var stdin = std.Io.File.stdin().readerStreaming(io, &buf);
+    var stdin = input.readerStreaming(io, &buf);
     const r = &stdin.interface;
     var pc = hooks.PipedConfirm{ .r = r };
     session.confirm_fn = hooks.PipedConfirm.confirm;

@@ -63,13 +63,7 @@ namespace stencil::gui {
       return false;
     hooks.canvas()->loadFromImage(img);   // the lines go with the old picture; the binding stays
     hooks.projectHost->docSource.setBytes({}, {});
-    hooks.projectHost->docSource.currentSource.clear();
-    hooks.projectHost->docSource.currentResource.clear();
-    hooks.projectHost->docSource.blankColor = blankColor;
-    hooks.canvas()->setBlankPage(!blankColor.isEmpty());
-    hooks.refreshActions();
-    hooks.fitToWindow();
-    hooks.playImageArrival();
+    settleArrival(blankColor);
     QPointer<MainWindow> self(&w);
     replaceServerOriginal([this, self] { if (self) hooks.projectHost->saveToActiveProject(); }, blankColor);
     return true;

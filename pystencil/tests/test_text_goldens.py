@@ -8,6 +8,7 @@ assets, so these pin the current bytes to prove the move is verbatim. Rewrite wi
 from __future__ import annotations
 
 import argparse
+import io
 import os
 import unittest
 from pathlib import Path
@@ -72,6 +73,11 @@ class TextGoldenTest(unittest.TestCase):
 
   def test_console_help_matches_the_golden(self):
     self.check("console_help.txt", cli._HELP)
+
+  def test_the_help_command_prints_the_pinned_listing(self):
+    out = io.StringIO()
+    cli._Repl(out).run(io.StringIO("/help\n"))
+    self.assertIn(cli._HELP, out.getvalue())
 
   def test_argparse_help_matches_the_golden(self):
     if not _renders_short_and_long_paired():

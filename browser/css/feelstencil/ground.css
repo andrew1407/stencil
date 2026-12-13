@@ -40,14 +40,12 @@
     .fl-sky > * { animation: none; }
 }
 
-:root[data-skin="feelstencil"] .container { background: transparent; border-color: transparent; box-shadow: none; }
 :root[data-skin="feelstencil"] :is(.controls-wrapper, .canvas-section > .canvas-viewport, .coordinates-panel:not(.coord-collapsed)) {
     background: var(--fl-sheet);
     border: 1px solid var(--fl-rule) !important;
     border-radius: 0;
     box-shadow: var(--fl-shadow);
 }
-:root[data-skin="feelstencil"] .controls { background: transparent; }
 :root[data-skin="feelstencil"] :is(.controls .ctrl-section-label, .tl-sec-title),
 :root[data-skin="feelstencil"] :is(.vs-section, .info-group-title, .ctx-sub-label, .coordinates-panel h3) {
     color: var(--fl-pivot);
@@ -92,8 +90,6 @@
 :root[data-skin="feelstencil"] #project-name-input::placeholder { color: var(--fl-dim); }
 /* The picture on a thin dark rule and a drop shadow, outside its box, so no refit. */
 :root[data-skin="feelstencil"] body:not(.canvas-empty) .canvas-container { box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.3), var(--fl-lift); }
-:root[data-skin="feelstencil"] .canvas-viewport:is(.canvas-assembling, .canvas-clearing) .canvas-container { box-shadow: none; }
-:root[data-skin="feelstencil"] .incognito-frame .ig-edge { display: none; }
 :root[data-skin="feelstencil"] body.incognito-mode .canvas-section > .canvas-viewport {
     border-color: transparent !important;
     outline: 3px dashed var(--fl-tile-base);
@@ -102,8 +98,6 @@
 :root[data-skin="feelstencil"] .info-incognito { color: var(--fl-ink); font-family: var(--fl-face); }
 
 /* The mark: the orb at rest; under the pointer it grows a little and its glow breathes, as a focused tile. */
-:root[data-skin="feelstencil"] .app-logo { filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.35)); transition: transform 0.2s ease-out, filter 0.2s ease-out; }
-:root[data-skin="feelstencil"] .app-logo-wrap::before { content: none; }
 :root[data-skin="feelstencil"] .controls-topbar { padding: 8px 8px 0; margin-bottom: 6px; }
 :root[data-skin="feelstencil"] .app-logo-wrap.logo-hover .app-logo {
     animation: fl-orb 2.2s ease-in-out infinite;
@@ -128,7 +122,7 @@
 :root[data-skin="feelstencil"] *::-webkit-scrollbar { width: 6px; height: 6px; }
 :root[data-skin="feelstencil"] *::-webkit-scrollbar-thumb { background: var(--fl-rule-hi); border-radius: 0; }
 :root[data-skin="feelstencil"] *::-webkit-scrollbar-thumb:hover { background: var(--fl-tile-base); }
-:root[data-skin="feelstencil"] .coordinates-panel.coord-collapsed { background: none; border: 0 !important; box-shadow: none; overflow: visible; }
+:root[data-skin="feelstencil"] .coordinates-panel.coord-collapsed { background: none; border: 0 !important; box-shadow: none; }
 :root[data-skin="feelstencil"] ::selection { background: var(--fl-tile-base); color: var(--fl-on-tile); }
 :root[data-skin="feelstencil"] a { color: var(--fl-tile-lo); text-decoration-color: var(--fl-tile-hi); }
 :root[data-skin="feelstencil"][data-theme="dark"] a { color: var(--fl-tile-hot); }

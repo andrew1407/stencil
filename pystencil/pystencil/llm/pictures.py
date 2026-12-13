@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import base64
 import binascii
+import contextlib
 import os
 import re
 from typing import Any, NamedTuple
@@ -19,6 +20,7 @@ from .config import _PROVIDERS_ASSET
 CAPS = _PROVIDERS_ASSET["replyImages"]
 GENERATED_IMAGE = "Generated image"
 _MAX_SUFFIX = 1000
+_BASE_BYTES = 128
 _ANY4 = (None, None, None, None)
 # Each type's leading bytes; None matches any byte (WebP is RIFF, a 4-byte size, then WEBP; MP4 is a
 # box size, then ftyp and a major brand checked against mp4Brands).
@@ -168,6 +170,8 @@ def base_name(label: Any) -> str:
   s = re.split(r"[/\\]", s)[-1]
   if s.rfind(".") > 0: s = s[:s.rfind(".")]
   s = "".join(c for c in s if c >= " " and c not in "\x7f:")
+  # The CLI's 128-byte name buffer, cut at a whole character: both consoles write one file name.
+  s = s.encode("utf-8", "ignore")[:_BASE_BYTES].decode("utf-8", "ignore")
   return s.strip(" .")
 
 
@@ -191,19 +195,25 @@ def create_free(directory: str, stem: str, ext: str, data: bytes) -> str:
       fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0), 0o644)
     except FileExistsError:
       continue
-    with os.fdopen(fd, "wb") as out: out.write(data)
+    try:
+      with os.fdopen(fd, "wb") as out: out.write(data)
+    except OSError:
+      # A write that failed part-way leaves no file holding half a picture under the name.
+      with contextlib.suppress(OSError): os.unlink(path)
+      raise
     return path
   raise OSError("no free name for '%s'" % stem)
 
 
 def write_picture(directory: str, stem: str, media_type: str, b64: str) -> Any:
   """Decode, measure and write one kept picture or clip; None when a picture does not measure, or
-  either is past ``maxSide`` (dropped at decode, §14.4). A clip with no size in its header is 0x0."""
+  either is past ``maxSide`` on a side or ``maxPixels`` in all (dropped at decode, §14.4). A clip with
+  no size in its header is 0x0."""
   try:
     data = _decode(b64)
   except (binascii.Error, ValueError):
     return None
   size = (frame_size(media_type, data) or (0, 0)) if is_clip_type(media_type) else image_dimensions(data)
-  if size is None or max(size) > CAPS["maxSide"]: return None
+  if size is None or max(size) > CAPS["maxSide"] or size[0] * size[1] > CAPS["maxPixels"]: return None
   path = create_free(directory, stem, extension(media_type), data)
   return Picture(path, data, media_type, size[0], size[1])

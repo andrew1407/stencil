@@ -18,6 +18,7 @@ const reveal = @import("render/logoFx/reveal.zig");
 const terminal = @import("screen/terminal.zig");
 const key = @import("llm/key.zig");
 const turn = @import("handlers/pair/turn.zig");
+const commands = @import("commands.zig");
 
 const Session = session_mod.Session;
 
@@ -141,9 +142,46 @@ pub const PipedConfirm = struct {
 
 pub const Mask = struct { echo: []const u8, history: []const u8 };
 
-/// A line typing a secret: a key after `/llm key`, or a password after `/pair turn`'s username.
-pub fn maskOf(line: []const u8) ?Mask {
+/// Where a `/connect` mask is written: its echo grows (each token becomes the mask), its history
+/// only shrinks. An echo past the room is `/connect ••••••••`.
+pub const MaskBuf = struct { echo: [line_edit.max_line * 2]u8 = undefined, history: [line_edit.max_line + 16]u8 = undefined };
+
+/// A line typing a secret: a key after `/llm key`, a password after `/pair turn`'s username, or a
+/// token after a `/connect` URL.
+pub fn maskOf(line: []const u8, mb: *MaskBuf) ?Mask {
     if (key.typesKey(line)) return .{ .echo = key.masked_echo, .history = key.masked_history };
     if (turn.typesPassword(line)) return .{ .echo = turn.masked_echo, .history = turn.masked_history };
-    return null;
+    return maskConnect(line, mb);
+}
+
+const MASK = "••••••••";
+
+/// `/connect <url> <token>…` echoed with each typed token as the mask and remembered as its URLs
+/// alone (a recalled connect takes the saved credential); split as `parseConnectArgs` splits it —
+/// a comma separates too — so every word it takes as a token is masked. Null when none was typed.
+fn maskConnect(line: []const u8, mb: *MaskBuf) ?Mask {
+    const cmd = commands.parseCommand(line);
+    if (commands.verbOf(cmd.word) != .connect) return null;
+    var echo: std.Io.Writer = .fixed(&mb.echo);
+    var hist: std.Io.Writer = .fixed(&mb.history);
+    var typed_token = false;
+    var after_url = false;
+    var overflow = false; // the echo's room is spent
+    var hist_full = false;
+    echo.writeAll("/connect") catch unreachable;
+    hist.writeAll("/connect") catch unreachable;
+    var it = std.mem.tokenizeAny(u8, cmd.arg, " ,\t");
+    while (it.next()) |word| {
+        const is_token = after_url and !commands.looksLikeServerUrl(word);
+        after_url = !is_token;
+        typed_token = typed_token or is_token;
+        if (!overflow) echo.print(" {s}", .{if (is_token) MASK else word}) catch {
+            overflow = true;
+        };
+        if (!is_token) hist.print(" {s}", .{word}) catch {
+            hist_full = true;
+        };
+    }
+    if (!typed_token) return null;
+    return .{ .echo = if (overflow) "/connect " ++ MASK else echo.buffered(), .history = if (hist_full) "/connect" else hist.buffered() };
 }

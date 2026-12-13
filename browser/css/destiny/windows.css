@@ -90,8 +90,6 @@
 }
 :root[data-skin="destiny"] .notify-toast:is(.notify-ok, .notify-info):not(.notify-shine) .notify-icon { color: var(--ds-glow); }
 :root[data-skin="destiny"] .notify-toast.notify-fail .notify-icon { color: var(--danger); }
-:root[data-skin="destiny"] .app-modal-overlay:not(.modal-popover),
-:root[data-skin="destiny"] #chat-backdrop { background: var(--ds-scrim); }
 :root[data-skin="destiny"] .settings-footer { border-top: 1px solid var(--ds-rule); }
 :root[data-skin="destiny"] .about-scroll .info-list > .info-item:last-child { border-bottom: 1px solid var(--ds-rule); }
 /* A shortcut key: a small dark seal in a tan rim, as a pad's button prompt, the key in the prompt words' tan. */

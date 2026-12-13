@@ -31,6 +31,11 @@ namespace stencil::gui::chatdock {
   inline constexpr const char* RESULT_ICON_PROPERTY = "chatResultIcon";   // the glyph's iconSet name
   // A paired guest's name for the next user card, read and cleared by appendUser (contracts/pair §6c).
   inline constexpr const char* NEXT_BY_PROPERTY = "stencilChatNextBy";
+  // On the dock while it sends words the user did not type for this turn (picked `ask` labels, a card resent,
+  // a Retry of either): §10's echo guard reads no such turn (contracts/llm/llm-profiles.md).
+  inline constexpr const char* NEXT_UNTYPED_PROPERTY = "stencilChatNextUntyped";
+  // Runs `send` under that mark when `untyped`; the mark is gone once it returns.
+  void sendMarked(QObject* dock, bool untyped, const std::function<void()>& send);
   inline constexpr int BUTTON_EDGE = 23;
   inline constexpr int HEADER_ICON = 13;
   // The context menu's assistant panel mirrors these exact numbers.

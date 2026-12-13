@@ -19,6 +19,7 @@
 #include <functional>
 
 #include "../../support/check.hpp"
+#include "../pump.hpp"
 
 using namespace stencil::gui;
 
@@ -66,21 +67,7 @@ inline int topIn(const QImage& im, double x0, double x1) {
   return im.height();
 }
 
-inline void pumpFor(int ms) {
-  QElapsedTimer t;
-  t.start();
-  while (t.elapsed() < ms) QCoreApplication::processEvents(QEventLoop::AllEvents, 5);
-}
-
-inline bool pumpUntil(const std::function<bool()>& done, int budgetMs = 4000) {
-  QElapsedTimer t;
-  t.start();
-  while (t.elapsed() < budgetMs) {
-    if (done()) return true;
-    QCoreApplication::processEvents(QEventLoop::AllEvents, 5);
-  }
-  return done();
-}
+inline const stencil::test::Pump pumpUntil{4000, stencil::test::PACE_5MS};
 
 inline void hover(QWidget* w, bool in) {
   if (in) {

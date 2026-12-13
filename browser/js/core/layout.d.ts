@@ -13,7 +13,7 @@ export interface LayoutField {
   exportForce?: boolean;
 }
 
-/** The canonical wire spelling; readers also accept the legacy {width,height}. */
+/** The canonical wire spelling {x,y,w,h}; readers also take the legacy {width,height}, canonical winning. */
 export interface WireCropRect { x: number; y: number; w?: number; h?: number; width?: number; height?: number; }
 
 /** A layout as it crosses a wire: the export subset of LAYOUT_FIELDS plus `lines`. */
@@ -37,6 +37,8 @@ export declare const LAYOUT_FIELDS: readonly LayoutField[];
 /** Every table field in table order, from a plain state object. */
 export declare const serializeSession: (state: Record<string, unknown>) => Record<string, unknown>;
 /** → the app's internal {x,y,width,height}; null for non-objects. */
+/** The app's internal rect as it crosses a wire; a non-object passes through. */
+export declare const wireCropRect: <T>(r: CropRect | T) => WireCropRect | T;
 export declare const normalizeCropRect: (r: WireCropRect | null | undefined) => CropRect | null;
 /** The export subset in its own key order; cropRect leaves as {x,y,w,h}. */
 export declare const buildLayoutPayload: (src: Record<string, unknown>) => LayoutPayload;
@@ -48,6 +50,12 @@ export declare const mergeKeepJS: (serverLines: readonly unknown[], localLines: 
 export declare const mergeLines: (serverLines: readonly CodecLine[] | null | undefined, localLines: readonly CodecLine[] | null | undefined) => CodecLine[];
 /** Rebuilds each line from a field whitelist onto a fresh object; caps lines, points per line and total points. */
 export declare const sanitizeLines: (rawLines: unknown) => CodecLine[];
+/** LIMITS.layoutBytesMax: a layout file or clipboard text past it is refused unread. */
+export declare const LAYOUT_BYTES_MAX: number;
+/** A File/Blob by its size, or text by its UTF-8 bytes, over LAYOUT_BYTES_MAX. */
+export declare const layoutTooLarge: (what: string | { size?: number } | null | undefined) => boolean;
+/** The refusal toast. */
+export declare const LAYOUT_TOO_LARGE: string;
 /** Cut at the layout caps as sanitizeLines cuts; the same array when under them. */
 export declare const capLayoutPoints: <T extends { points?: readonly unknown[] }>(lines: readonly T[]) => T[];
 export declare const validateLayout: (

@@ -89,12 +89,21 @@ class SingleModelRoundTest(NativeCase):
     self.assertEqual([(p.x, p.y) for p in line.points], [(1, 2), (3, 4)])
     self.assertEqual(line.color, "#123456")
 
-  def test_the_reply_carries_no_post_plan_note(self):
+  def test_an_action_that_fails_mid_plan_costs_only_itself(self):
+    # The unsatisfiable switch sits between two actions: the one before stays, the one after runs.
     editor = Editor().blank(32, 48)
-    plan = parse_op_plan(self._layout_plan_json())
-    execute_op_plan(plan, editor)
-    self.assertEqual(plan.warnings, [])
-    self.assertEqual(plan.reply, "outlined")
+    plan = parse_op_plan(_plan_json(reply="ok", actions=[
+      {"op": "layout", "lines": [{"points": [{"x": 1, "y": 2}, {"x": 3, "y": 4}]}]},
+      {"op": "image", "index": 2},
+      {"op": "rotate", "dir": "right"},
+    ]))
+    outputs = execute_op_plan(plan, editor)
+    self.assertEqual(len(plan.warnings), 1)
+    self.assertIn("attached image 2", plan.warnings[0])
+    self.assertIn("[warning] Skipped switching", plan.reply)
+    self.assertEqual(len(editor.layout().lines), 1)
+    self.assertEqual(editor.image_size, (48, 32))
+    self.assertEqual(len(outputs), 1)
 
   def test_a_multi_image_layout_plan_warns_only_about_the_switch(self):
     editor = Editor().blank(32, 48)
@@ -113,6 +122,3 @@ class SingleModelRoundTest(NativeCase):
     execute_op_plan(plan, editor)  # no attachments: only the switch is skipped
     self.assertEqual(len(plan.warnings), 1)
     self.assertIn("attached image 1", plan.warnings[0])
-    for text in [plan.reply] + plan.warnings:
-      self.assertNotIn("correction", text)
-      self.assertNotIn("self-check", text)

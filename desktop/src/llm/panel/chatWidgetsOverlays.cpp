@@ -4,6 +4,8 @@
 #include "../../support/skin/SkinLookStrategy.hpp"
 #include "../../support/tip/tipContent.hpp"
 
+#include <utility>
+
 namespace stencil::gui {
 
   // Parented to the thumbnail: the filter dies with the row. `minGain` - the preview only opens when
@@ -30,8 +32,8 @@ namespace stencil::gui {
         if (!r.contains(QCursor::pos())) hide();
       } else if ((t == QEvent::KeyPress || t == QEvent::KeyRelease) &&
                  static_cast<QKeyEvent*>(event)->key() == Qt::Key_Alt &&
-                 !static_cast<QKeyEvent*>(event)->isAutoRepeat()) {
-        show();   // re-measure for the Alt state — held doubles the glance
+                 !static_cast<QKeyEvent*>(event)->isAutoRepeat() && std::exchange(altSeen, t) != t) {
+        show();   // re-measure for the Alt state — held doubles the glance; once a key, which passes here per ancestor
       }
     }
     if (obj != thumb) return false;
@@ -47,6 +49,7 @@ namespace stencil::gui {
       popup->deleteLater();
     }
     popup = nullptr;
+    altSeen = QEvent::None;
     qApp->removeEventFilter(this);
   }
 
@@ -71,7 +74,7 @@ namespace stencil::gui {
     popup->setAttribute(Qt::WA_ShowWithoutActivating);
     // See-through round its card's corners (a glass skin's card too): a window paints no sheet ground of its own.
     popup->setAttribute(Qt::WA_TranslucentBackground);
-    popup->setStyleSheet(support::chatThumbPreviewSheet(currentPalette()));
+    popup->setStyleSheet(stencil::support::solidSheet(support::chatThumbPreviewSheet(currentPalette())));
     auto* card = new QFrame(popup);
     card->setObjectName(QStringLiteral("chatThumbPreviewCard"));
     (new QVBoxLayout(popup))->setContentsMargins(0, 0, 0, 0);

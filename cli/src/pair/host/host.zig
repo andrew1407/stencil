@@ -124,6 +124,13 @@ pub const Host = struct {
         return n;
     }
 
+    /// Guest links that hold a place, the host's own aside: welcomed, or yet to say hello.
+    pub fn places(self: *const Host) usize {
+        var n: usize = 0;
+        for (self.guests.items) |g| n += @intFromBool(!g.own and !g.ep.closed);
+        return n;
+    }
+
     pub fn tick(self: *Host, now: i64) void {
         for (self.guests.items) |g| {
             if (!g.welcomed and now > g.hello_deadline) g.ep.close(.idle);

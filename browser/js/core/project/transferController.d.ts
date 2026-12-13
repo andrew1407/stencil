@@ -73,7 +73,8 @@ export declare class ProjectTransferController {
   /** Persist the current project, then load `id`; false when unknown or already active. */
   switchToProject(id: string): boolean;
   openProjectInNewTab(id: string | null, win?: Window | null): void;
-  openRemoteProjectInNewTab(meta: RemoteProjectMeta | null, win?: Window | null): void;
+  /** False when nothing opened: no project named, or a paired host's (its address never rides a URL). */
+  openRemoteProjectInNewTab(meta: RemoteProjectMeta | null, win?: Window | null): boolean;
   /** Any `#stencil=` hand-off payload in a new tab. */
   openLaunchInNewTab(payload: object, win?: Window | null): void;
   /** Switches to an already-linked local twin rather than downloading a duplicate. */

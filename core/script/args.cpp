@@ -2,6 +2,7 @@
 
 #include "diagnostics.hpp"
 #include "values.hpp"
+#include "models.hpp"
 #include "text.hpp"
 
 #include <algorithm>
@@ -13,24 +14,12 @@ namespace stencil::core::script {
     // The word forms of @filter; anything else is a colour, i.e. the custom tint.
     constexpr std::array<std::string_view, 5> FILTER_WORDS = {"bw", "sepia", "invert",
                                                               "contour", "none"};
-    // constants.json PAGE_FIT, in its order (core/tests/script pins both lists to it).
-    constexpr std::array<std::string_view, 5> FIT_WORDS = {
-        "crop", "fitPortrait", "fitLandscape", "placePortrait", "placeLandscape"};
-    constexpr std::array<std::string_view, 9> ANCHOR_WORDS = {
-        "center", "bottomLeft", "bottomRight", "topLeft", "topRight",
-        "bottomCenter", "topCenter", "leftCenter", "rightCenter"};
-
-    bool equalsIgnoreCase(std::string_view a, std::string_view b) {
-      const auto lower = [](char c) { return c >= 'A' && c <= 'Z' ? static_cast<char>(c + 32) : c; };
-      return a.size() == b.size() &&
-             std::equal(a.begin(), a.end(), b.begin(), [&](char x, char y) { return lower(x) == lower(y); });
-    }
 
     // The list's own spelling of `word`, matched case-insensitively; "" when none matches.
     template <std::size_t N>
     std::string canonicalWord(const std::array<std::string_view, N>& words, std::string_view word) {
       const auto hit = std::find_if(words.begin(), words.end(),
-                                    [&](std::string_view c) { return equalsIgnoreCase(c, word); });
+                                    [&](std::string_view c) { return equalsIgnoreAsciiCase(c, word); });
       return hit == words.end() ? std::string() : std::string(*hit);
     }
   }  // namespace
@@ -120,13 +109,13 @@ namespace stencil::core::script {
                                "@fit takes a mode and an optional anchor"));
       return false;
     }
-    const std::string fit = canonicalWord(FIT_WORDS, words[0].text);
+    const std::string fit = canonicalWord(PAGE_FIT_MODES, words[0].text);
     if (fit.empty()) {
       diags.push_back(makeDiag(Severity::ERROR, "E_UNKNOWN_FIT", words[0],
                                "'" + words[0].text + "' is not a page fit"));
       return false;
     }
-    const std::string anchor = words.size() == 2 ? canonicalWord(ANCHOR_WORDS, words[1].text) : "";
+    const std::string anchor = words.size() == 2 ? canonicalWord(PAGE_FIT_ANCHORS, words[1].text) : "";
     if (words.size() == 2 && anchor.empty()) {
       diags.push_back(makeDiag(Severity::ERROR, "E_UNKNOWN_FIT", words[1],
                                "'" + words[1].text + "' is not a page anchor"));

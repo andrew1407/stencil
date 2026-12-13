@@ -7,7 +7,6 @@ import {
   serializeProjectFile,
   parseProjectFile,
   STENCIL_FILE_FORMAT,
-  STENCIL_FILE_VERSION,
   MAX_PROJECT_FILE_CHARS,
 } from '../../../js/core/project/file.js';
 
@@ -108,37 +107,8 @@ test('blank projects round-trip their blank/blankColor hints', () => {
   assert.equal(res.project.blankColor, '#ffffff');
 });
 
-test('reject: missing format sentinel', () => {
-  const doc = minimalDoc();
-  delete doc.format;
-  const res = parseProjectFile(doc);
-  assert.equal(res.ok, false);
-  assert.match(res.error, /Stencil project file/);
-});
-
-test('reject: a newer file version than we support', () => {
-  const doc = minimalDoc();
-  doc.version = STENCIL_FILE_VERSION + 1;
-  const res = parseProjectFile(doc);
-  assert.equal(res.ok, false);
-  assert.match(res.error, /newer Stencil/);
-});
-
-test('reject: no embedded image', () => {
-  const doc = minimalDoc();
-  delete doc.image;
-  assert.equal(parseProjectFile(doc).ok, false);
-  // A non-data: URL is not a valid image either.
-  const bad = minimalDoc();
-  bad.image = { dataUrl: 'https://evil.example/x.png', ext: 'png' };
-  assert.equal(parseProjectFile(bad).ok, false);
-});
-
-test('reject: not JSON', () => {
-  const res = parseProjectFile('{ not json');
-  assert.equal(res.ok, false);
-  assert.match(res.error, /JSON/);
-});
+// The refusals — no format sentinel, a newer version, no embedded image or a non-data: one, text that is
+// not JSON — are walked from common/fixtures/stencilProject/invalid.json (tests/config/formatFixtures.test.js).
 
 test('reject: an over-limit JSON string, before parsing; at-limit still parses', () => {
   const doc = JSON.stringify(minimalDoc());

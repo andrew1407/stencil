@@ -42,5 +42,8 @@ namespace stencil::net::pair {
 
   // Callbacks dropped, then the channel and the connection closed; safe on a null or closed one.
   void closeQuietly(const std::shared_ptr<rtc::PeerConnection>& pc, const std::shared_ptr<rtc::DataChannel>& channel);
+  // A link is one channel (§2): any other the peer opens is closed as it arrives, so none waits unread,
+  // holding what the peer sends on it. A connection's onDataChannel, on the library's thread.
+  void closeStray(std::shared_ptr<rtc::DataChannel> channel);
 
 }  // namespace stencil::net::pair

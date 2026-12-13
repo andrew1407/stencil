@@ -115,13 +115,17 @@ test('a non-ASCII line paints and underlines on the right characters', () => {
   assert.equal(classOf('# héllo\n@crop 10%', '@crop'), 'stk-directive', 'a later line is untouched');
 });
 
-// Byte→unit columns come from one columnIndex per line, so a long line paints in linear time:
-// the per-token walk took 1.8 s at 60 KB and grows quadratically; this paints 120 KB in ~0.1 s.
-test('one 120 KB line paints in well under a second', () => {
+// Byte→unit columns come from one columnIndex per line, so a long line paints in linear time: the per-token
+// walk took 1.8 s at 60 KB and grows quadratically. Counted in steps, not milliseconds: every walk over the
+// line's characters reads them with codePointAt, and the whole paint reads each about once.
+test('one 120 KB line paints in linear time', () => {
   let text = '';
   while (text.length < 120 * 1024) text += '@crop 10%; ';
-  const started = performance.now();
-  const nodes = paint(text, true);
-  assert.ok(performance.now() - started < 1000, 'linear in the line length');
+  const read = String.prototype.codePointAt;
+  let steps = 0;
+  String.prototype.codePointAt = function (...args) { steps += 1; return read.apply(this, args); };
+  let nodes;
+  try { nodes = paint(text, true); } finally { String.prototype.codePointAt = read; }
+  assert.ok(steps <= 2 * text.length, `the line is walked about once, not once per token: ${steps} steps for ${text.length} characters`);
   assert.ok(nodes.filter((n) => n.cls.includes('stk-directive')).length > 10000, 'every token painted');
 });

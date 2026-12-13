@@ -11,16 +11,14 @@ import unittest
 
 from pystencil.core import Core
 
+from tests.helpers.nativecase import require_core
+
 
 class CoreCropTest(unittest.TestCase):
   @classmethod
   def setUpClass(cls) -> None:
-    try:
-      cls.core = Core.load()
-    except Exception as exc:  # no compiler / build failure -> skip, don't fail
-      raise unittest.SkipTest(
-        "stencil core library unavailable (need a C++ compiler): %s" % exc
-      )
+    require_core()
+    cls.core = Core.load()
 
   def test_rotated_dims(self) -> None:
     self.assertEqual(self.core.rotated_dims(4, 2, 1), (2, 4))
@@ -38,6 +36,16 @@ class CoreCropTest(unittest.TestCase):
     src = bytes(2 * 2 * 4)
     dst = self.core.crop_image_rgba(src, 2, 2, 0, 0, 1, 1)
     self.assertEqual(len(dst), 4)
+
+  def test_crop_image_rgba_far_outside_is_transparent_never_wrapped(self) -> None:
+    src = bytes([9]) * (2 * 2 * 4)
+    far = 2**31 - 1
+    for rx, ry in ((far, far), (0, far), (-far, -far), (2**32, 0), (0, 2**32 + 1), (-(2**32), 0), (2**70, -(2**70))):
+      with self.subTest(rx=rx, ry=ry):
+        self.assertEqual(self.core.crop_image_rgba(src, 2, 2, rx, ry, 2, 2), bytearray(16))
+    self.assertEqual(self.core.crop_image_rgba(src, 2, 2, 1, 1, 2, 2), bytearray([9] * 4 + [0] * 12))
+    for rw, rh in ((2**31, 1), (1, 2**32 + 1), (-1, 1)):
+      with self.assertRaises(ValueError): self.core.crop_image_rgba(src, 2, 2, 0, 0, rw, rh)
 
   def test_resolve_crop(self) -> None:
     rect = self.core.resolve_crop(

@@ -1,7 +1,7 @@
 // "Open editors": one row per open Stencil editor tab. Every capability is injected;
 // nothing here writes the editor's registry.
 import { MSG } from '../../lib/messages.js';
-import { matchEditors } from '../../lib/menu/editorTabs.js';
+import { matchEditors, inlineThumbnail } from '../../lib/menu/editorTabs.js';
 import { icon } from '../../lib/icons.js';
 import { createFilterTransition } from '../../lib/motion.js';
 import { setTip } from '../../lib/tip/tip.js';
@@ -31,7 +31,7 @@ const rowThumb = (row, { preview, magnified, ask }) => {
     preview.bind(thumb, row.thumbnail, async () => {
       if (magnified.has(row.tabId)) return magnified.get(row.tabId);
       const res = await ask({ type: MSG.EDITOR_STATE, tabId: row.tabId, thumbMax: MAGNIFY_PX });
-      const big = (res && res.ok && res.state && res.state.thumbnail) || '';
+      const big = inlineThumbnail(res && res.ok && res.state && res.state.thumbnail);
       if (big) magnified.set(row.tabId, big);
       return big;
     });

@@ -8,7 +8,6 @@ import {
 } from '../../../js/llm/chat/session.js';
 import { fileNameForUrl } from '../../../js/core/pointer/dragImageUrl.js';
 import { scatterGridFor, SCATTER_TILE_BUDGET, SCATTER_MAX_ROWS } from '../../../js/ui/motion.js';
-import { COMPONENTS_CSS } from '../../helpers/css.js';
 import { wireBothSurfaces, typeAndSend, rowEl, installChatDom } from '../../helpers/chatSurfacesRig.js';
 
 const tick = () => new Promise((r) => setTimeout(r, 0));
@@ -122,9 +121,7 @@ test('the attachment chip is a thumbnail, a name and a remove — nothing else',
     'the ellipsised name keeps the full one on the tooltip');
   cat.children[0].fire('mouseenter');
   assert.ok(doc.body.querySelector('.chat-thumb-preview'), 'and magnifies on hover');
-  const css = COMPONENTS_CSS;
-  assert.match(css, /\.chat-attach-thumb \{[^}]*object-fit: cover/);
-  assert.match(css, /\.chat-attach-name \{[^}]*text-overflow: ellipsis/);
+  // The thumb crops and the name ellipsises: tests/ui/cssContracts/chat-transcript.test.js.
 });
 
 test('a fetched data: URL gets a readable filename, not its base64 payload', () => {
@@ -161,14 +158,7 @@ test('hovering a small attachment thumbnail shows it large', async () => {
   assert.deepStrictEqual(shown().map((b) => b.children[1].textContent), ['clip.mp4 (first frame)'], 'one preview at a time');
   clip.fire('mouseleave');
   assert.strictEqual(shown().length, 0);
-  const css = COMPONENTS_CSS;
-  assert.match(css, /\.chat-thumb-preview \{[^}]*position: fixed;/);
-  assert.match(css, /\.chat-thumb-preview \{[^}]*pointer-events: none;/, 'it must not steal its own hover');
-  // A GLANCE, not a lightbox: the same clamp the projects modal's row zoom uses.
-  assert.match(css, /\.chat-thumb-preview img \{[^}]*max-width: 25vw;[^}]*max-height: 20vh;/);
-  const zoom = /\.project-thumb-zoom img \{([^}]*)\}/.exec(css);
-  assert.ok(zoom && /max-width: 25vw/.test(zoom[1]) && /max-height: 20vh/.test(zoom[1]),
-    'the two hover previews stay clamped by the same rule');
+  // Fixed, click-through and clamped like the projects row zoom: tests/ui/cssContracts/chat-transcript.test.js.
 });
 
 test('the scatter mesh is budgeted by how many rows leave at once', () => {

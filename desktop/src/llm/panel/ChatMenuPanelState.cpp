@@ -14,6 +14,7 @@
 #include <QScrollArea>
 #include <QShowEvent>
 #include <QTimer>
+#include "../../support/sheets/solidBorders.hpp"
 
 namespace stencil::gui {
 
@@ -43,11 +44,11 @@ namespace stencil::gui {
     border = pal.borderMain;
     accent = pal.accent;
     muted = pal.textMuted;
-    setStyleSheet(
+    setStyleSheet(stencil::support::solidSheet(
         support::chatMenuPanelSheet()
         // …plus the DOCK's bubble sheet, so a mirrored message wears the same
         // colours and hairlines as the one in the dock.
-        + support::chatCardStyleSheet(pal, chatSwapSides));
+        + support::chatCardStyleSheet(pal, chatSwapSides)));
     // The accent's own line-art ink on the accent fill — identical to the dock's.
     const QColor onAccent = pal.neon.isValid() ? pal.neon : pal.onAccent;   // a neon skin's glyphs are its neon
     send->setIcon(chatSendIcon(busy, pal, MENU_CHAT_ICON));

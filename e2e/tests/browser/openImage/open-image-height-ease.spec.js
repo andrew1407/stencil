@@ -4,7 +4,7 @@
 // visibly janky, self-correcting motion. Desktop twin: the analogous scroll-bar fight in
 // OpenImageDialog::animateHeightTo, fixed alongside this.
 import { test, expect } from '@playwright/test';
-import { gotoApp } from '../../../helpers/boot.js';
+import { gotoApp, stillBoxes } from '../../../helpers/boot.js';
 import { pngFile } from '../../../helpers/png.js';
 
 test('toggling crop never starts a competing box ease while the read-out is sliding', async ({ page }) => {
@@ -13,7 +13,7 @@ test('toggling crop never starts a competing box ease while the read-out is slid
   await expect(page.locator('#open-image-modal-overlay')).toHaveClass(/modal-open/);
   await page.setInputFiles('#open-image-file', pngFile(2400, 1700));
   await expect(page.locator('#open-image-crop-row')).toBeVisible({ timeout: 10_000 });
-  await page.waitForTimeout(900);   // the arrival's own flights, out of the way
+  await stillBoxes(page, '#open-image-modal-overlay');   // the arrival's own flights, out of the way
 
   const boxFlightMs = await page.evaluate(() => new Promise((resolve) => {
     const box = document.querySelector('#open-image-modal-overlay .app-modal');
@@ -47,7 +47,7 @@ test('a tab switch still eases the box, even though its own tab button is transi
   await expect(page.locator('#open-image-modal-overlay')).toHaveClass(/modal-open/);
   await page.setInputFiles('#open-image-file', pngFile(2400, 1700));
   await expect(page.locator('#open-image-crop-row')).toBeVisible({ timeout: 10_000 });
-  await page.waitForTimeout(900);
+  await stillBoxes(page, '#open-image-modal-overlay');
 
   const midFlightHeights = await page.evaluate(() => new Promise((resolve) => {
     const box = document.querySelector('#open-image-modal-overlay .app-modal');

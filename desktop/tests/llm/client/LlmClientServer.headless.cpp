@@ -1,4 +1,6 @@
-// The stencil-server provider: its wire, its auth and the replies it returns.
+// The stencil-server provider beyond the walked providerWire corpus (server.json, httpErrors.json: bodies, images,
+// refusal): the token picked per server URL, the canon path, model/stopReason, a truncated reply's
+// text, llmDisabled unwrapped, the host-framed server errors, URL redaction in local prose, and no POST without a token.
 #include "llmClientParts.hpp"
 
 namespace llmclient {
@@ -26,16 +28,6 @@ namespace llmclient {
           "the path is providers.json stencil-server chatPath");
     check(t.header("Authorization") == "Bearer tok-123",
           "existing bearer token from the resolver");
-    check(t.body.value("system").toString().startsWith("You are the AI assistant"),
-          "system rides the request body");
-    const QJsonArray msgs = t.body.value("messages").toArray();
-    check(msgs.at(0).toObject().value("text") == "prior reply" &&
-              msgs.at(0).toObject().value("role") == "assistant",
-          "history uses role/text fields");
-    const QJsonObject img =
-        msgs.at(1).toObject().value("images").toArray().at(0).toObject();
-    check(img.value("mediaType") == "image/png" && img.value("data") == "QUJD",
-          "images use {mediaType,data} blocks");
     check(got.ok && got.model == "claude-opus-5" && got.stopReason == "end_turn",
           "response text/model/stopReason parsed");
   }
@@ -54,19 +46,9 @@ namespace llmclient {
     check(got.text == "partial {", "truncated text still carried for display");
   }
   {
-    MockTransport t;
-    t.response = R"({"model":"m","text":"I can't help with that","stopReason":"refusal"})";
-    LlmClient client(&t);
-    client.setServerTokenResolver([](const QString&) { return QStringLiteral("tok"); });
-    LlmSettings cfg;
-    cfg.provider = "stencil-server";
-    cfg.serverUrl = "https://s.example.com";
-    LlmReply got;
-    client.chat(cfg, sampleMessages(), "", [&](LlmReply r) { got = r; });
-    check(!got.ok && got.failure == LlmFailure::REFUSAL, "refusal -> typed Refusal error");
-    check(got.error.contains("can't help"), "refusal text surfaced as the error");
-  }
-  {
+    // The server's message IS the sentence (browser describeChatError "notice" parity): raw, never wrapped in
+    // "<provider> at <host>:" — that wrapper is for transport/HTTP failures. The walked corpus case only checks
+    // that the text carries the message, so the exact, unwrapped form is pinned here.
     MockTransport t;
     t.status = 503;
     t.response = R"({"code":"llmDisabled","message":"no ANTHROPIC_API_KEY"})";
@@ -77,11 +59,7 @@ namespace llmclient {
     cfg.serverUrl = "https://s.example.com";
     LlmReply got;
     client.chat(cfg, sampleMessages(), "", [&](LlmReply r) { got = r; });
-    check(!got.ok && got.failure == LlmFailure::DISABLED,
-          "503 llmDisabled -> typed Disabled failure");
-    // The server's message IS the sentence (browser describeChatError "notice" parity): raw,
-    // never wrapped in "<provider> at <host>:" — that wrapper is for transport/HTTP failures.
-    check(got.error == "no ANTHROPIC_API_KEY",
+    check(!got.ok && got.failure == LlmFailure::DISABLED && got.error == "no ANTHROPIC_API_KEY",
           "llmDisabled surfaced as the server's own message, unwrapped");
   }
   {

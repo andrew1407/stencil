@@ -6,8 +6,8 @@ using Stencil.TelegramBot.Application.Llm.Plan;
 
 namespace Stencil.TelegramBot.Bot.Telegram.Messaging;
 
-// A tap only COMPOSES the answer (§11.3); the composed labels go back through the ordinary prompt
-// path.
+// A tap only COMPOSES the answer (§11.3); the composed labels go back through the prompt path as the
+// model's words, never the user's.
 public sealed class AskCardTaps
 {
     private readonly CommandHandlers _handlers;
@@ -67,8 +67,8 @@ public sealed class AskCardTaps
         await submitAsync(userId, chatId, session, picked, ct);
     }
 
-    // The same prompt path typing them would take; the card is retired so it cannot be answered
-    // twice.
+    // The prompt path typing them would take, marked as the card's own words (§10's echo guard skips
+    // them); the card is retired so it cannot be answered twice.
     private async Task submitAsync(long userId, long chatId, UserSession session, IReadOnlyList<int> picked, CancellationToken ct)
     {
         string answer = OpPlanParser.AskAnswerText(picked.Select(i => session.AskOptions[i]));
@@ -77,6 +77,6 @@ public sealed class AskCardTaps
         {
             return;
         }
-        await _handlers.DispatchAsync(userId, chatId, CommandParser.Prompt(answer), ct);
+        await _handlers.AskAnswerAsync(userId, chatId, answer, ct);
     }
 }

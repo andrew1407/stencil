@@ -1,6 +1,7 @@
 //! Walk the reply-picture corpus (`common/fixtures/llm/replyImages/`, `llm-providers.md` §6.6),
 //! one case per fixture: mcp's real client over a capturing transport for its three wires, and
-//! the pure extraction for the anthropic wire, which mcp reads only through the server.
+//! the pure extraction for the anthropic wire, which mcp reads only through the server; the
+//! byte-cap payloads are generated from each case's `payloads`.
 use std::sync::Mutex;
 
 use serde_json::{json, Value};
@@ -8,7 +9,7 @@ use stencil_mcp::llm::{chat_reply, reply_images, ChatError, ImageAttachment};
 
 mod common;
 use common::walk::Walk;
-use common::wire::{config_for, load_array, messages_for, MockTransport};
+use common::wire::{config_for, load_array, messages_for, with_payloads, MockTransport};
 
 const CASES: &str =
     concat!(env!("CARGO_MANIFEST_DIR"), "/../common/fixtures/llm/replyImages/cases.json");
@@ -51,9 +52,9 @@ fn check_case(case: &Value) {
 fn main() {
     let cases = load_array(CASES);
     let mut walk = Walk::new();
-    for case in &cases {
-        let name = case["name"].as_str().expect("case name");
-        walk.case(format!("replyImages/{name}"), || check_case(case));
+    for case in cases.iter().map(with_payloads) {
+        let name = case["name"].as_str().expect("case name").to_string();
+        walk.case(format!("replyImages/{name}"), move || check_case(&case));
     }
     walk.run()
 }

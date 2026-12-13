@@ -79,3 +79,21 @@ test('a coordinate move under the same rows rewrites the cells, not the table', 
   assert.equal(writes, 4, 'a line tip in between hands the box back to a fresh table');
   assert.deepEqual(cells.map((c) => c.textContent), ['10', '20']);
 });
+
+// Shift over a 100000-point line asks for every point: the table keeps to the rows the viewport holds (desktop fitTipRows).
+test('a Shift line table keeps to the viewport, its last row counting the points left out', (t) => {
+  const tip = Object.create(StencilTooltip.prototype);
+  let markup = '';
+  Object.assign(tip, { setMarkup: (html) => { markup = html; }, reveal() {}, rowPx: 40, app: {
+    tooltipEnabled: true, unit: 'cm', pageSize: 'custom', customPageWidth: 21, customPageHeight: 29.7, canvas: { width: 2100, height: 2970 },
+  } });
+  const was = globalThis.innerHeight;
+  globalThis.innerHeight = 420;   // 400 px of room: the header row, the 2px border, then 8 rows of 40 px
+  t.after(() => { globalThis.innerHeight = was; });
+  tip.showLine(0, 0, { points: Array.from({ length: 100000 }, (_, i) => ({ x: i, y: 0 })) }, true);
+  assert.equal(markup.match(/<tbody>[\s\S]*<\/tbody>/)[0].match(/<tr>/g).length, 8);
+  assert.match(markup, /<strong>7<\/strong>[\s\S]*<strong>…<\/strong><\/td><td colspan="2">99993 more<\/td>/);
+  tip.showLine(0, 0, { points: Array.from({ length: 8 }, (_, i) => ({ x: i, y: 0 })) }, true);
+  assert.match(markup, /<strong>8<\/strong>/, 'a line the box holds shows every point');
+  assert.doesNotMatch(markup, /more</);
+});

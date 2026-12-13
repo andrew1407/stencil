@@ -52,7 +52,7 @@ namespace {
   bool takesRowDrop(QWidget* target) {
     QMimeData mime;
     mime.setData(stencil::gui::reorderRowMime(), QByteArray("0"));
-    QDragEnterEvent ev(target->rect().center(), Qt::MoveAction, &mime, Qt::LeftButton, Qt::NoModifier);
+    QDragEnterEvent ev(QPointF(target->rect().center()), Qt::MoveAction, &mime, Qt::LeftButton, Qt::NoModifier);
     ev.ignore();
     QApplication::sendEvent(target, &ev);
     return ev.isAccepted();

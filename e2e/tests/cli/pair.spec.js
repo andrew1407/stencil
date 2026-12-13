@@ -27,7 +27,7 @@ test.describe('cli pairing', () => {
     const offer = await host.evaluate(() => window.stencil.pair.invite('edit'));
     cli.send(`/pair join ${offer}`);
     const [, answer] = await cli.until(/(STENCIL-ANSWER-1:\S+)/, { nudge: false });
-    const [, shown] = await cli.until(/verification (\d{6})/, { nudge: false });
+    const [, shown] = await cli.until(/verification (\d{8})/, { nudge: false });
     const accepted = await host.evaluate((code) => window.stencil.pair.accept(code), answer);
     expect(accepted.verification).toBe(shown);
     await cli.until(/fetched .*\(sync on\)/);
@@ -49,7 +49,7 @@ test.describe('cli pairing', () => {
     const [, offer] = await cli.until(/(STENCIL-OFFER-1:\S+)/, { nudge: false });
     const answer = await guest.evaluate((code) => window.stencil.pair.join(code), offer);
     cli.send(`/pair accept ${answer}`);
-    const [, shown] = await cli.until(/answered — verification (\d{6})/, { nudge: false });
+    const [, shown] = await cli.until(/answered — verification (\d{8})/, { nudge: false });
     await expect.poll(() => guest.evaluate(() => window.stencil.pair.status), { timeout: 20_000 }).toBe('joined');
     expect(await guest.evaluate(() => window.stencil.pair.verification)).toBe(shown);
     await expect.poll(async () => {

@@ -1,11 +1,10 @@
 // The context menu's dust point (js/ui/contextMenu/contextMenu.js surfaceIn / surfaceOut): the real
 // menu, mounted by helpers/ctxMenuMountRig.js with motion on, opened by a right-click on the canvas
-// and closed by Escape or a press outside. Split from llm/surfaceDust-origins.test.js.
+// and closed by Escape or a press outside. Split from surfaceDust-origins.test.js.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mountContextMenu } from '../../helpers/ctxMenuMountRig.js';
 import { rect, cloudAim, near, cloudKind } from '../../helpers/dustRig.js';
-import { ANIMATIONS_CSS } from '../../helpers/css.js';
 import { SURFACE_MENU_IN_MS, SURFACE_MENU_OUT_MS } from '../../../js/ui/motion.js';
 import { setMotionPrefs } from '../../../js/ui/motion/motionPrefs.js';
 
@@ -69,12 +68,5 @@ test('with motion off, or the OS asking for less, the menu opens and closes with
   }
 });
 
-// The pop it replaces set a transform, which would have made the menu the containing block for
-// its position:fixed flyouts. The dust drives opacity only.
-test('surfaceForm animates opacity alone', () => {
-  const css = ANIMATIONS_CSS;
-  const form = css.match(/@keyframes surfaceForm\s*\{([\s\S]*?\})\s*\}/)?.[1] ?? '';
-  assert.match(form, /opacity/, 'the surfaceForm keyframes are gone');
-  assert.doesNotMatch(form, /transform/, 'surfaceForm animates opacity alone');
-  assert.match(css, /\.dust-driven\.surface-forming \{ animation: surfaceForm /, 'the forming class plays it');
-});
+// surfaceForm animates opacity alone (a transform would make the menu its fixed flyouts' containing block):
+// tests/ui/cssContracts/menus.test.js.

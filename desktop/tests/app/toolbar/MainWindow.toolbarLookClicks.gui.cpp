@@ -85,6 +85,64 @@ class MainWindowGuiTest : public QObject {
     QTRY_VERIFY(!board->findChild<QLineEdit*>("tlRenameField"));
   }
 
+  // The icon that opens this window is never left out: dropped into a left-out section, it brings the section back,
+  // as the stored layout would on Save.
+  void theLockedIconDroppedIntoALeftOutSectionShowsIt() {
+    MainWindow w(nullptr, /*restoreLast=*/false);
+    w.resize(1400, 900);
+    w.show();
+    ToolbarLookDialog dlg(QString(), &w);
+    dlg.show();
+    QApplication::processEvents();
+    ToolbarLookBoard* board = dlg.board();
+    board->toggleSection("image");
+    QVERIFY(data(board, "image")->hidden);
+    QWidget* visuals = nullptr;
+    for (QWidget* b : board->findChildren<QWidget*>("tlItem")) if (b->isVisible() && b->property("tlItemId") == "visuals") visuals = b;
+    QVERIFY(visuals);
+    const QPoint grip = visuals->rect().center();
+    QTest::mousePress(visuals, Qt::LeftButton, {}, grip);
+    QTest::mouseMove(visuals, grip + QPoint(12, 12));
+    const auto target = [&] { QWidget* image = sectionOf(board, "image"); return image->mapTo(board, image->rect().center()); };
+    for (int i = 0; i < 3; ++i) QTest::mouseMove(board, target());   // the gap reflows the board: aimed again
+    QTest::mouseRelease(board, Qt::LeftButton, {}, target());
+    QApplication::processEvents();
+    const sp::ToolbarLayoutSection* image = data(board, "image");
+    QVERIFY2(std::any_of(image->items.begin(), image->items.end(), [](const auto& it) { return it.id == QLatin1String("visuals"); }),
+             "the drop landed in the section");
+    QVERIFY2(!image->hidden, "and the section shows again");
+    QVERIFY(board->layoutData() == sp::normalizeToolbarLayout(board->layoutData()));
+  }
+
+  // A drag whose release can never come (the window left, the board hidden) goes back: no picture or closed hand stays.
+  void aDragTheWindowLeavesGoesBack() {
+    MainWindow w(nullptr, /*restoreLast=*/false);
+    w.resize(1400, 900);
+    w.show();
+    ToolbarLookDialog dlg(QString(), &w);
+    dlg.show();
+    QApplication::processEvents();
+    ToolbarLookBoard* board = dlg.board();
+    const sp::ToolbarLayout before = board->layoutData();
+    for (const QEvent::Type gone : {QEvent::WindowDeactivate, QEvent::Hide}) {
+      QWidget* item = nullptr;
+      for (QWidget* b : board->findChildren<QWidget*>("tlItem")) if (!item && b->isVisible()) item = b;
+      QVERIFY(item);
+      const QPoint grip = item->rect().center();
+      QTest::mousePress(item, Qt::LeftButton, {}, grip);
+      QTest::mouseMove(item, grip + QPoint(12, 12));
+      QTest::mouseMove(board, board->rect().center());
+      QVERIFY2(QApplication::overrideCursor(), "the drag runs under the closed hand");
+      QEvent left(gone);
+      QApplication::sendEvent(board, &left);
+      QVERIFY2(!QApplication::overrideCursor(), "the hand is let go");
+      QVERIFY2(QWidget::mouseGrabber() != board, "and the mouse with it");
+      QApplication::processEvents();
+      QVERIFY(board->layoutData() == before);
+      QTest::mouseRelease(board, Qt::LeftButton, {}, board->rect().center());
+    }
+  }
+
   void aDoubleClickOnASectionShowsItAndEverythingInIt() {
     MainWindow w(nullptr, /*restoreLast=*/false);
     w.resize(1400, 900);

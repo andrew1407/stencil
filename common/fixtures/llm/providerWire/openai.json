@@ -348,5 +348,143 @@
       "kind": "badReply",
       "message": "malformed response (no choices[0].message.content)"
     }
+  },
+  {
+    "name": "reply extraction: finish_reason length is a typed truncation error, never a reply",
+    "provider": "openai",
+    "settings": {
+      "baseUrl": "http://lmstudio.test:1234/v1",
+      "model": "qwen2-vl"
+    },
+    "chat": {
+      "system": "You are the Stencil image-editing assistant. Answer with a v1 op-plan.",
+      "messages": [
+        {
+          "role": "user",
+          "text": "crop 10% off the left"
+        }
+      ]
+    },
+    "expectUrl": "http://lmstudio.test:1234/v1/chat/completions",
+    "expectBody": {
+      "model": "qwen2-vl",
+      "stream": false,
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are the Stencil image-editing assistant. Answer with a v1 op-plan."
+        },
+        {
+          "role": "user",
+          "content": "crop 10% off the left"
+        }
+      ]
+    },
+    "response": {
+      "choices": [
+        {
+          "message": {
+            "role": "assistant",
+            "content": "{\"version\":1,\"actions\":[{\"op\":"
+          },
+          "finish_reason": "length"
+        }
+      ]
+    },
+    "expectError": {
+      "kind": "truncated",
+      "message": "Response truncated — the model hit its output limit; try a shorter request"
+    }
+  },
+  {
+    "name": "reply extraction: finish_reason content_filter is a typed refusal carrying the reply text",
+    "provider": "openai",
+    "settings": {
+      "baseUrl": "http://lmstudio.test:1234/v1",
+      "model": "qwen2-vl"
+    },
+    "chat": {
+      "system": "You are the Stencil image-editing assistant. Answer with a v1 op-plan.",
+      "messages": [
+        {
+          "role": "user",
+          "text": "crop 10% off the left"
+        }
+      ]
+    },
+    "expectUrl": "http://lmstudio.test:1234/v1/chat/completions",
+    "expectBody": {
+      "model": "qwen2-vl",
+      "stream": false,
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are the Stencil image-editing assistant. Answer with a v1 op-plan."
+        },
+        {
+          "role": "user",
+          "content": "crop 10% off the left"
+        }
+      ]
+    },
+    "response": {
+      "choices": [
+        {
+          "message": {
+            "role": "assistant",
+            "content": "I can't help with that request."
+          },
+          "finish_reason": "content_filter"
+        }
+      ]
+    },
+    "expectError": {
+      "kind": "refusal",
+      "message": "I can't help with that request."
+    }
+  },
+  {
+    "name": "an unset base URL is providers.json's openai-compat defaultBaseUrl",
+    "provider": "openai",
+    "unsetBaseUrl": true,
+    "settings": {
+      "model": "qwen2-vl"
+    },
+    "chat": {
+      "system": "You are the Stencil image-editing assistant. Answer with a v1 op-plan.",
+      "messages": [
+        {
+          "role": "user",
+          "text": "crop 10% off the left"
+        }
+      ]
+    },
+    "expectUrl": "http://localhost:1234/v1/chat/completions",
+    "expectBody": {
+      "model": "qwen2-vl",
+      "stream": false,
+      "messages": [
+        {
+          "role": "system",
+          "content": "You are the Stencil image-editing assistant. Answer with a v1 op-plan."
+        },
+        {
+          "role": "user",
+          "content": "crop 10% off the left"
+        }
+      ]
+    },
+    "response": {
+      "choices": [
+        {
+          "message": {
+            "role": "assistant",
+            "content": "{\"version\":1,\"actions\":[]}"
+          },
+          "finish_reason": "stop"
+        }
+      ]
+    },
+    "expectReply": "{\"version\":1,\"actions\":[]}"
   }
 ]

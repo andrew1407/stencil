@@ -1104,6 +1104,20 @@
         },
         {
           "request": {
+            "method": "POST",
+            "path": "/projects/p1/files/video",
+            "query": "ext=mp4",
+            "bodyHex": "0e"
+          },
+          "expect": {
+            "status": 403,
+            "json": {
+              "code": "forbidden"
+            }
+          }
+        },
+        {
+          "request": {
             "method": "DELETE",
             "path": "/projects/p1/files/video"
           },
@@ -1122,6 +1136,85 @@
           "expect": {
             "status": 200,
             "bodyHex": "0c0d"
+          }
+        }
+      ]
+    },
+    {
+      "name": "guest-colour-on-a-photo-dropped",
+      "steps": [
+        {
+          "request": {
+            "method": "PUT",
+            "path": "/projects/p1",
+            "json": {
+              "blankColor": "#ff0000",
+              "name": "Tinted",
+              "version": 3
+            }
+          },
+          "expect": {
+            "status": 200,
+            "json": {
+              "name": "Tinted",
+              "version": 4,
+              "blankColor": "$absent"
+            }
+          },
+          "events": [
+            {
+              "type": "project-event",
+              "event": "updated",
+              "project": {
+                "id": "p1",
+                "version": 4,
+                "blankColor": "$absent"
+              }
+            }
+          ]
+        },
+        {
+          "request": {
+            "method": "PUT",
+            "path": "/projects/p1",
+            "json": {
+              "blankColor": "#0000ff",
+              "version": 4
+            }
+          },
+          "expect": {
+            "status": 200,
+            "json": {
+              "version": 5,
+              "blankColor": "$absent"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "GET",
+            "path": "/projects/p1/files/original"
+          },
+          "expect": {
+            "status": 200,
+            "bodyHex": "010203"
+          }
+        },
+        {
+          "request": {
+            "method": "PUT",
+            "path": "/projects/p2",
+            "json": {
+              "blankColor": "#ff0000",
+              "version": 0
+            }
+          },
+          "expect": {
+            "status": 200,
+            "json": {
+              "version": 1,
+              "blankColor": "#ff0000"
+            }
           }
         }
       ]
@@ -3528,6 +3621,101 @@
           "expect": {
             "status": 202,
             "json": {}
+          }
+        }
+      ]
+    },
+    {
+      "name": "body-values-capped",
+      "caps": {
+        "maxJsonValues": 4
+      },
+      "steps": [
+        {
+          "request": {
+            "method": "POST",
+            "path": "/projects",
+            "json": {
+              "name": "Few",
+              "keywords": [
+                "a"
+              ],
+              "hasImage": true
+            }
+          },
+          "expect": {
+            "status": 201,
+            "json": {
+              "name": "Few"
+            }
+          }
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/projects",
+            "json": {
+              "name": "Many",
+              "keywords": [
+                "a",
+                "b"
+              ],
+              "hasImage": true
+            }
+          },
+          "expect": {
+            "status": 400,
+            "json": {
+              "code": "badRequest",
+              "message": "invalid JSON body"
+            }
+          },
+          "events": []
+        },
+        {
+          "request": {
+            "method": "PUT",
+            "path": "/projects/p1",
+            "json": {
+              "version": 3,
+              "name": "x",
+              "keywords": [
+                "a",
+                "b"
+              ]
+            }
+          },
+          "expect": {
+            "status": 400,
+            "json": {
+              "code": "badRequest",
+              "message": "invalid JSON body"
+            }
+          },
+          "events": []
+        },
+        {
+          "chat": true
+        },
+        {
+          "request": {
+            "method": "POST",
+            "path": "/pair/chat",
+            "json": {
+              "text": "q",
+              "x": [
+                1,
+                2,
+                3
+              ]
+            }
+          },
+          "expect": {
+            "status": 400,
+            "json": {
+              "code": "badRequest",
+              "message": "invalid JSON body"
+            }
           }
         }
       ]

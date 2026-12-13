@@ -3,17 +3,16 @@
         background: %FL_WELL%; color: %FL_INK%; border: 1px solid %FL_RULE_HI%; border-radius: 0; font-family: %FL_FACE%;
         selection-background-color: %FL_BASE%; selection-color: %FL_ON_TILE%;
       }
-      QLineEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus, QComboBox:editable:focus, QPlainTextEdit:focus,
-      QTextEdit:focus { border: 1px solid %FL_BASE%; }
+      %FIELDS_FOCUS% { border: 1px solid %FL_BASE%; }
       QLineEdit#modalSearch, QLineEdit#modalSearch:hover:enabled { padding: 8px 10px; border: 1px solid %FL_RULE_HI%; border-radius: 0; }
       QLineEdit#modalSearch:focus { padding: 8px 10px; border: 1px solid %FL_BASE%; }
       QLineEdit:disabled, QSpinBox:disabled, QDoubleSpinBox:disabled { color: %FL_DIM%; background: %FL_FAINT%; border-color: transparent; }
       QLineEdit#projectNameField:read-only, QLineEdit#projectNameField:disabled { background: transparent; border-color: transparent; }
       QSpinBox QLineEdit, QDoubleSpinBox QLineEdit, QComboBox QLineEdit { border: 0; background: transparent; }
       QCheckBox, QRadioButton { color: %FL_INK%; }
-      QCheckBox::indicator, QListWidget#projectsList::indicator, QListWidget#pairShareList::indicator { width: 13px; height: 13px; border: 1px solid %FL_RULE_HI%; border-radius: 0; background: %FL_WELL%; }
+      %CHECK_MARKS% { width: 13px; height: 13px; border: 1px solid %FL_RULE_HI%; border-radius: 0; background: %FL_WELL%; }
       /* tiles.css input[type=checkbox]:checked: a green tile with a white tick. */
-      QCheckBox::indicator:checked, QListWidget#projectsList::indicator:checked, QListWidget#pairShareList::indicator:checked { border-color: %FL_LO%; background: %FL_BASE%; image: url(%FL_TICK%); }
+      %CHECK_MARKS_ON% { border-color: %FL_LO%; background: %FL_BASE%; image: url(%FL_TICK%); }
       QListWidget#projectsList::indicator:hover, QListWidget#pairShareList::indicator:hover { border-color: %FL_BASE%; }
       QCheckBox::indicator:disabled { border-color: transparent; background: %FL_FAINT%; }
       /* tiles.css input[type=radio]:checked: a green disc in its well. */
@@ -24,11 +23,11 @@
       }
       QRadioButton::indicator:hover, QMenu::indicator:exclusive:selected { border-color: %FL_BASE%; }
       /* tiles.css input[type="range"]: a thin grey groove, the done part green, a square white knob in a green rim. */
-      QSlider::groove:horizontal, QSlider#oiFrameScrub::groove:horizontal, QSlider#motionSpeedSlider::groove:horizontal, QSlider#consoleSpeedSlider::groove:horizontal { height: 4px; background: %FL_RULE_HI%; border: 0; border-radius: 0; }
+      %SLIDER_GROOVES% { height: 4px; background: %FL_RULE_HI%; border: 0; border-radius: 0; }
       QSlider#oiFrameScrub::groove:horizontal:hover { background: %FL_RULE_HI%; }
-      QSlider::sub-page:horizontal, QSlider#oiFrameScrub::sub-page:horizontal, QSlider#motionSpeedSlider::sub-page:horizontal, QSlider#consoleSpeedSlider::sub-page:horizontal { background: transparent; border: 0; border-radius: 0; }   /* tiles.css: one grey track, no filled run */
-      QSlider::handle:horizontal, QSlider#oiFrameScrub::handle:horizontal, QSlider#motionSpeedSlider::handle:horizontal, QSlider#consoleSpeedSlider::handle:horizontal { width: 8px; height: 12px; margin: -6px 0; border: 2px solid %FL_BASE%; border-radius: 6px; background: #ffffff; }   /* openImage.css .vs-range keeps its 7px round under the skin's box */
-      QSlider::handle:horizontal:hover, QSlider#oiFrameScrub::handle:horizontal:hover, QSlider#motionSpeedSlider::handle:horizontal:hover, QSlider#consoleSpeedSlider::handle:horizontal:hover { border: 2px solid %FL_HI%; background: #ffffff; }
+      %SLIDER_FILLS% { background: transparent; border: 0; border-radius: 0; }   /* tiles.css: one grey track, no filled run */
+      %SLIDER_KNOBS% { width: 8px; height: 12px; margin: -6px 0; border: 2px solid %FL_BASE%; border-radius: 6px; background: #ffffff; }   /* openImage.css .vs-range keeps its 7px round under the skin's box */
+      %SLIDER_KNOBS_HOT% { border: 2px solid %FL_HI%; background: #ffffff; }
       QTextEdit#consoleOutput, QLineEdit#consolePrompt, QLineEdit#consolePrompt:focus { background: transparent; color: #f0f0f0; border: 0; }
       QLineEdit#consolePrompt[word="cmd"], QLabel#consolePromptMark { color: #f0f0f0; }
       QFrame#consoleBox { background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #262626, stop:1 #191919); border: 1px solid %FL_RULE_HI%; border-radius: 0; }
@@ -38,8 +37,7 @@
       }
       QPlainTextEdit#modalPromptText:hover:enabled, QPlainTextEdit#descriptionText:hover:enabled { border: 1px solid %FL_RULE_HI%; padding: 5px 7px; }
       QPlainTextEdit#modalPromptText:focus, QPlainTextEdit#descriptionText:focus { border: 1px solid %FL_BASE%; padding: 5px 7px; }
-      QLineEdit#keywordsInput:focus, QPlainTextEdit#chatMenuInput:focus, QLineEdit#projectsRenameEdit:focus,
-      QLineEdit#searchComboSearch:focus { border: 1px solid %FL_BASE%; }
+      %LIST_FIELDS_FOCUS% { border: 1px solid %FL_BASE%; }
       /* No 3px halo: a focused field's 1px ring is drawn flush round it (feelstencil/lift.cpp). */
       QFrame#metaFieldRing, QFrame#metaFieldRing[ringOn="true"] { border-radius: 0; border-color: transparent; }
       QFrame#scriptEditorGlow[focused="true"], QFrame#scriptMenuGlow[focused="true"] { border-color: %FL_BASE%; }
@@ -51,7 +49,6 @@
       QPlainTextEdit#scriptText, QPlainTextEdit#scriptMenuText { selection-background-color: %FL_BASE%; selection-color: %FL_ON_TILE%; }
       QFrame#consoleRule { background: %FL_TILE%; border: 0; }   /* windows.css: the light face's rule melted into the charcoal */
       /* The code editor's text is a layer inside its frame, never a field of its own (browser textarea:not(.script-input)). */
-      QPlainTextEdit#scriptText, QPlainTextEdit#scriptMenuText, QPlainTextEdit#scriptText:focus, QPlainTextEdit#scriptMenuText:focus,
-      QPlainTextEdit#scriptText:hover, QPlainTextEdit#scriptMenuText:hover {
+      %SCRIPT_FIELDS% {
         background: transparent; border: 1px solid transparent; font-family: Menlo, Consolas, "DejaVu Sans Mono", monospace;
       }

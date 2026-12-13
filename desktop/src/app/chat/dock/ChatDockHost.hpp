@@ -45,8 +45,10 @@ namespace stencil::gui {
     };
     explicit ChatDockHost(Hooks hooks) : hooks(std::move(hooks)), w(*this->hooks.window) {}
 
-    void setChatShown(bool shouldShow, bool shouldAnimate);
-    void setChatShownAtOnce(bool shouldShow);
+    // `caret`: a shown chat's composer takes the focus once it lands; fullscreen's edge reveal brings it in without
+    // (ChatFullscreen: a focused composer keeps an unpinned chat up).
+    void setChatShown(bool shouldShow, bool shouldAnimate, bool caret = true);
+    void setChatShownAtOnce(bool shouldShow, bool caret = true);
     void flyFloatingChat(bool shouldShow);
     void dockChatTo(Qt::DockWidgetArea area);
     QPointer<gui::DisintegrateOverlay> chatSurfaceFlight(Qt::DockWidgetArea area, bool shouldGather, int ms,

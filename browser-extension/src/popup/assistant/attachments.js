@@ -7,10 +7,14 @@ import { guessKindFromUrl } from '../../lib/drop/dragUrl.js';
 import { guardedFetch, readBlobCapped } from '../../lib/connection/urlGuard.js';
 import { splitDataUrl, matchListingIndex, MAX_ATTACHMENTS } from '../../llm/chatController.js';
 import { isVideoFile } from '../../lib/chat/drop.js';
-import { sampleVideoFrames } from '../../lib/image/videoFrames.js';
+import { sampleVideoFrames, VIDEO_FRAME_COUNT } from '../../lib/image/videoFrames.js';
 import { wireThumbPreview } from '../../lib/chat/ui.js';
 import { setTip } from '../../lib/tip/tip.js';
 import { chatLeave, entryName, toLlmImage } from './shared.js';
+
+// A video's frames are images of the same message: it is sampled into the slots still free.
+const videoFrames = async (blob, base, room) => (await sampleVideoFrames(blob, Math.min(VIDEO_FRAME_COUNT, room)))
+  .map((f, i) => ({ image: splitDataUrl(f), name: `${base} — frame ${i + 1}` }));
 
 export const createAttachments = ({ trayEl, transcriptEl, clearBtn, getItems, getPageUrl,
                                     addWarn, attachImage, isBusy }) => {
@@ -48,13 +52,13 @@ export const createAttachments = ({ trayEl, transcriptEl, clearBtn, getItems, ge
     });
   };
 
+  // One message carries at most MAX_ATTACHMENTS images (controller.js): a full tray refuses out loud.
+  const roomLeft = () => {
+    if (pending.length >= MAX_ATTACHMENTS) addWarn(`Up to ${MAX_ATTACHMENTS} images per message — remove one first.`);
+    return Math.max(0, MAX_ATTACHMENTS - pending.length);
+  };
   const addPending = (p) => {
-    // One message carries at most MAX_ATTACHMENTS images (controller.js) — the
-    // extra is refused out loud rather than queued and silently dropped later.
-    if (pending.length >= MAX_ATTACHMENTS) {
-      addWarn(`Up to ${MAX_ATTACHMENTS} images per message — remove one first.`);
-      return;
-    }
+    if (!roomLeft()) return;
     pending.push(p);
     renderTray();
     syncClearBtn();
@@ -64,13 +68,13 @@ export const createAttachments = ({ trayEl, transcriptEl, clearBtn, getItems, ge
   // permissions make fetch() all-powerful, so only http(s)/blob/data media URLs are pulled.
   const addPendingVideoUrl = async (url, baseName = '', pageUrl = '') => {
     if (!/^(https?|blob|data):/i.test(url)) throw new Error('unsupported URL scheme');
+    const room = roomLeft();
+    if (!room) return;
     // Scanned/dropped media URL — same SSRF guard as fetchAsDataUrl (urlGuard.js),
     // with the same scanned-page same-host carve-out.
     const resp = await guardedFetch(url, { allowSameHostAs: pageUrl });
     if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-    const frames = await sampleVideoFrames(await readBlobCapped(resp));
-    const base = baseName || filenameFromUrl(url, 'video');
-    frames.forEach((f, i) => addPending({ image: splitDataUrl(f), name: `${base} — frame ${i + 1}` }));
+    (await videoFrames(await readBlobCapped(resp), baseName || filenameFromUrl(url, 'video'), room)).forEach(addPending);
   };
 
   // A URL matching a scan entry is registered AS that entry, so focus/open by index keeps
@@ -100,9 +104,8 @@ export const createAttachments = ({ trayEl, transcriptEl, clearBtn, getItems, ge
   // A dropped/pasted local file: images attach directly; videos are sampled into frames.
   const addPendingFile = async (file) => {
     if (isVideoFile(file)) {
-      const frames = await sampleVideoFrames(file);
-      const base = (file.name || 'video').replace(/\.[^.]+$/, '');
-      frames.forEach((f, i) => addPending({ image: splitDataUrl(f), name: `${base} — frame ${i + 1}` }));
+      const room = roomLeft();
+      if (room) (await videoFrames(file, (file.name || 'video').replace(/\.[^.]+$/, ''), room)).forEach(addPending);
       return;
     }
     if (!(file.type || '').startsWith('image/')) throw new Error(`not an image or video (got "${file.type || 'unknown'}")`);

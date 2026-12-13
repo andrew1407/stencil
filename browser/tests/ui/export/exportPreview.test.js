@@ -35,9 +35,10 @@ doc.createElement = (tag) => {
 
 const { showExportPreview, hideExportPreview, wireAltPreview, clearAltPreviewHover } = await import('../../../js/ui/export/preview.js');
 
-const makeApp = () => ({
-  image: {},
-  export: { renderExportCanvas: () => ({ width: 100, height: 80 }) },
+// `rendered` records each variant a thumbnail was drawn for, in order.
+const makeApp = (rendered = []) => ({
+  image: {}, rendered,
+  export: { renderExportCanvas: (variant) => { rendered.push(variant); return { width: 100, height: 80 }; } },
 });
 
 const makeItem = (rect = { left: 0, top: 0, right: 40, bottom: 20, width: 40, height: 20 }) => {
@@ -47,6 +48,8 @@ const makeItem = (rect = { left: 0, top: 0, right: 40, bottom: 20, width: 40, he
 };
 
 const tipEl = () => doc.body.children.find((c) => c.id === 'ctx-preview-tip');
+// Before the first preview there is no tip at all: not shown either way.
+const tipShown = () => !!tipEl()?.classList.contains('ctx-preview-visible');
 
 test('showExportPreview: first-ever show still repositions once the image actually decodes', () => {
   const app = makeApp();
@@ -71,9 +74,18 @@ test('showExportPreview: first-ever show still repositions once the image actual
   assert.equal(tip.style.left, '8px', 'the tip never re-placed itself once the image finished decoding');
 });
 
-test('showExportPreview: no-ops quietly with no image loaded', () => {
+test('showExportPreview: with no image, or a renderer that throws, nothing is shown and the next preview still works', () => {
+  hideExportPreview();
   showExportPreview({ image: null }, 'current', 0, 0, null);
-  // Nothing to assert beyond "doesn't throw" — see preview.js's own guard.
+  assert.equal(tipShown(), false, 'no image, no preview');
+  const broken = { image: {}, export: { renderExportCanvas: () => { throw new Error('canvas lost'); } } };
+  assert.doesNotThrow(() => showExportPreview(broken, 'current', 10, 10, null));
+  assert.equal(tipShown(), false, 'a thumbnail that cannot be drawn shows no empty box');
+  const app = makeApp();
+  showExportPreview(app, 'current', 10, 10, null);
+  assert.equal(tipShown(), true);
+  assert.deepEqual(app.rendered, ['current']);
+  hideExportPreview();
 });
 
 // Alt tracking rides its own window keydown/keyup: read off `mousemove` alone, pressing or releasing the
@@ -86,10 +98,10 @@ test('wireAltPreview: pressing Alt while already parked on a row shows the previ
   wireAltPreview(item, app, 'current');
 
   item.dispatch('mouseenter', { clientX: 10, clientY: 10 });
-  assert.equal(tipEl().classList.contains('ctx-preview-visible'), false, 'no Alt held yet — nothing should show on hover alone');
+  assert.equal(tipShown(), false, 'no Alt held yet — nothing should show on hover alone');
 
   win.dispatch('keydown', { key: 'Alt' });
-  assert.ok(tipEl().classList.contains('ctx-preview-visible'), 'Alt pressed while hovering must show the preview at once');
+  assert.ok(tipShown(), 'Alt pressed while hovering must show the preview at once');
 
   win.dispatch('keyup', { key: 'Alt' });
   clearAltPreviewHover();
@@ -104,10 +116,10 @@ test('wireAltPreview: releasing Alt while still hovering hides the preview — n
 
   item.dispatch('mouseenter', { clientX: 10, clientY: 10 });
   win.dispatch('keydown', { key: 'Alt' });
-  assert.ok(tipEl().classList.contains('ctx-preview-visible'), 'setup: preview should be showing');
+  assert.ok(tipShown(), 'setup: preview should be showing');
 
   win.dispatch('keyup', { key: 'Alt' });
-  assert.equal(tipEl().classList.contains('ctx-preview-visible'), false, 'Alt released while hovering must hide the preview at once, without needing the pointer to move again');
+  assert.equal(tipShown(), false, 'Alt released while hovering must hide the preview at once, without needing the pointer to move again');
 
   clearAltPreviewHover();
 });
@@ -121,11 +133,11 @@ test('wireAltPreview: window blur (e.g. Alt-tabbing away) drops a stuck-open pre
 
   item.dispatch('mouseenter', { clientX: 10, clientY: 10 });
   win.dispatch('keydown', { key: 'Alt' });
-  assert.ok(tipEl().classList.contains('ctx-preview-visible'), 'setup: preview should be showing');
+  assert.ok(tipShown(), 'setup: preview should be showing');
 
   // Alt-tab delivers no matching keyup — only the blur.
   win.dispatch('blur');
-  assert.equal(tipEl().classList.contains('ctx-preview-visible'), false, 'losing focus while Alt is held must not leave the preview stuck open');
+  assert.equal(tipShown(), false, 'losing focus while Alt is held must not leave the preview stuck open');
 
   win.dispatch('keyup', { key: 'Alt' });
   clearAltPreviewHover();
@@ -142,12 +154,13 @@ test('wireAltPreview: moving to another row while Alt stays held swaps the previ
 
   first.dispatch('mouseenter', { clientX: 10, clientY: 10 });
   win.dispatch('keydown', { key: 'Alt' });
-  assert.ok(tipEl().classList.contains('ctx-preview-visible'));
+  assert.ok(tipShown());
 
   // Real pointer travel: leaving the first row fires before entering the second.
   first.dispatch('mouseleave');
   second.dispatch('mouseenter', { clientX: 10, clientY: 40 });
-  assert.ok(tipEl().classList.contains('ctx-preview-visible'), 'the preview should still be showing, now for the row underneath the pointer');
+  assert.ok(tipShown(), 'the preview should still be showing, now for the row underneath the pointer');
+  assert.equal(app.rendered.at(-1), 'original', 'and it is the second row\'s picture');
 
   win.dispatch('keyup', { key: 'Alt' });
   clearAltPreviewHover();
@@ -164,7 +177,7 @@ test('clearAltPreviewHover: forgets the tracked row, so a stale hover cannot res
   clearAltPreviewHover();   // e.g. the menu that owned `item` just closed
 
   win.dispatch('keydown', { key: 'Alt' });
-  assert.equal(tipEl().classList.contains('ctx-preview-visible'), false, 'no row is tracked as hovered any more — Alt alone must not show anything');
+  assert.equal(tipShown(), false, 'no row is tracked as hovered any more — Alt alone must not show anything');
 
   win.dispatch('keyup', { key: 'Alt' });
 });

@@ -83,3 +83,32 @@ fn a_gif_answers_from_its_logical_screen() {
     let gif = crate::base64::decode("R0lGODlhAQABAIAAAAAAAP///yH5BAAAAAAALAAAAAABAAEAAAICRAEAOw==").unwrap();
     assert_eq!(frame_size("image/gif", &gif), Some((1, 1)));
 }
+
+/// Every prefix of each container and every byte of it swapped for a boundary value: the walk
+/// never panics or loops, and a size it reports has no zero side.
+#[test]
+fn a_cut_or_corrupted_container_never_breaks_the_walk() {
+    let samples = [
+        ("video/mp4", mp4(&[tkhd(0, 0, 0), tkhd(0, 640, 360)])),
+        ("video/mp4", mp4(&[tkhd(1, 1920, 1080)])),
+        ("video/webm", webm(320, 240)),
+    ];
+    let mut answered = 0;
+    for (media_type, whole) in &samples {
+        let mut variants: Vec<Vec<u8>> = (0..=whole.len()).map(|cut| whole[..cut].to_vec()).collect();
+        for at in 0..whole.len() {
+            for value in [0x00, 0x01, 0x7F, 0x80, 0xFF] {
+                let mut bytes = whole.clone();
+                bytes[at] = value;
+                variants.push(bytes);
+            }
+        }
+        for bytes in &variants {
+            if let Some((width, height)) = frame_size(media_type, bytes) {
+                assert!(width > 0 && height > 0);
+                answered += 1;
+            }
+        }
+    }
+    assert!(answered > 100, "most single-byte changes leave the size readable: {answered}");
+}

@@ -93,6 +93,7 @@ int main(int argc, char** argv) {
       const QString overlay = aquaOverlay(dark);
       check(overlay.size() > 3000 && !token.match(overlay).hasMatch(), "every %AQ_*% in the aqua sheet is one the skin fills");
       if (token.match(overlay).hasMatch()) std::printf("       unfilled: %s\n", qPrintable(token.match(overlay).captured(0)));
+      check(!overlay.contains(QRegularExpression(QStringLiteral("font-family:\\s*#"))), "no rule names a colour as its face");
       const QString base = stencil::gui::buildStylesheet(dark, "blue");
       const QString sheet = buildAquaStylesheet(dark, "blue");
       check(sheet.startsWith(withoutHover(base)) && sheet.size() > withoutHover(base).size(),

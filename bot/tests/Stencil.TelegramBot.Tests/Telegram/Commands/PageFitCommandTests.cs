@@ -1,11 +1,5 @@
-using Stencil.TelegramBot.Application.Editing;
 using Stencil.TelegramBot.Domain.Sessions;
-using Stencil.TelegramBot.Infrastructure.Configuration;
-using Stencil.TelegramBot.Infrastructure.Sessions;
-using Stencil.TelegramBot.Infrastructure.Workspace;
-using Stencil.TelegramBot.Tests.Doubles;
 using Stencil.TelegramBot.Bot.Telegram.Api;
-using Stencil.TelegramBot.Bot.Telegram.Commands;
 using Stencil.TelegramBot.Bot.Telegram.Messaging;
 
 namespace Stencil.TelegramBot.Tests.Telegram.Commands;
@@ -16,41 +10,23 @@ public sealed class PageFitCommandTests : IDisposable
     private const long _userId = 91;
     private const long _chatId = 92;
 
-    private readonly string _dataDir;
-    private readonly InMemorySessionStore _store = new();
-    private readonly MockStencilCli _cli = new();
-    private readonly MockBotClient _bot = new();
-    private readonly EditingService _editing;
-    private readonly CommandHandlers _handlers;
-    private readonly CallbackAction _taps;
+    private readonly HandlerRig _rig = new("bot-pagefit", _userId, _chatId);
 
-    public PageFitCommandTests()
-    {
-        _dataDir = TempDirs.New("bot-pagefit");
-        BotOptions options = new() { DataDir = _dataDir };
-        _editing = new EditingService(_cli, new UserWorkspace(options), _store);
-        _handlers = TestHandlers.Create(options, _store, _cli, _bot, editing: _editing);
-        _taps = new CallbackAction(_handlers, _bot, _store);
-    }
-
-    public void Dispose()
-    {
-        TempDirs.Delete(_dataDir);
-    }
+    public void Dispose() => _rig.Dispose();
 
     private async Task<UserSession> sendAsync(string command)
     {
-        await _handlers.DispatchAsync(_userId, _chatId, CommandParser.Parse(command), CancellationToken.None);
-        return await _store.GetAsync(_userId);
+        await _rig.Dispatch(command);
+        return await _rig.Store.GetAsync(_userId);
     }
 
     private async Task<UserSession> tapAsync(string data)
     {
-        await _taps.HandleAsync(TestHandlers.Tap(_userId, _chatId, data), CancellationToken.None);
-        return await _store.GetAsync(_userId);
+        await _rig.Tap(data);
+        return await _rig.Store.GetAsync(_userId);
     }
 
-    private SendMessageRequest lastSent() => _bot.Requests.OfType<SendMessageRequest>().Last();
+    private SendMessageRequest lastSent() => _rig.Bot.Requests.OfType<SendMessageRequest>().Last();
 
     private static string[][] tokens(InlineKeyboardMarkup markup) =>
         [.. markup.InlineKeyboard.Select(row => row.Select(b => b.CallbackData!).ToArray())];
@@ -152,19 +128,19 @@ public sealed class PageFitCommandTests : IDisposable
         await sendAsync("/pagefit fitLandscape");
         await tapAsync("m:edit");
 
-        EditMessageReplyMarkupRequest edit = _bot.Requests.OfType<EditMessageReplyMarkupRequest>().Last();
+        EditMessageReplyMarkupRequest edit = _rig.Bot.Requests.OfType<EditMessageReplyMarkupRequest>().Last();
         Assert.DoesNotContain("crophelp", tokens(edit.ReplyMarkup!).SelectMany(r => r));
     }
 
     [Fact]
     public async Task Should_Carry_The_Stored_Fit_Into_The_Render_Request()
     {
-        await _store.SaveAsync(new UserSession { UserId = _userId, OriginalImagePath = "/tmp/pagefit.png", OriginalWidth = 10, OriginalHeight = 10 });
+        await _rig.Store.SaveAsync(new UserSession { UserId = _userId, OriginalImagePath = "/tmp/pagefit.png", OriginalWidth = 10, OriginalHeight = 10 });
         await sendAsync("/pagefit placePortrait bottomCenter");
 
-        await _editing.RenderAsync(_userId);
+        await _rig.Editing.RenderAsync(_userId);
 
-        Assert.Equal("placePortrait", _cli.LastRequest!.PageFit);
-        Assert.Equal("bottomCenter", _cli.LastRequest.PageAnchor);
+        Assert.Equal("placePortrait", _rig.Cli.LastRequest!.PageFit);
+        Assert.Equal("bottomCenter", _rig.Cli.LastRequest.PageAnchor);
     }
 }

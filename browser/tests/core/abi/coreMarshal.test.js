@@ -3,7 +3,7 @@
 // heap cannot serve is answered by its JS twin, and an op or handle that fails midway frees what it took.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createMarshal, heapAlloc, heapAllocAll, guardHeapOps, withJsFallback, withHeapStrings, CoreHeapError }
+import { createMarshal, heapAlloc, heapAllocAll, guardHeapOps, withJsFallback, withHeapStrings, CoreHeapError, CoreNulError }
   from '../../../js/core/abi/coreMarshal.js';
 import { buildPageOps } from '../../../js/core/abi/corePageOps.js';
 import { buildStateOps } from '../../../js/core/abi/coreHandles.js';
@@ -87,6 +87,21 @@ test('an aborted or trapped module retires the guarded ops, and its call falls b
   assert.throws(() => ops.trap(), WebAssembly.RuntimeError);
   assert.equal(retired.length, 1);
   assert.equal(withJsFallback(() => ops.trap, (x) => `js:${x}`)(5), 'js:5');
+});
+
+// The C ABI takes a NUL-terminated string: "x*2\0 garbage ((" would validate there as "x*2".
+test('a string argument holding a NUL is refused whichever path would answer it', () => {
+  const seen = [];
+  const wasm = withJsFallback(() => (...args) => { seen.push(args); return 'wasm'; }, () => 'js');
+  const jsOnly = withJsFallback(() => null, (expr) => `js:${expr.length}`);
+  assert.equal(wasm('x*2', 'x', 1), 'wasm');
+  assert.throws(() => wasm('x*2\0 garbage ((', 'x', 1), CoreNulError);
+  assert.throws(() => jsOnly('x*2\0 garbage ((', 'x', 1), CoreNulError);
+  assert.equal(jsOnly('x*2'), 'js:3');
+  assert.equal(seen.length, 1, 'the core never saw the NUL string');
+  const core = fakeCore(1 << 16);
+  assert.throws(() => withHeapStrings(core, ['ok', 'a\0b'], () => 1), CoreNulError);
+  assert.equal(core.live.size, 0, 'nothing was allocated');
 });
 
 test('heap strings cross NUL-terminated whatever their length, and every copy is freed', () => {

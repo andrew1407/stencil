@@ -42,12 +42,7 @@ using stencil::net::ConnectionManager;
 #include "../../../support/pump.hpp"
 #include "../../../support/findButton.hpp"
 
-inline void pumpUntil(const std::function<bool()>& pred, int timeoutMs = 3000) {
-  QElapsedTimer t;
-  t.start();
-  while (!pred() && t.elapsed() < timeoutMs)
-    QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
-}
+inline const stencil::test::Pump pumpUntil{3000, stencil::test::PACE_10MS};
 
 inline Project makeLocal(const QString& id, const QString& name, long long updatedAt) {
   Project pr;

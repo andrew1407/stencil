@@ -7,6 +7,7 @@
 #include <QSlider>
 #include <QSpinBox>
 #include <QVBoxLayout>
+#include "../../../support/sheets/solidBorders.hpp"
 
 namespace stencil::gui {
 
@@ -52,7 +53,7 @@ namespace stencil::gui {
     previewCol->addWidget(cropStageHost, 0, Qt::AlignHCenter);
     previewCol->addWidget(scrub.row, 0, Qt::AlignHCenter);
     cropDims = new QLabel(this);
-    cropDims->setStyleSheet(support::openImageMutedSheet());
+    cropDims->setStyleSheet(stencil::support::solidSheet(support::openImageMutedSheet()));
     cropDims->setVisible(false);
     previewCol->addWidget(cropDims, 0, Qt::AlignHCenter);
     auto* previewCenter = new QHBoxLayout;
@@ -69,7 +70,7 @@ namespace stencil::gui {
     layout->addWidget(frameRow);
 
     previewHint = new QLabel(this);
-    previewHint->setStyleSheet(support::openImageMutedSheet());
+    previewHint->setStyleSheet(stencil::support::solidSheet(support::openImageMutedSheet()));
     previewHint->setWordWrap(true);
     previewHint->setContentsMargins(4, 10, 0, 0);   // browser .oi-status margin: 10px 0 0 4px
     previewHint->setVisible(false);   // an empty hint keeps no line of its own

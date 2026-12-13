@@ -12,16 +12,6 @@ class SourceUploadReplTests(ServedSiteCase):
   """The REPL ``/source-upload`` command loads a scraped still into the Editor."""
 
   def test_source_upload_loads_indexed_still(self):
-    # PNG decode + image_size need no native core, but guard defensively per the
-    # skip-pattern in case an Image path reaches for it.
-    try:
-      from pystencil.core import Core
-
-      Core.load()
-    except Exception as exc:  # pragma: no cover - toolchain-dependent
-      # The load path here is codec-only; only skip if the core genuinely can't
-      # be probed AND a later assertion needs it. It doesn't, so continue.
-      _ = exc
     from pystencil.cli import _Repl
 
     out = io.StringIO()

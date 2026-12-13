@@ -72,3 +72,15 @@ test('the transcript\'s reveal mask takes its rows, never the dust layers fallin
   assert.equal(dust.classList.contains(REVEAL_ITEM_CLASS), false, 'a dust layer keeps its own alpha');
   assert.equal(dust.style.getPropertyValue('--dissolve'), '');
 });
+
+test('Enter sends the composer\'s text; one that confirms an IME candidate sends nothing', () => {
+  const input = rig.byId('chat-input');
+  const press = (more = {}) => {
+    const ev = { key: 'Enter', shiftKey: false, prevented: false, preventDefault() { ev.prevented = true; }, ...more };
+    input.fire('keydown', ev);
+    return ev.prevented;
+  };
+  input.value = 'こんにちは';
+  assert.deepEqual([press({ isComposing: true }), input.value], [false, 'こんにちは'], 'the key belongs to the composition');
+  assert.deepEqual([press(), input.value], [true, ''], 'the message left the composer');
+});

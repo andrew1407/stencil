@@ -4,7 +4,23 @@
 // no net/; only js/console may say `window.stencil`; the network is reached through net/'s guard and a
 // reply read through cappedBody. Every site today's tree still crosses is a frozen allowance that only shrinks.
 import test from 'node:test';
-import { walk, measure, ratchet } from './helpers/layerLint.js';
+import assert from 'node:assert/strict';
+import { walk, measure, ratchet, stripSource } from './helpers/layerLint.js';
+
+// A ratchet over nothing passes: the walk must see every layer, and the scanner must keep its place.
+test('the lint walks every layer, and reads code inside a template while dropping the prose around it', () => {
+  for (const dir of ['config', 'core', 'eventBus', 'net', 'llm', 'console', 'ui', 'utils', 'worker']) {
+    assert.ok(walk(dir).length > 0, `js/${dir} has no file to lint`);
+  }
+  assert.ok(walk('').length > 500, 'the walk reaches the whole tree');
+  const src = "const a = `window ${cond ? `b ${fetch(u)} document` : 'window'} {x} // not a comment`;\n"
+    + "const re = /`/g; /* window */ const b = { c: `}` }; // document\nfetch(v);\n";
+  const code = stripSource(src);
+  assert.equal((code.match(/fetch\(/g) || []).length, 2, 'the call inside the nested template and the one after it');
+  assert.doesNotMatch(code, /window|document|not a comment/);
+  assert.match(code, /const b = \{ c: ``/, 'a brace inside a string closes no template hole');
+  assert.match(stripSource(src, true), /'window'/, 'keepStrings keeps the bodies');
+});
 
 // A bare global, not a property (`app.window`) and not an object key (`{ window: … }`).
 const DOM_GLOBAL = /(?<![\w$.])(?:window|document)\b(?!\s*:)/g;
@@ -100,12 +116,12 @@ test('console and utils import nothing from js/ui, and core nothing from js/net'
 
 // Rule 6 — a request leaves through net/fetchGuard.js (or a connection's injected fetch), and a reply
 // is read through net/cappedBody.js. A method named `fetch` is no call. config/ sits below net/.
-const BARE_FETCH = /(?<![\w$.#])fetch\s*\((?![^)]*\)\s*\{)|\bnew\s+WebSocket\s*\(/g;
-const UNCAPPED_BODY = /\.(?:blob|json)\(\s*\)/g;
+const BARE_FETCH = /(?<![\w$.#])fetch\s*\((?![^)]*\)\s*\{)|\b(?:globalThis|window|self)\.fetch\s*\(|\bnew\s+WebSocket\s*\(/g;
+// A Blob or a File is read whole on purpose, so `.text()` / `.arrayBuffer()` count only on a reply's name.
+const UNCAPPED_BODY = /\.(?:blob|json)\(\s*\)|\b(?:res|resp|response|reply)\.(?:text|arrayBuffer)\(\s*\)/g;
 const FETCH_ALLOWANCE = {
   'config/openInConfig.js': 1, 'core/export/videoFrame.js': 1, 'core/launch/incognitoFlow.js': 1,
   'core/project/fileIO.js': 1, 'core/project/serverTransfer.js': 1, 'core/project/store/imageBlobs.js': 1,
-  'net/mediaFetch.js': 1,
 };
 const BODY_ALLOWANCE = {
   'config/openInConfig.js': 1, 'core/export/videoFrame.js': 1, 'core/launch/incognitoFlow.js': 1,

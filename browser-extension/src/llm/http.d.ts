@@ -31,11 +31,15 @@ export type UpstreamKind = 'credits' | 'auth' | 'model' | 'rateLimit' | 'timeout
 export declare const classifyUpstream: (status: number, errType?: string, message?: string) => UpstreamKind;
 /** Does the text show any 8-character run of the secret? */
 export declare const containsSecretFragment: (text: string, secret: string) => boolean;
+/** The text with every occurrence of the configured secret replaced by [redacted]; unchanged for a secret under 8 characters. */
+export declare const dropSecret: (text: unknown, secret: string) => string;
 /** The recognised reason, else "…returned an error (HTTP n)" plus the sanitized, key-free upstream text. */
 export declare const upstreamErrorText: (status: number, errType: string, message: string, secret: string) => string;
 
 /** What a non-2xx answer says: the message, and whether it is the typed 'disabled' kind. */
 export type DescribeFailure = (status: number, body: unknown) => { message: string; disabled?: boolean };
+/** Every other wire's error body (server, ollama, openai-compat), the configured apiKey redacted from its prose. */
+export declare const describeError: (secret?: string) => DescribeFailure;
 /** The Anthropic error envelope, classified as the server classifies its upstream. */
 export declare const upstreamFailure: (secret: string) => DescribeFailure;
 /** The keyed wire's transport rule: throws the typed 'disabled' error for plain http off loopback. */

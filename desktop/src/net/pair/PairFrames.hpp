@@ -38,11 +38,11 @@ namespace stencil::net::pair {
   // The u32 head length, the head's UTF-8 JSON text, then the body.
   QByteArray streamBody(const QByteArray& headJson, const QByteArray& body = QByteArray());
 
-  // §4: each `[` or `{` outside a string is one level; true past `max`, or at a close with none open,
-  // judged before any parse.
-  bool jsonTooDeep(const QByteArray& bytes, int max);
-  // A UTF-8 JSON object, or false (bad UTF-8, not JSON, not an object, nested past `maxDepth`).
-  bool parseObject(const QByteArray& bytes, QJsonObject& out, int maxDepth = config().caps.maxJsonDepth);
+  // §4: each `[` or `{` outside a string is one level; true past `caps.maxJsonDepth`, at a close with none
+  // open, or past `caps.maxJsonValues` `[`, `{` and `,` outside strings, judged before any parse.
+  bool jsonOverCaps(const QByteArray& bytes, const Caps& caps);
+  // A UTF-8 JSON object, or false (bad UTF-8, not JSON, not an object, past `caps`' depth or values).
+  bool parseObject(const QByteArray& bytes, QJsonObject& out, const Caps& caps = config().caps);
 
   // Where the host's editor leads (§6a): `projectId` empty while it shows none, `name` then "".
   struct PairFocus {

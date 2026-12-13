@@ -2,7 +2,6 @@
 // styled cloud is drawn from. Split from dustCloud.test.js.
 import test from 'node:test';
 import assert from 'node:assert';
-import { readFileSync } from 'node:fs';
 import {
   FLIGHTS, moteFrame, drawCloud, STYLE_DUST, STYLE_WATER, STYLE_FIRE, PARTICLE_STYLES, PALETTE_STOPS, WATER, FIRE,
   styleFrame, paletteIndex, paletteCss, dustMix, hashNoise, TINT_SHARE, TINT_STOPS, TINT_CSS, PAINT_STOPS, tintOf,
@@ -99,15 +98,9 @@ test('the palette is six even mixes of the accent and its shade, then the five t
   assert.deepEqual(css.slice(6), TINT_CSS, 'the tints follow the ramp, in order');
   assert.deepEqual(TINT_CSS.slice(1, 3), ['#b4b4b4', '#6e6e6e'], 'grey and a darker grey');
   assert.match(TINT_CSS[3], /var\(--dust-accent, var\(--accent\)\) 55%, #ffffff/, 'a light accent');
-  // The neutral spark and the second accent tint follow the theme (css/theme.css), since
-  // white cannot be seen on a pale surface nor a deep accent on a dark one.
+  // The neutral spark and the second accent tint follow the theme (rows in tests/ui/cssContracts/dust.test.js).
   assert.match(TINT_CSS[0], /^var\(--dust-ink, #\w{6}\)$/, 'the spark');
   assert.match(TINT_CSS[4], /^var\(--dust-accent-alt, #\w{6}\)$/, 'the other accent');
-  const theme = readFileSync(new URL('../../../css/theme.css', import.meta.url), 'utf8');
-  assert.match(theme, /--dust-ink:\s*#1f1f1f;[\s\S]*--dust-accent-alt:\s*color-mix\(in srgb, var\(--accent\) 55%, #000000\)/,
-               'light: soot, and the accent taken down to a deep one');
-  assert.match(theme, /--dust-ink:\s*#ffffff;[\s\S]*--dust-accent-alt:\s*color-mix\(in srgb, var\(--accent\) 30%, #ffffff\)/,
-               'dark: white, and the accent lifted to a pale one');
   assert.equal(paletteIndex(0), 0);
   assert.equal(paletteIndex(1), 5);
   assert.equal(paletteIndex(0.5), 3);

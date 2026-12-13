@@ -99,8 +99,6 @@
 }
 :root[data-skin="playstencil"] .notify-toast:is(.notify-ok, .notify-info):not(.notify-shine) .notify-icon { color: var(--ps-ink); }
 :root[data-skin="playstencil"] .notify-toast.notify-fail .notify-icon { color: var(--danger); }
-:root[data-skin="playstencil"] .app-modal-overlay:not(.modal-popover),
-:root[data-skin="playstencil"] #chat-backdrop { background: var(--ps-scrim); }
 :root[data-skin="playstencil"] .settings-footer { border-top: 1px solid var(--ps-rule); }
 :root[data-skin="playstencil"] .about-scroll .info-list > .info-item:last-child { border-bottom: 1px solid var(--ps-rule); }
 /* A shortcut key: a small glass key in a white rule. */

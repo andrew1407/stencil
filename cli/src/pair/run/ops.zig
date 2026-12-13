@@ -61,7 +61,7 @@ pub fn invite(p: *Pairing) ![]u8 {
     const host = p.host orelse return error.NotHosting;
     if (!rtc.enabled) return error.PairingUnavailable;
     for (p.invites.items) |open| if (!open.spent) return error.InviteOpen;
-    if (p.invites.items.len + host.peers() >= host.store.caps.maxGuests) return error.NoRoom;
+    if (p.invites.items.len + host.places() >= host.store.caps.maxGuests) return error.NoRoom;
     const now = p.now();
     const inv = blk: {
         const made = try p.gpa.create(pairing.Invite);
@@ -180,14 +180,6 @@ pub fn joinOffer(p: *Pairing, offer: *const codes.Payload, out: *Joined) !void {
     };
     out.host_len = config.cleanName(&out.host_buf, offer.name, (config.Caps{}).maxNameChars).len;
     out.verification_len = verify.ofSdp(&out.verification, sdp, offer.sdp).len;
-}
-
-/// As host, lets in an open link whose hello must carry `secret` (an accepted invite's).
-pub fn admitLink(p: *Pairing, link: Link, secret: []const u8) !void {
-    p.lock();
-    defer p.unlock();
-    const host = p.host orelse return error.NotHosting;
-    _ = (try host.addLink(link, secret, false, p.now())) orelse return error.NoRoom;
 }
 
 /// Joins the host at the far end of an open link; `joined` once its welcome arrives.

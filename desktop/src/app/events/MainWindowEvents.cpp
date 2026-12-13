@@ -28,6 +28,41 @@ namespace stencil::gui {
 #endif
     }
 
+    // ~ pressed twice toggles drawing, beside Alt+A (browser drawDoublePress.js); a third press starts over.
+    void tildeDoubleTap(HeldKeys& held, const WindowActions& acts, const QKeyEvent* event) {
+      if (event->isAutoRepeat()) return;
+      const quint64 at = event->timestamp();
+      if (held.tildeAtMs && at - held.tildeAtMs <= quint64(support::uiTimings().doubleTapMs)) {
+        held.tildeAtMs = 0;
+        QAction* toggle = acts.startDraw->isEnabled() ? acts.startDraw : acts.stopDraw;
+        if (toggle->isEnabled()) toggle->trigger();
+      } else {
+        held.tildeAtMs = at ? at : 1;
+      }
+    }
+
+    // The selection's turn chords; true when one ran. Both need a selection and no read-only compare view.
+    bool turnSelection(CanvasWidget* canvas, int key, Qt::KeyboardModifiers mods, bool rHeld) {
+      if (canvas->selectionCount() < 1 || canvas->compareReadOnly()) return false;
+      // Alt+R + ←/→ rotates the selection 3°/press (browser chord).
+      if ((mods & Qt::AltModifier) && rHeld && (key == Qt::Key_Left || key == Qt::Key_Right)) {
+        constexpr double ROT_STEP = 3.14159265358979323846 / 60.0;  // 3° (matches wheel rotate)
+        canvas->rotateSelectedLine((key == Qt::Key_Left ? -ROT_STEP : ROT_STEP));
+        return true;
+      }
+      // Alt+Shift + arrow flips / rotates-90 the selection (browser parity).
+      if ((mods & Qt::AltModifier) && (mods & Qt::ShiftModifier) && !(mods & (Qt::ControlModifier | Qt::MetaModifier)) &&
+          (key == Qt::Key_Up || key == Qt::Key_Down || key == Qt::Key_Left || key == Qt::Key_Right)) {
+        constexpr double QUARTER_TURN = 3.14159265358979323846 / 2.0;  // ±90° about the centre
+        if (key == Qt::Key_Up) canvas->flipSelectedLine(true);
+        else if (key == Qt::Key_Down) canvas->flipSelectedLine(false);
+        else if (key == Qt::Key_Right) canvas->rotateSelectedLine(QUARTER_TURN);
+        else canvas->rotateSelectedLine(-QUARTER_TURN);  // Key_Left
+        return true;
+      }
+      return false;
+    }
+
     // A press on something that takes no focus, or Escape, blurs the field (browser parity).
     void blurFieldOn(QWidget* win, QObject* obj, QEvent* event) {
       QWidget* focus = QApplication::focusWidget();
@@ -85,18 +120,8 @@ namespace stencil::gui {
     const auto mods = event->modifiers();
     const int key = event->key();
 
-    // ~ pressed twice toggles drawing, beside Alt+A (browser drawDoublePress.js); a third press starts over.
     if (isTildeKey(event) && !(mods & (Qt::AltModifier | Qt::ControlModifier | Qt::MetaModifier))) {
-      if (!event->isAutoRepeat()) {
-        const quint64 at = event->timestamp();
-        if (held.tildeAtMs && at - held.tildeAtMs <= quint64(support::uiTimings().doubleTapMs)) {
-          held.tildeAtMs = 0;
-          QAction* toggle = acts.startDraw->isEnabled() ? acts.startDraw : acts.stopDraw;
-          if (toggle->isEnabled()) toggle->trigger();
-        } else {
-          held.tildeAtMs = at ? at : 1;
-        }
-      }
+      tildeDoubleTap(held, acts, event);
       event->accept();
       return;
     }
@@ -115,26 +140,7 @@ namespace stencil::gui {
       return;
     }
 
-    // Alt+R + ←/→ rotates the selection 3°/press (browser chord).
-    if ((mods & Qt::AltModifier) && held.r && canvas->selectionCount() >= 1 &&
-        !canvas->compareReadOnly() && (key == Qt::Key_Left || key == Qt::Key_Right)) {
-      constexpr double ROT_STEP = 3.14159265358979323846 / 60.0;  // 3° (matches wheel rotate)
-      canvas->rotateSelectedLine((key == Qt::Key_Left ? -ROT_STEP : ROT_STEP));
-      event->accept();
-      return;
-    }
-
-    // Alt+Shift + arrow flips / rotates-90 the selection (browser parity); needs a selection and no read-only compare view.
-    if ((mods & Qt::AltModifier) && (mods & Qt::ShiftModifier) &&
-        !(mods & (Qt::ControlModifier | Qt::MetaModifier)) &&
-        canvas->selectionCount() >= 1 && !canvas->compareReadOnly() &&
-        (key == Qt::Key_Up || key == Qt::Key_Down || key == Qt::Key_Left ||
-         key == Qt::Key_Right)) {
-      constexpr double QUARTER_TURN = 3.14159265358979323846 / 2.0;  // ±90° about the centre
-      if (key == Qt::Key_Up) canvas->flipSelectedLine(true);
-      else if (key == Qt::Key_Down) canvas->flipSelectedLine(false);
-      else if (key == Qt::Key_Right) canvas->rotateSelectedLine(QUARTER_TURN);
-      else canvas->rotateSelectedLine(-QUARTER_TURN);  // Key_Left
+    if (turnSelection(canvas, key, mods, held.r)) {
       event->accept();
       return;
     }

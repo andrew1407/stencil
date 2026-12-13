@@ -1,66 +1,47 @@
 using Microsoft.Extensions.Logging;
-using Stencil.TelegramBot.Application.Editing;
+using Stencil.TelegramBot.Bot;
 using Stencil.TelegramBot.Bot.Telegram;
 using Stencil.TelegramBot.Infrastructure.Configuration;
 using Stencil.TelegramBot.Infrastructure.Sessions;
-using Stencil.TelegramBot.Infrastructure.Workspace;
 using Stencil.TelegramBot.Tests.Doubles;
 using Stencil.TelegramBot.Bot.Telegram.Api;
-using Stencil.TelegramBot.Bot.Telegram.Access;
-using Stencil.TelegramBot.Bot.Telegram.Commands;
-using Stencil.TelegramBot.Bot.Telegram.Messaging;
 using Stencil.TelegramBot.Tests.Telegram;
 
 namespace Stencil.TelegramBot.Tests.Configuration;
 
-/// <summary>The fail-closed <c>STENCIL_BOT_ALLOWED_USERS</c> allowlist through the real <see cref="UpdateRouter"/>: an unlisted user gets <c>/start</c> and <c>/help</c> and nothing else, and an empty list turns the bot off for everyone.</summary>
+/// <summary>The fail-closed <c>STENCIL_BOT_ALLOWED_USERS</c> allowlist through the real <see cref="UpdateIntake"/> and <see cref="UpdateRouter"/>: an unlisted user gets <c>/start</c> and <c>/help</c> and nothing else, and an empty list turns the bot off for everyone.</summary>
 public sealed class AllowlistTests : IDisposable
 {
     private const long _allowed = 55;
     private const long _stranger = 999;
     private const long _chatId = 66;
 
-    private readonly string _dataDir;
     private readonly MockStencilCli _cli = new();
     private readonly MockBotClient _bot = new();
     private readonly MockLlmClient _llm = new();
     private readonly MockLogger<UpdateRouter> _log = new();
     private readonly InMemorySessionStore _store = new();
+    private HandlerRig? _rig;
 
-    public AllowlistTests() =>
-        _dataDir = TempDirs.New("bot-allowlist");
+    public void Dispose() => _rig?.Dispose();
 
-    public void Dispose()
-    {
-        TempDirs.Delete(_dataDir);
-    }
-
+    // One per test: each names its own allowlist.
     private UpdateRouter routerFor(params long[] allowed)
     {
-        BotOptions options = new() { DataDir = _dataDir, AllowedUsers = new HashSet<long>(allowed) };
-        EditingService editing = new(_cli, new UserWorkspace(options), _store);
-        CommandHandlers handlers = TestHandlers.Create(options, _store, _cli, _bot, _llm, editing: editing);
-        return new UpdateRouter(
-            handlers, new CallbackAction(handlers, _bot, _store), editing, _store, _bot,
-            new UserGate(), options, _log);
+        _rig = new HandlerRig("bot-allowlist", options: new BotOptions { AllowedUsers = new HashSet<long>(allowed) },
+            store: _store, cli: _cli, bot: _bot, llm: _llm);
+        return _rig.NewRouter(logger: _log);
     }
 
-    // UpdateIntake's order: only an admitted update reaches the router's handlers.
-    private static async Task deliverAsync(UpdateRouter router, Message message)
-    {
-        if (router.Admit(message, CancellationToken.None))
-        {
-            await router.HandleMessageAsync(message, CancellationToken.None);
-        }
-    }
-
+    // Through the real intake and pump, so the admission under test is production's own.
     private static async Task deliverAsync(UpdateRouter router, Update update)
     {
-        if (router.Admit(update.CallbackQuery!, CancellationToken.None))
-        {
-            await router.HandleUpdateAsync(update, CancellationToken.None);
-        }
+        await using UpdatePump pump = new(new MockLogger<AllowlistTests>(), new BotOptions());
+        await new UpdateIntake(pump, router, CancellationToken.None).OnReceivedAsync(update);
     }
+
+    private static Task deliverAsync(UpdateRouter router, Message message) =>
+        deliverAsync(router, new Update { Message = message });
 
     private static Message textFrom(long userId, string text) =>
         new() { Chat = new Chat { Id = _chatId }, From = new User { Id = userId }, Text = text };

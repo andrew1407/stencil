@@ -166,6 +166,10 @@ test('a malformed 200 body is a typed badReply error, never an empty reply', asy
     [{ provider: 'ollama', baseUrl: 'http://x:1' }, { error: 'model failed to load' }, /message\.content/],
     [{ provider: 'openai-compat', baseUrl: 'http://x:1' }, { choices: [] }, /choices\[0\]/],
     [{ provider: 'stencil-server', serverUrl: 'http://srv:8090' }, { model: 'm', stopReason: 'end_turn' }, /no text/],
+    // A 2xx whose JSON is `null` has no field to read: the same typed error, not a TypeError.
+    [{ provider: 'ollama', baseUrl: 'http://x:1' }, null, /message\.content/],
+    [{ provider: 'openai-compat', baseUrl: 'http://x:1' }, null, /choices\[0\]/],
+    [{ provider: 'stencil-server', serverUrl: 'http://srv:8090' }, null, /no text/],
   ];
   for (const [settings, body, re] of cases) {
     const { fetchImpl } = makeMockFetch({ body });

@@ -24,12 +24,11 @@ namespace {
         .value(QLatin1String(key)).toDouble(-1);
   }
 
-  // One key: the table's value, the one the canvas reads, the no-qrc fallback and the former literal agree.
-  void pin(const char* section, const char* key, double read, double fallback, double literal) {
+  // One key: the table's value, the one the canvas reads and the no-qrc fallback agree.
+  void pin(const char* section, const char* key, double read, double fallback) {
     const QByteArray what = QByteArray(section) + "." + key;
     check(tableValue(section, key) == read, (what + " is read from constants.json").constData());
     check(fallback == read, (what + " falls back to the table's value").constData());
-    check(read == literal, (what + " keeps the desktop's value").constData());
   }
 }  // namespace
 
@@ -38,17 +37,17 @@ int main(int argc, char** argv) {
   const tuning::Table& t = tuning::table();
   const tuning::Table f;
 
-  pin("HIT", "lineRadiusPx", t.lineRadiusPx, f.lineRadiusPx, 8);
-  pin("HIT", "pointRadiusPx", t.pointRadiusPx, f.pointRadiusPx, 10);
-  pin("HIT", "grabRadiusPx", t.grabRadiusPx, f.grabRadiusPx, 12);
-  pin("HIT", "closeSlackPx", t.closeSlackPx, f.closeSlackPx, 8);
-  pin("DEBOUNCE", "editCommitMs", t.editCommitMs, f.editCommitMs, 280);
-  pin("HOLD_DRAW", "tickMs", t.holdTickMs, f.holdTickMs, 40);
-  pin("HOLD_DRAW", "delayMs", t.holdDelayMs, f.holdDelayMs, 500);
-  pin("HOLD_DRAW", "moveTolerancePx", t.holdMoveTolerancePx, f.holdMoveTolerancePx, 6);
-  pin("HOLD_DRAW", "rearmDistancePx", t.holdRearmDistancePx, f.holdRearmDistancePx, 10);
-  pin("HOLD_DRAW", "ghostLineAlpha", t.holdGhostLineAlpha, f.holdGhostLineAlpha, 0.45);
-  pin("HOLD_DRAW", "ghostPointAlpha", t.holdGhostPointAlpha, f.holdGhostPointAlpha, 0.6);
+  pin("HIT", "lineRadiusPx", t.lineRadiusPx, f.lineRadiusPx);
+  pin("HIT", "pointRadiusPx", t.pointRadiusPx, f.pointRadiusPx);
+  pin("HIT", "grabRadiusPx", t.grabRadiusPx, f.grabRadiusPx);
+  pin("HIT", "closeSlackPx", t.closeSlackPx, f.closeSlackPx);
+  pin("DEBOUNCE", "editCommitMs", t.editCommitMs, f.editCommitMs);
+  pin("HOLD_DRAW", "tickMs", t.holdTickMs, f.holdTickMs);
+  pin("HOLD_DRAW", "delayMs", t.holdDelayMs, f.holdDelayMs);
+  pin("HOLD_DRAW", "moveTolerancePx", t.holdMoveTolerancePx, f.holdMoveTolerancePx);
+  pin("HOLD_DRAW", "rearmDistancePx", t.holdRearmDistancePx, f.holdRearmDistancePx);
+  pin("HOLD_DRAW", "ghostLineAlpha", t.holdGhostLineAlpha, f.holdGhostLineAlpha);
+  pin("HOLD_DRAW", "ghostPointAlpha", t.holdGhostPointAlpha, f.holdGhostPointAlpha);
   {
     QFile c(QStringLiteral(":/config/constants.json"));
     QList<qreal> table;

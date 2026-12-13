@@ -4658,6 +4658,1314 @@
    },
    "expect": "invalid",
    "reason": "a plan's \"fit\" is an exact enum like every other op key; only the user-facing setters (facade, /fit, @fit, --page-fit) fold case"
+  },
+  {
+   "file": "247-actions-element-not-object-invalid.json",
+   "name": "actions-element-not-object-invalid",
+   "profiles": [
+    "console"
+   ],
+   "input": {
+    "version": 1,
+    "reply": "ok",
+    "actions": [
+     "rotate"
+    ],
+    "variants": []
+   },
+   "expect": "invalid",
+   "reason": "every action in \"actions\" must be an object with an \"op\""
+  },
+  {
+   "file": "248-actions-object-not-array-invalid.json",
+   "name": "actions-object-not-array-invalid",
+   "profiles": [
+    "console"
+   ],
+   "input": {
+    "version": 1,
+    "reply": "ok",
+    "actions": {
+     "op": "rotate"
+    },
+    "variants": []
+   },
+   "expect": "invalid",
+   "reason": "\"actions\" must be an array"
+  },
+  {
+   "file": "249-crop-action-aspect-zero-invalid.json",
+   "name": "crop-action-aspect-zero-invalid",
+   "profiles": [
+    "console"
+   ],
+   "input": {
+    "version": 1,
+    "reply": "ok",
+    "actions": [
+     {
+      "op": "crop",
+      "spec": {
+       "x1": "10%"
+      },
+      "aspect": "0:3"
+     }
+    ],
+    "variants": []
+   },
+   "expect": "invalid",
+   "reason": "\"aspect\" in spec must be a \"W:H\" aspect with both sides > 0"
+  },
+  {
+   "file": "250-crop-action-aspect-number-invalid.json",
+   "name": "crop-action-aspect-number-invalid",
+   "profiles": [
+    "console"
+   ],
+   "input": {
+    "version": 1,
+    "reply": "ok",
+    "actions": [
+     {
+      "op": "crop",
+      "spec": {
+       "x1": "10%"
+      },
+      "aspect": 43
+     }
+    ],
+    "variants": []
+   },
+   "expect": "invalid",
+   "reason": "\"aspect\" in spec must be a string"
+  },
+  {
+   "file": "251-crop-action-aspect-conflicts-spec-invalid.json",
+   "name": "crop-action-aspect-conflicts-spec-invalid",
+   "profiles": [
+    "console"
+   ],
+   "input": {
+    "version": 1,
+    "reply": "ok",
+    "actions": [
+     {
+      "op": "crop",
+      "spec": {
+       "aspect": "3:4"
+      },
+      "aspect": "4:3"
+     }
+    ],
+    "variants": []
+   },
+   "expect": "invalid",
+   "reason": "\"aspect\" appears both beside \"spec\" and inside it with different values"
+  },
+  {
+   "file": "252-crop-stray-ratio-field-invalid.json",
+   "name": "crop-stray-ratio-field-invalid",
+   "profiles": [
+    "console"
+   ],
+   "input": {
+    "version": 1,
+    "reply": "ok",
+    "actions": [
+     {
+      "op": "crop",
+      "spec": {
+       "x1": "10%"
+      },
+      "ratio": "3:4"
+     }
+    ],
+    "variants": []
+   },
+   "expect": "invalid",
+   "reason": "unknown field \"ratio\""
+  },
+  {
+   "file": "253-crop-aspect-zero-width-invalid.json",
+   "name": "crop-aspect-zero-width-invalid",
+   "profiles": [
+    "console"
+   ],
+   "input": {
+    "version": 1,
+    "reply": "ok",
+    "actions": [
+     {
+      "op": "crop",
+      "spec": {
+       "aspect": "0:3"
+      }
+     }
+    ],
+    "variants": []
+   },
+   "expect": "invalid",
+   "reason": "\"aspect\" in spec must be a \"W:H\" aspect with both sides > 0"
+  },
+  {
+   "file": "254-crop-aspect-zero-height-invalid.json",
+   "name": "crop-aspect-zero-height-invalid",
+   "profiles": [
+    "console"
+   ],
+   "input": {
+    "version": 1,
+    "reply": "ok",
+    "actions": [
+     {
+      "op": "crop",
+      "spec": {
+       "aspect": "4:0"
+      }
+     }
+    ],
+    "variants": []
+   },
+   "expect": "invalid",
+   "reason": "\"aspect\" in spec must be a \"W:H\" aspect with both sides > 0"
+  },
+  {
+   "file": "255-crop-aspect-negative-width-invalid.json",
+   "name": "crop-aspect-negative-width-invalid",
+   "profiles": [
+    "console"
+   ],
+   "input": {
+    "version": 1,
+    "reply": "ok",
+    "actions": [
+     {
+      "op": "crop",
+      "spec": {
+       "aspect": "-1:2"
+      }
+     }
+    ],
+    "variants": []
+   },
+   "expect": "invalid",
+   "reason": "\"aspect\" in spec must be a \"W:H\" aspect with both sides > 0"
+  },
+  {
+   "file": "256-crop-aspect-negative-height-invalid.json",
+   "name": "crop-aspect-negative-height-invalid",
+   "profiles": [
+    "console"
+   ],
+   "input": {
+    "version": 1,
+    "reply": "ok",
+    "actions": [
+     {
+      "op": "crop",
+      "spec": {
+       "aspect": "4:-3"
+      }
+     }
+    ],
+    "variants": []
+   },
+   "expect": "invalid",
+   "reason": "\"aspect\" in spec must be a \"W:H\" aspect with both sides > 0"
+  },
+  {
+   "file": "257-crop-aspect-three-parts-invalid.json",
+   "name": "crop-aspect-three-parts-invalid",
+   "profiles": [
+    "console"
+   ],
+   "input": {
+    "version": 1,
+    "reply": "ok",
+    "actions": [
+     {
+      "op": "crop",
+      "spec": {
+       "aspect": "3:4:5"
+      }
+     }
+    ],
+    "variants": []
+   },
+   "expect": "invalid",
+   "reason": "\"aspect\" in spec must be a \"W:H\" aspect with both sides > 0"
+  },
+  {
+   "file": "258-crop-aspect-letters-invalid.json",
+   "name": "crop-aspect-letters-invalid",
+   "profiles": [
+    "console"
+   ],
+   "input": {
+    "version": 1,
+    "reply": "ok",
+    "actions": [
+     {
+      "op": "crop",
+      "spec": {
+       "aspect": "a:b"
+      }
+     }
+    ],
+    "variants": []
+   },
+   "expect": "invalid",
+   "reason": "\"aspect\" in spec must be a \"W:H\" aspect with both sides > 0"
+  },
+  {
+   "file": "259-crop-aspect-no-colon-invalid.json",
+   "name": "crop-aspect-no-colon-invalid",
+   "profiles": [
+    "console"
+   ],
+   "input": {
+    "version": 1,
+    "reply": "ok",
+    "actions": [
+     {
+      "op": "crop",
+      "spec": {
+       "aspect": "4"
+      }
+     }
+    ],
+    "variants": []
+   },
+   "expect": "invalid",
+   "reason": "\"aspect\" in spec must be a \"W:H\" aspect with both sides > 0"
+  },
+  {
+   "file": "260-crop-aspect-empty-height-invalid.json",
+   "name": "crop-aspect-empty-height-invalid",
+   "profiles": [
+    "console"
+   ],
+   "input": {
+    "version": 1,
+    "reply": "ok",
+    "actions": [
+     {
+      "op": "crop",
+      "spec": {
+       "aspect": "4:"
+      }
+     }
+    ],
+    "variants": []
+   },
+   "expect": "invalid",
+   "reason": "\"aspect\" in spec must be a \"W:H\" aspect with both sides > 0"
+  },
+  {
+   "file": "261-crop-aspect-empty-width-invalid.json",
+   "name": "crop-aspect-empty-width-invalid",
+   "profiles": [
+    "console"
+   ],
+   "input": {
+    "version": 1,
+    "reply": "ok",
+    "actions": [
+     {
+      "op": "crop",
+      "spec": {
+       "aspect": ":3"
+      }
+     }
+    ],
+    "variants": []
+   },
+   "expect": "invalid",
+   "reason": "\"aspect\" in spec must be a \"W:H\" aspect with both sides > 0"
+  },
+  {
+   "file": "262-crop-aspect-exponent-invalid.json",
+   "name": "crop-aspect-exponent-invalid",
+   "profiles": [
+    "console"
+   ],
+   "input": {
+    "version": 1,
+    "reply": "ok",
+    "actions": [
+     {
+      "op": "crop",
+      "spec": {
+       "aspect": "1e2:3"
+      }
+     }
+    ],
+    "variants": []
+   },
+   "expect": "invalid",
+   "reason": "\"aspect\" in spec must be a \"W:H\" aspect with both sides > 0"
+  },
+  {
+   "file": "263-crop-aspect-empty-string-invalid.json",
+   "name": "crop-aspect-empty-string-invalid",
+   "profiles": [
+    "console"
+   ],
+   "input": {
+    "version": 1,
+    "reply": "ok",
+    "actions": [
+     {
+      "op": "crop",
+      "spec": {
+       "aspect": ""
+      }
+     }
+    ],
+    "variants": []
+   },
+   "expect": "invalid",
+   "reason": "\"aspect\" in spec must be a \"W:H\" aspect with both sides > 0"
+  },
+  {
+   "file": "264-crop-aspect-number-invalid.json",
+   "name": "crop-aspect-number-invalid",
+   "profiles": [
+    "console"
+   ],
+   "input": {
+    "version": 1,
+    "reply": "ok",
+    "actions": [
+     {
+      "op": "crop",
+      "spec": {
+       "aspect": 43
+      }
+     }
+    ],
+    "variants": []
+   },
+   "expect": "invalid",
+   "reason": "\"aspect\" in spec must be a string"
+  },
+  {
+   "file": "265-crop-spec-string-invalid.json",
+   "name": "crop-spec-string-invalid",
+   "profiles": [
+    "console"
+   ],
+   "input": {
+    "version": 1,
+    "reply": "ok",
+    "actions": [
+     {
+      "op": "crop",
+      "spec": "x1=10%"
+     }
+    ],
+    "variants": []
+   },
+   "expect": "invalid",
+   "reason": "\"spec\" must be an object"
+  },
+  {
+   "file": "266-crop-token-unit-em-invalid.json",
+   "name": "crop-token-unit-em-invalid",
+   "profiles": [
+    "console"
+   ],
+   "input": {
+    "version": 1,
+    "reply": "ok",
+    "actions": [
+     {
+      "op": "crop",
+      "spec": {
+       "x1": "10em"
+      }
+     }
+    ],
+    "variants": []
+   },
+   "expect": "invalid",
+   "reason": "\"x1\" in spec must be a crop token (number or N/D fraction with optional % / px / cm / mm / in, leading \"-\" from the far side)"
+  },
+  {
+   "file": "267-filter-mode-blur-invalid.json",
+   "name": "filter-mode-blur-invalid",
+   "profiles": [
+    "console"
+   ],
+   "input": {
+    "version": 1,
+    "reply": "ok",
+    "actions": [
+     {
+      "op": "filter",
+      "mode": "blur"
+     }
+    ],
+    "variants": []
+   },
+   "expect": "invalid",
+   "reason": "\"mode\" must be one of \"none\", \"bw\", \"sepia\", \"invert\", \"contour\", \"custom\""
+  },
+  {
+   "file": "268-filter-custom-tint-bad-hex-invalid.json",
+   "name": "filter-custom-tint-bad-hex-invalid",
+   "profiles": [
+    "console"
+   ],
+   "input": {
+    "version": 1,
+    "reply": "ok",
+    "actions": [
+     {
+      "op": "filter",
+      "mode": "custom",
+      "tint": "#12g"
+     }
+    ],
+    "variants": []
+   },
+   "expect": "invalid",
+   "reason": "\"tint\" must be #rrggbb"
+  },
+  {
+   "file": "269-filter-bw-with-tint-invalid.json",
+   "name": "filter-bw-with-tint-invalid",
+   "profiles": [
+    "console",
+    "bot"
+   ],
+   "input": {
+    "version": 1,
+    "reply": "ok",
+    "actions": [
+     {
+      "op": "filter",
+      "mode": "bw",
+      "tint": "#123456"
+     }
+    ],
+    "variants": []
+   },
+   "expect": "invalid",
+   "reason": "\"tint\" only applies with \"mode\" \"custom\""
+  },
+  {
+   "file": "270-formula-axis-z-invalid.json",
+   "name": "formula-axis-z-invalid",
+   "profiles": [
+    "console"
+   ],
+   "input": {
+    "version": 1,
+    "reply": "ok",
+    "actions": [
+     {
+      "op": "formula",
+      "axis": "z",
+      "expr": "x"
+     }
+    ],
+    "variants": []
+   },
+   "expect": "invalid",
+   "reason": "\"axis\" must be one of \"x\", \"y\""
+  },
+  {
+   "file": "271-formula-expr-function-invalid.json",
+   "name": "formula-expr-function-invalid",
+   "profiles": [
+    "console"
+   ],
+   "input": {
+    "version": 1,
+    "reply": "ok",
+    "actions": [
+     {
+      "op": "formula",
+      "axis": "x",
+      "expr": "sin(x)"
+     }
+    ],
+    "variants": []
+   },
+   "expect": "invalid",
+   "reason": "\"expr\" must be digits, + - * / ( ) . and \"x\""
+  },
+  {
+   "file": "272-formula-axis-without-expr-invalid.json",
+   "name": "formula-axis-without-expr-invalid",
+   "profiles": [
+    "console"
+   ],
+   "input": {
+    "version": 1,
+    "reply": "ok",
+    "actions": [
+     {
+      "op": "formula",
+      "axis": "x"
+     }
+    ],
+    "variants": []
+   },
+   "expect": "invalid",
+   "reason": "exactly one of \"enabled\" / \"axis\"+\"expr\" is required"
+  },
+  {
+   "file": "273-layout-point-missing-y-invalid.json",
+   "name": "layout-point-missing-y-invalid",
+   "profiles": [
+    "console"
+   ],
+   "input": {
+    "version": 1,
+    "reply": "ok",
+    "actions": [
+     {
+      "op": "layout",
+      "lines": [
+       {
+        "points": [
+         {
+          "x": 1
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "variants": []
+   },
+   "expect": "invalid",
+   "reason": "\"y\" in lines[0].points[0] is required"
+  },
+  {
+   "file": "274-layout-line-style-wavy-invalid.json",
+   "name": "layout-line-style-wavy-invalid",
+   "profiles": [
+    "console"
+   ],
+   "input": {
+    "version": 1,
+    "reply": "ok",
+    "actions": [
+     {
+      "op": "layout",
+      "lines": [
+       {
+        "points": [
+         {
+          "x": 1,
+          "y": 2
+         }
+        ],
+        "style": "wavy"
+       }
+      ]
+     }
+    ],
+    "variants": []
+   },
+   "expect": "invalid",
+   "reason": "\"style\" in lines[0] must be one of \"solid\", \"dashed\", \"dotted\""
+  },
+  {
+   "file": "275-layout-line-unknown-key-invalid.json",
+   "name": "layout-line-unknown-key-invalid",
+   "profiles": [
+    "console"
+   ],
+   "input": {
+    "version": 1,
+    "reply": "ok",
+    "actions": [
+     {
+      "op": "layout",
+      "lines": [
+       {
+        "points": [
+         {
+          "x": 1,
+          "y": 2
+         }
+        ],
+        "glow": true
+       }
+      ]
+     }
+    ],
+    "variants": []
+   },
+   "expect": "invalid",
+   "reason": "unknown field \"glow\" in lines[0]"
+  },
+  {
+   "file": "276-blank-format-letter-invalid.json",
+   "name": "blank-format-letter-invalid",
+   "profiles": [
+    "console"
+   ],
+   "input": {
+    "version": 1,
+    "reply": "ok",
+    "actions": [
+     {
+      "op": "blank",
+      "color": "#ffffff",
+      "format": "letter"
+     }
+    ],
+    "variants": []
+   },
+   "expect": "invalid",
+   "reason": "\"format\" must be a lowercase ISO name a0–a10, b0–b10 or c0–c10"
+  },
+  {
+   "file": "277-blank-color-five-hex-invalid.json",
+   "name": "blank-color-five-hex-invalid",
+   "profiles": [
+    "console"
+   ],
+   "input": {
+    "version": 1,
+    "reply": "ok",
+    "actions": [
+     {
+      "op": "blank",
+      "color": "#12345"
+     }
+    ],
+    "variants": []
+   },
+   "expect": "invalid",
+   "reason": "\"color\" must be #rrggbb or a CSS color name"
+  },
+  {
+   "file": "278-blank-color-prose-invalid.json",
+   "name": "blank-color-prose-invalid",
+   "profiles": [
+    "console"
+   ],
+   "input": {
+    "version": 1,
+    "reply": "ok",
+    "actions": [
+     {
+      "op": "blank",
+      "color": "not a colour!"
+     }
+    ],
+    "variants": []
+   },
+   "expect": "invalid",
+   "reason": "\"color\" must be #rrggbb or a CSS color name"
+  },
+  {
+   "file": "279-rotate-times-bool-invalid.json",
+   "name": "rotate-times-bool-invalid",
+   "profiles": [
+    "console"
+   ],
+   "input": {
+    "version": 1,
+    "reply": "ok",
+    "actions": [
+     {
+      "op": "rotate",
+      "dir": "left",
+      "times": true
+     }
+    ],
+    "variants": []
+   },
+   "expect": "invalid",
+   "reason": "\"times\" must be an integer"
+  },
+  {
+   "file": "280-rotate-unknown-angle-field-invalid.json",
+   "name": "rotate-unknown-angle-field-invalid",
+   "profiles": [
+    "console"
+   ],
+   "input": {
+    "version": 1,
+    "reply": "ok",
+    "actions": [
+     {
+      "op": "rotate",
+      "dir": "left",
+      "angle": 45
+     }
+    ],
+    "variants": []
+   },
+   "expect": "invalid",
+   "reason": "unknown field \"angle\""
+  },
+  {
+   "file": "281-variant-string-invalid.json",
+   "name": "variant-string-invalid",
+   "profiles": [
+    "console"
+   ],
+   "input": {
+    "version": 1,
+    "reply": "ok",
+    "actions": [],
+    "variants": [
+     "rotated"
+    ]
+   },
+   "expect": "invalid",
+   "reason": "every variant must be an object"
+  },
+  {
+   "file": "282-reset-with-field-invalid.json",
+   "name": "reset-with-field-invalid",
+   "profiles": [
+    "console",
+    "bot"
+   ],
+   "input": {
+    "version": 1,
+    "reply": "ok",
+    "actions": [
+     {
+      "op": "reset",
+      "hard": true
+     }
+    ],
+    "variants": []
+   },
+   "expect": "invalid",
+   "reason": "unknown field \"hard\""
+  },
+  {
+   "file": "283-undo-steps-string-invalid.json",
+   "name": "undo-steps-string-invalid",
+   "profiles": [
+    "console"
+   ],
+   "input": {
+    "version": 1,
+    "reply": "ok",
+    "actions": [
+     {
+      "op": "undo",
+      "steps": "2"
+     }
+    ],
+    "variants": []
+   },
+   "expect": "invalid",
+   "reason": "\"steps\" must be an integer"
+  },
+  {
+   "file": "284-undo-steps-bool-invalid.json",
+   "name": "undo-steps-bool-invalid",
+   "profiles": [
+    "console"
+   ],
+   "input": {
+    "version": 1,
+    "reply": "ok",
+    "actions": [
+     {
+      "op": "undo",
+      "steps": true
+     }
+    ],
+    "variants": []
+   },
+   "expect": "invalid",
+   "reason": "\"steps\" must be an integer"
+  },
+  {
+   "file": "285-redo-count-field-invalid.json",
+   "name": "redo-count-field-invalid",
+   "profiles": [
+    "console"
+   ],
+   "input": {
+    "version": 1,
+    "reply": "ok",
+    "actions": [
+     {
+      "op": "redo",
+      "count": 2
+     }
+    ],
+    "variants": []
+   },
+   "expect": "invalid",
+   "reason": "unknown field \"count\""
+  },
+  {
+   "file": "286-blank-height-over-500-invalid.json",
+   "name": "blank-height-over-500-invalid",
+   "profiles": [
+    "console"
+   ],
+   "input": {
+    "version": 1,
+    "reply": "ok",
+    "actions": [
+     {
+      "op": "blank",
+      "color": "white",
+      "width": 20,
+      "height": 600
+     }
+    ],
+    "variants": []
+   },
+   "expect": "invalid",
+   "reason": "\"height\" must be a number 0.1..500"
+  },
+  {
+   "file": "287-crop-album-string-invalid.json",
+   "name": "crop-album-string-invalid",
+   "profiles": [
+    "console"
+   ],
+   "input": {
+    "version": 1,
+    "reply": "ok",
+    "actions": [
+     {
+      "op": "crop",
+      "spec": {
+       "album": "yes"
+      }
+     }
+    ],
+    "variants": []
+   },
+   "expect": "invalid",
+   "reason": "\"album\" in spec must be a boolean"
+  },
+  {
+   "file": "288-formula-enabled-beside-axis-invalid.json",
+   "name": "formula-enabled-beside-axis-invalid",
+   "profiles": [
+    "console",
+    "bot"
+   ],
+   "input": {
+    "version": 1,
+    "reply": "ok",
+    "actions": [
+     {
+      "op": "formula",
+      "enabled": false,
+      "axis": "x",
+      "expr": ""
+     }
+    ],
+    "variants": []
+   },
+   "expect": "invalid",
+   "reason": "exactly one of \"enabled\" / \"axis\"+\"expr\" is required"
+  },
+  {
+   "file": "289-formula-enabled-string-invalid.json",
+   "name": "formula-enabled-string-invalid",
+   "profiles": [
+    "console",
+    "bot"
+   ],
+   "input": {
+    "version": 1,
+    "reply": "ok",
+    "actions": [
+     {
+      "op": "formula",
+      "enabled": "off"
+     }
+    ],
+    "variants": []
+   },
+   "expect": "invalid",
+   "reason": "\"enabled\" must be a boolean"
+  },
+  {
+   "file": "290-page-height-without-width-invalid.json",
+   "name": "page-height-without-width-invalid",
+   "profiles": [
+    "console"
+   ],
+   "input": {
+    "version": 1,
+    "reply": "ok",
+    "actions": [
+     {
+      "op": "page",
+      "height": 30
+     }
+    ],
+    "variants": []
+   },
+   "expect": "invalid",
+   "reason": "exactly one of \"format\" / \"width\"+\"height\" is required"
+  },
+  {
+   "file": "291-page-width-under-min-invalid.json",
+   "name": "page-width-under-min-invalid",
+   "profiles": [
+    "console",
+    "bot"
+   ],
+   "input": {
+    "version": 1,
+    "reply": "ok",
+    "actions": [
+     {
+      "op": "page",
+      "width": 0.05,
+      "height": 30
+     }
+    ],
+    "variants": []
+   },
+   "expect": "invalid",
+   "reason": "\"width\" must be a number 0.1..500"
+  },
+  {
+   "file": "292-page-height-over-max-invalid.json",
+   "name": "page-height-over-max-invalid",
+   "profiles": [
+    "console",
+    "bot"
+   ],
+   "input": {
+    "version": 1,
+    "reply": "ok",
+    "actions": [
+     {
+      "op": "page",
+      "width": 20,
+      "height": 501
+     }
+    ],
+    "variants": []
+   },
+   "expect": "invalid",
+   "reason": "\"height\" must be a number 0.1..500"
+  },
+  {
+   "file": "293-page-width-string-invalid.json",
+   "name": "page-width-string-invalid",
+   "profiles": [
+    "console"
+   ],
+   "input": {
+    "version": 1,
+    "reply": "ok",
+    "actions": [
+     {
+      "op": "page",
+      "width": "20",
+      "height": 30
+     }
+    ],
+    "variants": []
+   },
+   "expect": "invalid",
+   "reason": "\"width\" must be a number"
+  },
+  {
+   "file": "294-clearchat-with-field-invalid.json",
+   "name": "clearchat-with-field-invalid",
+   "profiles": [
+    "console",
+    "bot"
+   ],
+   "input": {
+    "version": 1,
+    "reply": "ok",
+    "actions": [
+     {
+      "op": "clearChat",
+      "keep": 2
+     }
+    ],
+    "variants": []
+   },
+   "expect": "invalid",
+   "reason": "unknown field \"keep\""
+  },
+  {
+   "file": "295-clear-with-field-invalid.json",
+   "name": "clear-with-field-invalid",
+   "profiles": [
+    "console"
+   ],
+   "input": {
+    "version": 1,
+    "reply": "ok",
+    "actions": [
+     {
+      "op": "clear",
+      "what": "image"
+     }
+    ],
+    "variants": []
+   },
+   "expect": "invalid",
+   "reason": "unknown field \"what\""
+  },
+  {
+   "file": "296-disconnect-server-spaces-invalid.json",
+   "name": "disconnect-server-spaces-invalid",
+   "profiles": [
+    "console"
+   ],
+   "input": {
+    "version": 1,
+    "reply": "ok",
+    "actions": [
+     {
+      "op": "disconnect",
+      "server": "  "
+     }
+    ],
+    "variants": []
+   },
+   "expect": "invalid",
+   "reason": "\"server\" must be a non-empty string"
+  },
+  {
+   "file": "297-connect-server-number-invalid.json",
+   "name": "connect-server-number-invalid",
+   "profiles": [
+    "console"
+   ],
+   "input": {
+    "version": 1,
+    "reply": "ok",
+    "actions": [
+     {
+      "op": "connect",
+      "server": 3
+     }
+    ],
+    "variants": []
+   },
+   "expect": "invalid",
+   "reason": "\"server\" must be a string"
+  },
+  {
+   "file": "298-delete-path-empty-invalid.json",
+   "name": "delete-path-empty-invalid",
+   "profiles": [
+    "console"
+   ],
+   "input": {
+    "version": 1,
+    "reply": "ok",
+    "actions": [
+     {
+      "op": "delete",
+      "path": ""
+     }
+    ],
+    "variants": []
+   },
+   "expect": "invalid",
+   "reason": "\"path\" must be a non-empty string"
+  },
+  {
+   "file": "299-delete-unknown-force-field-invalid.json",
+   "name": "delete-unknown-force-field-invalid",
+   "profiles": [
+    "console"
+   ],
+   "input": {
+    "version": 1,
+    "reply": "ok",
+    "actions": [
+     {
+      "op": "delete",
+      "path": "x.stencil",
+      "force": true
+     }
+    ],
+    "variants": []
+   },
+   "expect": "invalid",
+   "reason": "unknown field \"force\""
+  },
+  {
+   "file": "300-openurl-ftp-scheme-invalid.json",
+   "name": "openurl-ftp-scheme-invalid",
+   "profiles": [
+    "console"
+   ],
+   "input": {
+    "version": 1,
+    "reply": "ok",
+    "actions": [
+     {
+      "op": "openUrl",
+      "url": "ftp://a.example/x"
+     }
+    ],
+    "variants": []
+   },
+   "expect": "invalid",
+   "reason": "\"url\" must be an http(s) URL"
+  },
+  {
+   "file": "301-openurl-space-in-path-invalid.json",
+   "name": "openurl-space-in-path-invalid",
+   "profiles": [
+    "console"
+   ],
+   "input": {
+    "version": 1,
+    "reply": "ok",
+    "actions": [
+     {
+      "op": "openUrl",
+      "url": "https://a.example/a b"
+     }
+    ],
+    "variants": []
+   },
+   "expect": "invalid",
+   "reason": "\"url\" must be an http(s) URL"
+  },
+  {
+   "file": "302-openurl-no-host-invalid.json",
+   "name": "openurl-no-host-invalid",
+   "profiles": [
+    "console"
+   ],
+   "input": {
+    "version": 1,
+    "reply": "ok",
+    "actions": [
+     {
+      "op": "openUrl",
+      "url": "https://"
+     }
+    ],
+    "variants": []
+   },
+   "expect": "invalid",
+   "reason": "\"url\" must be an http(s) URL"
+  },
+  {
+   "file": "303-openurl-incognito-string-invalid.json",
+   "name": "openurl-incognito-string-invalid",
+   "profiles": [
+    "console"
+   ],
+   "input": {
+    "version": 1,
+    "reply": "ok",
+    "actions": [
+     {
+      "op": "openUrl",
+      "url": "https://a.example/x",
+      "incognito": "yes"
+     }
+    ],
+    "variants": []
+   },
+   "expect": "invalid",
+   "reason": "\"incognito\" must be a boolean"
+  },
+  {
+   "file": "304-openurl-unknown-tab-field-invalid.json",
+   "name": "openurl-unknown-tab-field-invalid",
+   "profiles": [
+    "console"
+   ],
+   "input": {
+    "version": 1,
+    "reply": "ok",
+    "actions": [
+     {
+      "op": "openUrl",
+      "url": "https://a.example/x",
+      "tab": 1
+     }
+    ],
+    "variants": []
+   },
+   "expect": "invalid",
+   "reason": "unknown field \"tab\""
+  },
+  {
+   "file": "305-filter-custom-tint-css-name-invalid.json",
+   "name": "filter-custom-tint-css-name-invalid",
+   "profiles": [
+    "editor",
+    "console",
+    "bot",
+    "mcp"
+   ],
+   "input": {
+    "version": 1,
+    "reply": "ok",
+    "actions": [
+     {
+      "op": "filter",
+      "mode": "custom",
+      "tint": "red"
+     }
+    ]
+   },
+   "expect": "invalid",
+   "reason": "a custom tint is #rrggbb only; a CSS colour name is refused"
+  },
+  {
+   "file": "306-blank-color-four-hex-invalid.json",
+   "name": "blank-color-four-hex-invalid",
+   "profiles": [
+    "editor",
+    "console",
+    "bot",
+    "mcp"
+   ],
+   "input": {
+    "version": 1,
+    "reply": "ok",
+    "actions": [
+     {
+      "op": "blank",
+      "color": "#ffff"
+     }
+    ]
+   },
+   "expect": "invalid",
+   "reason": "\"color\" must be #rrggbb or a CSS color name; a 4-digit #rgba form is neither"
+  },
+  {
+   "file": "307-blankcolor-five-hex-invalid.json",
+   "name": "blankcolor-five-hex-invalid",
+   "profiles": [
+    "editor",
+    "bot"
+   ],
+   "input": {
+    "version": 1,
+    "reply": "ok",
+    "actions": [
+     {
+      "op": "blankColor",
+      "color": "#12345"
+     }
+    ]
+   },
+   "expect": "invalid",
+   "reason": "\"color\" must be #rrggbb or a CSS color name; five hex digits are neither"
   }
  ]
 }

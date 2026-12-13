@@ -78,6 +78,8 @@ pub fn parse(argv: []const [:0]const u8) Error!Options {
             opts.confine_output = true;
         } else if (eq(arg, "--strict-fetch")) {
             opts.strict_fetch = true;
+        } else if (eq(arg, "--no-launch-links")) {
+            opts.no_launch_links = true;
         } else if (eq(arg, "--no-clobber")) {
             opts.no_clobber = true;
         } else if (eq(arg, "--thumbnail")) {

@@ -78,7 +78,6 @@ button[type="submit"]):not(:disabled) {
     color: var(--disabled-text) !important;
     border-color: transparent !important;
     box-shadow: none !important;
-    text-shadow: none;
     opacity: 1 !important;
 }
 :root[data-skin="feelstencil"] :is(input, textarea):disabled { background: var(--fl-faint) !important; color: var(--fl-dim) !important; }
@@ -118,7 +117,6 @@ textarea:not(.script-input)):focus, :root[data-skin="feelstencil"] :is(.script-e
     border-color: var(--fl-tile-base);
     box-shadow: 0 0 0 1px var(--fl-tile-base);
 }
-:root[data-skin="feelstencil"] #project-name-input:is(:read-only, :disabled) { background: transparent; border-color: transparent; }
 /* A slider: a thin grey groove, the done part green, and a square white knob. */
 :root[data-skin="feelstencil"] input[type="range"] { appearance: none; height: 16px; background: transparent; cursor: pointer; }
 :root[data-skin="feelstencil"] input[type="range"]::-webkit-slider-runnable-track { height: 4px; background: var(--fl-rule-hi); }
@@ -165,7 +163,7 @@ textarea:not(.script-input)):focus, :root[data-skin="feelstencil"] :is(.script-e
 /* Tabs: the pivots row; the chosen one dark and full, the rest faded, no underline. */
 :root[data-skin="feelstencil"] .oi-tabs { border-bottom-color: var(--fl-rule); }
 :root[data-skin="feelstencil"] .oi-tab {
-    background: transparent; border: 0; color: var(--fl-dim); box-shadow: none; border-radius: 0;
+    border: 0; color: var(--fl-dim); border-radius: 0;
     font-family: var(--fl-face); font-weight: 300; text-transform: lowercase; transition: color 0.2s ease-out;
 }
 :root[data-skin="feelstencil"] .oi-tab:hover:not(:disabled) { color: var(--fl-muted); }

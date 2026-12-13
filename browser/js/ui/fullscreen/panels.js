@@ -16,7 +16,7 @@ const HIDE_GRACE_MS = 400;
 export const POINTS_DUST_IN_MS = 460;
 // The selection overlay's own top slide (components/fullscreen.css).
 const SELECTION_TOP_MS = 260;
-const LEAVING_CLASS = 'fs-panel-leaving';   // the whole exit, poured or dusted (modal/imageAnchor.js toolbarAway)
+export const LEAVING_CLASS = 'fs-panel-leaving';   // the whole exit, poured or dusted (modal/imageAnchor.js toolbarAway)
 
 // The overlay rides under the revealed strip, and at the strip's top edge (below a chat docked there) without it.
 const placeSelectionOverlay = (fsControlsPanel, ctrlsVisible) => {

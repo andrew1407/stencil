@@ -12,6 +12,7 @@ import { ZOOM_PRESS_STEP, ZOOM_PRESS_STEP_BIG } from '../../../core/zoom/pan.js'
 import { WINDOWS } from '../../../console/api/windowsApi.js';
 import { gateOff } from '../../control/state.js';
 import { dropSelectionOnEscape } from './escapeFirst.js';
+import { revealAwayChat } from '../../fullscreen/zones.js';
 // Every hotkey id the editor answers to, as one table of actions — plus the two sets
 // the dispatcher consults: which are edits (inert while comparing) and which act on
 // the selection. The keydown loop above is the only caller.
@@ -38,6 +39,14 @@ export function hotkeyActions(app) {
     canvasMouseMove(app, { clientX: app.lastMouseClientX, clientY: app.lastMouseClientY, timeStamp: e.timeStamp,
       altKey: e.altKey, shiftKey: e.shiftKey, ctrlKey: e.ctrlKey, metaKey: e.metaKey });
   };
+  // The Points / Lines checkbox flipped as a click would, the marks redrawn and hovered again.
+  const toggleShown = (id, key, e) => {
+    const cb = document.getElementById(id);
+    setChecked(cb, !cb.checked);
+    app[key] = cb.checked;
+    app.renderer.redraw();
+    hoverAgain(e);
+  };
   // Keyboard shortcuts — dispatched via the hotkeys registry
   const HK_HANDLERS = {
     // A window's hotkey presses its opener (common/config/uiStrings.json `windows`).
@@ -45,20 +54,8 @@ export function hotkeyActions(app) {
     undo: () => { if (!gateOff(app, 'undo')) app.undo(); },
     redo: () => { if (!gateOff(app, 'redo')) app.redo(); },
     startDraw: () => toggleDrawing(app),
-    togglePoints: (e) => {
-      const cb = document.getElementById('show-points');
-      setChecked(cb, !cb.checked);
-      app.showPoints = cb.checked;
-      app.renderer.redraw();
-      hoverAgain(e);
-    },
-    toggleLines: (e) => {
-      const cb = document.getElementById('show-lines');
-      setChecked(cb, !cb.checked);
-      app.showLines = cb.checked;
-      app.renderer.redraw();
-      hoverAgain(e);
-    },
+    togglePoints: (e) => toggleShown('show-points', 'showPoints', e),
+    toggleLines: (e) => toggleShown('show-lines', 'showLines', e),
     cycleFilter: () => stepFilter(1),
     cycleFilterPrev: () => stepFilter(-1),
     cycleCompare: () => {
@@ -138,7 +135,8 @@ export function hotkeyActions(app) {
     renameProject: () => clickIfActive('project-name-edit'),
     toggleTheme: () => clickIfActive('theme-toggle'),
     toggleIncognito: () => clickIfActive('incognito-toggle'),
-    toggleChat: () => clickIfActive('chat-btn'),
+    // An unpinned fullscreen chat away at its edge is open but inert: the press brings it in and focuses the composer.
+    toggleChat: () => { if (!revealAwayChat()) clickIfActive('chat-btn'); },
     toggleVoiceChat: () => clickIfActive('voice-chat-btn'),
     // Shift+F10 raises a REAL contextmenu event on the viewport, so the right-click path
     // (contextMenu.js) stays the only path.

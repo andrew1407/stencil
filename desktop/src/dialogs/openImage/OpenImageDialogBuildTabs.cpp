@@ -24,8 +24,21 @@ namespace stencil::gui {
     // empty box under a two-field form (the browser's tab panel is content-height).
     tabs->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Maximum);
 
-    // Tab: Local file (browser: one .vs-row "Choose" + the file input) — a read-only
-    // path field + Choose (images AND videos). It auto-previews, so it needs no button.
+    tabs->addTab(buildFileTab(), "Local file");
+    tabs->addTab(buildUrlTab(), "URL link");
+    tabs->addTab(buildBlankTab(blankW, blankH), "Blank");
+    // Browser tab glyphs, named so the strip re-tints them per state (muted / hover /
+    // accent-selected) instead of a fixed-colour QIcon.
+    auto* tabStrip = static_cast<UnderlineTabBar*>(tabs->tabBar());
+    tabStrip->setTabGlyph(TabFile, "file-text");
+    tabStrip->setTabGlyph(TabUrl, "link");
+    tabStrip->setTabGlyph(TabBlank, "plus-circle");
+    layout->addWidget(tabs);
+  }
+
+  // Local file (browser: one .vs-row "Choose" + the file input) — a read-only path field + Choose (images AND
+  // videos). It auto-previews, so it needs no button.
+  QWidget* OpenImageDialog::buildFileTab() {
     auto* fileTab = new QWidget(this);
     auto* fileV = new QVBoxLayout(fileTab);
     fileV->setContentsMargins(0, 14, 0, 0);   // browser .oi-tabs margin-bottom: 14px
@@ -52,10 +65,12 @@ namespace stencil::gui {
     fileRow->addWidget(browse);
     fileRow->addWidget(path, 1);
     fileV->addWidget(vsRow(fileTab, tr("Choose"), fileBox));
-    tabs->addTab(fileTab, "Local file");
+    return fileTab;
+  }
 
-    // Tab: URL link (browser: one .vs-row "URL" with the field AND the Preview button inline).
-    // Resolved via MediaLoader; preview is explicit so a half-typed URL never spins a fetch.
+  // URL link (browser: one .vs-row "URL" with the field AND the Preview button inline). Resolved via MediaLoader;
+  // preview is explicit so a half-typed URL never spins a fetch.
+  QWidget* OpenImageDialog::buildUrlTab() {
     auto* urlTab = new QWidget(this);
     auto* urlV = new QVBoxLayout(urlTab);
     urlV->setContentsMargins(0, 14, 0, 0);
@@ -71,10 +86,12 @@ namespace stencil::gui {
     urlRow->addWidget(url, 1);
     urlRow->addWidget(previewBtn);
     urlV->addWidget(vsRow(urlTab, tr("URL"), urlRow));
-    tabs->addTab(urlTab, "URL link");
+    return urlTab;
+  }
 
-    // Tab: Blank (browser FILL COLOR / SIZE (PX)): White and Black are swatch BUTTONS
-    // with the custom swatch beside them, then plain px fields — no radios, no suffix.
+  // Blank (browser FILL COLOR / SIZE (PX)): White and Black are swatch BUTTONS with the custom swatch beside them,
+  // then plain px fields — no radios, no suffix.
+  QWidget* OpenImageDialog::buildBlankTab(int blankW, int blankH) {
     auto* blankTab = new QWidget(this);
     auto* blankV = new QVBoxLayout(blankTab);
     blankV->setContentsMargins(0, 14, 0, 0);
@@ -128,14 +145,7 @@ namespace stencil::gui {
     blank.height->setValue(blankH);
     blankV->addWidget(vsRow(blankTab, tr("Width"), blank.width));
     blankV->addWidget(vsRow(blankTab, tr("Height"), blank.height));
-    tabs->addTab(blankTab, "Blank");
-    // Browser tab glyphs, named so the strip re-tints them per state (muted / hover /
-    // accent-selected) instead of a fixed-colour QIcon.
-    auto* tabStrip = static_cast<UnderlineTabBar*>(tabs->tabBar());
-    tabStrip->setTabGlyph(TabFile, "file-text");
-    tabStrip->setTabGlyph(TabUrl, "link");
-    tabStrip->setTabGlyph(TabBlank, "plus-circle");
-    layout->addWidget(tabs);
+    return blankTab;
   }
 
 }

@@ -1,6 +1,7 @@
 #include "gifPlayback.hpp"
 
 #include <QBuffer>
+#include <QImageReader>
 #include <QMovie>
 #include <QTimer>
 #include <algorithm>
@@ -11,12 +12,16 @@ namespace stencil::gui::clip {
     constexpr int FALLBACK_DELAY_MS = 100;   // gifDelayMs's floor, for an index past the timeline
   }  // namespace
 
-  GifPlayback::GifPlayback(const QByteArray& gif, QObject* parent)
+  GifPlayback::GifPlayback(const QByteArray& gif, QObject* parent, qint64 frameCacheBytes)
       : QObject(parent), buffer(new QBuffer(this)), timer(new QTimer(this)), line(gifTimeline(gif)) {
     buffer->setData(gif);
     buffer->open(QIODevice::ReadOnly);
+    // Every frame decodes to the whole canvas, 4 bytes a pixel.
+    const QSize canvas = QImageReader(buffer, "gif").size();
+    buffer->seek(0);
     movie = new QMovie(buffer, "gif", this);
-    movie->setCacheMode(QMovie::CacheAll);   // a jump back needs the frames already read
+    keepsFrames = qint64(line.frames()) * canvas.width() * canvas.height() * 4 <= frameCacheBytes;
+    movie->setCacheMode(keepsFrames ? QMovie::CacheAll : QMovie::CacheNone);
     timer->setSingleShot(true);
     connect(timer, &QTimer::timeout, this, [this] { step(); });
   }
@@ -33,7 +38,15 @@ namespace stencil::gui::clip {
   QImage GifPlayback::currentImage() const { return movie->currentImage(); }
 
   bool GifPlayback::jumpTo(int to) {
-    if (!movie->jumpToFrame(to)) return false;
+    if (keepsFrames) {
+      if (!movie->jumpToFrame(to)) return false;
+    } else {
+      // Unkept, a movie only steps on or rewinds (past its last frame, to the first): an earlier frame is read again.
+      if (to < 0 || to >= line.frames()) return false;
+      if (to < movie->currentFrameNumber() && !movie->jumpToFrame(0)) return false;
+      for (int at = movie->currentFrameNumber(); at < to; at = movie->currentFrameNumber())
+        if (!movie->jumpToNextFrame() || movie->currentFrameNumber() <= at) return false;
+    }
     index = to;
     return true;
   }

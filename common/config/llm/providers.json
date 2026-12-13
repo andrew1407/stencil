@@ -102,6 +102,7 @@
     "maxBytes": 6291456,
     "maxClipBytes": 25165824,
     "maxSide": 8192,
+    "maxPixels": 33554432,
     "mediaTypes": [
       "image/png",
       "image/jpeg",
@@ -127,6 +128,6 @@
       "dash",
       "M4V "
     ],
-    "note": "llm-providers.md §6.6: the pictures and clips one reply may carry, each base64 inline (never a URL, never fetched); a clip (clipTypes) is capped by maxClipBytes, a picture by maxBytes; an MP4 counts only with an ftyp major brand in mp4Brands; one past a cap, off-type or off-signature is dropped and counted"
+    "note": "llm-providers.md §6.6: the pictures and clips one reply may carry, each base64 inline (never a URL, never fetched); a clip (clipTypes) is capped by maxClipBytes, a picture by maxBytes; an MP4 counts only with an ftyp major brand in mp4Brands; one past a cap, off-type or off-signature is dropped and counted; where a surface decodes one, maxSide bounds each side and maxPixels (32 MP: 8192 x 4096, a 128 MiB RGBA decode) the product"
   }
 }

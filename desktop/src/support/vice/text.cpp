@@ -5,6 +5,7 @@
 #include "../skin/widgetKind.hpp"
 
 #include <QAbstractButton>
+#include <QChildEvent>
 #include <QFontMetricsF>
 #include <QPainter>
 #include <QAbstractItemView>
@@ -19,8 +20,6 @@
 #include <QTabBar>
 #include <QToolBar>
 
-#include <functional>
-
 namespace stencil::support {
 
   namespace {
@@ -31,72 +30,50 @@ namespace stencil::support {
       return c;
     }
 
-    bool hasAncestor(const QWidget* w, const std::function<bool(const QWidget*)>& is) {
-      for (const QWidget* p = w->parentWidget(); p; p = p->parentWidget())
-        if (is(p)) return true;
-      return false;
-    }
-    bool inToolbar(const QWidget* w) { return hasAncestor(w, [](const QWidget* p) { return qobject_cast<const QToolBar*>(p); }); }
-    bool inTip(const QWidget* w) {
-      return isNamed(w, {"stencilAppTooltip"}) || w->inherits("QTipLabel") ||
-             hasAncestor(w, [](const QWidget* p) { return isNamed(p, {"stencilAppTooltip"}); });
-    }
-    bool inConsole(const QWidget* w) {
-      return w->objectName().startsWith(QLatin1String("console")) ||
-             hasAncestor(w, [](const QWidget* p) { return p->objectName().startsWith(QLatin1String("console")); });
-    }
-    bool inChatCard(const QWidget* w) {
-      return hasAncestor(w, [](const QWidget* p) { return p->objectName().startsWith(QLatin1String("chatCard")); });
-    }
-    bool inWindow(const QWidget* w) {
-      return hasAncestor(w, [](const QWidget* p) {
-        return qobject_cast<const QDialog*>(p) || isNamed(p, {"modalShell", "llmChatDock", "chatBody"});
-      });
-    }
-    // A list that drops out of a selector or a search field is a menu (windows.css [role="listbox"]).
-    bool isPopupList(const QWidget* view) {
-      return isNamed(view, {"searchComboList"}) || hasAncestor(view, [](const QWidget* p) { return p->inherits("QComboBoxPrivateContainer"); });
-    }
+    bool inTip(const QWidget* w, const ViceAncestry& up) { return up.tip || isNamed(w, {"stencilAppTooltip"}) || w->inherits("QTipLabel"); }
+    bool inConsole(const QWidget* w, const ViceAncestry& up) { return up.console || w->objectName().startsWith(QLatin1String("console")); }
 
-    ViceShadow ofViewport(const QWidget* host) {
+    // The view's own ancestors are its viewport's past the view, which is never a popup's container.
+    ViceShadow ofViewport(const QWidget* host, const ViceAncestry& up) {
       if (qobject_cast<const QHeaderView*>(host)) return ViceShadow::DROP;   // ground.css .coordinates-table th
-      if (isPopupList(host)) return ViceShadow::MENU;
+      // A list that drops out of a selector or a search field is a menu (windows.css [role="listbox"]).
+      if (isNamed(host, {"searchComboList"}) || up.comboPopup) return ViceShadow::MENU;
       if (isNamed(host, {"pointsTable", "linesList", "projectsList"})) return ViceShadow::DROP;
       return ViceShadow::NONE;
     }
 
-    ViceShadow ofLabel(const QWidget* w, bool dark) {
+    ViceShadow ofLabel(const QWidget* w, const ViceAncestry& up, bool dark) {
       if (isNamed(w, {"sectionLabel", "tlSectionTitle", "modalSection"})) return ViceShadow::OUTLINE;
       if (isNamed(w, {"modalTitle", "chatHeaderTitle"})) return ViceShadow::HEAD;
       // ground.css: on the day face's sea the two ground lines take a faint light rim instead.
       if (isNamed(w, {"coordStatus", "imageSizeInfo"})) return dark ? ViceShadow::OUTLINE : ViceShadow::DAY_RIM;
       if (isNamed(w, {"dropHintLabel"})) return dark ? ViceShadow::DROP : ViceShadow::DAY_RIM;
       if (isNamed(w, {"statusHint"})) return ViceShadow::DROP;
-      if (inToolbar(w)) return ViceShadow::OUTLINE;   // ground.css .controls label
-      if (inChatCard(w) || inWindow(w)) return ViceShadow::DROP;
+      if (up.toolbar) return ViceShadow::OUTLINE;   // ground.css .controls label
+      if (up.chatCard || up.window) return ViceShadow::DROP;
       return ViceShadow::NONE;
     }
 
-    ViceShadow ofButton(const QAbstractButton* b) {
+    ViceShadow ofButton(const QAbstractButton* b, const ViceAncestry& up) {
       if (isNamed(b, {"modalClosePill"})) return b->underMouse() && b->isEnabled() ? ViceShadow::MENU : ViceShadow::NONE;
       if (b->property("kwChipX").toBool()) return ViceShadow::NONE;
-      if (hasAncestor(b, [](const QWidget* p) { return isNamed(p, {"accentPopover"}); })) return ViceShadow::MENU;
+      if (up.accentPopover) return ViceShadow::MENU;
       const bool caption = (qobject_cast<const QCheckBox*>(b) || qobject_cast<const QRadioButton*>(b)) && !isNamed(b, {"formulaPill"});
-      if (caption) return inToolbar(b) ? ViceShadow::OUTLINE : ViceShadow::DROP;   // a <label>: no tile, never dimmed
+      if (caption) return up.toolbar ? ViceShadow::OUTLINE : ViceShadow::DROP;   // a <label>: no tile, never dimmed
       return b->isEnabled() ? ViceShadow::DROP : ViceShadow::NONE;               // tiles.css: a dead tile drops nothing
     }
 
-    ViceShadow byKind(const QWidget* w) {
-      if (w->objectName() == QLatin1String("qt_scrollarea_viewport") && w->parentWidget()) return ofViewport(w->parentWidget());
+    ViceShadow byKind(const QWidget* w, const ViceAncestry& up) {
+      if (w->objectName() == QLatin1String("qt_scrollarea_viewport") && w->parentWidget()) return ofViewport(w->parentWidget(), up);
       if (qobject_cast<const QMenu*>(w)) return ViceShadow::MENU;
-      if (const auto* b = qobject_cast<const QAbstractButton*>(w)) return ofButton(b);
+      if (const auto* b = qobject_cast<const QAbstractButton*>(w)) return ofButton(b, up);
       if (const auto* c = qobject_cast<const QComboBox*>(w)) {
         if (isNamed(c, {"zoomCombo"})) return ViceShadow::OUTLINE;
         return c->isEditable() || !c->isEnabled() ? ViceShadow::NONE : ViceShadow::DROP;
       }
       if (qobject_cast<const QTabBar*>(w)) return w->isEnabled() ? ViceShadow::DROP : ViceShadow::NONE;
       if (qobject_cast<const QLineEdit*>(w)) return isNamed(w, {"projectNameField"}) ? ViceShadow::OUTLINE : ViceShadow::NONE;
-      if (qobject_cast<const QLabel*>(w)) return ofLabel(w, skinDark());
+      if (qobject_cast<const QLabel*>(w)) return ofLabel(w, up, skinDark());
       return ViceShadow::NONE;
     }
   }  // namespace
@@ -118,11 +95,45 @@ namespace stencil::support {
     return NO_COPIES;
   }
 
-  ViceShadow viceShadowOf(const QWidget* w) {
+  ViceAncestry viceAncestryOf(const QWidget* w) {
+    ViceAncestry up;
+    for (const QWidget* p = w->parentWidget(); p; p = p->parentWidget()) {
+      const QString& name = p->objectName();
+      up.toolbar |= bool(qobject_cast<const QToolBar*>(p));
+      up.tip |= name == QLatin1String("stencilAppTooltip");
+      up.console |= name.startsWith(QLatin1String("console"));
+      up.chatCard |= name.startsWith(QLatin1String("chatCard"));
+      up.window |= qobject_cast<const QDialog*>(p) || isNamed(p, {"modalShell", "llmChatDock", "chatBody"});
+      up.accentPopover |= name == QLatin1String("accentPopover");
+      up.comboPopup |= p->inherits("QComboBoxPrivateContainer");
+    }
+    return up;
+  }
+
+  ViceShadow viceShadowOf(const QWidget* w, const ViceAncestry& up) {
     if (!w) return ViceShadow::NONE;
-    const ViceShadow kind = byKind(w);
+    const ViceShadow kind = byKind(w, up);
     // windows.css: a message and the console drop nothing.
-    return kind == ViceShadow::NONE || inTip(w) || inConsole(w) ? ViceShadow::NONE : kind;
+    return kind == ViceShadow::NONE || inTip(w, up) || inConsole(w, up) ? ViceShadow::NONE : kind;
+  }
+  ViceShadow viceShadowOf(const QWidget* w) { return w ? viceShadowOf(w, viceAncestryOf(w)) : ViceShadow::NONE; }
+
+  ViceShadow ViceShadowCache::of(const QWidget* w) {
+    if (!w) return ViceShadow::NONE;
+    auto kept = walks.constFind(w);
+    if (kept == walks.constEnd()) {
+      kept = walks.insert(w, viceAncestryOf(w));
+      for (QWidget* p = w->parentWidget(); p; p = p->parentWidget())
+        connect(p, &QObject::objectNameChanged, this, &ViceShadowCache::drop, Qt::UniqueConnection);
+    }
+    return viceShadowOf(w, *kept);
+  }
+
+  void ViceShadowCache::seen(const QEvent* e) {
+    const QEvent::Type t = e->type();
+    if (t == QEvent::ParentChange ||
+        ((t == QEvent::ChildAdded || t == QEvent::ChildRemoved) && static_cast<const QChildEvent*>(e)->child()->isWidgetType()))
+      drop();
   }
 
   std::pair<QImage, QSize> viceKeycapImage(const QString& label, bool joiner, qreal px, qreal dpr, const QColor& pink) {

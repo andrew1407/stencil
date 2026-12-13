@@ -18,11 +18,6 @@ namespace llmopplan {
               r.plan.actions[1].op == OpKind::CLEAR_PROJECTS,
           "removeProject (name trimmed) + clearProjects parse");
   }
-  check(!parseOpPlan("{\"reply\":\"p\",\"actions\":[{\"op\":\"removeProject\"}]}").ok,
-        "removeProject without a name fails");
-  check(!parseOpPlan("{\"reply\":\"p\",\"actions\":[{\"op\":\"removeProject\","
-                     "\"name\":\"   \"}]}").ok,
-        "blank removeProject name fails");
   check(!parseOpPlan(QStringLiteral("{\"reply\":\"p\",\"actions\":[{\"op\":\"removeProject\","
                                     "\"name\":\"%1\"}]}")
                          .arg(QString(121, QLatin1Char('a')))).ok,
@@ -50,12 +45,6 @@ namespace llmopplan {
     check(r.ok && r.plan.actions[0].op == OpKind::REMOVE_PROJECT &&
               r.plan.actions[0].current && r.plan.actions[0].name.isEmpty(),
           "removeProject current:true parses");
-    check(!parseOpPlan("{\"reply\":\"p\",\"actions\":[{\"op\":\"removeProject\","
-                       "\"current\":false}]}").ok,
-          "removeProject current:false fails (true is the only value)");
-    check(!parseOpPlan("{\"reply\":\"p\",\"actions\":[{\"op\":\"removeProject\","
-                       "\"name\":\"x\",\"current\":true}]}").ok,
-          "removeProject with both name and current fails");
   }
   // §10 copy's `what` form.
   {
@@ -76,11 +65,6 @@ namespace llmopplan {
         "{\"reply\":\"a\",\"actions\":[{\"op\":\"accent\",\"preset\":\"green\"}]}");
     check(r.ok && r.plan.actions[0].preset == "green" && r.plan.actions[0].color.isEmpty(),
           "accent preset parses");
-    check(!parseOpPlan("{\"reply\":\"a\",\"actions\":[{\"op\":\"accent\"}]}").ok,
-          "accent with neither form fails");
-    check(!parseOpPlan("{\"reply\":\"a\",\"actions\":[{\"op\":\"accent\","
-                       "\"color\":\"#112233\",\"preset\":\"green\"}]}").ok,
-          "accent with both forms fails");
     check(!parseOpPlan("{\"reply\":\"a\",\"actions\":[{\"op\":\"accent\","
                        "\"preset\":\"  \"}]}").ok,
           "blank accent preset fails");

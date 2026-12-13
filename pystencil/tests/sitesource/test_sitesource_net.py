@@ -29,6 +29,25 @@ class SsrfGuardTests(unittest.TestCase):
       with self.assertRaises(ValueError):
         _assert_fetchable("http://cdn.example.com/a.png", strict=True)
 
+  def test_a_name_that_resolves_to_an_internal_address_is_refused_before_the_dial(self):
+    def infos(*addresses):
+      return [(socket.AF_INET6 if ":" in a else socket.AF_INET, socket.SOCK_STREAM, 6, "", (a, 0))
+              for a in addresses]
+    public = "93.184.216.34"
+    for internal in ("169.254.169.254", "10.0.0.7", "192.168.1.1", "::ffff:10.0.0.7", "fe80::1"):
+      for strict in (True, False):
+        with self.subTest(internal=internal, strict=strict), \
+             mock.patch("socket.getaddrinfo", return_value=infos(public, internal)), \
+             mock.patch.object(_net._OPENER, "open", side_effect=AssertionError("dialled")):
+          with self.assertRaises(ValueError) as caught:
+            _fetch("http://cdn.example.com/a.png", strict=strict)
+          self.assertIn("resolves to internal address", str(caught.exception))
+    with mock.patch("socket.getaddrinfo", return_value=infos("127.0.0.1")):
+      with self.assertRaises(ValueError):
+        _assert_fetchable("http://cdn.example.com/a.png", strict=True)
+    with mock.patch("socket.getaddrinfo", return_value=infos(public)):
+      _assert_fetchable("http://cdn.example.com/a.png", strict=True)
+
   def test_the_openers_dial_no_environment_proxy(self):
     with mock.patch.dict(os.environ, {"http_proxy": "http://10.0.0.1:3128", "https_proxy": "http://10.0.0.1:3128"}):
       for opener in (_net._OPENER, _net._no_redirect_opener(_net._unverified_ssl_context())):

@@ -14,11 +14,15 @@ const root = dirname(fileURLToPath(import.meta.url));
 const OUT_DIR = process.env.STENCIL_SINGLEFILE_OUTDIR
   || resolve(root, 'node_modules/.stencil-singlefile');
 
+// Every skin's sheets, linked where the pre-paint script stands, so vite folds them in in index.html's cascade order.
+const skinLinks = () => Object.values(JSON.parse(readFileSync(resolve(root, 'js/config/skinSheets.json'), 'utf8')))
+  .flat().map(href => `<link rel="stylesheet" href="${href}">`).join('\n');
+
 const dataUri = file =>
   'data:image/svg+xml,' + encodeURIComponent(readFileSync(resolve(root, file), 'utf8'));
 
 // The raw HTML is rewritten before vite:build-html extracts assets out of it: the pre-paint script goes
-// inline, the icons become data: URIs, and the PWA manifest link and <meta> CSP go.
+// inline behind every skin's sheets, the icons become data: URIs, and the PWA manifest link and <meta> CSP go.
 const prepareHtml = () => ({
   name: 'stencil-singlefile-html',
   enforce: 'pre',
@@ -29,7 +33,7 @@ const prepareHtml = () => ({
       .replace(CSP_META, '')
       .replace(MODULEPRELOAD_BLOCK, '')
       .replace(MANIFEST_LINK, '')
-      .replace(PRE_PAINT_TAG, `<script>\n${prePaint}\n</script>`)
+      .replace(PRE_PAINT_TAG, () => `${skinLinks()}\n<script>\n${prePaint}\n</script>`)
       .replace(FAVICON_HREF, `href="${dataUri('../common/icons/favicon.svg')}"`);
     // Better a failed build than a "single" file that quietly needs siblings once index.html moves on.
     for (const stale of NO_SIBLINGS) {

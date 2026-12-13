@@ -1,6 +1,6 @@
 //! The shared chat's pictures in the console (contracts/pair/pair-contract.md §6c): as host, what a
 //! message carries and the files an answer wrote; as guest, its `/upload`s posted with its words and
-//! each entry's pictures read from the host and saved under `stencil-pair-chat/`. Twin: pairChat.js.
+//! each entry's pictures read from the host and saved under `stencil-pair-chat/<linkId>/`. Twin: pairChat.js.
 const std = @import("std");
 const pair = @import("../../../pair/pair.zig");
 const logo = @import("../../../app/logo.zig");
@@ -12,6 +12,8 @@ const Session = @import("../../session.zig").Session;
 const Picture = pair.chat.Picture;
 const caps: pair.config.Caps = .{};
 pub const folder = "stencil-pair-chat";
+/// The longest saved path: the folder, a link id at `link_id_max`, and `<entry>-<n>.<ext>`.
+pub const path_max = folder.len + 1 + pair.config.link_id_max + 32;
 
 const said = struct {
     const not_type = "'{s}' is not a PNG, JPEG or WebP picture — the shared chat takes only those; nothing was sent\n";
@@ -118,17 +120,21 @@ fn writeBody(gpa: std.mem.Allocator, js: *std.json.Stringify, text: []const u8, 
 
 /// As guest, an entry's pictures: each read from the host with the current token and saved inside
 /// the working directory, its path printed under the entry; one the host no longer holds says so.
-pub fn show(session: *Session, e: *const pair.guestChat.Event) void {
-    if (e.images.len == 0) return;
-    const c = session.findServer(session.pair.address()) orelse return;
+/// False once a read was given up on (Ctrl-C): the host's chat is read no further at this boundary.
+pub fn show(session: *Session, e: *const pair.guestChat.Event) bool {
+    if (e.images.len == 0) return true;
+    const c = session.findServer(session.pair.address()) orelse return true;
     const dir = session.pair.chat_dir orelse std.Io.Dir.cwd();
+    var fb: [path_max]u8 = undefined;
+    const into = pairingFolder(&fb, session.pair.address()) orelse return true;
     for (e.images, 1..) |img, n| {
         var rb: [64]u8 = undefined;
-        var pb: [64]u8 = undefined;
+        var pb: [path_max]u8 = undefined;
         const route = std.fmt.bufPrint(&rb, "/pair/chat/images/{s}", .{img.id()}) catch continue;
-        const path = std.fmt.bufPrint(&pb, folder ++ "/{d}-{d}.{s}", .{ e.id, n, img.type.ext() }) catch continue;
+        const path = std.fmt.bufPrint(&pb, "{s}/{d}-{d}.{s}", .{ into, e.id, n, img.type.ext() }) catch continue;
         const bytes = c.request(.GET, route, null, null) catch |err| {
             if (err == error.NotFound) logo.print(said.gone, .{n}) else logo.print(said.unread, .{ n, @errorName(err) });
+            if (err == error.Cancelled) return false;
             continue;
         };
         defer session.gpa.free(bytes);
@@ -147,13 +153,23 @@ pub fn show(session: *Session, e: *const pair.guestChat.Event) void {
         };
         logo.print(said.saved, .{path});
     }
+    return true;
+}
+
+/// One pairing's folder under `folder`, named by its link id, so a later pairing's entry ids never
+/// write over an earlier one's pictures; null for an address that is no pair address.
+pub fn pairingFolder(buf: *[path_max]u8, address: []const u8) ?[]const u8 {
+    const scheme = pair.config.address_scheme ++ "://";
+    if (!pair.isPairAddress(address) or address.len < scheme.len + pair.config.address_suffix.len) return null;
+    const id = address[scheme.len .. address.len - pair.config.address_suffix.len];
+    return std.fmt.bufPrint(buf, folder ++ "/{s}", .{id}) catch null;
 }
 
 /// Writes a picture at `path` inside `dir`, its folder made first, never through a link that leads
 /// out of `dir`; bytes that are not the named type are refused.
 pub fn save(io: std.Io, dir: std.Io.Dir, path: []const u8, t: pair.config.ImageType, bytes: []const u8) !void {
     if (!pair.pictures.signed(t, bytes)) return error.NotThatType;
-    dir.createDirPath(io, folder) catch {};
+    dir.createDirPath(io, std.fs.path.dirname(path) orelse folder) catch {};
     if (confine.escapes(io, dir, path)) return error.UnsafeOutputPath;
     try dir.writeFile(io, .{ .sub_path = path, .data = bytes });
 }
@@ -161,7 +177,7 @@ pub fn save(io: std.Io, dir: std.Io.Dir, path: []const u8, t: pair.config.ImageT
 /// The pictures a guest saved this session, oldest first: past `maxChatEntries` files or
 /// `maxChatImageStore` bytes the oldest is deleted, so a host cannot fill the guest's disk.
 pub const Saved = struct {
-    const File = struct { path: [64]u8, len: usize, size: usize };
+    const File = struct { path: [path_max]u8, len: usize, size: usize };
     files: std.ArrayList(File) = .empty,
     bytes: usize = 0,
 
@@ -170,7 +186,7 @@ pub const Saved = struct {
         self.* = .{};
     }
 
-    /// Room for `size` bytes at `path` (at most 64 bytes), made before the file is written.
+    /// Room for `size` bytes at `path` (at most `path_max` bytes), made before the file is written.
     pub fn make(self: *Saved, gpa: std.mem.Allocator, io: std.Io, dir: std.Io.Dir, path: []const u8, size: usize) !void {
         for (self.files.items, 0..) |f, i| if (std.mem.eql(u8, f.path[0..f.len], path)) {
             self.bytes -= f.size;

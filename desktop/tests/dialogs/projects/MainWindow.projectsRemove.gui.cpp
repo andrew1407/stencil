@@ -90,9 +90,7 @@ class MainWindowGuiTest : public QObject {
       QSKIP("modal-dialog gestures need the offscreen platform");
     // ctest runs this suite with STENCIL_NO_ANIM=1, which turns the reveal/close
     // flights off entirely — but the close flight's ghost IS what this test pins.
-    const QByteArray noAnim = qgetenv("STENCIL_NO_ANIM");
-    qunsetenv("STENCIL_NO_ANIM");
-    const auto restoreAnim = qScopeGuard([&] { if (!noAnim.isEmpty()) qputenv("STENCIL_NO_ANIM", noAnim); });
+    const auto motion = withMotion();
     MainWindow win(nullptr, false);
     QVERIFY(held::showForProjects(win));
     QImage img(40, 30, QImage::Format_RGB32);

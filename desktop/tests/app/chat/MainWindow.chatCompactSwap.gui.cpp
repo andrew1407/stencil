@@ -18,34 +18,26 @@ class MainWindowGuiTest : public QObject {
     const auto toast = [&]() -> QWidget* {
       return win.chatSession->chatToast && win.chatSession->chatToast->isVisible() ? win.chatSession->chatToast : nullptr;
     };
-    // Nothing may mark the icon at all now; the lambda stays to prove it.
-    const auto unreadShown = [&] {
-      for (QLabel* d : win.findChildren<QLabel*>(QStringLiteral("chatUnreadDot")))
-        if (d->isVisible()) return true;
-      return false;
-    };
 
     // Closed chat: the predicate says "nobody can see this".
     QVERIFY(!win.chatDock->isVisible());
     QVERIFY2(win.chatSession->chatSurfaceHidden(), "a closed chat should count as hidden");
     win.chatSession->showChatToast(QStringLiteral("Assistant finished — done"), true);
     QVERIFY2(toast(), "no toast with the chat closed");
-    QVERIFY2(!unreadShown(), "the toast is the whole notice — nothing is left on the icon");
 
-    // Opening clears the mark, and nothing toasts while the chat is up.
+    // Nothing toasts while the chat is up.
     win.acts.chat->setChecked(true);
     QTRY_VERIFY(win.chatDock->isVisible());
-    QVERIFY2(!unreadShown(), "opening must leave the icon unmarked too");
     QVERIFY2(!win.chatSession->chatSurfaceHidden(), "an open chat must not count as hidden");
 
     // ITEM A — mid-close: the dock is still isVisible() during its slide, but a
     // result landing then has nowhere to go, so it counts as hidden.
-    const QByteArray noAnim = qgetenv("STENCIL_NO_ANIM");
-    qunsetenv("STENCIL_NO_ANIM");
-    win.acts.chat->setChecked(false);
-    QVERIFY2(win.chatDock->isVisible(), "the close should still be animating");
-    QVERIFY2(win.chatSession->chatSurfaceHidden(), "a chat mid-close must count as hidden");
-    if (!noAnim.isEmpty()) qputenv("STENCIL_NO_ANIM", noAnim);
+    {
+      const auto motion = withMotion();
+      win.acts.chat->setChecked(false);
+      QVERIFY2(win.chatDock->isVisible(), "the close should still be animating");
+      QVERIFY2(win.chatSession->chatSurfaceHidden(), "a chat mid-close must count as hidden");
+    }
     QTRY_VERIFY(!win.chatDock->isVisible());
 
     // ITEM C — the context-menu panel is a chat surface too.
@@ -61,16 +53,13 @@ class MainWindowGuiTest : public QObject {
     if (win.chatSession->chatToast) win.chatSession->chatToast->hide();
     win.chatSession->chatTurnSettled();
     QVERIFY2(!toast(), "the turn terminal must be silent — nothing runs after the reply");
-    QVERIFY2(!unreadShown(), "…and it must not mark the icon either");
     beat();
   }
 
   // Opening the COMPACT chat over one already on screen is a popover swap: the outgoing shape
   // animates out first (a dock into its edge, a float into the icon), then the float reveals.
   void compactChatSwapAnimatesFromEveryRoute() {
-    const QByteArray noAnim = qgetenv("STENCIL_NO_ANIM");
-    qunsetenv("STENCIL_NO_ANIM");
-    const auto restoreAnim = qScopeGuard([&] { if (!noAnim.isEmpty()) qputenv("STENCIL_NO_ANIM", noAnim); });
+    const auto motion = withMotion();
     MainWindow win(nullptr, false);
     win.resize(1200, 800);
     win.show();

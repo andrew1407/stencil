@@ -1,6 +1,6 @@
 #pragma once
 // The copy/paste signaling codes — a prefix, then base64url of a u32 big-endian JSON length and the
-// zlib-deflated JSON, qCompress's own layout — and the six-digit verification code over two DTLS
+// zlib-deflated JSON, qCompress's own layout — and the eight-digit verification code over two DTLS
 // fingerprints (contracts/pair/pair-contract.md §8). Browser twins: browser/js/net/pair/rtc/codes.js
 // and rtc/verify.js; corpus common/fixtures/pair/codes.json.
 #include <QJsonObject>

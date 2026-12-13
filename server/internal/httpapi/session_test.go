@@ -12,8 +12,6 @@ import (
 
 	"stencil/server/internal/auth"
 	"stencil/server/internal/clock"
-	"stencil/server/internal/eventbus"
-	"stencil/server/internal/filestore"
 	"stencil/server/internal/testutil"
 )
 
@@ -56,13 +54,8 @@ func (stalledResolver) ResolveToken(ctx context.Context, _ []byte) (auth.Session
 // The guard's lookup runs under OP_TIMEOUT_SECONDS: a stuck one answers 503 (retry) instead of pinning the
 // request, and never 401, which a client reads as a dead credential.
 func TestAuthLookupHitsTheOperationTimeout(t *testing.T) {
-	fs, err := filestore.New(t.TempDir())
-	if err != nil {
-		t.Fatal(err)
-	}
 	mem := testutil.NewMemStore()
-	api := New(Deps{Projects: mem, Sessions: stalledResolver{mem}, Files: fs, Bus: eventbus.NewInProc(),
-		AdminToken: testAdmin, OpTimeout: 50 * time.Millisecond})
+	api := apiWith(t, Deps{Projects: mem, Sessions: stalledResolver{mem}, OpTimeout: 50 * time.Millisecond})
 	done := make(chan int, 1)
 	go func() { done <- do(t, api, http.MethodGet, "/auth/session", "tok", nil).Code }()
 	select {

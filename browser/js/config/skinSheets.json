@@ -1,0 +1,62 @@
+{
+  "webcore": [
+    "css/webcore/tokens.css",
+    "css/webcore/chrome.css",
+    "css/webcore/fields.css",
+    "css/webcore/canvas.css",
+    "css/webcore/tables.css",
+    "css/webcore/windows.css",
+    "css/webcore/menus.css",
+    "css/webcore/notices.css",
+    "css/webcore/chat.css",
+    "css/webcore/icons.css"
+  ],
+  "aqua": [
+    "css/aqua/tokens.css",
+    "css/aqua/chrome.css",
+    "css/aqua/fields.css",
+    "css/aqua/canvas.css",
+    "css/aqua/menus.css",
+    "css/aqua/windows.css",
+    "css/aqua/notices.css"
+  ],
+  "retrowave": [
+    "css/retrowave/tokens.css",
+    "css/retrowave/backdrop.css",
+    "css/retrowave/tiles.css",
+    "css/retrowave/glow.css",
+    "css/retrowave/windows.css"
+  ],
+  "vice": [
+    "css/vice/tokens.css",
+    "css/vice/ground.css",
+    "css/vice/tiles.css",
+    "css/vice/windows.css",
+    "css/vice/chat.css",
+    "css/vice/glyphs.css"
+  ],
+  "destiny": [
+    "css/destiny/tokens.css",
+    "css/destiny/ground.css",
+    "css/destiny/tiles.css",
+    "css/destiny/windows.css"
+  ],
+  "creed": [
+    "css/creed/tokens.css",
+    "css/creed/ground.css",
+    "css/creed/tiles.css",
+    "css/creed/windows.css"
+  ],
+  "playstencil": [
+    "css/playstencil/tokens.css",
+    "css/playstencil/ground.css",
+    "css/playstencil/tiles.css",
+    "css/playstencil/windows.css"
+  ],
+  "feelstencil": [
+    "css/feelstencil/tokens.css",
+    "css/feelstencil/ground.css",
+    "css/feelstencil/tiles.css",
+    "css/feelstencil/windows.css"
+  ]
+}

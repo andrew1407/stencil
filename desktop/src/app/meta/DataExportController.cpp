@@ -12,6 +12,13 @@
 
 namespace stencil::gui {
 
+  namespace {
+    // The browser's LAYOUT_TOO_LARGE, word for word.
+    QString layoutTooLargeMessage() {
+      return QStringLiteral("Layout is too large (over %1 MiB)").arg(model::layoutBytesMax() / 1048576);
+    }
+  }  // namespace
+
   DataExportController::DataExportController(QWidget* parent, CanvasWidget* canvas,
                                             Notifications* notify, const Settings* settings,
                                             std::function<QString()> projectBaseName,
@@ -63,6 +70,10 @@ namespace stencil::gui {
       notify->error("Could not read file");
       return;
     }
+    if (f.size() > model::layoutBytesMax()) {
+      notify->error(layoutTooLargeMessage());
+      return;
+    }
     QJsonParseError err{};
     const QJsonDocument doc = QJsonDocument::fromJson(f.readAll(), &err);
     f.close();
@@ -102,7 +113,12 @@ namespace stencil::gui {
       notify->error("Clipboard has no layout JSON");
       return;
     }
-    const QJsonDocument doc = QJsonDocument::fromJson(text.toUtf8());
+    const QByteArray bytes = text.toUtf8();
+    if (bytes.size() > model::layoutBytesMax()) {
+      notify->error(layoutTooLargeMessage());
+      return;
+    }
+    const QJsonDocument doc = QJsonDocument::fromJson(bytes);
     if (!doc.isObject() || !doc.object().value("lines").isArray()) {
       notify->error("Clipboard has no layout JSON");
       return;

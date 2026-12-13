@@ -17,6 +17,22 @@
     "error message that is ONLY a URL sanitizes to nothing and falls back to \"HTTP <status>\"": {
       "message": "The LLM endpoint answered HTTP 400.",
       "note": "Same fallback seam (empty sanitize -> status message); bot wording differs from the browser's bare \"HTTP 400\"."
+    },
+    "reply extraction: done_reason length is a typed truncation error, never a reply": {
+      "message": "The AI response was cut off at the token limit — try a shorter or simpler request.",
+      "note": "Same truncated kind; the bot words the message itself (ProviderReply.Truncated)."
+    },
+    "reply extraction: finish_reason length is a typed truncation error, never a reply": {
+      "message": "The AI response was cut off at the token limit — try a shorter or simpler request.",
+      "note": "Same truncated kind; the bot words the message itself (ProviderReply.Truncated)."
+    },
+    "reply extraction: finish_reason content_filter is a typed refusal carrying the reply text": {
+      "message": "The AI declined: I can't help with that request.",
+      "note": "Same refusal kind; the bot prefixes the provider text with \"The AI declined: \"."
+    },
+    "no server URL resolved: nothing is sent, a typed config error": {
+      "message": "The AI assistant has no Stencil server to talk to — /connect one first.",
+      "note": "Same config kind; the bot names the user's one step (/connect), the env var stays in the operator detail."
     }
   },
   "layoutSparse": {

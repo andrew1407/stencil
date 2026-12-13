@@ -140,6 +140,12 @@
       "by": "go generate ./... (server/)"
     },
     {
+      "from": "common/config/constants.json",
+      "to": "server/internal/validate/assets/constants.json",
+      "test": "server/internal/validate/fields_test.go",
+      "by": "go generate ./... (server/)"
+    },
+    {
       "from": "common/config/llm/providers.json",
       "to": "server/internal/validate/assets/providers.json",
       "test": "server/internal/validate/providers_test.go",
@@ -503,6 +509,11 @@
       "to": "browser-extension/src/llm/replyImages.js"
     },
     {
+      "name": "llmUserEcho",
+      "from": "browser/js/llm/plan/userEcho.js",
+      "to": "browser-extension/src/llm/plan/userEcho.js"
+    },
+    {
       "name": "cappedBody",
       "from": "browser/js/net/cappedBody.js",
       "to": "browser-extension/src/lib/connection/cappedBody.js"
@@ -736,6 +747,11 @@
       "name": "llmReplyImagesDts",
       "from": "browser/js/llm/replyImages.d.ts",
       "to": "browser-extension/src/llm/replyImages.d.ts"
+    },
+    {
+      "name": "llmUserEchoDts",
+      "from": "browser/js/llm/plan/userEcho.d.ts",
+      "to": "browser-extension/src/llm/plan/userEcho.d.ts"
     },
     {
       "name": "opSchemaBaseDts",

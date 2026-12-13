@@ -55,7 +55,8 @@ namespace {
       done = true;
       while (QWidget* open = QApplication::activePopupWidget()) open->close();
     });
-    QTimer::singleShot(4000, [] { while (QWidget* stuck = QApplication::activePopupWidget()) stuck->close(); });
+    QObject safety;
+    QTimer::singleShot(4000, &safety, [] { while (QWidget* stuck = QApplication::activePopupWidget()) stuck->close(); });
     if (area) QTest::mouseClick(area->viewport(), Qt::RightButton, {}, QPoint(40, 40));
     waitUntil([&] { return done; }, 4500);
     pumpFor(150);
@@ -112,7 +113,8 @@ void MainWindowGuiTest::copyScriptShots(MainWindow& win, const ShotSet& shots) {
       done = true;
       if (auto* d = qobject_cast<QDialog*>(dlg)) d->reject(); else if (dlg) dlg->close();
     });
-    QTimer::singleShot(9000, [] { if (QWidget* stuck = QApplication::activeModalWidget()) stuck->close(); });
+    QObject safety;
+    QTimer::singleShot(9000, &safety, [] { if (QWidget* stuck = QApplication::activeModalWidget()) stuck->close(); });
     if (act) act->trigger();
     waitUntil([&] { return done; }, 9500);
     pumpFor(200);
@@ -136,7 +138,8 @@ void MainWindowGuiTest::copyScriptShots(MainWindow& win, const ShotSet& shots) {
       }
       done = true;
     });
-    QTimer::singleShot(8000, [] { if (QWidget* stuck = QApplication::activeModalWidget()) stuck->close(); });
+    QObject safety;
+    QTimer::singleShot(8000, &safety, [] { if (QWidget* stuck = QApplication::activeModalWidget()) stuck->close(); });
     emit win.selPanel->lineSwatchPick(0);
     waitUntil([&] { return done; }, 8500);
     if (auto* tabs = win.selPanel->findChild<QTabBar*>(QStringLiteral("selectionTabBar"))) tabs->setCurrentIndex(0);

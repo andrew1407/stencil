@@ -147,7 +147,15 @@ Semantics (profile-wide):
 - **The user-echo guard.** `openUrl` (and the console `openFile`, and `save`'s `path`
   where honored) accept only a URL/path the user themselves wrote verbatim in this
   conversation — the model may echo the user but can never introduce, complete, or
-  rewrite a host or path; page/attached content never counts. `openUrl` loads a new
+  rewrite a host or path. The value must stand in the user's text as a **whole word**
+  (a prefix of a longer URL, host or path is no echo); a path is also accepted under a
+  folder the user named as a whole word, unless it holds `..`. Only turns the user typed
+  in this session are read: never the assistant's, a paired peer's, a note the surface
+  wrote into the conversation (a scan listing, a tab title), page/attached content,
+  the labels of the `ask` options the user picked (§11 — the model wrote them; a custom
+  answer the user typed at the card is theirs), or a turn restored from a saved chat
+  (§12) — whoever wrote that document wrote those words. The vectors are `common/fixtures/llm/userEcho/`, walked by every surface that
+  runs these ops. `openUrl` loads a new
   working image IN PLACE (never a second tab — the conversation lives in this one;
   `incognito: true` switches THIS editor to incognito first), and the executor **awaits
   the load** so a later `crop` acts on the fetched picture, never races it.

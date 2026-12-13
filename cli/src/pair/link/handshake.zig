@@ -5,7 +5,7 @@ const std = @import("std");
 const config = @import("../config.zig");
 const rtc = @import("rtc.zig");
 const ice = @import("ice.zig");
-const inboxMod = @import("../run/inbox.zig");
+const inboxMod = @import("inbox.zig");
 
 pub const Side = enum { offer, answer };
 
@@ -14,8 +14,9 @@ var logger_set = std.atomic.Value(bool).init(false);
 
 fn push(ptr: ?*anyopaque, kind: inboxMod.Kind, dc: i32) void {
     const id: u32 = @intCast(@intFromPtr(ptr));
-    const inbox = inboxMod.route(id) orelse return;
-    inbox.push(.{ .id = id, .kind = kind, .dc = dc });
+    const lease = inboxMod.route(id) orelse return;
+    defer lease.release();
+    lease.inbox.push(.{ .id = id, .kind = kind, .dc = dc });
 }
 
 fn onState(_: c_int, state: c_int, ptr: ?*anyopaque) callconv(.c) void {
@@ -36,6 +37,13 @@ fn onChannel(_: c_int, dc: c_int, ptr: ?*anyopaque) callconv(.c) void {
     if (rtc.rtcIsOpen(dc)) push(ptr, .open, dc);
 }
 
+/// The offer side made its one channel itself: any the peer opens is deleted as it arrives, so none
+/// waits unread, holding what the peer sends on it.
+fn onStray(_: c_int, dc: c_int, _: ?*anyopaque) callconv(.c) void {
+    _ = rtc.held(dc);
+    rtc.dropChannel(dc);
+}
+
 fn onOpen(dc: c_int, ptr: ?*anyopaque) callconv(.c) void {
     push(ptr, .open, dc);
 }
@@ -50,9 +58,10 @@ fn onLow(_: c_int, ptr: ?*anyopaque) callconv(.c) void {
 
 fn onMessage(_: c_int, data: ?[*]const u8, size: c_int, ptr: ?*anyopaque) callconv(.c) void {
     const id: u32 = @intCast(@intFromPtr(ptr));
-    const inbox = inboxMod.route(id) orelse return;
-    if (size < 0 or data == null) return inbox.push(.{ .id = id, .kind = .text });
-    inbox.pushMessage(id, data.?[0..@intCast(size)], false);
+    const lease = inboxMod.route(id) orelse return;
+    defer lease.release();
+    if (size < 0 or data == null) return lease.inbox.push(.{ .id = id, .kind = .text });
+    lease.inbox.pushMessage(id, data.?[0..@intCast(size)], false);
 }
 
 fn quiet(_: c_int, _: ?[*:0]const u8) callconv(.c) void {}
@@ -130,6 +139,7 @@ pub const Handshake = struct {
             hs.dc = rtc.createChannel(hs.pc, config.channel_label);
             if (hs.dc < 0) return error.RtcFailed;
             watchChannel(hs.dc, ptr);
+            _ = rtc.rtcSetDataChannelCallback(hs.pc, onStray);
             return hs;
         }
         _ = rtc.rtcSetDataChannelCallback(hs.pc, onChannel);

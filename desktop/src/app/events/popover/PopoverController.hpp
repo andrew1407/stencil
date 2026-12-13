@@ -126,6 +126,15 @@ namespace stencil::gui {
     friend class ::MainWindowGuiTest;
     int holdOpen(QDialog& dlg);
     int execAnchored(QDialog& dlg, QWidget* anchor);
+    // filterGestures' stages: an Alt press opening an export popup or the popover under the pointer (true when
+    // one opened), and the Alt release ending the peek. The pointer on the box, or on a list its selector opened.
+    bool openExportPeek();
+    bool altPeekUnderPointer();
+    void endAltPeek();
+    bool pointerOnPopover() const;
+    QWidget* mountAnchored(QDialog& dlg, QWidget* anchor, const QSize& want);   // execAnchored's overlay, shown
+    void glideTick(QWidget* anchor);   // Alt held over another popover icon swaps to it
+    int unmountAnchored(QDialog* dlg, QWidget* overlay);   // the dialog's result, the overlay gone
     Hooks hooks;
     PopoverState state;
   };

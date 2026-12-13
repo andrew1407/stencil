@@ -2,13 +2,9 @@
 // the projects list's "Recently opened" orders.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { installMemoryStorage } from '../../helpers/memoryStorage.js';
 
-const store = new Map();
-globalThis.localStorage = {
-  getItem: (k) => (store.has(k) ? store.get(k) : null),
-  setItem: (k, v) => store.set(k, String(v)),
-  removeItem: (k) => store.delete(k),
-};
+const store = installMemoryStorage()._map;
 const { PROJECT_OPENED_KEY, PROJECT_OPENED_CAP, projectOpenedAt, markProjectOpened } =
   await import('../../../js/core/project/meta/projectOpened.js');
 

@@ -8,5 +8,9 @@ public sealed record RespReply(char Kind, string? Text = null, long Number = 0, 
 // A '-' reply: Redis refused the command, and the connection stays usable.
 public sealed class RedisServerException(string message) : Exception(message);
 
-// A reply that is not RESP2, or a stream that ended inside one; the connection is discarded.
-public sealed class RedisProtocolException(string message) : IOException(message);
+// A reply that is not RESP2, or a stream that ended inside one; the connection is discarded. PastCap
+// = a well-formed reply past one of RespWire's caps (on a GET, a bulk too long), which no retry will read.
+public sealed class RedisProtocolException(string message, bool pastCap = false) : IOException(message)
+{
+    public bool PastCap { get; } = pastCap;
+}

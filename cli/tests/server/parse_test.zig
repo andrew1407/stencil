@@ -1,5 +1,6 @@
-//! The server's JSON answers read back: tokens and project ids, the error body, a project found
-//! by name, the owned project list and one project's string fields.
+//! The server's JSON answers read back: the error body, a project found by name, the owned project
+//! list, one project's string fields, and wrong-typed answers to every reader. A minted token, a
+//! created project's id and a project's version are read from the corpus answers (corpus_test.zig).
 const std = @import("std");
 const Error = @import("../../src/server/errors.zig").Error;
 const parse = @import("../../src/server/parse.zig");
@@ -10,20 +11,8 @@ const parseErrorMessage = parse.parseErrorMessage;
 const parseProjectId = parse.parseProjectId;
 const parseProjectList = parse.parseProjectList;
 const parseProjectStringField = @import("../../src/server/meta.zig").parseProjectStringField;
-const parseProjectVersion = parse.parseProjectVersion;
 const parseToken = parse.parseToken;
 const testing = std.testing;
-
-test "parseToken / parseProjectId" {
-    const a = testing.allocator;
-    const tok = try parseToken(a, "{\"token\":\"abc123\",\"expiresAt\":0}");
-    defer a.free(tok);
-    try testing.expectEqualStrings("abc123", tok);
-
-    const id = try parseProjectId(a, "{\"id\":\"p_x_y\",\"name\":\"N\",\"version\":0}");
-    defer a.free(id);
-    try testing.expectEqualStrings("p_x_y", id);
-}
 
 test "parseErrorMessage reads the server's error body, null for other shapes" {
     const a = testing.allocator;
@@ -35,7 +24,7 @@ test "parseErrorMessage reads the server's error body, null for other shapes" {
     try testing.expect(parseErrorMessage(a, "{\"code\":\"x\"}") == null); // no message field
 }
 
-test "findProjectByRef captures id, name + version; parseProjectVersion reads a single project" {
+test "findProjectByRef captures id, name + version" {
     const a = testing.allocator;
     const list =
         "{\"projects\":[{\"id\":\"p_1_a\",\"name\":\"Alpha\",\"version\":4},{\"id\":\"p_2_b\",\"name\":\"Beta\",\"version\":9}]}";
@@ -45,9 +34,6 @@ test "findProjectByRef captures id, name + version; parseProjectVersion reads a 
     try testing.expectEqualStrings("Beta", ref.name);
     try testing.expectEqual(@as(i64, 9), ref.version);
     try testing.expect((try findProjectByRef(a, list, "missing")) == null);
-
-    const v = try parseProjectVersion(a, "{\"project\":{\"id\":\"p_2_b\",\"name\":\"Beta\",\"version\":9}}");
-    try testing.expectEqual(@as(i64, 9), v);
 }
 
 test "parseProjectList yields owned name/size/updatedAt/color records" {
@@ -105,4 +91,25 @@ test "findIdByName matches case-insensitively, else null" {
     try testing.expectEqualStrings("p_2_b", id);
 
     try testing.expect((try findIdByName(a, body, "missing")) == null);
+}
+
+test "findProjectByRef: an id wins over a project another guest named after it" {
+    const a = testing.allocator;
+    const list = "{\"projects\":[{\"id\":\"p_9_z\",\"name\":\"p_1_a\",\"version\":2},{\"id\":\"p_1_a\",\"name\":\"Alpha\",\"version\":4}]}";
+    const ref = (try findProjectByRef(a, list, "p_1_a")).?;
+    defer ref.deinit(a);
+    try testing.expectEqualStrings("p_1_a", ref.id);
+    try testing.expectEqualStrings("Alpha", ref.name);
+}
+
+test "a wrong-typed answer is a bad response, whichever reader meets it" {
+    const a = testing.allocator;
+    for ([_][]const u8{ "[]", "null", "{\"token\":7}", "{\"token\":null}", "{}", "not json" }) |body|
+        try testing.expectError(Error.BadResponse, parseToken(a, body));
+    for ([_][]const u8{ "[]", "{\"id\":7}", "{\"id\":null}", "{}" }) |body|
+        try testing.expectError(Error.BadResponse, parseProjectId(a, body));
+    for ([_][]const u8{ "[]", "{\"projects\":{}}", "{\"projects\":[7]}", "{\"projects\":[{\"id\":1,\"name\":\"N\"}]}", "{\"projects\":[{\"id\":\"p\",\"name\":null}]}", "{\"projects\":[{\"id\":\"p\",\"name\":\"N\",\"version\":\"x\"}]}" }) |body|
+        try testing.expectError(Error.BadResponse, findProjectByRef(a, body, "N"));
+    for ([_][]const u8{ "[]", "{\"projects\":7}", "{\"projects\":[{\"name\":7}]}", "{\"projects\":[{\"name\":\"N\",\"imageW\":\"wide\"}]}", "{\"projects\":[{\"keywords\":[1]}]}" }) |body|
+        try testing.expectError(Error.BadResponse, parseProjectList(a, body));
 }

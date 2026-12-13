@@ -31,6 +31,25 @@ namespace stencil::gui {
       AppInkWhileOpen(ThemePainter& t, QMenu& menu) : theme(t) { theme.appInkFor(menu); }
       ~AppInkWhileOpen() { theme.restoreMenuInk(); }
     };
+
+    constexpr int SUB_ICON = 18;   // rebuilt per right-click, so the icons are applied in the current theme's colour
+
+    // Nested submenus pass their own immediate parent so the dust grows from the right row.
+    StayOpenMenu* addSubMenu(QMenu& parent, const char* icon, const QString& title, const QColor& ink) {
+      auto* m = new StayOpenMenu(title, &parent);
+      QAction* a = parent.addMenu(m);
+      a->setIcon(themedIcon(QString::fromLatin1(icon), ink, SUB_ICON));
+      // The same particle dust the top menu plays, on the same slower clock.
+      support::revealSubmenu(*m, parent, *a, support::CONTEXT_MENU_DUST_MS);
+      return m;
+    }
+
+    // An opener row cannot carry a real shortcut (that would TRIGGER the row it opens); show the hint via the same "\t"
+    // column Qt renders real shortcuts with, formatted natively (⌘/⌥/⇧) so it lines up with the rest.
+    QString hintTab(QAction* a) {
+      if (!a || a->shortcut().isEmpty()) return QString();
+      return QStringLiteral("\t") + a->shortcut().toString(QKeySequence::NativeText);
+    }
   }  // namespace
 
   void CanvasContextMenu::showContextMenu(const QPoint& globalPos) {
@@ -42,25 +61,8 @@ namespace stencil::gui {
     // Order mirrors contextMenu.js inner() (~5-108). StayOpenMenu keeps a hosted checkbox/radio click from closing it.
     StayOpenMenu menu(&w);
 
-    // Rebuilt per right-click, so the icons are applied in the current theme's colour.
-    const int subIcon = 18;
-    // Nested submenus pass their own immediate parent so the dust grows from the right row.
-    auto subMenuIn = [&](QMenu& parent, const char* icon, const QString& title) -> StayOpenMenu* {
-      auto* m = new StayOpenMenu(title, &parent);
-      QAction* a = parent.addMenu(m);
-      a->setIcon(themedIcon(QString::fromLatin1(icon), hooks.painted->iconColor, subIcon));
-      // The same particle dust the top menu plays, on the same slower clock.
-      support::revealSubmenu(*m, parent, *a, support::CONTEXT_MENU_DUST_MS);
-      return m;
-    };
-    auto subMenu = [&](const char* icon, const QString& title) -> StayOpenMenu* {
-      return subMenuIn(menu, icon, title);
-    };
-    // An opener row cannot carry a real shortcut (that would TRIGGER the row it opens); show the hint via the same "\t"
-    // column Qt renders real shortcuts with, formatted natively (⌘/⌥/⇧) so it lines up with the rest.
-    auto hintTab = [](QAction* a) -> QString {
-      if (!a || a->shortcut().isEmpty()) return QString();
-      return QStringLiteral("\t") + a->shortcut().toString(QKeySequence::NativeText);
+    const auto subMenu = [this, &menu](const char* icon, const QString& title) {
+      return addSubMenu(menu, icon, title, hooks.painted->iconColor);
     };
 
     // Browser order: Fit FIRST, then Image/Layout, then Fullscreen.
@@ -78,13 +80,13 @@ namespace stencil::gui {
     // Constructed before the root `hotkeyChips` so its recursive wire() skips them; declared out here to outlive the `if (hasImg)` blocks.
     std::optional<support::MenuHotkeyChips> copyImgChips, dlImgChips;
     if (hasImg) {
-      QMenu* copyImg = subMenuIn(*layout, "copy", QStringLiteral("Copy Image"));
+      QMenu* copyImg = addSubMenu(*layout, "copy", QStringLiteral("Copy Image"), hooks.painted->iconColor);
       hooks.exportMenus->populateExportVariantMenu(copyImg, /*copy=*/true);
       copyImgChips.emplace(copyImg, /*compact=*/true);
     }
     layout->addAction(hooks.acts->pasteImage);
     if (hasImg) {
-      QMenu* dlImg = subMenuIn(*layout, "download", "Download Image");
+      QMenu* dlImg = addSubMenu(*layout, "download", "Download Image", hooks.painted->iconColor);
       hooks.exportMenus->populateExportVariantMenu(dlImg, /*copy=*/false);
       dlImgChips.emplace(dlImg, /*compact=*/true);
       layout->addAction(hooks.acts->shareImage); // "Share Image"
@@ -96,8 +98,37 @@ namespace stencil::gui {
     if (hasLines) layout->addAction(hooks.acts->downloadJson);  // "Download Layout"
     layout->addAction(hooks.acts->uploadJson);    // "Upload Layout"
 
+    StayOpenMenu* script = addProjectAndAssistantRows(menu);
+    addDrawAndStyleRows(menu);
+
+    // No Deselect row (browser parity; Esc still deselects).
+
+    // Declared AFTER menu: destroyed before it, which makes restoring the shared actions' text safe (MenuHotkeys.hpp).
+    support::MenuHotkeyChips hotkeyChips(&menu);  // bordered keycap chips (.ctx-hotkey)
+    support::MenuShimmer shimmer(&menu);          // per-row hover sweep (browser parity: .ctx-item)
+    AppInkWhileOpen appInk(*hooks.theme, menu);
+    support::revealMenu(menu, globalPos, support::CONTEXT_MENU_DUST_MS);  // grow-from-the-cursor pop
+    support::tightenIconColumn(menu);
+    // Coming back from the flyout's file dialog: land on the script row, flyout open, as if
+    // the chain had never been dismissed. The keyboard path, so QMenu keeps its own state.
+    if (hooks.ctxMenu->reopenScriptPending) {
+      hooks.ctxMenu->reopenScriptPending = false;
+      QAction* row = script->menuAction();
+      QTimer::singleShot(0, &menu, [&menu, row] {
+        menu.setActiveAction(row);
+        QKeyEvent right(QEvent::KeyPress, Qt::Key_Right, Qt::NoModifier);
+        QApplication::sendEvent(&menu, &right);
+      });
+    }
+    menu.exec(globalPos);
+  }
+
+  StayOpenMenu* CanvasContextMenu::addProjectAndAssistantRows(QMenu& menu) {
+    const auto subMenu = [this, &menu](const char* icon, const QString& title) {
+      return addSubMenu(menu, icon, title, hooks.painted->iconColor);
+    };
     // browser #ctx-copy-project-menu: "Make a copy ›" right after Image / Layout.
-    support::addCopyProjectMenu(menu, hooks.painted->iconColor, subIcon, support::CONTEXT_MENU_DUST_MS,
+    support::addCopyProjectMenu(menu, hooks.painted->iconColor, SUB_ICON, support::CONTEXT_MENU_DUST_MS,
                                 [this](support::CopyScope s) {
                                   support::CopyScope scope = s;
                                   QTimer::singleShot(0, &w, [this, scope] {
@@ -106,7 +137,7 @@ namespace stencil::gui {
                                     hooks.projectHost->copy.offer(req);
                                   });
                                 });
-    hooks.fullscreen->addFullscreenKindRows(*subMenu(hooks.fullscreen->state.active ? "minimize" : "maximize", QStringLiteral("Fullscreen")), subIcon);
+    hooks.fullscreen->addFullscreenKindRows(*subMenu(hooks.fullscreen->state.active ? "minimize" : "maximize", QStringLiteral("Fullscreen")), SUB_ICON);
     addCloseProjectAndRule(menu, !hooks.projectHost->activeProjectId.isEmpty() || !hooks.remote->session->getLink().id.isEmpty(), hooks.acts->closeProject);
 
     // Assistant submenu, always — with no provider its status says so (adds NO separator). Live-input handling is
@@ -124,7 +155,13 @@ namespace stencil::gui {
     StayOpenMenu* script = subMenu("script", QStringLiteral("Stencil Script") + hintTab(hooks.acts->script));
     script->addAction(hooks.ctxMenu->scriptAction);
     script->setInteractiveArea(hooks.ctxMenu->scriptPanel, hooks.ctxMenu->scriptEditor);
+    return script;
+  }
 
+  void CanvasContextMenu::addDrawAndStyleRows(QMenu& menu) {
+    const auto subMenu = [this, &menu](const char* icon, const QString& title) {
+      return addSubMenu(menu, icon, title, hooks.painted->iconColor);
+    };
     // contextMenu.js:28-31
     menu.addAction(hooks.canvas()->getIsDrawing() ? hooks.acts->stopDraw : hooks.acts->startDraw);
     menu.addAction(hooks.ctxMenu->drawLineNow);
@@ -134,7 +171,7 @@ namespace stencil::gui {
     // contextMenu.js:33-36
     menu.addAction(hooks.acts->showPoints);
     menu.addAction(hooks.acts->showLines);
-    if (hasLines) menu.addAction(hooks.acts->clearAll);
+    if (!hooks.canvas()->allLines().empty()) menu.addAction(hooks.acts->clearAll);
     menu.addSeparator();
 
     // contextMenu.js:39-57
@@ -173,27 +210,6 @@ namespace stencil::gui {
     tt->addAction(hooks.ctxMenu->ttPage);
     tt->addAction(hooks.ctxMenu->ttScreen);
     tt->addAction(hooks.ctxMenu->ttCoords);
-
-    // No Deselect row (browser parity; Esc still deselects).
-
-    // Declared AFTER menu: destroyed before it, which makes restoring the shared actions' text safe (MenuHotkeys.hpp).
-    support::MenuHotkeyChips hotkeyChips(&menu);  // bordered keycap chips (.ctx-hotkey)
-    support::MenuShimmer shimmer(&menu);          // per-row hover sweep (browser parity: .ctx-item)
-    AppInkWhileOpen appInk(*hooks.theme, menu);
-    support::revealMenu(menu, globalPos, support::CONTEXT_MENU_DUST_MS);  // grow-from-the-cursor pop
-    support::tightenIconColumn(menu);
-    // Coming back from the flyout's file dialog: land on the script row, flyout open, as if
-    // the chain had never been dismissed. The keyboard path, so QMenu keeps its own state.
-    if (hooks.ctxMenu->reopenScriptPending) {
-      hooks.ctxMenu->reopenScriptPending = false;
-      QAction* row = script->menuAction();
-      QTimer::singleShot(0, &menu, [&menu, row] {
-        menu.setActiveAction(row);
-        QKeyEvent right(QEvent::KeyPress, Qt::Key_Right, Qt::NoModifier);
-        QApplication::sendEvent(&menu, &right);
-      });
-    }
-    menu.exec(globalPos);
   }
 
 }  // namespace stencil::gui

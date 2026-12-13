@@ -29,6 +29,7 @@ namespace stencil::gui {
 
     QImage image;
     QPixmap scaled;
+    QSize scaledFor;   // the device-pixel size `scaled` was made for; empty = none yet
     int hinted = 0;
   };
 

@@ -4,7 +4,7 @@ const std = @import("std");
 const console = @import("../../src/console.zig");
 const core = @import("../../src/core.zig");
 const edits = @import("../../src/console/session/edits.zig");
-const sample = @import("console_harness.zig").sample;
+const harness = @import("console_harness.zig");
 const testing = std.testing;
 
 test "console: /layout exports the structured layout JSON to a file" {
@@ -12,28 +12,21 @@ test "console: /layout exports the structured layout JSON to a file" {
     var threaded = std.Io.Threaded.init(a, .{});
     defer threaded.deinit();
     const io = threaded.io();
-    const dir = std.Io.Dir.cwd();
-
-    const layout_in = "stencil_console_layout_in.json";
-    const out = "stencil_console_layout.json";
-    try dir.writeFile(io, .{
-        .sub_path = layout_in,
-        .data =
+    var scratch = try harness.Scratch.init(io);
+    defer scratch.deinit();
+    const layout_in = try scratch.write("in.json",
         \\{"lines":[{"points":[{"x":1,"y":2},{"x":3,"y":4}],"color":"#ff0000","width":2}]}
-        ,
-    });
-    defer dir.deleteFile(io, layout_in) catch {};
-    defer dir.deleteFile(io, out) catch {};
+    );
 
     var session = console.Session{ .gpa = a };
     defer session.deinit();
 
     // A blank page + a drawn layout, then export the layout JSON.
     _ = try console.handle(&session, io, "/blank 64 48 white");
-    _ = try console.handle(&session, io, "/apply " ++ layout_in);
-    _ = try console.handle(&session, io, "/layout " ++ out);
+    _ = try console.handle(&session, io, try scratch.line("/apply {s}", .{layout_in}));
+    _ = try console.handle(&session, io, try scratch.line("/layout {s}", .{try scratch.at("out.json")}));
 
-    const bytes = try dir.readFileAlloc(io, out, a, .limited(1 << 20));
+    const bytes = try scratch.read(a, "out.json");
     defer a.free(bytes);
 
     // It parses as JSON and carries the structured "lines" array.
@@ -50,10 +43,8 @@ test "console: /formula sets validated formulas that ride the exported layout" {
     var threaded = std.Io.Threaded.init(a, .{});
     defer threaded.deinit();
     const io = threaded.io();
-    const dir = std.Io.Dir.cwd();
-
-    const out = "stencil_console_formula.json";
-    defer dir.deleteFile(io, out) catch {};
+    var scratch = try harness.Scratch.init(io);
+    defer scratch.deinit();
 
     var session = console.Session{ .gpa = a };
     defer session.deinit();
@@ -67,8 +58,8 @@ test "console: /formula sets validated formulas that ride the exported layout" {
     try testing.expectEqualStrings("y/3", session.formula_y);
     try testing.expect(session.allow_formulas);
 
-    _ = try console.handle(&session, io, "/layout " ++ out);
-    const bytes = try dir.readFileAlloc(io, out, a, .limited(1 << 20));
+    _ = try console.handle(&session, io, try scratch.line("/layout {s}", .{try scratch.at("out.json")}));
+    const bytes = try scratch.read(a, "out.json");
     defer a.free(bytes);
     var parsed = try std.json.parseFromSlice(std.json.Value, a, bytes, .{});
     defer parsed.deinit();
@@ -120,34 +111,27 @@ test "console: /formula reaches the page, the image and the other axis" {
 // image to the page aspect unless the layout names one, stranding lines outside the page rect.
 test "console: layout always carries a cropRect, full-frame when nothing is cropped" {
     const a = testing.allocator;
-    var threaded = std.Io.Threaded.init(a, .{});
-    defer threaded.deinit();
-    const io = threaded.io();
-    const dir = std.Io.Dir.cwd();
-
-    const in = "stencil_croprect_in.png";
-    try dir.writeFile(io, .{ .sub_path = in, .data = sample });
-    defer dir.deleteFile(io, in) catch {};
-
-    var session = console.Session{ .gpa = a };
-    defer session.deinit();
-    _ = try console.handle(&session, io, "/upload " ++ in);
+    var l: harness.Loaded = undefined;
+    try l.init("in.png");
+    defer l.deinit();
+    const session = &l.session;
+    const io = l.io();
 
     // No crop applied → the whole 16x12 frame, stated explicitly.
     const bare = try session.currentLayoutJson();
     defer a.free(bare);
-    try testing.expect(std.mem.indexOf(u8, bare, "\"cropRect\":{\"x\":0,\"y\":0,\"width\":16,\"height\":12}") != null);
+    try testing.expect(std.mem.indexOf(u8, bare, "\"cropRect\":{\"x\":0,\"y\":0,\"w\":16,\"h\":12}") != null);
 
     // Still full-frame after a quarter turn, in the ROTATED original's space (12x16).
-    _ = try console.handle(&session, io, "/rotate 1");
+    _ = try console.handle(session, io, "/rotate 1");
     const turned = try session.currentLayoutJson();
     defer a.free(turned);
-    try testing.expect(std.mem.indexOf(u8, turned, "\"cropRect\":{\"x\":0,\"y\":0,\"width\":12,\"height\":16}") != null);
+    try testing.expect(std.mem.indexOf(u8, turned, "\"cropRect\":{\"x\":0,\"y\":0,\"w\":12,\"h\":16}") != null);
 
     // An explicit crop still wins over the full-frame default.
-    _ = try console.handle(&session, io, "/rotate 3"); // back to the upright original
-    _ = try console.handle(&session, io, "/crop x1=0% x2=50% y1=0% y2=100%");
+    _ = try console.handle(session, io, "/rotate 3"); // back to the upright original
+    _ = try console.handle(session, io, "/crop x1=0% x2=50% y1=0% y2=100%");
     const cropped = try session.currentLayoutJson();
     defer a.free(cropped);
-    try testing.expect(std.mem.indexOf(u8, cropped, "\"cropRect\":{\"x\":0,\"y\":0,\"width\":8,\"height\":12}") != null);
+    try testing.expect(std.mem.indexOf(u8, cropped, "\"cropRect\":{\"x\":0,\"y\":0,\"w\":8,\"h\":12}") != null);
 }

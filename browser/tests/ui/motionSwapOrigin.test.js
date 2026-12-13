@@ -5,7 +5,8 @@ import assert from 'node:assert';
 import { themeSwap, originOf, originOfId } from '../../js/ui/motion.js';
 import { withDoc, rootStub } from '../helpers/motionRig.js';
 
-// In fullscreen the live toolbar stands in the strip: the one control by that id is the origin while it shows.
+// In fullscreen the live toolbar stands in the strip: the one control by that id is the origin while it shows,
+// and a document that cannot be queried (a stub, a detached frame) has none — never a throw.
 test('originOfId takes the control by its id while it is on screen, and none while it is hidden', () => {
   const mk = (w, h, left, top) => ({
     getBoundingClientRect: () => ({ width: w, height: h, left, top }),
@@ -15,18 +16,33 @@ test('originOfId takes the control by its id while it is on screen, and none whi
   globalThis.document = { querySelector: (sel) => (sel === '#theme-toggle' ? el : null) };
   try {
     assert.deepEqual(originOfId('theme-toggle'), { x: 375, y: 323 });
+    assert.equal(originOfId('fullscreen-toggle'), null, 'no control by that id');
     el = mk(0, 0, 0, 0);
     assert.equal(originOfId('theme-toggle'), null);
+    globalThis.document = {};
+    assert.equal(originOfId('theme-toggle'), null, 'a document with no querySelector');
   } finally { globalThis.document = prior; }
 });
 
-// A rect is not on-screen-ness: `visibility:hidden`, `opacity:0` and a parked clone all
-// keep their size.
-test('originOf declines a control that is laid out but not visible', () => {
-  const rect = () => ({ left: 10, top: 20, width: 40, height: 10 });
-  assert.equal(originOf({ getBoundingClientRect: rect, checkVisibility: () => false }), null);
-  assert.deepEqual(originOf({ getBoundingClientRect: rect, checkVisibility: () => true }), { x: 30, y: 25 });
-});
+// The control's centre, or null when it is not on screen. A rect is not on-screen-ness:
+// `visibility:hidden`, `opacity:0` and a parked clone all keep their size. The viewport is 300×400.
+const box = (left, top, width, height, extra = {}) => ({ getBoundingClientRect: () => ({ left, top, width, height }), ...extra });
+const ORIGIN_OF = [
+  ['a control resolves to its centre', box(10, 20, 40, 10), { x: 30, y: 25 }],
+  ['an unrendered (0×0) control is declined', box(0, 0, 0, 0), null],
+  ['no control is declined', null, null],
+  ['laid out but not visible (checkVisibility false) is declined', box(10, 20, 40, 10, { checkVisibility: () => false }), null],
+  ['laid out and visible (checkVisibility true) resolves', box(10, 20, 40, 10, { checkVisibility: () => true }), { x: 30, y: 25 }],
+  ['parked off the left edge is declined', box(-80, 20, 40, 10), null],
+  ['parked off the right edge is declined', box(400, 20, 40, 10), null],
+];
+for (const [name, control, want] of ORIGIN_OF) {
+  test(`originOf: ${name}`, () => {
+    const prior = globalThis.window;
+    globalThis.window = { innerWidth: 300, innerHeight: 400 };
+    try { assert.deepEqual(originOf(control), want); } finally { globalThis.window = prior; }
+  });
+}
 
 // A control clipped away by an ancestor's overflow is off screen too, though its own style
 // says `visible`.
@@ -51,17 +67,6 @@ test('originOf declines a control an ancestor clips away', () => {
     assert.equal(originOf(btn(panel(0))), null, 'collapsed to nothing — not on screen');
     assert.deepEqual(originOf(btn(panel(300))), { x: 40, y: 136 }, 'open — the button is real');
   } finally { globalThis.getComputedStyle = priorCS; globalThis.window = priorWin; }
-});
-
-test('originOf declines a control parked outside the viewport', () => {
-  const prior = globalThis.window;
-  globalThis.window = { innerWidth: 300, innerHeight: 400 };
-  try {
-    assert.equal(originOf({ getBoundingClientRect: () => ({ left: -80, top: 20, width: 40, height: 10 }) }), null);
-    assert.equal(originOf({ getBoundingClientRect: () => ({ left: 400, top: 20, width: 40, height: 10 }) }), null);
-    assert.deepEqual(originOf({ getBoundingClientRect: () => ({ left: 10, top: 20, width: 40, height: 10 }) }),
-      { x: 30, y: 25 });
-  } finally { globalThis.window = prior; }
 });
 
 // The origin is a control or the centre, never the cursor — the same rule as

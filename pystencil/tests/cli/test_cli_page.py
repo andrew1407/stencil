@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import io
 import json
+import unittest
 
 from pystencil import cli
 
@@ -138,6 +139,8 @@ class ReplPageFormatTest(_PipelineCase):
       self.assertIn("error: custom takes width + height in cm (0.1-500)", text)
       self.assertEqual(repl._editor.page_format, "", spec)
 
+
+class ReplFilterListTest(unittest.TestCase):
   def test_repl_bare_filter_lists_variants(self) -> None:
     # A bare /filter lists the possible modes instead of erroring out.
     out = io.StringIO()
@@ -146,3 +149,5 @@ class ReplPageFormatTest(_PipelineCase):
     self.assertNotIn("error:", text)
     for variant in ("bw", "sepia", "invert", "contour", "none"):
       self.assertIn(variant, text)
+
+

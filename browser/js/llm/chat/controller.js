@@ -133,13 +133,14 @@ export const createChatController = ({
       state.textOnlyModel = false;
     },
     // A RESTORED conversation (§12): text-only turns in display form; attachments are per-session.
+    // `restored` keeps them out of the §10 echo guard: whoever wrote the saved chat wrote those words.
     seedHistory(messages) {
       history.length = 0;
       attachments.length = 0;
       state.videoInput = null;
       for (const m of messages || []) {
         if ((m?.role === 'user' || m?.role === 'assistant') && typeof m?.text === 'string' && m.text) {
-          history.push({ role: m.role, text: m.text });
+          history.push({ role: m.role, text: m.text, restored: true });
         }
       }
       if (history.length > HISTORY_LIMIT) history.splice(0, history.length - HISTORY_LIMIT);
@@ -155,14 +156,14 @@ export const createChatController = ({
     },
 
     // Typed LlmErrors and invalid-plan errors propagate as chat errors, never parsed as plans.
-    async send(text, { signal, refuseEdits = '', attachments: theirs = [] } = {}) {
+    async send(text, { signal, refuseEdits = '', attachments: theirs = [], card = false } = {}) {
       if (inFlight) throw chatBusyError();
       inFlight = true;
-      try { return await turn(text, signal, refuseEdits, theirs); } finally { inFlight = false; }
+      try { return await turn(text, signal, refuseEdits, theirs, card); } finally { inFlight = false; }
     },
   };
 
-  const turn = async (text, signal, refuseEdits, theirs) => {
+  const turn = async (text, signal, refuseEdits, theirs, card) => {
     const client = getClient();
 
     const images = [];
@@ -206,7 +207,8 @@ export const createChatController = ({
     }
     if (!peer) { attachments.length = 0; onAttachmentsChanged?.(); } else images.push(...peerImages(theirs));
 
-    const userMsg = { role: 'user', text: `${peer ? GUEST_TURN_MARK : ''}${String(text ?? '')}`, ...(peer ? { peer } : {}) };
+    // `card`: an ask card's picked labels, the model's words — in memory only, as `peer`, for the §10 echo guard.
+    const userMsg = { role: 'user', text: `${peer ? GUEST_TURN_MARK : ''}${String(text ?? '')}`, ...(peer ? { peer } : {}), ...(card ? { card: true } : {}) };
     if (images.length) userMsg.images = images;
     pushHistory(userMsg);
     return withPictures(state, measurePicture,

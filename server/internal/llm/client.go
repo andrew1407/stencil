@@ -5,6 +5,7 @@
 package llm
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -96,7 +97,7 @@ func (c *Client) postJSON(ctx context.Context, url string, body any, headers map
 	if err != nil {
 		return nil, 0, fmt.Errorf("llm: encode request: %w", err)
 	}
-	httpReq, err := http.NewRequestWithContext(ctx, http.MethodPost, url, strings.NewReader(string(payload)))
+	httpReq, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(payload))
 	if err != nil {
 		return nil, 0, fmt.Errorf("llm: build request: %w", err)
 	}

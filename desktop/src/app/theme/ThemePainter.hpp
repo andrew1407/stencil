@@ -14,6 +14,7 @@
 
 class QAction;
 class QDialog;
+class QMainWindow;
 class QScrollArea;
 class QToolButton;
 class QMenu;
@@ -26,13 +27,21 @@ namespace stencil::gui {
   class ThemeSwapOverlay;
 
   class CanvasWidget;
+  class ChatDock;
   class ChatDockHost;
+  class ChatSessionController;
+  class ConsoleHost;
+  class DockChrome;
+  class ExportMenus;
   class FullscreenMode;
   class MainWindow;
+  class Notifications;
   class PopoverController;
   class ProjectHost;
   class ProjectNameBar;
   class ProjectTitleController;
+  class SelectedLineBar;
+  class SelectionPanel;
   class SourceOpener;
   class StyleControls;
   class UnitsController;
@@ -43,6 +52,7 @@ namespace stencil::gui {
   struct SkinShow;
   struct ToolbarControls;
   struct WindowActions;
+  struct WindowOverlays;
 
   // Paints the chosen look onto the window's own chrome: the accent preview and pick, the action
   // and toolbar icons, the danger and toggle faces, the image-info line, and the session skins.
@@ -63,7 +73,18 @@ namespace stencil::gui {
       PopoverController* popover = nullptr;
       SourceOpener* sourceOpener = nullptr;
       StyleControls* styleControls = nullptr;
+      WindowOverlays* overlays = nullptr;
+      ConsoleHost* console = nullptr;
+      DockChrome* dockChrome = nullptr;
+      ExportMenus* exportMenus = nullptr;
       std::function<bool()> tearingDown;
+      std::function<QMainWindow*()> editor;
+      std::function<SelectionPanel*()> selPanel;
+      std::function<SelectedLineBar*()> selectedLineBar;
+      std::function<ChatDock*()> chatDock;
+      std::function<ChatSessionController*()> chatSession;
+      std::function<Notifications*()> notify;
+      std::function<QWidget*(QAction*)> buttonForAction;
       std::function<CanvasWidget*()> canvas;
       std::function<QScrollArea*()> scroll;
       std::function<ProjectTitleController*()> projectTitle;
@@ -80,6 +101,9 @@ namespace stencil::gui {
       std::function<void(bool isOn)> dressSiblings;   // every other open window wears the skin's change
     };
     ThemePainter(MainWindow& w, Hooks hooks) : w(w), hooks(std::move(hooks)) {}
+
+    // The theme pass (ThemePainterPaint.cpp); keyed: the palette pass only when its look moved.
+    void paint(bool keyed = false);
 
     // The skins' words (ThemePainterSkins.cpp): the state the skin is left in. `entered` false wears
     // the skin over the stored settings, adopting nothing and opening no picture (a relaunch).
@@ -110,6 +134,11 @@ namespace stencil::gui {
     void refreshDropHint();
     void restyleImageSizeInfo();
     void styleActionIcons(bool dark, const QColor& iconColor);
+    // Its passes (ThemePainterIcons.cpp): one action's glyph, registered by name (`danger` keeps the red fill), and
+    // the editing and view/project actions' glyphs.
+    void setActionIcon(QAction* a, const char* name, const QColor& ink, bool danger = false);
+    void styleEditActionIcons(const QColor& iconColor);
+    void styleViewActionIcons(bool dark, const QColor& iconColor);
     void styleDangerToolButtons();
     void syncDrawToggleFace(bool drawing, bool animate);
     void syncDrawModeFace(bool rect, bool animate);
@@ -121,7 +150,7 @@ namespace stencil::gui {
     void appInkFor(QMenu& menu);
     void restoreMenuInk();
     void restyleContextToggles(const QColor& textColor);
-    // The part of a theme pass a settings change moves with the palette standing (MainWindow::applyTheme keyed).
+    // The part of a theme pass a settings change moves with the palette standing (paint keyed).
     void restyleSettingsLook(const Palette& pal, const QColor& iconCol);
 
     QString accentPreviewSaved;
@@ -137,6 +166,8 @@ namespace stencil::gui {
     QPixmap otherThemeShot();
 
    private:
+    QPoint wipeOrigin(bool themeFlipped);   // paint()'s wipe origin, and its restyle of the owned widgets
+    void restyleParts(const Palette& pal, bool dark);
     static const std::vector<SkinShow>& skinShows();
     bool toggleShow(const SkinShow& show, bool entered);
     // The window photographed before a skin goes on or off, to flood the new one out of the header mark (empty: none).

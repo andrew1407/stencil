@@ -34,6 +34,18 @@ export function isAgentMemory(abs, ctx) {
   return /^\.claude\/projects\/[^/]+\/memory\/[^/]/.test(rel) && !rel.includes('..');
 }
 
+// The guard's own files and the settings that wire it in.
+export function isGuardPath(abs, ctx) {
+  const rel = toPosix(path.relative(ctx.repoRoot, abs));
+  return rel === '.claude/hooks' || rel.startsWith('.claude/hooks/') || /^\.claude\/settings(\.local)?\.json$/.test(rel);
+}
+
+// A folder that holds the guard: deleting or moving `.claude`, or the repository itself, takes the guard with it.
+export function holdsGuard(abs, ctx) {
+  const rel = toPosix(path.relative(ctx.repoRoot, abs));
+  return isGuardPath(abs, ctx) || rel === '' || rel === '.claude';
+}
+
 // `.env` and every `.env.<name>` (`.env.local`, `.env.production`) except the committed templates.
 const ENV_FILE = /^\.env(\.(?!(example|sample|template|dist)$)[\w.-]+)?$/i;
 
@@ -46,8 +58,7 @@ export function isSecretPath(abs) {
   if (/\.(pem|key|p12|pfx|jks|keystore)$/i.test(base)) return true;
   if (base === 'id_rsa' || base === 'id_ed25519' || base === 'id_dsa' || base === 'id_ecdsa') return true;
   if (base === 'openInConfig.json' || base === 'secrets.json') return true;
-  if (/\/\.ssh\//.test(posix) || /\/\.aws\//.test(posix) || /\/\.config\/gcloud\//.test(posix) ||
-      /\/\.gnupg\//.test(posix) || /\/\.docker\/config\.json$/.test(posix)) return true;
+  if (/\/\.(ssh|aws|gnupg)(\/|$)/.test(posix) || /\/\.config\/gcloud(\/|$)/.test(posix) || /\/\.docker\/config\.json$/.test(posix)) return true;
   if (/\/\.git\/config$/.test(posix)) return true;
   if (/^\.(netrc|npmrc|pypirc|git-credentials)$/.test(base) || /\/\.kube\/config$/.test(posix) ||
       /\/\.config\/gh\/hosts\.yml$/.test(posix)) return true;

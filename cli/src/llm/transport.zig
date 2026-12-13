@@ -113,7 +113,7 @@ fn finish(gpa: std.mem.Allocator, req: *const Request, res: net.Response) PostEr
     // The reason ONCE (contract §6.3): the provider's own message when it has one —
     // the console already printed which endpoint it is asking — else the bare status.
     var buf: DetailBuf = undefined;
-    const why = errorDetail(gpa, res.body, &buf);
+    const why = errorDetail(gpa, res.body, bearerOf(req.auth), &buf);
     if (why.len != 0) {
         report.err("{s}\n", .{why});
     } else {
@@ -121,6 +121,13 @@ fn finish(gpa: std.mem.Allocator, req: *const Request, res: net.Response) PostEr
     }
     // Same printed message, typed: the server's llmDisabled is its own error.
     return if (isLlmDisabled(gpa, res.body)) PostError.LlmDisabled else PostError.HttpFailed;
+}
+
+/// The credential an `Authorization: Bearer <secret>` header carries ("" when none): the configured
+/// key (or session token) the error text must never echo.
+fn bearerOf(auth: ?[]const u8) []const u8 {
+    const a = auth orelse return "";
+    return if (std.mem.startsWith(u8, a, "Bearer ")) a["Bearer ".len..] else "";
 }
 
 /// True when a non-2xx body is the server's `{"code":"llmDisabled"}` (LLM not

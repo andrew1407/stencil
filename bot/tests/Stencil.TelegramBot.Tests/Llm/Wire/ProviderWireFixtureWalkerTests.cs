@@ -1,4 +1,3 @@
-using System.Net;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -45,30 +44,34 @@ public sealed class ProviderWireFixtureWalkerTests
     {
         JsonElement settings = fx.GetProperty("settings");
         string provider = fx.GetProperty("provider").GetString()!;
+        string botProvider = provider switch
+        {
+            "ollama" => LlmOptions.PROVIDER_OLLAMA,
+            "openai" => LlmOptions.PROVIDER_OPEN_AI_COMPAT,
+            "server" => LlmOptions.PROVIDER_STENCIL_SERVER,
+            _ => throw new InvalidOperationException($"unknown provider {provider}"),
+        };
+        // unsetBaseUrl: STENCIL_LLM_BASE_URL unset, so the provider's providers.json default.
+        bool unset = fx.TryGetProperty("unsetBaseUrl", out JsonElement u) && u.GetBoolean();
         LlmOptions options = new()
         {
-            Provider = provider switch
-            {
-                "ollama" => LlmOptions.PROVIDER_OLLAMA,
-                "openai" => LlmOptions.PROVIDER_OPEN_AI_COMPAT,
-                "server" => LlmOptions.PROVIDER_STENCIL_SERVER,
-                _ => throw new InvalidOperationException($"unknown provider {provider}"),
-            },
-            BaseUrl = readString(settings, "baseUrl") ?? "",
+            Provider = botProvider,
+            BaseUrl = unset ? LlmOptions.DefaultBaseUrlFor(botProvider) : readString(settings, "baseUrl") ?? "",
             Model = readString(settings, "model") ?? "",
             ApiKey = readString(settings, "apiKey") ?? "",
         };
         LlmChatRequest request = new()
         {
             System = fx.GetProperty("chat").GetProperty("system").GetString()!,
-            Messages = parseMessages(fx.GetProperty("chat").GetProperty("messages")),
+            Messages = LlmWireRig.ParseMessages(fx.GetProperty("chat").GetProperty("messages")),
             ServerUrl = readString(settings, "serverUrl"),
             ServerToken = readString(fx, "token"),
         };
 
+        bool noRequest = fx.TryGetProperty("expectNoRequest", out JsonElement nr) && nr.GetBoolean();
         HttpResponseMessage canned = fx.TryGetProperty("response", out JsonElement response)
             ? CannedHttpMessageHandler.Json(response.GetRawText())
-            : errorResponse(fx.GetProperty("errorResponse"));
+            : noRequest ? CannedHttpMessageHandler.Json("{}") : LlmWireRig.ErrorResponse(fx.GetProperty("errorResponse"));
         CannedHttpMessageHandler handler = new((_, _) => canned);
         HttpLlmClient client = new(new HttpClient(handler), options);
 
@@ -81,6 +84,22 @@ public sealed class ProviderWireFixtureWalkerTests
         catch (LlmException ex)
         {
             error = ex;
+        }
+
+        // The configured key (8+ characters) never reaches the error text, whatever the bot's wording.
+        string key = options.ApiKey;
+        if (error is not null && key.Length >= 8 && error.Message.Contains(key, StringComparison.Ordinal))
+        {
+            failures.Add($"{name}: the configured key reached the error text");
+        }
+        if (noRequest)
+        {
+            if (handler.LastRequest is not null)
+            {
+                failures.Add($"{name}: nothing may be sent");
+            }
+            assertExpectedError(fx, name, error, failures);
+            return;
         }
 
         // The request side: URL, method, Authorization (absence is contract), exact body.
@@ -131,6 +150,12 @@ public sealed class ProviderWireFixtureWalkerTests
             }
             return;
         }
+        assertExpectedError(fx, name, error, failures);
+    }
+
+    private static void assertExpectedError(JsonElement fx, string name, LlmException? error, List<string> failures)
+    {
+        JsonElement? ov = SharedFixtures.OverrideFor("providerWire", name);
         JsonElement expectError = fx.GetProperty("expectError");
         string kind = (ov is JsonElement k && k.TryGetProperty("kind", out JsonElement kindOv)
             ? kindOv.GetString() : readString(expectError, "kind"))!;
@@ -158,6 +183,7 @@ public sealed class ProviderWireFixtureWalkerTests
             "disabled" => LlmFailure.DISABLED,
             "badReply" => LlmFailure.ERROR,
             "http" => LlmFailure.ERROR,
+            "config" => LlmFailure.ERROR,
             _ => null,
         };
         if (want is null)
@@ -174,39 +200,6 @@ public sealed class ProviderWireFixtureWalkerTests
         {
             failures.Add($"{name}: error message \"{error.Message}\" != \"{message}\"");
         }
-    }
-
-    private static HttpResponseMessage errorResponse(JsonElement spec)
-    {
-        var status = (HttpStatusCode)spec.GetProperty("status").GetInt32();
-        JsonElement body = spec.GetProperty("body");
-        return body.ValueKind == JsonValueKind.String
-            ? new HttpResponseMessage(status)
-            {
-                Content = new StringContent(body.GetString()!, Encoding.UTF8, "text/html"),
-            }
-            : CannedHttpMessageHandler.Json(body.GetRawText(), status);
-    }
-
-    private static List<LlmMessage> parseMessages(JsonElement messages)
-    {
-        List<LlmMessage> parsed = new();
-        foreach (JsonElement m in messages.EnumerateArray())
-        {
-            List<LlmImage> images = new();
-            if (m.TryGetProperty("images", out JsonElement list))
-            {
-                foreach (JsonElement image in list.EnumerateArray())
-                {
-                    images.Add(new LlmImage(
-                        image.GetProperty("mediaType").GetString()!,
-                        image.GetProperty("data").GetString()!));
-                }
-            }
-            parsed.Add(new LlmMessage(
-                m.GetProperty("role").GetString()!, m.GetProperty("text").GetString()!, images));
-        }
-        return parsed;
     }
 
     private static string? readString(JsonElement element, string name) =>

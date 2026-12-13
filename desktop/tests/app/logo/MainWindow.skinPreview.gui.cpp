@@ -30,11 +30,11 @@ class MainWindowGuiTest : public QObject {
     win.parts.theme.previewAccent(QStringLiteral("green"));
     QCOMPARE(support::skinAccent(), accentPrimary(QStringLiteral("green")));
     QVERIFY2(mark(win) != worn, "the skin's mark takes the previewed accent");
-    QCOMPARE(qApp->styleSheet(), sheetFor(QStringLiteral("green")));
+    QCOMPARE(qApp->styleSheet(), stencil::support::solidSheet(sheetFor(QStringLiteral("green"))));
     win.parts.theme.endAccentPreview();
     QCOMPARE(support::skinAccent(), accentPrimary(QStringLiteral("blue")));
     QCOMPARE(mark(win), worn);
-    QCOMPARE(qApp->styleSheet(), sheetFor(QStringLiteral("blue")));
+    QCOMPARE(qApp->styleSheet(), stencil::support::solidSheet(sheetFor(QStringLiteral("blue"))));
   }
 
  private slots:
@@ -68,3 +68,4 @@ class MainWindowGuiTest : public QObject {
 
 STENCIL_GUI_SUITE(MainWindowGuiTest)
 #include "MainWindow.skinPreview.gui.moc"
+#include "../../../src/support/sheets/solidBorders.hpp"   // the applied sheet is the skin's made whole

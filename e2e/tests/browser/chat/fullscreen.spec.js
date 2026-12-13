@@ -41,7 +41,8 @@ test('the OS switch growing the window mid-glide leaves no band under the frame,
   await page.evaluate(recordFrames, 2500);
   await page.locator('#fullscreen-toggle').click();
   await page.waitForFunction(() => document.getElementById('canvas-viewport').classList.contains('flip-active'));
-  await page.waitForTimeout(120);   // well inside the glide
+  // Inside the glide: a few of its frames flown, and still flying.
+  await page.waitForFunction(() => window.__frames.filter((f) => f.fs && f.flying).length >= 4 && window.__frames.at(-1).flying);
   await page.setViewportSize({ width: W, height: H + BAND });
   await page.waitForFunction(() => window.__frames.at(-1).t >= 2500, null, { timeout: 10_000 });
   const frames = await page.evaluate(() => window.__frames);

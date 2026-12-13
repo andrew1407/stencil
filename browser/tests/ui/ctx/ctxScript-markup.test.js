@@ -7,7 +7,6 @@ import { uiSource as src } from '../../helpers/moduleSource.js';
 
 import { layout } from '../../../js/ui/layout.js';
 import { scriptFlyoutHtml } from '../../../js/ui/ctx/scriptItem.js';
-import { COMPONENTS_CSS } from '../../helpers/css.js';
 
 const MARKUP = layout();
 const FLYOUT = scriptFlyoutHtml();
@@ -54,10 +53,4 @@ test('the flyout is a ui/ module: no llm, no facade of its own', () => {
   }
 });
 
-test('components.css gives the flyout a real editor window, sized for the menu', () => {
-  assert.match(COMPONENTS_CSS, /\.ctx-script-plain > \.ctx-sub \{ display: none !important; \}/);
-  const pane = COMPONENTS_CSS.slice(COMPONENTS_CSS.indexOf('.ctx-script {'), COMPONENTS_CSS.indexOf('#ctx-script-wrap'));
-  assert.match(pane, /height: min\(\d+vh, \d+px\);/, 'a tall box, scaled to the viewport');
-  assert.match(pane, /user-select: text;/, 'the menu is user-select:none; code is not');
-  assert.match(COMPONENTS_CSS, /#ctx-script-wrap \{ flex: 1 1 0;/, 'the editor takes what is left over');
-});
+// components.css gives the flyout a real editor window, sized for the menu: tests/ui/cssContracts/menus.test.js.

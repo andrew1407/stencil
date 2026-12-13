@@ -44,7 +44,7 @@ pub fn readLine(self: *Editor, prompt: []const u8, buf: []u8, hist: *History, co
         // between events, the hook runs as soon as a frame is due.
         if (skin.animating() and self.idle_cb != null and self.nowMs() - frame_at >= frame_ms) {
             frame_at = self.nowMs();
-            if (self.idle_cb.?(self.idle_ctx.?)) self.refresh(prompt, buf[0..len], pos);
+            if (self.runIdle()) self.refresh(prompt, buf[0..len], pos);
         }
         // Timeout: short while a logo click is pending (so it resolves promptly), else the
         // 500ms idle-hook cadence, else block indefinitely.
@@ -71,9 +71,9 @@ pub fn readLine(self: *Editor, prompt: []const u8, buf: []u8, hist: *History, co
                         self.refresh(prompt, buf[0..len], pos);
                         continue;
                     }
-                    if (self.idle_cb) |cb| {
+                    if (self.idle_cb != null) {
                         frame_at = self.nowMs();
-                        if (cb(self.idle_ctx.?)) self.refresh(prompt, buf[0..len], pos);
+                        if (self.runIdle()) self.refresh(prompt, buf[0..len], pos);
                     }
                     continue;
                 },

@@ -44,10 +44,13 @@ pub fn promptTurn(session: *Session, io: std.Io, arg: []const u8) !bool {
     // every other surface sends. Anything else is an ordinary prompt and simply drops the card.
     var answer_buf: ?[]u8 = null;
     defer if (answer_buf) |b| gpa.free(b);
+    session.turn_from_card = false;
+    defer session.turn_from_card = false;
     const text = blk: {
         if (session.ask_options.len == 0 or guest) break :blk if (typed.len == 0) pictures_only else typed; // the host's card is the host's to answer
         const resolved = try llm.resolveAskAnswer(gpa, session.ask_options, session.ask_multi, typed);
         session.clearAsk();
+        session.turn_from_card = resolved != null;
         if (resolved) |r| {
             answer_buf = r;
             var b: inert.Buf = undefined;
@@ -134,8 +137,8 @@ pub fn promptTurn(session: *Session, io: std.Io, arg: []const u8) !bool {
         const posted = llm.postJson(gpa, io, &req, if (guest) watch.waiter() else watch.inner);
         spin.stop();
         const body = posted catch |e| {
-            // §5: a missing anthropic key fails the turn, and the person is asked for it.
-            if (e == error.LlmDisabled and cfg.provider == .anthropic and req.api_key == null) try key.askAgain(session, io, cfg);
+            // §5: a missing anthropic key fails the turn, and the person is asked for it — never on a guest's turn (§6c).
+            if (!guest and e == error.LlmDisabled and cfg.provider == .anthropic and req.api_key == null) try key.askAgain(session, io, cfg);
             if (guest) _ = guestTurn.stopped(session);
             return false; // message printed
         };

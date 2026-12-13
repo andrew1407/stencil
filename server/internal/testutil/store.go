@@ -148,7 +148,7 @@ func (f *MemStore) SetFile(_ context.Context, id string, file store.StoredFile) 
 	}
 	if file.Kind == protocol.KindOriginal {
 		p.OriginalPath = file.Path
-		p.HasImage = true
+		p.HasImage = !file.NoImage
 		p.ImageW, p.ImageH = file.W, file.H
 		p.OriginalHash = file.Hash
 	} else {

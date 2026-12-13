@@ -1,4 +1,5 @@
 #pragma once
+#include <optional>
 // Form-control value swaps: a checkbox indicator and a combo's text come apart into
 // particles and re-form (browser ghostOut/ghostIn). Clouds live in overlays, so no dialog
 // reflows mid-effect; installControlSwap() is the one trigger. Q_OBJECT-free, no MOC.
@@ -131,6 +132,12 @@ namespace stencil::gui {
     void paintEvent(QPaintEvent*) override;
 
     void renderCloud(QImage* layer, const QPixmap& pm, QImage* cells, double t, bool gather);
+    struct Grain { QPointF at; double r; QColor c; support::GrainShape shape; double heading; };
+    // Cell (cx, cy)'s mote at its own progress `k` (unclamped), or none once it has faded or gone home.
+    std::optional<Grain> cellGrain(const QImage& cells, const QRectF& box, double cw, double ch, int cx, int cy, double k,
+                                   bool gather) const;
+    // The label less the cut cells (a clip on the blit, never a clear), then the grains over it.
+    void paintCloudLayer(QPainter& p, const QPixmap& pm, const std::vector<QRect>& cut, const std::vector<Grain>& grains);
 
    private:
     ValueSwapOverlay(QComboBox* cb, const QPixmap& out, const QPixmap& in, const QRect& clip);

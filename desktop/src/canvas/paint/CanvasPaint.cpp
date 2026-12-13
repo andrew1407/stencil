@@ -13,6 +13,41 @@
 
 namespace stencil::gui {
 
+  namespace {
+    // A rubber band (the zoom rect, the rect draw; browser drawingApp.js): dashed accent, no fill.
+    void dashedBand(QPainter& p, const QColor& accent, const QRectF& band) {
+      QPen pen(accent);
+      pen.setStyle(Qt::DashLine);
+      pen.setWidth(1);
+      p.setPen(pen);
+      p.setBrush(Qt::NoBrush);
+      p.drawRect(band.normalized());
+    }
+    // Hold-to-draw ghost segment from `a` (when there is one) and point at `cur` (renderer.js drawHoldPreview).
+    void paintHoldGhost(QPainter& p, const QColor& base, double scale, const QPointF& cur, const core::Point* a,
+                        double thickness, double pointSize) {
+      p.save();   // image space under the zoom, like every other stroke
+      p.scale(scale, scale);
+      const pointerTuning::Table& tune = pointerTuning::table();
+      if (a) {
+        QColor line = base; line.setAlphaF(tune.holdGhostLineAlpha);
+        const double width = std::max(1.0, thickness);
+        QPen pen(line);
+        pen.setWidthF(width);
+        pen.setDashPattern(strokeDash::inPenUnits(tune.holdGhostDashPx, width));
+        pen.setCapStyle(Qt::RoundCap);
+        p.setPen(pen);
+        p.setBrush(Qt::NoBrush);
+        p.drawLine(QPointF(a->x, a->y), cur);
+      }
+      QColor dot = base; dot.setAlphaF(tune.holdGhostPointAlpha);
+      p.setPen(Qt::NoPen);
+      p.setBrush(dot);
+      p.drawEllipse(cur, pointSize, pointSize);
+      p.restore();
+    }
+  }  // namespace
+
   void CanvasWidget::paintEvent(QPaintEvent* event) {
     QPainter p(this);
     p.setRenderHint(QPainter::Antialiasing, true);
@@ -46,51 +81,16 @@ namespace stencil::gui {
       if (exposed.intersects(paintRect(i))) drawLineScaled(p, lines[i], i, scale, /*highlight=*/hl, &marks);
     if (exposed.intersects(lineRect(-1))) drawLineScaled(p, currentLine, -1, scale, /*highlight=*/hl, &marks);
 
-    if (gesture.is(Gesture::ZOOM_RECT)) {
-      QPen pen(pal.accent);
-      pen.setStyle(Qt::DashLine);
-      pen.setWidth(1);
-      p.setPen(pen);
-      p.setBrush(Qt::NoBrush);
-      p.drawRect(QRectF(gesture.zoomStart, gesture.zoomEnd).normalized());
-    }
+    if (gesture.is(Gesture::ZOOM_RECT)) dashedBand(p, pal.accent, QRectF(gesture.zoomStart, gesture.zoomEnd));
+    if (gesture.is(Gesture::RECT_DRAW)) dashedBand(p, pal.accent, QRectF(gesture.rectStart, gesture.rectEnd));
 
-    // Rect-draw rubber band (browser drawingApp.js), same dashed-accent style as the zoom band.
-    if (gesture.is(Gesture::RECT_DRAW)) {
-      QPen pen(pal.accent);
-      pen.setStyle(Qt::DashLine);
-      pen.setWidth(1);
-      p.setPen(pen);
-      p.setBrush(Qt::NoBrush);
-      p.drawRect(QRectF(gesture.rectStart, gesture.rectEnd).normalized());
-    }
-
-    // Hold-to-draw ghost segment + point (renderer.js drawHoldPreview). Transient.
+    // Transient.
     if (hold.hasPreview) {
       const QColor base(QString::fromStdString(
           currentLine.points.empty() && selectedLine()
               ? selectedLine()->color
               : defColor.toStdString()));
-      p.save();   // image space under the zoom, like every other stroke
-      p.scale(scale, scale);
-      const QPointF cur(hold.preview.x, hold.preview.y);
-      const pointerTuning::Table& tune = pointerTuning::table();
-      if (const core::Point* a = holdAnchor()) {
-        QColor line = base; line.setAlphaF(tune.holdGhostLineAlpha);
-        const double width = std::max(1.0, defThickness);
-        QPen pen(line);
-        pen.setWidthF(width);
-        pen.setDashPattern(strokeDash::inPenUnits(tune.holdGhostDashPx, width));
-        pen.setCapStyle(Qt::RoundCap);
-        p.setPen(pen);
-        p.setBrush(Qt::NoBrush);
-        p.drawLine(QPointF(a->x, a->y), cur);
-      }
-      QColor dot = base; dot.setAlphaF(tune.holdGhostPointAlpha);
-      p.setPen(Qt::NoPen);
-      p.setBrush(dot);
-      p.drawEllipse(cur, defPointSize, defPointSize);
-      p.restore();
+      paintHoldGhost(p, base, scale, QPointF(hold.preview.x, hold.preview.y), holdAnchor(), defThickness, defPointSize);
     }
 
     if (compare == CompareMode::VERTICAL || compare == CompareMode::HORIZONTAL)

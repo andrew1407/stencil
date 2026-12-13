@@ -614,7 +614,7 @@
     {
       "path": ":root/div[1]/div[3]/button[3]/svg[1]",
       "tag": "svg",
-      "classes": "ic ic-image",
+      "classes": "ic ic-external",
       "style": {
         "display": "block",
         "color": "rgb(154, 160, 168)",
@@ -636,7 +636,7 @@
         "font-family": "Arial",
         "text-align": "center"
       },
-      "text": "Open here"
+      "text": "Open in new tab"
     },
     {
       "path": ":root/div[1]/div[3]/button[4]",
@@ -659,7 +659,7 @@
     {
       "path": ":root/div[1]/div[3]/button[4]/svg[1]",
       "tag": "svg",
-      "classes": "ic ic-external",
+      "classes": "ic ic-image",
       "style": {
         "display": "block",
         "color": "rgb(154, 160, 168)",
@@ -681,7 +681,7 @@
         "font-family": "Arial",
         "text-align": "center"
       },
-      "text": "Open in new tab"
+      "text": "Open here"
     }
   ]
 }

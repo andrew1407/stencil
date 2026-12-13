@@ -6,7 +6,7 @@ const std = @import("std");
 const config = @import("../../src/pair/config.zig");
 const frame = @import("../../src/pair/wire/frame.zig");
 const endpoint = @import("../../src/pair/link/endpoint.zig");
-const inboxMod = @import("../../src/pair/run/inbox.zig");
+const inboxMod = @import("../../src/pair/link/inbox.zig");
 const Role = @import("../../src/pair/wire/reassembler.zig").Role;
 const testing = std.testing;
 
@@ -102,7 +102,7 @@ test "pair endpoint: a response cancelled part-way ends with exactly one empty F
     @memset(body, 'x');
     r.stall(true);
     try testing.expect(r.ep.queue(.response, 3, body));
-    r.ep.outbox.items[0].at = 100;
+    r.ep.outbox.headOf(3).?.at = 100;
     r.ep.dropResponse(3);
     r.ep.dropResponse(5);
     r.stall(false);
@@ -113,7 +113,7 @@ test "pair endpoint: a response cancelled part-way ends with exactly one empty F
     try testing.expectEqual(config.FrameType.response, got[0].type);
     try testing.expectEqual(@as(u32, 3), got[0].stream);
     try testing.expect(got[0].fin and got[0].payload.len == 0);
-    try testing.expectEqual(@as(usize, 0), r.ep.outbox.items.len);
+    try testing.expectEqual(@as(usize, 0), r.ep.outbox.count);
 }
 
 test "pair endpoint: a ping arriving while a pong waits adds none, and a tick adds no second ping" {
@@ -128,7 +128,7 @@ test "pair endpoint: a ping arriving while a pong waits adds none, and a tick ad
     r.ep.tick(t.pingIntervalMs);
     r.ep.receive(frame.encodeInto(&buf, .{ .type = .ping }), t.pingIntervalMs + 1);
     r.ep.tick(2 * t.pingIntervalMs);
-    try testing.expectEqual(@as(usize, 2), r.ep.outbox.items.len);
+    try testing.expectEqual(@as(usize, 2), r.ep.outbox.count);
     try testing.expectEqual(@as(usize, 0), (try r.frames(&out)).len);
     r.stall(false);
     r.ep.flush();
@@ -158,7 +158,7 @@ test "pair endpoint: frames waiting that the link takes none of for timing.idleT
     r.ep.tick(1000 + t.idleTimeoutMs + 1);
     try testing.expect(r.ep.closed);
     try testing.expectEqual(@as(?config.Close, .idle), r.heard.closed);
-    try testing.expectEqual(@as(usize, 0), r.ep.outbox.items.len);
+    try testing.expectEqual(@as(usize, 0), r.ep.outbox.count);
 }
 
 test "pair endpoint: the stalled writer's clock starts again once the link takes its frames" {
@@ -173,7 +173,7 @@ test "pair endpoint: the stalled writer's clock starts again once the link takes
     r.stall(false);
     r.ep.receive(frame.encodeInto(&buf, .{ .type = .pong }), idle - 1);
     r.ep.tick(idle - 1);
-    try testing.expectEqual(@as(usize, 0), r.ep.outbox.items.len);
+    try testing.expectEqual(@as(usize, 0), r.ep.outbox.count);
     r.stall(true);
     try testing.expect(r.ep.queueCopy(.event, 4, "{}"));
     r.ep.tick(idle + 1);

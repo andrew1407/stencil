@@ -75,3 +75,14 @@ test('without getKeys (Chrome before 130) the sweep falls back to one whole-stor
     assert.ok(!(`${CROP_KEY_PREFIX}stale` in stub.peekSession()));
   } finally { stub.restore(); }
 });
+
+test('a run of launches nobody reads keeps three entries, the newest ones', async () => {
+  const { stub, opened } = install();
+  try {
+    for (let i = 0; i < 8; i++) await launchCrop({ src: `data:image/png;base64,N${i}` });
+    const left = Object.values(stub.peekSession()).map((e) => e.src);
+    assert.equal(left.length, 3);
+    assert.ok(left.includes('data:image/png;base64,N7'));
+    assert.equal((await takeCropHandoff(searchOf(opened[7]))).src, 'data:image/png;base64,N7');
+  } finally { stub.restore(); }
+});

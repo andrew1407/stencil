@@ -4,7 +4,7 @@
 // rule, and executed plans (executors.js) surface as chat cards. Every chrome/DOM
 // capability is INJECTED, so `node --test` drives the controller with stubs.
 import { LLM_SYSTEM_PROMPT, FORBIDDEN_OPS, parseOpPlan, continuationOnly } from './plan/plan.js';
-import { attachmentNote, buildListing, buildTabsListing } from './chatListing.js';
+import { attachmentNote, buildListing, buildTabsListing, pageUrlForModel, PAGE_TEXT_IS_DATA } from './chatListing.js';
 import { createOpExecutors } from './plan/executors.js';
 
 export const HISTORY_LIMIT = 32;
@@ -67,24 +67,26 @@ const trimPriorImages = (history) => {
 
 // The user turns that say why the context changed: the system suffix changes silently, so the
 // replayed history names it; attached images ride a user message so every provider replays them.
+// Each is a `note`: the surface wrote it, page text and all, so the §10 echo guard never reads it — as, of a
+// turn the user sent with dropped files, it reads `typed`: their words without the note naming the files.
 const contextNotes = ({ attached, attachedIndices, scannedTab, rescanned }) => {
   const notes = [];
   if (attached.length) {
     notes.push({
-      role: 'user',
+      role: 'user', note: true,
       text: `Attached image${attachedIndices.length > 1 ? 's' : ''} ${attachedIndices.join(', ')} from the listing.`,
       images: attached,
     });
   }
   if (scannedTab) {
     notes.push({
-      role: 'user',
+      role: 'user', note: true,
       text: `[Scanned open tab ${scannedTab.index}${scannedTab.title ? ` ("${scannedTab.title}")` : ''} — the image listing now shows that tab's ${scannedTab.count} image${scannedTab.count === 1 ? '' : 's'}.]`,
     });
   }
   if (rescanned) {
     notes.push({
-      role: 'user',
+      role: 'user', note: true,
       text: `[Re-scanned the current page — the image listing now shows its ${rescanned.count} image${rescanned.count === 1 ? '' : 's'}.]`,
     });
   }
@@ -129,7 +131,7 @@ export const createChatController = ({
   // Verbatim prompt + the short dynamic context suffix (contract §4 allows appending).
   const buildSystem = (listing, tabs) => {
     let s = LLM_SYSTEM_PROMPT;
-    const url = pageUrl();
+    const url = pageUrlForModel(pageUrl());
     if (url) s += `\n\nCurrent page: ${url}`;
     s += listing.length
       ? `\n\nImages scanned from the current page (reference them by index):\n${buildListing(listing, { formatOfItem })}`
@@ -137,7 +139,7 @@ export const createChatController = ({
     if (tabs && tabs.length) {
       s += `\n\nOther open browser tabs — scan one with {"op":"scanTab","tab":N} to switch the image listing to it:\n${buildTabsListing(tabs)}`;
     }
-    return s;
+    return `${s}\n\n${PAGE_TEXT_IS_DATA}`;
   };
 
   const opExecutors = createOpExecutors({
@@ -185,9 +187,9 @@ export const createChatController = ({
     // Start a fresh conversation (history only — settings/scan state stay).
     clearConversation() { history.length = 0; },
 
-    // `attachments` are images already encoded as LlmImages (`index` marks a drop matched to a
-    // listing entry). Typed LlmErrors and invalid-plan errors propagate for the page to render.
-    async send(text, { attachments = [], signal } = {}) {
+    // `attachments` are images already encoded as LlmImages (`index` marks a drop matched to a listing entry);
+    // `card`: the text is an ask card's picked labels. Typed LlmErrors and invalid-plan errors propagate.
+    async send(text, { attachments = [], signal, card = false } = {}) {
       const client = await getClient();
       // One tabs snapshot per turn (best-effort): the listing the model sees and
       // the indices a scanTab op uses must agree for the whole turn.
@@ -196,7 +198,7 @@ export const createChatController = ({
       const images = attachments.map((a) => a && a.image).filter(Boolean);
       const note = attachmentNote(attachments);
       const msgText = String(text ?? '') + (note ? `\n\n${note}` : '');
-      const userTurn = images.length ? { role: 'user', text: msgText, images } : { role: 'user', text: msgText };
+      const userTurn = { role: 'user', text: msgText, ...(note ? { typed: String(text ?? '') } : {}), ...(card ? { card: true } : {}), ...(images.length ? { images } : {}) };
       pushHistory(userTurn);
       clearAsked = false;   // an aborted earlier turn must not leak its request
       let result;

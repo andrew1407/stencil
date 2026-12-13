@@ -59,8 +59,8 @@ A **flag** is on for an empty value (`?incognito`), `1`, `true`, `yes` or `on`.
 
 - The picture is one of `server`+`id` › `project` (a `.stencil` URL, else the locator) › `source` ›
   `blank`, in that order.
-- Connections are applied first, then the assistant settings, then the picture, then the layout,
-  the name and the project fields, then the chat.
+- The look and the editor settings are applied first, then the connections, then the assistant
+  settings, then the picture, then the layout, the name and the project fields, then the chat.
 - **A credential rides the fragment only.** `token` and `llm-api-key` in the `?query` are dropped
   with a notice: the query lands in server logs, proxies and history; the fragment never leaves the
   machine. Everything else may ride either carrier.
@@ -74,7 +74,8 @@ A **flag** is on for an empty value (`?incognito`), `1`, `true`, `yes` or `on`.
   drops a stencil-server fallback token; each drop is said. The desktop applies no `llm-*` from
   a link.
 - **A link never replaces a saved credential.** A `token` that differs from the one saved for that
-  server connects for the session only; what is saved stays as it was.
+  server is **asked about first** (the link would act as another identity), and once agreed it
+  connects for the session only; what is saved stays as it was. Declined, nothing connects.
 - **A link never expires a shared project.** On a server project `expire` is ignored with a notice
   on every surface, and in the browser `description`, `keywords` and `project-color` apply on this
   machine only (the cli console, which keeps no local projects, sets them on the fetched project).
@@ -140,3 +141,7 @@ assistant or the chat; settings alone (`main-color` included) do not make one.
 
 "said, left out" is one notice naming what the surface has no verb for; "—" is silently ignored
 (the one-shot modes print only their stderr contract).
+
+The cli one-shot reads none of this under `--no-launch-links`: a link that names a picture is
+refused (exit 2) and any other URL is read as itself. The adapters over it (mcp, bot) always pass
+the switch, so a link a chat or a model hands them never chooses the server.

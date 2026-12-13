@@ -3,7 +3,7 @@
 // they land — never shown first with the cloud still flying into it. The temporary row is the one
 // "Not open elsewhere" drops.
 import { test, expect } from '@playwright/test';
-import { gotoApp } from '../../../helpers/boot.js';
+import { gotoApp, stillBoxes } from '../../../helpers/boot.js';
 
 test('the temporary row dissolves when dropped, then returns under its motes', async ({ page }) => {
   await gotoApp(page, { motion: 'particles' });
@@ -23,7 +23,7 @@ test('the temporary row dissolves when dropped, then returns under its motes', a
   expect(leave.gone, 'the row leaves the list at once').toBe(true);
   expect(leave.cloud, 'a cloud scatters from where it sat').toBe(true);
   await expect(page.locator('.project-row.project-temp')).toHaveCount(0);
-  await page.waitForTimeout(1500);   // the switch's own arrivals settle
+  await stillBoxes(page, '#projects-modal-overlay');   // the switch's own arrivals settle
 
   // Sampled inside the frame of the switch: the row exists, its motes are flying, it is not seen.
   const early = await page.evaluate(async () => {

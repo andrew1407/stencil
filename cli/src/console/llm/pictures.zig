@@ -1,6 +1,6 @@
 //! A reply's pictures and clips at the console (llm-chat.md §14.5–§14.6): each kept one written as it
 //! came to the working directory under its §14.3 name made free and the `--confine-output` rule,
-//! measured from its header (past `replyImages.maxSide` it is dropped), and held for `/picture`
+//! measured from its header (past `replyImages.maxSide` or `maxPixels` it is dropped), and held for `/picture`
 //! until the next pictured reply. Twins: mcp/src/server/tools/prompt/pictures.rs, pystencil's llm/pictures.py.
 const std = @import("std");
 const llm = @import("../../llm.zig");
@@ -68,8 +68,15 @@ pub fn baseOf(buf: []u8, label: ?[]const u8) []const u8 {
     };
     var n: usize = 0;
     for (s) |c| {
-        if (n == buf.len) break;
         if (c < 0x20 or c == 0x7f or c == ':') continue;
+        if (n == buf.len) {
+            // Full inside a UTF-8 sequence: the bytes of the character that did not fit go with it.
+            if (c & 0xC0 == 0x80) {
+                while (n > 0 and buf[n - 1] & 0xC0 == 0x80) n -= 1;
+                n -|= 1;
+            }
+            break;
+        }
         buf[n] = c;
         n += 1;
     }
@@ -157,8 +164,7 @@ pub fn write(gpa: std.mem.Allocator, io: std.Io, dir: std.Io.Dir, stem: []const 
         .{ .width = s.width, .height = s.height }
     else
         return error.Unmeasured;
-    const max = llm.providerDefaults().reply_images.maxSide;
-    if (size.width > max or size.height > max) return error.Unmeasured;
+    if (llm.pastReplyImageSize(size.width, size.height)) return error.Unmeasured;
     const path = try createFree(gpa, io, dir, stem, extension(img.media_type), bytes);
     return .{ .path = path, .bytes = bytes, .media_type = img.media_type, .width = size.width, .height = size.height, .clip = clip };
 }
@@ -195,6 +201,15 @@ test "baseOf: a path's or a URL path's last segment without its extension, else 
     try testing.expectEqualStrings("", baseOf(&b, "https://host.test/"));
     try testing.expectEqualStrings("", baseOf(&b, null));
     try testing.expectEqualStrings("My Project", baseOf(&b, "My Project"));
+    // 129 bytes: the cut falls inside the last é, which goes whole; at 130 it falls between two.
+    var long: [130]u8 = undefined;
+    for (0..64) |i| @memcpy(long[1 + 2 * i ..][0..2], "é");
+    long[0] = 'a';
+    const cut = baseOf(&b, long[0..129]);
+    try testing.expectEqual(@as(usize, 127), cut.len);
+    try testing.expect(std.unicode.utf8ValidateSlice(cut));
+    for (0..65) |i| @memcpy(long[2 * i ..][0..2], "é");
+    try testing.expectEqual(@as(usize, 128), baseOf(&b, &long).len);
 }
 
 test "createFree: the name, then `name 2`, never replacing a file" {

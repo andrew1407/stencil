@@ -3,10 +3,9 @@
 // answered by the host's assistant with nothing changed, an editor's edits, and unticking puts the guest's
 // own transcript back — every row settled, none left veiled or half-arrived.
 import { test, expect } from '../../../helpers/pairing/contexts.js';
-import { gotoApp } from '../../../helpers/boot.js';
 import { startLlmStub } from '../../../helpers/llm-stub.js';
 import { chatRows as rows, seedLlmSettings, openChatPanel, sendChat } from '../../../helpers/chat.js';
-import { pick } from '../../../helpers/pairing/tabs.js';
+import { pick, twoTabs } from '../../../helpers/pairing/tabs.js';
 
 /** @type {Awaited<ReturnType<typeof startLlmStub>>} */
 let stub;
@@ -24,8 +23,7 @@ const ownRow = (page, text) => page.evaluate(async (t) => {
 
 for (const motion of ['particles', 'slide', 'transition', 'none']) {
   test(`the host shares its chat with a guest and stops (${motion})`, async ({ browser }) => {
-    const host = await gotoApp(await (await browser.newContext()).newPage(), { motion });
-    const guest = await gotoApp(await (await browser.newContext()).newPage(), { motion });
+    const { host, guest } = await twoTabs(browser, { motion });
     await seedLlmSettings(host, stub.url);
     // gotoApp's own script clears the storage on every load of the page; the stub's settings survive one.
     await host.addInitScript((url) => localStorage.setItem('drawingApp_llmSettings',

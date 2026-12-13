@@ -8,6 +8,7 @@ import { SHOW_NAMES, SKINS, STAGE, effectOf } from '../../../js/ui/logo/stageRul
 import { currentLogoStage, closeLogoStage } from '../../../js/ui/logo/stage.js';
 import { modalShells } from '../../../js/ui/modal/registry.js';
 import { webcoreActive } from '../../../js/ui/webcore/toggle.js';
+import { installMemoryStorage } from '../../helpers/memoryStorage.js';
 
 let doc, toasts, overlays;
 beforeEach(() => {
@@ -15,8 +16,7 @@ beforeEach(() => {
   toasts = [];
   overlays = [];
   const balloon = createStubElement('stencil-notifications', { notify: (msg) => toasts.push(msg) });
-  const store = new Map();
-  globalThis.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) };
+  installMemoryStorage();
   const open = () => overlays.filter((o) => o.classList.contains('modal-open'));
   doc = installDom({
     body: createStubElement('body'),
@@ -33,13 +33,6 @@ beforeEach(() => {
 
 const eggsOf = (over) => { const app = makeApp(over); return { app, stencil: createStencil(app) }; };
 const STAGED = SHOW_NAMES.filter((n) => effectOf(n) !== 'pink' && !SKINS.has(effectOf(n)));
-
-test('every show has its switch, and what() lists the shows and the terminal', () => {
-  const { stencil } = eggsOf();
-  for (const name of SHOW_NAMES) assert.equal(stencil.EasterEggs[`${name}Mode`], false, name);
-  assert.deepEqual(stencil.EasterEggs.what(), [...SHOW_NAMES, 'cliclicli', 'cli']);
-  assert.equal(stencil.EasterEggs.neononmode, false, 'a switch answers in any casing');
-});
 
 test('a stage switch opens, reads back, ignores a repeat and closes', () => {
   const eggs = eggsOf().stencil.EasterEggs;
@@ -102,7 +95,7 @@ test('webcoreMode = true dresses the page only; webcore() still makes the pictur
   const canvases = blankCanvases.length;
   stencil.EasterEggs.neonOn();
   stencil.EasterEggs.webcoreMode = true;
-  await Promise.resolve();
+  await new Promise((done) => setImmediate(done));   // the skin's module is fetched on its first wear
   assert.equal(webcoreActive(), true);
   assert.equal(stencil.EasterEggs.webcoreMode, true);
   assert.equal(app.image, null, 'no picture');

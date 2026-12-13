@@ -19,20 +19,28 @@ export const PERIOD_MS = Object.freeze({
 export const PERIOD_ORDER = Object.freeze(['day', 'week', 'fortnight', 'month', '3month', '6month', 'year']);
 
 // Unknown/empty → one week. Mirrors core periodMs.
-export const periodMs = (period) => PERIOD_MS[period] ?? EXPIRY_MS;
+export const periodMs = (period) => (Object.hasOwn(PERIOD_MS, period) ? PERIOD_MS[period] : EXPIRY_MS);
 // Mirrors core addPeriod.
 export const addPeriod = (from, period) => from + periodMs(period);
 
-// expiresAt of 0 (or absent) == keep forever.
+// The largest stamp both sides hold exactly; a later one is clamped to it (core ProjectsStore::MAX_STAMP).
+export const MAX_STAMP = Number.MAX_SAFE_INTEGER;
+// An expiresAt as it is stored (core ProjectsStore::expiryStamp): 0 (or absent) == keep forever, and
+// so is one that is no number (a corrupt or foreign record's "1" would otherwise compare as a date
+// long past and be swept); a negative, tiny (under 1 ms) or non-finite number is -1, expired; a later
+// one is cut to whole ms and clamped to MAX_STAMP.
+export const expiryStamp = (raw) => {
+  if (typeof raw !== 'number' || raw === 0) return 0;
+  if (!Number.isFinite(raw) || raw < 1) return -1;
+  return Math.min(Math.trunc(raw), MAX_STAMP);
+};
+const dueAt = (meta) => expiryStamp(meta?.expiresAt);
 export const isExpired = (meta, now) => {
-  if (!meta || !meta.expiresAt) return false;
-  return now > meta.expiresAt;
+  const at = dueAt(meta);
+  return at !== 0 && (at < 0 || now > at);
 };
 
-export const expiresAt = (meta) => {
-  if (!meta || !meta.expiresAt) return null;
-  return meta.expiresAt;
-};
+export const expiresAt = (meta) => dueAt(meta) || null;
 
 // Not yet expired but due within WARN_MS; already-expired projects return false.
 export const isExpiringSoon = (meta, now) => {

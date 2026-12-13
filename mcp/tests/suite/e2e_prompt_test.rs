@@ -1,9 +1,7 @@
 //! The §7 edge map and the whole `stencil_prompt` flow against the real CLI and a canned LLM.
 use crate::common;
 use common::e2e::{cli_present, FIXTURE};
-
-use std::io::{Read, Write};
-use std::net::TcpListener;
+use common::rest::canned;
 
 use serde_json::json;
 use stencil_mcp::config::LlmEnv;
@@ -53,30 +51,11 @@ async fn prompt_flow_against_a_canned_llm_and_the_real_cli() {
     let ollama_body = json!({"message": {"role": "assistant", "content": plan_json}}).to_string();
 
     // A one-shot canned ollama endpoint on an ephemeral port.
-    let listener = TcpListener::bind("127.0.0.1:0").expect("bind an ephemeral port");
-    let base_url = format!("http://{}", listener.local_addr().unwrap());
-    std::thread::spawn(move || {
-        let (mut stream, _) = listener.accept().expect("accept");
-        let mut buf = [0u8; 65536];
-        let mut request: Vec<u8> = Vec::new();
-        // Read until the request body (Content-Length arithmetic is overkill here: the
-        // client writes the whole request before reading, so read until the JSON closes).
-        loop {
-            let n = stream.read(&mut buf).expect("read request");
-            request.extend_from_slice(&buf[..n]);
-            if n == 0 || request.ends_with(b"}") {
-                break;
-            }
-        }
-        let head = String::from_utf8_lossy(&request);
-        assert!(head.starts_with("POST /api/chat HTTP/1.1\r\n"), "{head}");
-        let response = format!(
-            "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{}",
-            ollama_body.len(),
-            ollama_body
-        );
-        stream.write_all(response.as_bytes()).expect("write response");
-    });
+    let (base_url, asked) = canned(format!(
+        "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{}",
+        ollama_body.len(),
+        ollama_body
+    ));
 
     // 1. Chat through the real plain-http transport.
     let env = LlmEnv {
@@ -96,6 +75,8 @@ async fn prompt_flow_against_a_canned_llm_and_the_real_cli() {
     .await
     .unwrap()
     .expect("chat should succeed");
+    let request = asked.recv().expect("the endpoint was asked");
+    assert!(request.starts_with(b"POST /api/chat HTTP/1.1\r\n"), "{}", String::from_utf8_lossy(&request));
 
     // 2. Parse and map the plan.
     let plan = plan::parse_op_plan(&reply).await.expect("plan should validate");

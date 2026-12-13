@@ -19,7 +19,9 @@ stencil "https://app.example/?source=https://x/clip.mp4&frame=24&layout=https://
 A launch link — the browser app's URL with `?source=…`, `?blank=…`, `?project=<origin>/projects/<ref>`
 or `?server=…&id=…` pairs, or a `stencil://open?…` link — is read as the flags it carries, on the
 command line and at the console's `/open`; the console also takes its `connect=`, `llm-*` and
-server-project fields (`contracts/launch/launch-uri.md`).
+server-project fields (`contracts/launch/launch-uri.md`). A link's `token` unlike the
+`STENCIL_SERVER_TOKENS` entry for that server is asked about first (y/N); declined, or with
+nobody to ask, nothing connects.
 
 ## Build
 
@@ -49,7 +51,7 @@ with `ffmpeg`. Build **from the repo root** (it pulls in `core/`):
 
 ```bash
 docker build -f cli/Dockerfile -t stencil-cli .
-docker run --rm -v "$PWD:/work" -w /work stencil-cli -i in.png -r 1 out.png
+docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/work" stencil-cli -i in.png -r 1 out.png
 ```
 
 Override the toolchain with `--build-arg ZIG_VERSION=…` (and `ZIG_ARCH=aarch64` on arm64);
@@ -121,6 +123,7 @@ stencil [options] <output>
 | `--no-clobber` | Refuse to overwrite an existing output — checked on the name it would really get, extension filled in. |
 | `--confine-output` | Refuse an output path that leaves the working directory (absolute, `~`-prefixed, or out through a symbolic link; `..` traversal is always refused). Off by default; the mcp and bot adapters pass it when forwarding model-chosen paths. |
 | `--strict-fetch` | Refuse loopback on every fetch of the run, not only on URLs read out of fetched content (also `STENCIL_FETCH_STRICT=1`). Off by default; the mcp and bot adapters set it, since their URLs are not the user's own. |
+| `--no-launch-links` | Refuse a launch link given as the input instead of reading the server, project or picture it names; any other URL is read as itself. Off by default; the mcp and bot adapters always pass it. |
 | `-h, --help` | Show help |
 | `-v, --version` | Print `stencil <version>`, then the ecosystem and the source repository, on stdout |
 | `<output>` | Result path. A missing/unknown extension is filled in from the input format (`png`, `jpg`, `bmp`, `tga`). |
@@ -353,7 +356,7 @@ monochrome.
 | `/save [path]` | Write the working image to a file (`~` expanded; only `..` traversal is refused). Bare `/save` pushes the current result to the active server project. Alias: `write`. |
 | `/layout [path]` | Export the current layout JSON. A `.json` path is written verbatim, another path is a directory (`<path>/<project>.json`), bare writes `<project>.json` in the cwd. |
 | `/open <file.stencil>` · `/save <file.stencil>` · `/delete <file.stencil>` | Open, save and delete a local `.stencil` project file. |
-| `/connect <url [token][ url2 …]>` | Connect to one or more [collaboration servers](../server/README.md). A token word authenticates against an admin-gated server; an invite link (`<url>#token=<tok>`) works as the URL on its own. |
+| `/connect <url [token][ url2 …]>` | Connect to one or more [collaboration servers](../server/README.md). A token word authenticates against an admin-gated server; an invite link (`<url>#token=<tok>`) works as the URL on its own. A typed token is echoed as `••••••••` and left out of the history, so a recalled line connects with the saved token. |
 | `/connections [admin\|session]` | List the connected servers with a live reachability status; admin-credential rows are tagged `[admin]`. Alias: `servers`. |
 | `/projects [url]` | List a server's projects (every connected server when no URL). Alias: `ls`. |
 | `/disconnect [url]` · `/reconnect [url]` | Close one connection (or the latest) · re-establish one (or all), re-issuing the token and reviving the live feed. |
@@ -390,7 +393,7 @@ Two sessions pair over WebRTC by trading two codes by hand (chat, mail, a note).
 One invite waits for its answer at a time; make the next once it is accepted or has expired.
 
 The other **joins**: `/pair join STENCIL-OFFER-1:…` prints the answer code to send back and a
-six-digit verification code. Both sides show the same code when no one sits between you —
+eight-digit verification code. Both sides show the same code when no one sits between you —
 compare them. Once joined, the guest follows the host's open picture, and edits sync both ways as
 with `/sync on`; the host's projects list under `/projects`. A guest never replaces the host's
 picture or removes its video. `/pair leave` ends it, and what each side holds stays a plain local
@@ -403,8 +406,8 @@ never carries the login. Pairing needs the console, so the Windows build does no
 
 `/pair chat on` shares the host's assistant chat: every guest sees its messages and answers, and a
 guest's `/prompt` goes to the host's assistant with the pictures it staged with `/upload` (PNG,
-JPEG or WebP). A guest saves each message's pictures in a `stencil-pair-chat` folder in the working
-directory and prints their paths. While the chat is shared, `/chat on` saves none of it with the
+JPEG or WebP). A guest saves each message's pictures in a folder of that pairing's own under
+`stencil-pair-chat` in the working directory and prints their paths. While the chat is shared, `/chat on` saves none of it with the
 project; it does again once `/pair chat off`.
 
 A bare command that needs arguments lists its options instead of failing. Prompts and

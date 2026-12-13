@@ -17,14 +17,10 @@
 #include <functional>
 
 #include "../../support/check.hpp"
+#include "../pump.hpp"
 
 namespace {
-  bool pumpUntil(const std::function<bool()>& ready, int ms) {
-    QElapsedTimer t;
-    t.start();
-    while (!ready() && t.elapsed() < ms) QCoreApplication::processEvents(QEventLoop::AllEvents, 5);
-    return ready();
-  }
+  const auto pumpUntil = [](const std::function<bool()>& ready, int ms) { return stencil::test::pumpUntil(ready, ms, stencil::test::PACE_5MS); };
 }  // namespace
 
 int main(int argc, char** argv) {

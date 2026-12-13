@@ -8,8 +8,8 @@ const PRECACHE = [];
 // stamp:end
 const CACHE = 'stencil-v2';
 const DEPLOY = `stencil-${VERSION}`;
-// Runtime entries kept: over twice the app's own files (about 620), so the offline app is never
-// trimmed; past it the entry fetched longest ago goes first, and the shell is never pruned.
+// Runtime entries kept: room for every file a deploy precaches (PRECACHE, `node tools/swStamp.js --print`) and
+// half as many again, so the offline app is never trimmed; past it the one fetched longest ago goes, the shell never.
 const MAX_ENTRIES = 1500;
 
 // Critical shell: enough to boot the app offline. The rest of the module graph

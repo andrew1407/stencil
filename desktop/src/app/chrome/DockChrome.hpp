@@ -24,6 +24,7 @@ namespace stencil::gui {
   class ChatDockHost;
   class DisintegrateOverlay;
   class FullscreenMode;
+  class NarrowLayout;
   class Notifications;
   class SelectedLineBar;
   class SelectionPanel;
@@ -57,6 +58,7 @@ namespace stencil::gui {
       std::function<QVBoxLayout*()> centralLayout;
       std::function<ChatDock*()> chatDock;
       std::function<QMainWindow*()> editor;
+      std::function<NarrowLayout*()> narrow;
       std::function<Notifications*()> notify;
       std::function<QScrollArea*()> scroll;
       std::function<SelectedLineBar*()> selectedLineBar;
@@ -66,6 +68,8 @@ namespace stencil::gui {
     };
     explicit DockChrome(Hooks hooks) : w(*hooks.window), hooks(std::move(hooks)) {}
 
+    // The side panel's show/hide slide (DockChromePlace.cpp).
+    void slidePanel(bool show, bool animate);
     // Browser parity: each chevron lives where its menu is, NOT in the top toolbar.
     void buildOverlayArrows();
     void syncToastInset();

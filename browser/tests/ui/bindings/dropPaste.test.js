@@ -3,6 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { installDom, createStubElement } from '../../helpers/dom.js';
+import { until, flush, mockClock, runOut } from '../../helpers/timers.js';
 import { wireDropPaste } from '../../../js/ui/bindings/dropPaste.js';
 import { wirePanelDrop } from '../../../js/ui/chat/panel/drop.js';
 
@@ -23,7 +24,6 @@ const refusedUrlDrag = () => {
   };
   return { doc, toasts, dataTransfer };
 };
-const settle = () => new Promise((r) => setTimeout(r, 0));
 
 test('the drop notice surfaces the fetch error rather than blaming CORS itself', async () => {
   const { doc, toasts, dataTransfer } = refusedUrlDrag();
@@ -31,7 +31,8 @@ test('the drop notice surfaces the fetch error rather than blaming CORS itself',
     doc.register('global-drop-overlay', createStubElement('div'));
     wireDropPaste({ image: null });
     doc.dispatch('drop', { preventDefault() {}, clientX: 100, clientY: 100, dataTransfer });
-    await settle();
+    await until(() => toasts.length, 'the drop notice');
+    await flush();
     assert.equal(toasts.length, 1);
     const { msg, type } = toasts[0];
     assert.equal(type, 'fail');
@@ -52,7 +53,8 @@ test('the chat-attach path words its failure the same way', async () => {
     const attached = [];
     wirePanelDrop({ host, dropRow, attachFiles: async (fs) => { attached.push(...fs); } });
     dropRow.dispatch('drop', { preventDefault() {}, stopPropagation() {}, dataTransfer });
-    await settle();
+    await until(() => toasts.length, 'the attach notice');   // the flow's last word: nothing attaches after it
+    await flush();
     assert.deepEqual(attached, []);
     assert.equal(toasts.length, 1);
     assert.match(toasts[0].msg, /^Couldn't attach that image — the only URL in that drag failed; blocked\.example refused/);
@@ -90,5 +92,37 @@ test('a .stencil dropped on the right half opens incognito', () => {
     drop(800);
     drop(100);
     assert.deepEqual(opened, [['trip.stencil', true], ['trip.stencil', false]]);
+  } finally { doc.restore(); }
+});
+
+// A Servers or Projects row being reordered carries its address as a URL: the page's own drag, never a picture.
+test('a row-reorder drag shows no overlay, and its drop fetches nothing and says nothing', async (t) => {
+  mockClock(t);
+  const fetched = [];
+  const toasts = [];
+  const doc = installDom({}, {
+    window: { innerWidth: 1000, innerHeight: 800 },
+    fetch: async (url) => { fetched.push(String(url)); throw new TypeError('Failed to fetch'); },
+  });
+  try {
+    doc.register('notify-balloon', createStubElement('div', { notify: (msg) => toasts.push(msg) }));
+    const overlay = doc.register('global-drop-overlay', createStubElement('div'));
+    overlay.style.display = 'none';
+    wireDropPaste({ image: null });
+    const reorder = {
+      types: ['application/x-stencil-reorder', 'text/uri-list'], files: [], items: [],
+      getData: (t) => (t === 'text/uri-list' ? 'https://srv.example/' : ''),
+    };
+    const ev = (extra = {}) => ({ preventDefault() {}, clientX: 100, clientY: 100, dataTransfer: reorder, ...extra });
+    doc.dispatch('dragenter', ev());
+    doc.dispatch('dragover', ev());
+    assert.equal(overlay.style.display, 'none', 'the drop zones stay away');
+    assert.equal(reorder.dropEffect, undefined, 'and the drag keeps the effect its own list gave it');
+    doc.dispatch('drop', ev());
+    await runOut(t);   // whatever the drop could still do, at any delay
+    assert.deepEqual([fetched, toasts], [[], []]);
+    doc.dispatch('drop', ev({ dataTransfer: { ...reorder, types: ['text/uri-list'] } }));
+    await runOut(t);
+    assert.deepEqual(fetched, ['https://srv.example/'], 'the same URL without the mark is a picture dragged in');
   } finally { doc.restore(); }
 });

@@ -5,6 +5,7 @@ import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { installDom, createStubElement } from '../../helpers/dom.js';
 import { installMemoryStorage } from '../../helpers/memoryStorage.js';
+import { until } from '../../helpers/timers.js';
 
 let doc, floods;
 beforeEach(() => {
@@ -77,8 +78,65 @@ test('a write joined to a started swap lands inside its update, after the palett
   themeSwap(() => order.push('palette'));
   joinSwap(() => order.push('ground'));
   assert.deepEqual(order, ['alone'], 'the skin\'s ground waits for the update, never in the old picture');
-  await new Promise((r) => setTimeout(r, 20));
+  await until(() => order.length === 3, 'the swap\'s update');
   assert.deepEqual(order, ['alone', 'palette', 'ground']);
   joinSwap(() => order.push('after'));
   assert.equal(order.at(-1), 'after', 'once captured, a write is the page\'s own again');
+});
+
+// A skin with a moving ground (creed's sea, playstencil's wave): it stops under the CLI stage and follows the motion setting.
+test('a held skin\'s ground is paused and resumed, and motion switched off or on repaints it once', async () => {
+  const { createSkinSession, holdSkin, releaseSkin } = await import('../../../js/ui/skin/session.js');
+  const { setMotionPrefs } = await import('../../../js/ui/motion/motionPrefs.js');
+  reloadMotionPrefs();
+  const seen = [];
+  const skin = createSkinSession({
+    name: 'moving-test', look: null, offToast: '', favicon: null, scene: null,
+    wear: () => seen.push('wear'), shed: () => seen.push('shed'), repaint: () => seen.push('repaint'),
+    pause: () => seen.push('pause'), resume: () => seen.push('resume'),
+  });
+  const app = makeApp();
+  await skin.toggle(app, doc, { scene: false, entered: false, store: false, flood: false });
+  holdSkin(doc);
+  releaseSkin(doc);
+  assert.deepEqual(seen, ['wear', 'pause', 'resume']);
+  seen.length = 0;
+  setMotionPrefs({ mode: 'none' });
+  setMotionPrefs({ mode: 'none' });
+  assert.deepEqual(seen, ['repaint'], 'repainted standing, once');
+  setMotionPrefs({ mode: 'slide' });
+  assert.deepEqual(seen, ['repaint', 'repaint'], 'and moving again');
+  await skin.toggle(app, doc, { store: false, flood: false });
+  seen.length = 0;
+  setMotionPrefs({ mode: 'none' });
+  assert.deepEqual(seen, [], 'a skin taken off no longer listens');
+  reloadMotionPrefs();
+});
+
+// A skin inks its header mark with the accent (creed/logo.js, destiny/logo.js write it into SVG markup): what a
+// session hands a skin is a colour, whatever the stored accent or an accent event says.
+test('a skin is handed a hex for its mark, never the stored accent as it stands', async () => {
+  const { createSkinSession } = await import('../../../js/ui/skin/session.js');
+  const { publish, EVENTS } = await import('../../../js/eventBus/appBus.js');
+  const { creedLogoArt, CREED_LOGO } = await import('../../../js/ui/creed/logo.js');
+  const { destinyLogoArt, DESTINY_LOGO } = await import('../../../js/ui/destiny/logo.js');
+  reloadMotionPrefs();
+  const hostile = '"/><image href="http://192.168.0.1/x"/>';
+  const inked = [];
+  const skin = createSkinSession({
+    name: 'mark-test', look: null, offToast: '', favicon: null, scene: null,
+    wear: (_app, _doc, { hex }) => inked.push(hex), repaint: (_doc, { hex }) => inked.push(hex), shed() {},
+  });
+  const app = makeApp();
+  app.customAccent = hostile;
+  await skin.toggle(app, doc, { scene: false, entered: false, store: false, flood: false });
+  publish(EVENTS.accentChanged, hostile);
+  publish(EVENTS.accentChanged, '#ABC');
+  assert.equal(inked.length, 3);
+  for (const hex of inked) assert.match(hex, /^#[0-9a-f]{6}$/);
+  assert.equal(inked[2], '#aabbcc', 'a custom colour is kept, normalised');
+  for (const art of [creedLogoArt(CREED_LOGO.inner, inked[0]), destinyLogoArt(DESTINY_LOGO.inner, inked[1])]) {
+    assert.ok(art.includes(inked[0]) && !art.includes('192.168.0.1'), 'the mark is inked in that colour alone');
+  }
+  await skin.toggle(app, doc, { store: false, flood: false });
 });

@@ -83,4 +83,10 @@ test('a preview on a read-only compare view or with nothing selected is ignored'
     saveHistory() { throw new Error('no commit'); }, renderer: { redraw() {} } };
   applySelectionChange(app, 'color', '#ffffff', { commit: false });
   assert.equal(line.color, '#000000');
+  Object.assign(app, { selectedLineIdx: 0, compareReadOnly: () => true });
+  assert.equal(applySelectionChange(app, 'color', '#ffffff', { commit: false }), false);
+  assert.equal(line.color, '#000000', 'a comparison view shows the line, it does not edit it');
+  app.compareReadOnly = () => false;
+  assert.equal(applySelectionChange(app, 'color', '#ffffff', { commit: false }), true);
+  assert.equal(line.color, '#ffffff', 'the same preview lands once the view is live');
 });

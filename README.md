@@ -119,8 +119,8 @@ them from the repo root** with `-f`: the first four compile `core/`, and all fiv
 
 ```bash
 docker build -f browser/Dockerfile -t stencil-browser . && docker run --rm -p 8080:80 stencil-browser
-docker build -f cli/Dockerfile -t stencil-cli . && docker run --rm -v "$PWD:/work" -w /work stencil-cli --help
-docker build -f mcp/Dockerfile -t stencil-mcp . && docker run --rm -i -v "$PWD:/work" -w /work stencil-mcp
+docker build -f cli/Dockerfile -t stencil-cli . && docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/work" stencil-cli --help
+docker build -f mcp/Dockerfile -t stencil-mcp . && docker run --rm -i --user "$(id -u):$(id -g)" -v "$PWD:/work" stencil-mcp
 docker build -f bot/Dockerfile -t stencil-bot . && docker run --rm -e TELEGRAM_BOT_TOKEN=123:abc stencil-bot
 docker build -f server/Dockerfile -t stencil-server .
 ```

@@ -1,6 +1,6 @@
 #include "textRun.hpp"
+#include "runCache.hpp"
 
-#include "../LruCache.hpp"
 #include "../retrowave/glow.hpp"
 
 #include <QMenu>
@@ -80,12 +80,6 @@ namespace stencil::support {
       QPainter inner;
     };
 
-    struct BlurredRun { QImage image; QPointF from; };
-    gui::LruCache<QString, BlurredRun>& runs() {
-      static gui::LruCache<QString, BlurredRun> kept(256);
-      return kept;
-    }
-
     // The run drawn alone in the shadow's colour at the device's dots, blurred and laid down; false under a turn or a
     // skew, or for a run with no string to name it by, which then drops its copy unblurred.
     bool ShadowEngine::blurred(const QPointF& at, const QTextItem& item, const QColor& c, double blur) {
@@ -95,10 +89,9 @@ namespace stencil::support {
       const QRectF dev = t.mapRect(QRectF(at.x() - pad, at.y() - item.ascent() - pad, item.width() + 2 * pad,
                                           item.ascent() + item.descent() + 2 * pad));
       const QPointF corner(std::floor(dev.left()), std::floor(dev.top())), frac = dev.topLeft() - corner;
-      const QString name = QStringList{item.text(), item.font().toString(), QString::number(c.rgba()), QString::number(blur),
-                                       QString::number(t.m11()), QString::number(t.m22()), QString::number(std::lround(frac.x() * 8)),
-                                       QString::number(std::lround(frac.y() * 8))}.join(QChar(0x1f));
-      const BlurredRun* run = runs().find(name);
+      const runCache::RunKey name{item.text(), item.font(), c.rgba(), blur, t.m11(), t.m22(),
+                                  std::lround(frac.x() * 8), std::lround(frac.y() * 8)};
+      const runCache::BlurredRun* run = runCache::find(name);
       if (!run) {
         QImage img(int(std::ceil(dev.width())) + 1, int(std::ceil(dev.height())) + 1, QImage::Format_ARGB32_Premultiplied);
         img.fill(Qt::transparent);
@@ -109,7 +102,7 @@ namespace stencil::support {
           q.paintEngine()->drawTextItem(at, item);
         }
         rwBlur(img, blur / 2 * t.m11(), false);
-        run = &runs().insert(name, {img, t.inverted().map(corner) - at});
+        run = &runCache::keep(name, {img, t.inverted().map(corner) - at});
       }
       inner.save();
       inner.resetTransform();
@@ -188,8 +181,6 @@ namespace stencil::support {
       static QPainter* shared(const QWidget* w) { return (w->*(&PaintBinding::sharedPainter))(); }
     };
   }  // namespace
-
-  int textShadowCacheSize() { return runs().size(); }
 
   QRect hotMenuRow(const QMenu* menu) {
     QAction* a = menu->activeAction();

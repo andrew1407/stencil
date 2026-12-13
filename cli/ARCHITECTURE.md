@@ -55,8 +55,8 @@ private alias or import nothing reads.
 | `src/net.zig` + `net/` | the **one fetch guard** over the embedded `common/config/net/blockedRanges.json`, the pinned server dial, the bounded fan-out, the watched call | every outbound URL passes `net.zig`; nothing keeps its own address list or waits on a host without a deadline |
 | `src/safety/` | output-path confinement, the one capped reader for a report mode's document, the one sanitizer for untrusted text, child spawning without `STENCIL_LLM_*` or server tokens — a helper under a deadline and output caps, an app launched and left to run | `..` always refused; absolute or symlinked escapes refused under `--confine-output`; every helper is killed at its deadline; a URL or name a page, server or peer chose reaches a stderr line only through `sanitize.shownUrl` or `shownLine`, on one line |
 | `src/console.zig` + `console/` | the REPL: session, `commands` (+ `commands/verbs.zig`), `handlers/` (`handlers/apps/` opens the other apps), `remoteEvents/` (the server feed and the linked `.stencil` file), `render/`, `screen/` (the TUI) | grammar is parsed in `commands.zig` and executed in `handlers/`; a model's or server's text prints through `render/inert.zig`; an app is started through `safety/child.zig`'s detached launch |
-| `src/console/llm/` | the console's assistant: a `/prompt` turn (`run.zig`), its plan (`plan.zig`), the reply's pictures and clips written free-named in the working directory (`pictures.zig`) and `/picture` (`picture.zig`) | a picture is never fetched, written through a link or over a file; the files' names are `llm-chat.md` §14.3's; a clip is written as it came and opened or saved by its first frame through the ffmpeg frame grab |
-| `src/console/line_edit/` | the raw-mode line editor and the hidden secret read, over `screen/` | TTY only; piped stdin takes the plain reader; nothing below the console imports it |
+| `src/console/llm/` | the console's assistant: a `/prompt` turn (`run.zig`), its plan (`plan.zig`), the reply's pictures and clips written free-named in the working directory (`pictures.zig`) and `/picture` (`picture.zig`) | a picture is never fetched, written through a link or over a file; the files' names are `llm-chat.md` §14.3's; a clip is written as it came and opened or saved by its first frame through the ffmpeg frame grab; a server save that fails deletes the project it created, the one project the cli ever deletes |
+| `src/console/line_edit/` | the raw-mode line editor and the hidden secret read, over `screen/` | TTY only; piped stdin takes the plain reader; nothing below the console imports it; the wrap and the cursor count display columns, by the one width table `render/ansi/scan.zig` keeps |
 | `src/clipboard.zig` + `clipboard/` | `/paste` + `/copy` over the per-OS shell helpers | |
 | `src/llm.zig` + `llm/` | the provider `Config`, the embedded `providers.json`, `wire/` (one mapping per provider, and `replyImages.zig` over `replySniff.zig`, a reply's §6.6 pictures and clips checked against `replyImages`), the transport (a reply buffered up to `providers.reply_read_cap`: `reply.maxBytes` plus one `maxClipBytes` clip as base64), `plan/` and `--plan-check` | the validator is core's; nothing here re-checks a key; a key is never printed and is zeroed when dropped |
 | `src/scrape.zig` + `scrape/` | `--source-site` and `regex_shim.c` for `--source-name` | adapter-only, no `core/` involvement |
@@ -187,7 +187,9 @@ classDiagram
   process environment the key arrived in, the request head `std.http.Client` serialises into its
   connection buffer, and a server `Client`'s token and credential, which are freed unzeroed.
 - **A server connection.** `/connect url [token]` resolves a token into a `Client`;
-  `server.tokenFor` picks each URL's token in `CONTRACT.md`'s order. Every exchange resolves
+  `server.tokenFor` picks each URL's token in `CONTRACT.md`'s order. A typed token is masked in
+  the echo and the history (`hooks.maskOf`); a launch link's token unlike the saved one is
+  confirmed first (`apps/inbound.zig`). Every exchange resolves
   the host once and dials only an address `serverTarget` admitted (`net/pin.zig`). A push is a
   version-guarded update; a 409 re-reads the project, joins the peer's lines with ours
   (`core.mergeKeep`, `session/peerMerge.zig`) and retries. Each drained `Event` goes through
@@ -242,14 +244,16 @@ classDiagram
   message shows its staged `/upload`s, and an answer the files it wrote — a variant, a saved
   picture — read back within `caps.maxChatImageBytes` and sent with its settled entry at the
   turn's end (`handlers/pair/pictures.zig`). A guest console reads each entry's pictures over its
-  connection and saves them as `stencil-pair-chat/<entry>-<n>.<ext>` inside the working directory,
-  never through a link that leads out (`safety/confine.zig`); a `/prompt` sends its staged uploads
+  connection and saves them as `stencil-pair-chat/<linkId>/<entry>-<n>.<ext>` inside the working
+  directory, one folder per pairing so a later one never writes over an earlier one's, never through
+  a link that leads out (`safety/confine.zig`); a `/prompt` sends its staged uploads
   as base64, a type or size the chat refuses stopping the send here.
 - **A guest's access** (pair-contract §6b). Each host-side `Guest` and the responder's `Guest` carry
   `config.Access`; the responder answers a viewer's non-`GET` request 403 before its route and its
   charge. `/pair invite view` marks the newest invite, whose guest takes it at its link; `/pair
-  access <n> view|edit` sets guest n of `/pair status` (`host/access.zig`), which alone is sent an
-  `access` event. A guest's `Tunnel` takes the word from its welcome and those events, and `/pair
+  access <verification code> view|edit` sets the guest `/pair status` lists with that code
+  (`host/access.zig`; `/pair remove` names a guest the same way), which alone is sent an `access`
+  event. A guest's `Tunnel` takes the word from its welcome and those events, and `/pair
   status` names it. On the guest, `handlers/pair/lock.zig` is the one predicate — a `view` guest
   whose session is linked to its host's project — and the one reason; every way in asks it:
   `dispatch.zig` before any verb or action that edits (the key chords for paste go through it), a
@@ -317,7 +321,7 @@ server rejection (`server/http.zig`, set and read on the caller), stb's allocato
 | `console/screen/terminal.zig` signal handlers | the interrupted thread, in signal context | the borrowed terminal state | only `write` and `raise`, which are async-signal-safe | TERM, HUP, INT and QUIT restore the terminal and re-raise under `SA_RESETHAND`; WINCH writes one byte to a non-blocking pipe |
 | `server/edit.zig` `EditConn` | the console thread, at each prompt boundary | its frame buffer | single owner; `poll` never blocks | a line past `max_frame_bytes` (16 MiB, the server's frame cap) closes the feed with a note; one boundary handles at most `max_events_per_poll` (64) events, the rest wait for the next |
 | `pair/run/pairing.zig` pump | a `std.Thread` per pairing | every endpoint, link, invite and timer | the pairing's `mutex`; the console waits on its condition, a beat at a time under the watch | `destroy` tears every link down, stops the pump and joins it |
-| libdatachannel's threads (`pair/link/handshake.zig` callbacks) | the library's own threads | the inbox (`pair/run/inbox.zig`) | the inbox's own lock, never the pairing's; a callback only pushes | past `caps.maxGuestBytes` queued the link holding the most of it (never a loopback's) is closed; deleting a channel ends its callbacks |
+| libdatachannel's threads (`pair/link/handshake.zig` callbacks) | the library's own threads | the inbox (`pair/link/inbox.zig`) | the inbox's own lock, never the pairing's; a callback only pushes, under a lease on its pairing's slot | past `caps.maxGuestBytes` queued the link holding the most of it (never a loopback's) is closed; deleting a channel ends its callbacks, and freeing the slot waits out every lease before the inbox is destroyed |
 | once-parsed tables (`app/theme.zig`, `llm/plan/guards.zig`) | the first thread to read | a static table | atomic state, the losers spin until it is ready | parsed once, never freed |
 
 ## Rules
@@ -346,7 +350,7 @@ server rejection (`server/http.zig`, set and read on the caller), stb's allocato
    adapters' fixtures.
 5. **Security guards are singular**: one fetch guard (`net.zig`), one output confinement
    (`safety/confine.zig`), one prose sanitizer (`safety/sanitize.zig`), one child spawner
-   (`safety/child.zig`, a waited `run` whose output cap every caller names, or a detached `launch`). A video URL passes the fetch guard like any other before a child
+   (`safety/child.zig`, a waited `run` whose output cap every caller names, or a detached `launch`; `tests/spawn_lint_test.zig` fails on a spawn written anywhere else). A video URL passes the fetch guard like any other before a child
    sees its bytes. A collaboration server is dialled at the address judged; any other fetch
    judges a name's resolved addresses and lets `std.http.Client` resolve it again
    (`net/host.zig` `hostResolvesToBlocked`), so a host that rebinds between the two lookups
@@ -369,7 +373,8 @@ under `common/fixtures/` (`tests/server/corpus_test.zig` the server wire corpus,
 and the reason printed are real. The op-plan rules are proved in core (`core/tests/opplan/`);
 the cli covers its typed mapping and messages, pinned over the whole corpus by
 `tests/pins/opplan_oracle.json`. `tests/pins/` holds every console screen's rendering and each
-effect's frames on a fake terminal and clock. Every network or disk seam takes an in-memory
+effect's frames on a fake terminal and clock; every writer of a pin passes `tests/pin_writer.zig`,
+which refuses to record when `CI` is set. Every network or disk seam takes an in-memory
 fake, so the suite runs offline; `--prompt` runs end to end against a loopback mock. The
 video path takes a spawn seam, so a refused host is proved never to reach ffmpeg and a GIF is
 proved to reach it with the gif demuxer allowed (`tests/media/gif_video_test.zig` also decodes a real

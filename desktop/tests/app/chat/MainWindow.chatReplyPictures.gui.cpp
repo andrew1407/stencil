@@ -161,11 +161,10 @@ class MainWindowGuiTest : public QObject {
     beat();
   }
 
-  // Every skin, light and dark, with the menu open, drawn into STENCIL_PICTURE_SHOTS when set: the bubble wears
-  // the chat's own styles.
+  // Skins default through vice, light and dark: the pictured reply keeps its card and its picture, and the menu
+  // opens over it; each is drawn into STENCIL_PICTURE_SHOTS when set (the bubble wears the chat's own styles).
   void chatReplyPicturesInEverySkin() {
     const QString dir = qEnvironmentVariable("STENCIL_PICTURE_SHOTS");
-    if (dir.isEmpty()) QSKIP("set STENCIL_PICTURE_SHOTS to draw the skins");
     MainWindow win(nullptr, false);
     QVERIFY(showSized(win, 1100, 900));
     MockChatTransport mock;
@@ -186,9 +185,10 @@ class MainWindowGuiTest : public QObject {
         settleLayout(dock, 300);
         QFrame* card = lastAssistant(dock);
         QVERIFY(card);
+        QVERIFY2(card->findChild<QWidget*>("chatReplyPicture"), qPrintable(QStringLiteral("skin %1 lost the picture").arg(s)));
         const QImage shot = dockWithMenu(dock, card, card->findChild<QWidget*>("chatReplyPicture"));
         QVERIFY(!shot.isNull());
-        shot.save(QStringLiteral("%1/skin%2-%3.png").arg(dir).arg(s).arg(pass));
+        if (!dir.isEmpty()) shot.save(QStringLiteral("%1/skin%2-%3.png").arg(dir).arg(s).arg(pass));
         win.parts.theme.toggleTheme();
       }
       if (skin != Skin::DEFAULT) win.parts.theme.toggleSkin(skin);

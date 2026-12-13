@@ -39,6 +39,32 @@ int main(int argc, char** argv) {
         "a guest arriving while Advanced is on show slides no window: Connected guests is on a hidden page");
   check(!find<QWidget>(&dlg, "pairGuestHead")->parentWidget()->isHidden(), "…and the section is there when Host is next shown");
 
+  // A section's slide cut short (motion turned off as the guest goes): the height the slide held is let go.
+  {
+    PairDialog::State alone{QStringLiteral("host"), QStringLiteral("hosting"), {}, {}, {}, true, false};
+    PairDialog::Hooks ah;
+    ah.state = [&alone] { return alone; };
+    PairDialog host(ah, {});
+    host.show();
+    pumpFor(900);
+    alone.peers = {{QStringLiteral("Ann"), QStringLiteral("123456"), 3, QStringLiteral("view")}};
+    host.refresh();
+    check(FoldSection::sliding(&host) && host.minimumHeight() == host.maximumHeight(),
+          "a guest arriving on the Host page slides the window, its height held");
+    const stencil::support::MotionMode mode = stencil::support::motionMode();
+    stencil::support::setMotionMode(stencil::support::MotionMode::NONE);
+    alone.peers.clear();
+    host.refresh();
+    // The row goes at once, and the section after it while its slide still runs.
+    const bool settled = pumpUntil([&host] {
+      QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+      return find<QWidget>(&host, "pairGuestHead")->parentWidget()->isHidden();
+    }, 3000);
+    stencil::support::setMotionMode(mode);
+    check(settled && !FoldSection::sliding(&host) && host.maximumHeight() == QWIDGETSIZE_MAX,
+          "a slide cut short lets the window's height go");
+  }
+
   PairDialog::State idle{{}, QStringLiteral("idle"), {}, {}, {}, true, false};
   PairDialog::Hooks ph;
   ph.state = [&idle] { return idle; };

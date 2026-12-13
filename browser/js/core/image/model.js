@@ -61,7 +61,7 @@ export class ImageModel {
 
 // Integer pixels, clamped inside the rotated original; canonical {w,h} wins over {width,height}.
   roundRect(r, iw = this.rotatedOriginalDims().width, ih = this.rotatedOriginalDims().height) {
-    return snapCropRect({ x: r.x, y: r.y, width: r.w ?? r.width, height: r.h ?? r.height }, iw, ih);
+    return snapCropRect({ x: r.x, y: r.y, width: r.width, height: r.height }, iw, ih);
   }
 
 // Public so storage can rebuild the view after restoring original + rotation + cropRect. The turn

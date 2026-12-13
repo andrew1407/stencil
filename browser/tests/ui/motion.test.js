@@ -1,12 +1,11 @@
-// Scroll reveal, the drop landing and the FLIP stretch (js/ui/motion.js), plus the
-// animations.css rules that drive them — pinned against a stub DOM, like chat-markup.test.js.
+// Scroll reveal, the drop landing and the FLIP stretch (js/ui/motion.js), pinned against a stub DOM like
+// chat-markup.test.js; the animations.css rules that drive them are rows in tests/ui/cssContracts/motion.test.js.
 import test from 'node:test';
 import assert from 'node:assert';
 import {
   observeReveal, flashLanding, flipTransform, revealDissolve, revealGrain, FLIP_MS, FLIP_EASING,
   FLIP_ACTIVE_CLASS,
 } from '../../js/ui/motion.js';
-import { COMPONENTS_CSS, ANIMATIONS_CSS } from '../helpers/css.js';
 import { box, el } from '../helpers/motionRig.js';
 
 // Dissolve tracks ONLY the share of a row the scroller is already clipping —
@@ -128,65 +127,12 @@ test('flipTransform declines when there is nothing to play', () => {
   assert.equal(flipTransform(box(0, 0, 100, 50), box(0, 0, 100, 0)), null, 'a collapsed target box');
 });
 
-test('the flight is long and hard-eased-out, and CSS lifts the element for it', () => {
+test('the flight is long and hard-eased-out, on the class the CSS lifts', () => {
   assert.ok(FLIP_MS >= 500, 'a full-window stretch needs room to read as deliberate');
   // An ease-out whose first control point is low and second is pinned at 1: most of
   // the distance early, coasting into the landing.
   const [x1, y1, , y2] = FLIP_EASING.match(/[\d.]+/g).map(Number);
   assert.ok(x1 < 0.3 && y1 > 0.9 && y2 === 1, `${FLIP_EASING} should ease hard out`);
-
-  const css = COMPONENTS_CSS;
-  const flight = css.slice(css.indexOf(`.canvas-viewport.${FLIP_ACTIVE_CLASS} {`));
-  // Scrollbars belong to the settled state — appearing/disappearing mid-scale IS the flicker.
-  assert.ok(/overflow: hidden !important/.test(flight.slice(0, 300)), 'no scrollbars mid-flight');
-  // LEAVING starts scaled far beyond the in-flow box, so it must paint over the page
-  // it is shrinking away from — otherwise it slides under the toolbars.
-  const lifted = css.slice(css.indexOf(`body:not(.fullscreen-mode) .canvas-viewport.${FLIP_ACTIVE_CLASS} {`));
-  assert.ok(/position: relative/.test(lifted.slice(0, 300)) && /z-index: 100\d\d/.test(lifted.slice(0, 300)),
-    'the shrinking viewport is lifted above the restored page chrome');
-});
-
-// ── The CSS half of the contract ────────────────────────────────────────────
-test('animations.css: reveal rest state, drop landing, and reduced-motion opt-outs', () => {
-  const css = ANIMATIONS_CSS;
-  const rest = css.slice(css.indexOf('.reveal-item.reveal-masked {'),
-                         css.indexOf('\n}', css.indexOf('.reveal-item.reveal-masked {')));
-  const base = css.slice(css.indexOf('.reveal-item {'), css.indexOf('\n}', css.indexOf('.reveal-item {')));
-  // The mask is mounted only on rows straddling an edge: four gradient layers on every
-  // row is what made a long transcript stutter while scrolling.
-  assert.ok(!/mask-image/.test(base), 'a settled row composites no mask at all');
-  // Scrolling is continuous, so the reveal is a one-element mask dissolve, never a clone
-  // per particle.
-  assert.ok(/--dissolve: 1/.test(base), 'out-of-view rows rest fully dissolved');
-  // The mask keeps the STILL-VISIBLE span solid, so only the clipped edge is sanded.
-  assert.ok(/var\(--vis-start/.test(rest) && /var\(--vis-end/.test(rest),
-    'the wipe is anchored to the visible span, not to the row');
-  assert.ok(/transform: none/.test(base), 'and a readable row is never displaced');
-  // --dissolve must be REGISTERED or it cannot be transitioned — it would jump.
-  assert.ok(/@property --dissolve \{ syntax: "<number>"/.test(css), '--dissolve is a registered property');
-  assert.ok(/transition: --dissolve/.test(base), 'the dissolve is a transition, not a jump');
-  // Union, not intersect: intersect would punch dot-holes through a settled row.
-  assert.ok(/mask-composite: add/.test(rest), 'the grain and the wipe are UNIONed');
-  assert.ok(/radial-gradient/.test(rest), 'a tiled dot grain');
-  assert.ok(/linear-gradient\(to bottom, transparent 0, transparent var\(--vis-start/.test(rest),
-    'plus a wipe spanning the still-visible run of the row');
-  assert.ok(/\.reveal-item\.reveal-in \{ --dissolve: 0; transform: none; \}/.test(css), 'revealed rows are whole');
-  // Transcript rows must NOT also carry an `animation: … both`: its filled end state
-  // would out-rank the reveal's transform and pin every row at rest.
-  assert.ok(!/\.chat-msg[^{]*\{[^}]*animation: chatMsgIn/.test(css), 'chat rows ride the reveal, not chatMsgIn');
-  assert.ok(/\.chat-attach-chip \{ animation: chatMsgIn/.test(css), 'attachment chips keep their own entrance');
-  // Drop landing: the overlay animates out (click-through while it does) and the canvas in.
-  assert.ok(/#global-drop-overlay\.drop-closing \{[\s\S]*?pointer-events: none/.test(css),
-    'the closing overlay cannot swallow the drop it is dismissing for');
-  assert.ok(/animation: dropOverlayOut/.test(css), 'overlay leaves on an animation');
-  assert.ok(/\.canvas-container\.drop-landing \{[\s\S]*?animation: canvasLand/.test(css), 'the canvas reveals on a drop');
-  // Every piece of this collapses under prefers-reduced-motion.
-  assert.ok(/@media \(prefers-reduced-motion: reduce\) \{[\s\S]{0,300}?\.reveal-item \{ --dissolve: 0 !important;[\s\S]{0,160}?mask-image: none !important; \}/.test(css),
-    'reduced motion shows every row whole, mask and all');
-  const reduced = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce) {',
-    css.indexOf('.canvas-container.drop-landing')));
-  const block = reduced.slice(0, reduced.indexOf('}\n'));
-  for (const sel of ['#global-drop-overlay.drop-closing', '.canvas-container.drop-landing',
-                     '.canvas-container.drop-arriving'])
-    assert.ok(block.includes(sel), `reduced motion drops ${sel}`);
+  // The class the CSS lifts (no scrollbars mid-flight, painted over the page): tests/ui/cssContracts/motion.test.js.
+  assert.equal(FLIP_ACTIVE_CLASS, 'flip-active');
 });

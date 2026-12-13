@@ -24,9 +24,9 @@ export const createTurnRunner = ({ sendBtn, inputEl, view, tray, renderResult, s
     syncClearBtn();
   };
 
-  // `preset` is an answer submitted by a §11 choice card rather than typed — it must not
-  // consume (or clear) whatever the user has half-written in the composer.
-  const send = async (preset, requeue = []) => {
+  // `preset` is an answer a §11 choice card submitted, or a turn sent again: the composer's half-written text
+  // stays. `from.card`: it is the card's picked labels (the model's words), kept through Retry and Resend.
+  const send = async (preset, requeue = [], from = {}) => {
     if (state.busy) { state.turnAbort?.abort(); return; }   // send button = STOP mid-turn
     const typedIn = preset != null;
     const text = typedIn ? String(preset).trim() : inputEl.value.trim();
@@ -43,18 +43,20 @@ export const createTurnRunner = ({ sendBtn, inputEl, view, tray, renderResult, s
     const userEl = addMsg('user', text || '(attached images)');
     // Resend re-sends the ORIGINAL turn — its typed text (not the placeholder) and
     // its drained attachments, which stay reachable here exactly like Retry's.
-    msgMeta.set(userEl, { text: text || '(attached images)', resendText: text, attachments });
+    const card = !!from?.card;
+    const again = (t, files) => send(t, files, { card });
+    msgMeta.set(userEl, { text: text || '(attached images)', resendText: text, attachments, ...(card ? { card } : {}) });
     setBusy(true);
     const thinking = addThinking();
     try {
       state.turnAbort = typeof AbortController !== 'undefined' ? new AbortController() : null;
-      const result = await state.controller.send(text, { attachments, signal: state.turnAbort?.signal });
+      const result = await state.controller.send(text, { attachments, signal: state.turnAbort?.signal, card });
       await prepareResult(result, attachments);
       thinking.remove();
       renderResult(result);
     } catch (err) {
       thinking.remove();
-      if (err?.name === 'AbortError') addRetry(addMsg('error', 'Stopped.'), text, send, attachments);
+      if (err?.name === 'AbortError') addRetry(addMsg('error', 'Stopped.'), text, again, attachments);
       else if (err instanceof LlmError && err.kind === 'truncated') addMsg('error', err.message);
       else if (err instanceof LlmError && err.kind === 'refusal') addMsg('error', `The model refused: ${err.message}`);
       else if (err instanceof LlmError && err.kind === 'disabled' && !isMissingSessionKey(err, state.llmSettings)) {
@@ -68,7 +70,7 @@ export const createTurnRunner = ({ sendBtn, inputEl, view, tray, renderResult, s
         if (isUnreachableError(err, state.llmSettings)) addConfigureCta(el);
         // Icon-only (the composer buttons' shape) — a labelled button inside the
         // bubble reads as part of the message.
-        addRetry(el, text, send, attachments);
+        addRetry(el, text, again, attachments);
       }
     } finally {
       state.turnAbort = null;

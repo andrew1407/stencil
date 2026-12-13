@@ -169,7 +169,6 @@ test('the close cross is struck out one stroke at a time', () => {
 
 test('a greyed control holds every glyph still: no design opts back in', () => {
   assert.deepEqual(Object.keys(MOTION.icons).filter((n) => 'whenDisabled' in MOTION.icons[n]), []);
-  assert.match(MOTION.trigger.disabled, /^EXCLUDED\./);
   assert.match(SECTION, /\):not\(:disabled\):not\(\[aria-disabled="true"\]\):hover/, 'the hover trigger skips a greyed control');
 });
 

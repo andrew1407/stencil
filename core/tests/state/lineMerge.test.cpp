@@ -3,6 +3,8 @@
 #include "doctest.h"
 
 #include <cmath>
+#include <cstdint>
+#include <unordered_set>
 #include "lineMerge.hpp"
 
 using namespace stencil::core;
@@ -94,4 +96,24 @@ TEST_CASE("mergeKeep keeps a line exactly when its lineDedupeKey is new") {
       CHECK(keep[i] == fresh);
     }
   }
+}
+
+TEST_CASE("spreadHash keeps hashes apart in their low word when only the high word differs") {
+  // What a 32-bit size_t keeps of a line hash whose last coordinate is a whole number.
+  std::unordered_set<std::uint32_t> low;
+  for (std::uint64_t i = 0; i < 50000; ++i) {
+    low.insert(static_cast<std::uint32_t>(spreadHash(0x9ae16a3b2f90404fULL ^ (i << 32))));
+  }
+  CHECK(low.size() > 49990);
+}
+
+TEST_CASE("mergeLines keeps every one of many lines that differ only in a whole-number coordinate") {
+  Lines server, local;
+  for (int i = 0; i < 4000; ++i) {
+    Line l = at(10, 20, "#111");
+    l.points.push_back({30, static_cast<double>(i)});
+    (i % 2 ? local : server).push_back(l);
+  }
+  local.push_back(server.front());   // the one true duplicate
+  CHECK(mergeLines(server, local).size() == 4000);
 }

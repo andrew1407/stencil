@@ -77,15 +77,15 @@ TEST_CASE("resizeCropFromCorner clamps to the image bounds") {
   CHECK(r.width / r.height == doctest::Approx(aspect));
 }
 
-TEST_CASE("resizeCropFromCorner anchors a different corner correctly") {
-  const double aspect = 1.0;  // square keeps the math obvious
-  CropRect cur{100, 100, 100, 100};
-  // Drag the top-left corner (0): bottom-right (200,200) is the anchor.
-  const auto r = resizeCropFromCorner(cur, 0, 150, 150, aspect, 1000, 1000);
-  CHECK(r.x + r.width == doctest::Approx(200.0));
-  CHECK(r.y + r.height == doctest::Approx(200.0));
-  CHECK(r.width == doctest::Approx(50.0));
-  CHECK(r.height == doctest::Approx(50.0));
+TEST_CASE("resizeCropFromCorner anchors the corner opposite each of the four, clamped to the image") {
+  const CropRect cur{100, 100, 100, 100};  // square: corner, cursor, then the rect's x, y and side
+  const double rows[][6] = {{0, 150, 150, 150, 150, 50}, {1, 150, 150, 100, 150, 50}, {2, 150, 150, 100, 100, 50},
+                            {3, 150, 150, 150, 100, 50}, {1, 999, -999, 100, 80, 120}, {3, -999, 999, 80, 100, 120}};
+  for (const auto& t : rows) {
+    const auto r = resizeCropFromCorner(cur, static_cast<int>(t[0]), t[1], t[2], 1.0, 220, 220);
+    CHECK(r.x == doctest::Approx(t[3])); CHECK(r.y == doctest::Approx(t[4]));
+    CHECK(r.width == doctest::Approx(t[5])); CHECK(r.height == doctest::Approx(t[5]));
+  }
 }
 
 TEST_CASE("moveCropClamped keeps the rectangle inside the image") {

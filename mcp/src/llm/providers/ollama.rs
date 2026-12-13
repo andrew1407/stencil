@@ -46,8 +46,11 @@ impl ProviderMapping for Ollama {
         "ollama"
     }
 
-    /// Reply text = `message.content`.
+    /// Reply text = `message.content`; `done_reason: "length"` is a truncation, never a reply.
     fn reply(&self, value: &Value, raw: &str, _pictured: bool) -> Result<String, ChatError> {
+        if value["done_reason"] == "length" {
+            return Err(ChatError::Truncated);
+        }
         value["message"]["content"]
             .as_str()
             .map(str::to_string)

@@ -63,7 +63,7 @@ public sealed class PromptService
     public const string BUSY_REPLY = "The assistant is busy right now — please try again in a moment.";
 
     // LlmExceptions bubble up — a truncated/refused reply is never parsed.
-    public async Task<PromptOutcome> PromptAsync(long userId, string text, LlmImage? image, CancellationToken ct = default)
+    public async Task<PromptOutcome> PromptAsync(long userId, string text, LlmImage? image, CancellationToken ct = default, bool typed = true)
     {
         // Full ⇒ busy NOW (the server's llmGate rule); the slot spans the whole turn, continuation
         // round included.
@@ -73,7 +73,7 @@ public sealed class PromptService
         }
         try
         {
-            return await gatedPromptAsync(userId, text, image, ct);
+            return await gatedPromptAsync(userId, text, image, typed, ct);
         }
         finally
         {
@@ -81,9 +81,9 @@ public sealed class PromptService
         }
     }
 
-    private async Task<PromptOutcome> gatedPromptAsync(long userId, string text, LlmImage? image, CancellationToken ct)
+    private async Task<PromptOutcome> gatedPromptAsync(long userId, string text, LlmImage? image, bool typed, CancellationToken ct)
     {
-        (PromptOutcome outcome, OpPlan? plan) = await roundAsync(userId, text, image, ct);
+        (PromptOutcome outcome, OpPlan? plan) = await roundAsync(userId, text, image, ct, typed);
         // §7 auto-continuation: a plan that LOADED a picture planned blind, so re-send ONCE with the fresh
         // image. A plan that drew a layout committed to its coordinates and is not continued.
         if (plan is null || !continuablePlan(plan)) return outcome;
@@ -92,7 +92,7 @@ public sealed class PromptService
         // ChatDocument.CONTINUATION_NOTE, so this writer and the §12.1 gate that refuses it can
         // never drift apart.
         string note = text + "\n\n" + ChatDocument.CONTINUATION_NOTE;
-        (PromptOutcome next, _) = await roundAsync(userId, note, fresh, ct);
+        (PromptOutcome next, _) = await roundAsync(userId, note, fresh, ct, typed: false);
         return next with
         {
             Warnings = [.. outcome.Warnings, .. next.Warnings],
@@ -105,16 +105,16 @@ public sealed class PromptService
     }
 
     private async Task<(PromptOutcome Outcome, OpPlan? Plan)> roundAsync(
-        long userId, string text, LlmImage? image, CancellationToken ct)
+        long userId, string text, LlmImage? image, CancellationToken ct, bool typed = true)
     {
         UserSession session = await _store.GetAsync(userId, ct);
         LlmImage? edgeMap = await _turns.BuildEdgeMapAsync(userId, session, image, ct);
         IReadOnlyList<ServerProjectInfo>? listings = await _turns.ListContextProjectsAsync(userId, session, ct);
         LlmChatRequest request = BuildTurn(userId, session, text, image, edgeMap, listings);
         LlmReply reply = await _llm.ChatAsync(request, ct);
-        (IReadOnlyList<ReplyPicture> pictures, int unreadable) = ReplyPicture.Settle(reply.Images, ProvidersAsset.ReplyImages.MaxSide);
+        (IReadOnlyList<ReplyPicture> pictures, int unreadable) = ReplyPicture.Settle(reply.Images, ProvidersAsset.ReplyImages);
         string dropped = PictureNames.DroppedNote(reply.DroppedImages + unreadable);
-        (PromptOutcome outcome, OpPlan? plan) = await planRoundAsync(userId, text, image, reply, ct);
+        (PromptOutcome outcome, OpPlan? plan) = await planRoundAsync(userId, text, image, reply, typed, ct);
         return (outcome with
         {
             Pictures = pictures,
@@ -124,11 +124,11 @@ public sealed class PromptService
 
     // §14: a reply of pictures alone has no plan to check.
     private async Task<(PromptOutcome Outcome, OpPlan? Plan)> planRoundAsync(
-        long userId, string text, LlmImage? image, LlmReply reply, CancellationToken ct)
+        long userId, string text, LlmImage? image, LlmReply reply, bool typed, CancellationToken ct)
     {
         if (reply.Images.Count > 0 && string.IsNullOrWhiteSpace(reply.Text))
         {
-            _history.RecordTurn(userId, text, image, reply.Text, reply.Text);
+            _history.RecordTurn(userId, text, image, reply.Text, reply.Text, typed);
             return (new PromptOutcome("", [], []), null);
         }
         OpPlanParseResult? parsed = null;
@@ -139,7 +139,7 @@ public sealed class PromptService
         finally
         {
             // Recorded even when the check fails, so a bad plan keeps the conversation coherent.
-            _history.RecordTurn(userId, text, image, reply.Text, parsed?.Plan is OpPlan shown && shown.Reply.Length > 0 ? shown.Reply : reply.Text);
+            _history.RecordTurn(userId, text, image, reply.Text, parsed?.Plan is OpPlan shown && shown.Reply.Length > 0 ? shown.Reply : reply.Text, typed);
         }
         if (parsed.Plan is not OpPlan plan)
         {
@@ -194,6 +194,9 @@ public sealed class PromptService
     public ChatDocument? BuildChatDocument(long userId) => _history.BuildChatDocument(userId);
 
     public int SeedHistory(long userId, ChatDocument doc) => _history.SeedHistory(userId, doc);
+
+    // §10's echo guard: `value` stands as a whole word in a turn this user typed in this session.
+    public bool UserWrote(long userId, string value) => _history.UserWrote(userId, value);
 
     // Contract prose, not a bullet, so it comes from the shared asset.
     private static string BotOpsFooter => SystemPromptAsset.Text("botOpsFooter");

@@ -2,6 +2,7 @@
 // Shared ground (helpers, the loaded window, the motion pins) is in MainWindow.gui.hpp.
 #include "../../MainWindowMenu.gui.hpp"
 #include "motionPrefs.hpp"
+#include "keySeq.hpp"
 
 class MainWindowGuiTest : public QObject {
   Q_OBJECT
@@ -95,13 +96,21 @@ class MainWindowGuiTest : public QObject {
     QVERIFY2(dustOnClose, "no dust while our own guard closed the submenu");
     QVERIFY2(dustOnSecondOpen, "no dust replayed on the second open of the same submenu");
   }
-  // hotkeysConfig.json spells zoom as "Alt+ArrowUp"/"Alt+ArrowDown", which QKeySequence cannot parse
-  // raw: the actions must still carry the chords, as the browser binds them.
-  void zoomActionsCarryTheConfigArrowChords() {
+  // Every hotkeysConfig.json id the window binds to an action carries that id's default chord, in the
+  // config's own spelling made Qt's ("Alt+ArrowUp" is no QKeySequence until keySeq.hpp maps it).
+  void everyBoundActionCarriesItsConfigChord() {
     MainWindow win(nullptr, /*restoreLast=*/false);
-    QVERIFY(win.acts.zoomIn && win.acts.zoomOut);
-    QCOMPARE(win.acts.zoomIn->shortcut(), QKeySequence("Alt+Up"));
-    QCOMPARE(win.acts.zoomOut->shortcut(), QKeySequence("Alt+Down"));
+    QVERIFY(win.acts.zoomIn && win.keys.actions.value("zoomIn") == win.acts.zoomIn);
+    QStringList wrong;
+    for (const QString& id : win.keys.order) {
+      QAction* act = win.keys.actions.value(id);
+      if (!act) continue;
+      // platformizeSeq: on macOS a Delete chord binds Backspace (browser platformizeCombo).
+      const QKeySequence want(stencil::gui::qtKeySeq(stencil::gui::platformizeSeq(win.keys.defaults.value(id))));
+      if (act->shortcut() != want) wrong << QStringLiteral("%1: %2, not %3").arg(id, act->shortcut().toString(), want.toString());
+    }
+    QVERIFY2(wrong.isEmpty(), qPrintable(wrong.join("; ")));
+    QCOMPARE(win.acts.zoomIn->shortcut(), QKeySequence("Alt+Up"));   // the arrow spelling, mapped
   }
   // Shift+F10 (shared hotkeysConfig contextMenu) opens the canvas context menu from the keyboard: under
   // the pointer while it rests over the viewport, else at the viewport's centre, as the browser does.

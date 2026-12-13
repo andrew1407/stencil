@@ -97,7 +97,12 @@ class Line:
 
 def _caps() -> tuple[int, int, int]:
   """(lines, points per line, points in all): core's caps, constants.json LIMITS."""
-  return get_core().layout_caps()
+  return get_core().layout_caps()[:3]
+
+
+def _bytes_max() -> int:
+  """LIMITS.layoutBytesMax, from core: a layout document past it is refused unread."""
+  return get_core().layout_caps()[3]
 
 
 def _read_lines(raw: Any) -> list[Line]:
@@ -202,7 +207,10 @@ class Layout:
 
   @classmethod
   def from_json(cls, text: str) -> "Layout":
-    """Parse a layout from a JSON string (tolerant of missing fields)."""
+    """Parse a layout from a JSON string (tolerant of missing fields); ValueError for text that is
+    no JSON, or more UTF-8 bytes than LIMITS.layoutBytesMax (refused unread)."""
+    if len(text) > _bytes_max() // 4 and len(text.encode("utf-8", "surrogatepass")) > _bytes_max():
+      raise ValueError("layout is larger than LIMITS.layoutBytesMax (%d bytes)" % _bytes_max())
     return cls.from_dict(json.loads(text))
 
   @classmethod

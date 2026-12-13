@@ -40,7 +40,8 @@ namespace {
       done = true;
       if (auto* d = qobject_cast<QDialog*>(dlg)) d->reject(); else if (dlg) dlg->close();
     });
-    QTimer::singleShot(16000, [] { if (QWidget* stuck = QApplication::activeModalWidget()) stuck->close(); });
+    QObject safety;
+    QTimer::singleShot(16000, &safety, [] { if (QWidget* stuck = QApplication::activeModalWidget()) stuck->close(); });
     if (act) act->trigger();
     waitUntil([&] { return done; }, 17000);
     pumpFor(200);
@@ -72,7 +73,8 @@ void MainWindowGuiTest::openImageUrlShot(MainWindow& win, const ShotSet& shots) 
     if (dlg->cropPage) dlg->cropPage->setChecked(false);
     dlg->act.here->click();
   });
-  QTimer::singleShot(50000, [] { if (QWidget* stuck = QApplication::activeModalWidget()) stuck->close(); });
+  QObject safety;
+  QTimer::singleShot(50000, &safety, [] { if (QWidget* stuck = QApplication::activeModalWidget()) stuck->close(); });
   win.parts.sourceOpener.openImage();
   waitUntil([&] { return done; }, 52000);
   if (shots.has("open-from-url")) {

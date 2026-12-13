@@ -76,14 +76,12 @@ test "verbOf / actionOf: session verbs vs transforms" {
     try testing.expect(verbOf("p").? == .prompt);
     try testing.expect(verbOf("llm").? == .llm);
     try testing.expect(verbOf("chat").? == .chat); // §12 chat persistence toggle
-    try testing.expect(verbOf("paste").? == .paste); // /p stays distinct from /paste
 
     // Delete a local .stencil project file (and its aliases); not shadowed by drop/keywords-del.
     try testing.expect(verbOf("delete").? == .delete);
     try testing.expect(verbOf("del").? == .delete);
     try testing.expect(verbOf("remove").? == .delete);
     try testing.expect(verbOf("rm").? == .delete);
-    try testing.expect(verbOf("drop").? == .drop); // still distinct from delete
 
     // /format is a session verb (page format), not a transform.
     try testing.expect(verbOf("format").? == .format);

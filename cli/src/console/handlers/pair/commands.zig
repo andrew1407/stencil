@@ -73,29 +73,31 @@ fn invite(session: *Session, io: std.Io, word: []const u8) !void {
     if (a == .view) logo.print(msg.pair_invite_viewer, .{});
 }
 
-// `/pair access <n> view|edit`: what guest n of the status's list may do from now on (§6b).
+// A guest is named by its verification code (§8), which stays its own while others join and leave.
+fn guestCode(word: []const u8) ?[]const u8 {
+    if (word.len != pair.config.verify_digits) return null;
+    for (word) |c| if (!std.ascii.isDigit(c)) return null;
+    return word;
+}
+
+// `/pair access <verification code> view|edit`: what that guest may do from now on (§6b).
 fn access(session: *Session, arg: []const u8) void {
     var it = std.mem.tokenizeAny(u8, arg, " \t");
-    const n = std.fmt.parseInt(usize, it.next() orelse "", 10) catch return logo.err(msg.pair_usage, .{});
+    const code = guestCode(it.next() orelse "") orelse return logo.err(msg.pair_usage, .{});
     const a = std.meta.stringToEnum(pair.config.Access, it.next() orelse "") orelse return logo.err(msg.pair_usage, .{});
     const p = session.pair.pairing orelse return logo.err(msg.pair_not_pairing, .{});
-    if (!p.guestAccess(n, a)) return logo.err(msg.pair_no_such_guest, .{n});
-    logo.print(msg.pair_access_set, .{ n, accessWord(a) });
+    const g = p.guestAccess(code, a) orelse return logo.err(msg.pair_no_such_guest, .{code});
+    logo.print(msg.pair_access_set, .{ g.name(), code, boundary.roleOf(a) });
 }
 
-// `/pair remove <n>`: guest n of the status's list leaves alone (§5 `bye removed`); the others stay.
+// `/pair remove <verification code>`: that guest leaves alone (§5 `bye removed`); the others stay.
 fn remove(session: *Session, arg: []const u8) void {
-    const n = std.fmt.parseInt(usize, std.mem.trim(u8, arg, " \t"), 10) catch return logo.err(msg.pair_usage, .{});
+    const code = guestCode(std.mem.trim(u8, arg, " \t")) orelse return logo.err(msg.pair_usage, .{});
     const p = session.pair.pairing orelse return logo.err(msg.pair_not_pairing, .{});
-    const st = p.status();
-    if (n == 0 or n > st.guests().len or !p.removeGuest(n)) return logo.err(msg.pair_no_such_guest, .{n});
+    const g = p.removeGuest(code) orelse return logo.err(msg.pair_no_such_guest, .{code});
     // Said here with its name, so the boundary's count does not say it again.
-    session.pair.peers_seen = st.guests().len - 1;
-    logo.print(msg.pair_guest_removed, .{ st.guests()[n - 1].name(), st.guests().len - 1 });
-}
-
-fn accessWord(a: pair.config.Access) []const u8 {
-    return if (a == .view) "a viewer" else "an editor";
+    session.pair.peers_seen = p.status().guests().len;
+    logo.print(msg.pair_guest_removed, .{ g.name(), session.pair.peers_seen });
 }
 
 fn accept(session: *Session, code: []const u8) !void {
@@ -134,7 +136,7 @@ fn status(session: *Session) void {
         .joined => logo.print(msg.pair_status_joined, .{ st.peerName(), if (st.access == .view) "viewer" else "editor" }),
         .hosting => {
             logo.print(msg.pair_status_host, .{ p.name(), st.guests().len, st.invites_open, if (session.pair.lead) "on" else "off" });
-            for (st.guests(), 1..) |*g, n| logo.print(msg.pair_status_guest_row, .{ n, g.name(), if (g.access == .view) "viewer" else "editor", if (g.has_verification) &g.verification else "—" });
+            for (st.guests()) |*g| logo.print(msg.pair_status_guest_row, .{ g.name(), if (g.access == .view) "viewer" else "editor", if (g.has_verification) &g.verification else "—" });
         },
     }
 }
@@ -142,6 +144,7 @@ fn status(session: *Session) void {
 fn lead(session: *Session, arg: []const u8) void {
     if (std.ascii.eqlIgnoreCase(arg, "on")) session.pair.lead = true else if (std.ascii.eqlIgnoreCase(arg, "off")) session.pair.lead = false else if (arg.len != 0) return logo.err(msg.pair_usage, .{});
     logo.print(msg.pair_lead_state, .{if (session.pair.lead) "on" else "off"});
+    session.pair.failed_mark = 0;
     if (session.pair.pairing) |p| share.lead(session, p);
 }
 

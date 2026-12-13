@@ -3,6 +3,7 @@
 // drift, the glyphs worn under the look, the overlay and its logoStage row.
 #include "../../../src/support/creed/config.hpp"
 #include "../../../src/support/creed/field.hpp"
+#include "../../../src/support/creed/frames.hpp"
 #include "../../../src/support/creed/icons.hpp"
 #include "../../../src/support/creed/rules.hpp"
 #include "../../../src/support/creed/horizon.hpp"
@@ -21,13 +22,18 @@
 #include <QApplication>
 #include <algorithm>
 #include <QCryptographicHash>
+#include <QElapsedTimer>
+#include <QMainWindow>
 #include <QPainter>
 #include <QRegularExpression>
+#include <QThread>
 #include <cstdio>
 
 #include "../../../src/support/menu/menuDangerRow.hpp"
 
 #include "../../support/check.hpp"
+
+void creedSeaKeepsItsBeat(QApplication& app);   // creedBeat.headless.cpp
 
 using namespace stencil::support;
 using stencil::support::runes::num;
@@ -169,6 +175,24 @@ int main(int argc, char** argv) {
           "the idle card's kept glyph: the same per state and ratio, another hot or on another screen");
     check(skinLook().idleFace(true, 22, 2.0, 60)->glyph != idle(true, 2.0) && skinLook().idleFace(true, 22, 2.0, 1000)->glyph == idle(true, 2.0),
           "hovered, the card's glyph plays its motion (the ridge drawing on) and lands on its rest");
+    {
+      QMainWindow shell;
+      shell.resize(320, 200);
+      shell.show();
+      const auto shot = [&] {
+        QImage img(shell.size(), QImage::Format_ARGB32_Premultiplied);
+        shell.render(&img);
+        return img;
+      };
+      QElapsedTimer beats;
+      beats.start();
+      while (beats.elapsed() < 150) app.processEvents(QEventLoop::AllEvents, 10);
+      const QImage first = shot();
+      QThread::msleep(80);   // the clock runs on; no beat comes without the event loop
+      check(creedFrames() && creedFrames()->isMoving() && shot() == first,
+            "a repaint between two beats shows the beat on screen: the sea's kept frame, not one more for the clock");
+    }
+    creedSeaKeepsItsBeat(app);
     applyCreedLook(false);
     setSkin(Skin::DEFAULT);
     check(creedSeaCount() == 0, "off, the sea and its sprites are let go");

@@ -137,7 +137,7 @@ namespace stencil::gui {
 
     Settings loadSettings();
     void saveSettings(const Settings& s);
-    // The skin on at the last quit ("" | "webcore" | "aqua" | "retrowave" | "vice" | "destiny" | "creed" | "playstencil" | "feelstencil"); `scenes` {skin: {id, version}} (skin/scene.js).
+    // The skin word on at the last quit as stored ("" = none, support::skinNamed reads it); `scenes` {skin: {id, version}} (skin/scene.js).
     QString loadSkin(QJsonObject* scenes = nullptr);
     void saveSkin(const QString& name, const QJsonObject* scenes = nullptr);
 

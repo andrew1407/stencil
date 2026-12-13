@@ -16,12 +16,10 @@ int main(int argc, char** argv) {
   QCoreApplication app(argc, argv);
   const QSize win(1200, 800);
 
-  // ── Defaults: the mode starts off, and remembers the chrome as shown.
+  // ── Defaults: with nothing captured yet, an exit restores the chrome as shown.
   {
     FullscreenController fs;
-    check(!fs.active && !fs.barsShown && !fs.panelShown, "a fresh controller is not in fullscreen");
     check(fs.wasToolbars && fs.wasPanel, "with nothing captured yet, exit restores both");
-    check(fs.zoomWaits == 0 && !fs.zoomFromViewport.isValid(), "no zoom hand-off is pending");
   }
 
   // ── Keep-zones: measured from the revealed widget, with a floor.

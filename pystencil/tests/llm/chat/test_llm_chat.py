@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import unittest
 
 from pystencil.llm import (
@@ -12,6 +13,7 @@ from pystencil.llm import (
   MAX_HISTORY,
   OpPlan,
 )
+from tests import _PKG_ROOT
 from tests.helpers.stubs import _StubClient, _plan_json
 from tests.helpers.nativecase import needs_core
 
@@ -104,12 +106,8 @@ class ChatSystemAndTransientTest(unittest.TestCase):
   transient images that ride the current turn only, never the replay."""
 
   def test_edge_map_suffix_is_the_contract_sentence(self):
-    self.assertEqual(
-      EDGE_MAP_SUFFIX,
-      "The second attached image is an edge-map render of the working image "
-      "at the same pixel coordinates: use it to place outline points on real "
-      "edges.",
-    )
+    canon = _PKG_ROOT.parent / "common" / "config" / "llm" / "systemPrompt.json"
+    self.assertEqual(EDGE_MAP_SUFFIX, json.loads(canon.read_text(encoding="utf-8"))["edgeMapSentence"])
 
   @needs_core
   def test_system_override_is_per_call_only(self):

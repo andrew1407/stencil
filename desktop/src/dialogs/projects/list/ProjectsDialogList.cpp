@@ -19,6 +19,31 @@
 #include <memory>
 namespace stencil::gui {
 
+  namespace {
+    // The row held by a drag, found again by its id and server: a listing landing mid-drag rebuilds the rows.
+    QListWidgetItem* rowOf(QListWidget* list, const QPair<QString, QString>& held) {
+      for (int i = 0; i < list->count(); ++i) {
+        QListWidgetItem* it = list->item(i);
+        if (!it->data(Qt::UserRole).isNull() && it->data(Qt::UserRole).toString() == held.first &&
+            it->data(Qt::UserRole + 1).toString() == held.second)
+          return it;
+      }
+      return nullptr;
+    }
+    // The manual order after moving row `from` to `to` (clamped), blank keys dropped.
+    QStringList movedOrder(QVector<QString> keys, int from, int to) {
+      const int n = keys.size();
+      if (to < 0) to = 0;
+      if (to >= n) to = n - 1;
+      const QString moved = keys[from];
+      keys.remove(from);
+      keys.insert(to, moved);
+      QStringList order;
+      for (const auto& k : keys) if (!k.isEmpty()) order << k;
+      return order;
+    }
+  }  // namespace
+
   void ProjectsDialog::buildProjectList() {
     auto* reList = new ReorderableListWidget(this);
     list = reList;
@@ -28,30 +53,19 @@ namespace stencil::gui {
     auto* header = new ProjectDragMenu(findChild<QLabel*>(QStringLiteral("modalTitle")),
                                        findChild<QPushButton*>(QStringLiteral("modalClosePill")), this);
     auto held = std::make_shared<QPair<QString, QString>>();
-    const auto heldItem = [this, held]() -> QListWidgetItem* {
-      for (int i = 0; i < list->count(); ++i) {
-        QListWidgetItem* it = list->item(i);
-        if (!it->data(Qt::UserRole).isNull() && it->data(Qt::UserRole).toString() == held->first &&
-            it->data(Qt::UserRole + 1).toString() == held->second)
-          return it;
-      }
-      return nullptr;
-    };
+    const auto heldItem = [this, held] { return rowOf(list, *held); };
     header->openMenu = [this, heldItem](const QPoint& at, const QPoint& from) { return showRowMenu(heldItem(), at, &from); };
-    reList->onReorder = [this, header](int from, int to) {
+    // The drag loop's row index dates from the press; a listing landing mid-drag rebuilds the rows,
+    // so both releases act on the held row found again by its id and server.
+    reList->onReorder = [this, header, heldItem](int from, int to) {
       if (header->claimed()) return;
+      QListWidgetItem* it = heldItem();
+      if (!it) return;
+      from = list->row(it);
       const int n = list->count();
       if (from < 0 || from >= n) return;
       QVector<QString> keys(n);
-      for (int i = 0; i < n; ++i) keys[i] = rowKeyAt(i);
-      if (to < 0) to = 0;
-      if (to >= n) to = n - 1;
-      const QString moved = keys[from];
-      keys.remove(from);
-      keys.insert(to, moved);
-      QStringList order;
-      for (const auto& k : keys) if (!k.isEmpty()) order << k;
-      g_projectsManualOrder = order;
+      g_projectsManualOrder = movedOrder(keys, from, to);
       g_projectsSortMode = QStringLiteral("manual");
       if (sortCombo) { const int mi = sortCombo->findData(g_projectsSortMode); if (mi >= 0) { QSignalBlocker b(sortCombo); sortCombo->setCurrentIndex(mi); } }
       refresh();
@@ -82,25 +96,8 @@ namespace stencil::gui {
         if (menu) menu->deleteLater();
       });
     };
-    // New-window + Remove are LOCAL-only (mirrors the ⋯ menu).
-    reList->onDragOut = [this, header](int rowIdx) {
-      if (header->claimed()) return;
-      const auto zone = dragZones ? dragZones->zoneAt(QCursor::pos()) : ProjectDragZones::Zone::NONE;
-      if (zone == ProjectDragZones::Zone::NONE) return;
-      QListWidgetItem* it = list->item(rowIdx);
-      if (!it || it->data(Qt::UserRole).isNull()) return;
-      list->setCurrentItem(it);
-      const bool remote = !it->data(Qt::UserRole + 1).toString().isEmpty();
-      typedef ProjectDragZones::Zone Zone;
-      // Open's confirm is shown by MainWindow AFTER the dialog closes — inside the drag release it was dismissed.
-      if (zone == Zone::HERE) {
-        openSelected();
-      } else if (zone == Zone::NEW_WINDOW) {
-        if (remote) openSelected();
-        else openSelectedInNewWindow();
-      } else if (zone == Zone::REMOVE) {
-        if (!remote) deleteSelected();
-      }
+    reList->onDragOut = [this, header, heldItem](int) {
+      if (!header->claimed()) dropHeldRow(heldItem());
     };
     list->setObjectName("projectsList");
     list->setIconSize(QSize(56, 56));
@@ -120,6 +117,25 @@ namespace stencil::gui {
             });
     barSlot->addWidget(list, 1);
     refresh();
+  }
+
+  // A row released over a drop zone; New-window + Remove are LOCAL-only (mirrors the ⋯ menu). A held
+  // row gone from a list rebuilt mid-drag (null) acts on nothing.
+  void ProjectsDialog::dropHeldRow(QListWidgetItem* it) {
+    const auto zone = dragZones ? dragZones->zoneAt(QCursor::pos()) : ProjectDragZones::Zone::NONE;
+    if (zone == ProjectDragZones::Zone::NONE || !it || it->data(Qt::UserRole).toString().isEmpty()) return;
+    list->setCurrentItem(it);
+    const bool remote = !it->data(Qt::UserRole + 1).toString().isEmpty();
+    typedef ProjectDragZones::Zone Zone;
+    // Open's confirm is shown by MainWindow AFTER the dialog closes — inside the drag release it was dismissed.
+    if (zone == Zone::HERE) {
+      openSelected();
+    } else if (zone == Zone::NEW_WINDOW) {
+      if (remote) openSelected();
+      else openSelectedInNewWindow();
+    } else if (zone == Zone::REMOVE) {
+      if (!remote) deleteSelected();
+    }
   }
 
   void ProjectsDialog::wireRowGestures() {
@@ -159,7 +175,7 @@ namespace stencil::gui {
     auto* clearAllBtn = new QPushButton("Clear All", this);
     this->clearAllBtn = clearAllBtn;
     clearAllBtn->setObjectName("dangerButton");
-    clearAllBtn->setIcon(labelIcon("trash", modalCtaInk("--danger"), 15));
+    setCtaIcon(clearAllBtn, "trash", 15, "--danger");
     clearAllBtn->setToolTip("Remove all local projects (server projects are not affected)");
     row->addWidget(blankBtn);
     row->addWidget(newBtn);

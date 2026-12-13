@@ -42,9 +42,8 @@ test('toggleChatSide flips — a same-session load agrees', async () => {
 });
 
 test('applyChatSide stamps the class the CSS swap rules key off, only when swapped', async () => {
-  const { applyChatSide, CHAT_SIDE_NORMAL, CHAT_SIDE_SWAPPED, CHAT_SWAPPED_CLASS } =
+  const { applyChatSide, CHAT_SIDE_NORMAL, CHAT_SIDE_SWAPPED } =
     await import('../../../js/ui/chat/layoutPrefs.js?prefs4');
-  assert.strictEqual(CHAT_SWAPPED_CLASS, 'chat-swapped');
   const classes = new Set();
   const el = { classList: { toggle: (c, on) => { on ? classes.add(c) : classes.delete(c); } } };
   applyChatSide(el, CHAT_SIDE_SWAPPED);

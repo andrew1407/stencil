@@ -1,4 +1,5 @@
 #include "DocumentPersistence.hpp"
+#include "MediaLoader.hpp"   // decodeCapped
 #include "ProjectHost.hpp"
 #include "fileStore.hpp"
 #include "fileBytes.hpp"
@@ -71,7 +72,7 @@ namespace stencil::gui {
     // Decoded on the pool; a link that moved on meanwhile drops the result.
     const QString link = hooks.fileSync()->linkedPath();
     hooks.decode(
-        [image = pf.imageBytes] { return QImage::fromData(image); },
+        [image = pf.imageBytes] { return decodeCapped(image); },
         [this, link, text, merge, pf](const QImage& img) {
           if (img.isNull() || hooks.fileSync()->linkedPath() != link) return;
           QJsonObject layout = pf.layout;

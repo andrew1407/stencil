@@ -1,24 +1,10 @@
       /* ── Tiles (browser css/retrowave/tiles.css): every button and selector a dark tile edged in a neon tube, its
          glyph lit in the same light. The tile, its tube and its light are painted under the control (frames.cpp);
          the sheet keeps the geometry and the words. ── */
-      QToolButton, QToolButton:pressed, QToolButton:checked, QToolButton:disabled, QToolButton:checked:disabled,
-      QToolButton[zoomFit="true"], QToolButton#controlsPill, QToolButton#controlsPill:pressed, QToolButton#drawFaceBtn,
-      QToolButton[nameAffordance="true"], QToolButton[nameAffordance="true"]:pressed, QToolButton[nameAffordance="true"][open="true"],
-      QToolButton[nameAffordance="true"]:disabled, QToolButton[chatAccent="true"], QToolButton[chatAccent="true"]:pressed,
-      QToolButton[chatAccent="true"]:disabled, QToolButton[toolFill="accent"], QToolButton[toolFill="accent"]:pressed,
-      QToolButton[toolFill="danger"], QToolButton[toolFill="danger"]:pressed, QToolButton[toolFill="accent"]:disabled,
-      QToolButton[toolFill="danger"]:disabled, QToolButton[drawToggle="idle"], QToolButton[drawToggle="idle"]:pressed,
-      QToolButton[drawToggle="on"], QToolButton[drawToggle="on"]:pressed, QToolButton[drawToggle="idle"]:disabled,
-      QToolButton[drawToggle="on"]:disabled, QToolButton[toolGhostBox="true"], QToolButton[toolGhostBox="true"]:pressed,
-      QToolButton[toolGhostBox="true"]:checked, QToolButton[toolGhostBox="true"]:disabled,
-      QToolButton[toolGhostBox="true"]:checked:disabled {
+      %NEON_TOOLS% {
         color: %RW_INK%; background: transparent; border: 2px solid transparent; border-radius: 8px;
       }
-      QPushButton, QPushButton:pressed, QPushButton[accentCta="true"], QPushButton:disabled,
-      QPushButton[accentCta="true"]:disabled, QPushButton[successCta="true"], QPushButton[successCta="true"]:disabled,
-      QPushButton#dangerButton, QPushButton[dangerCta="true"], QPushButton#dangerButton:disabled,
-      QPushButton[dangerCta="true"]:disabled, QPushButton[primaryCta="true"], QPushButton[modalDangerGhost="true"],
-      QPushButton#chatSuggestChip, QPushButton#oiChooseBtn, QPushButton#cropAlbumBtn {
+      %NEON_PUSHES% {
         color: %RW_A%; background: transparent; border: 2px solid transparent; border-radius: 8px;
       }
       QPushButton#chatSuggestChip { border-width: 1px; }   /* cards.css .chat-suggest: a 1px rim */
@@ -27,9 +13,7 @@
       QPushButton[primaryCta="true"], QPushButton:pressed, QToolButton:checked, QToolButton[drawToggle="on"] { color: %RW_INK%; }
       QPushButton#dangerButton, QPushButton[dangerCta="true"], QToolButton[toolFill="danger"] { color: %RW_DANGER%; }
       QToolButton#controlsPill { color: %RW_A%; border-radius: 14px; }   /* topbar.css: the pill, its words in the neon */
-      QToolButton:disabled, QPushButton:disabled, QPushButton[accentCta="true"]:disabled, QPushButton[successCta="true"]:disabled,
-      QPushButton#dangerButton:disabled, QPushButton[dangerCta="true"]:disabled, QToolButton[toolFill="accent"]:disabled,
-      QToolButton[toolFill="danger"]:disabled, QToolButton[drawToggle="idle"]:disabled { color: %RW_DEAD%; }
+      %NEON_DEAD% { color: %RW_DEAD%; }
       /* A selector's words burn in its neon, as tiles.css lights a select (the custom trigger's --rw-c). */
       QComboBox:!editable, QComboBox:!editable:disabled {
         color: %RW_A%; background: transparent; border: 2px solid transparent; border-radius: 8px; padding: 5px 24px 5px 10px;

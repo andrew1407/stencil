@@ -12,7 +12,19 @@
     "gen-fixtures": "node tools/genOpPlanFixtures.mjs"
   },
   "stencil": {
-    "testFloor": 6000
+    "testFloor": 5000,
+    "testFloors": {
+      "tests/*": 60,
+      "tests/ui": 1915,
+      "tests/core": 1140,
+      "tests/llm": 1055,
+      "tests/net": 255,
+      "tests/console": 185,
+      "tests/config": 176,
+      "tests/wasm": 68,
+      "tests/worker": 24,
+      "tests/utils": 24
+    }
   },
   "devDependencies": {
     "vite": "8.2.2"

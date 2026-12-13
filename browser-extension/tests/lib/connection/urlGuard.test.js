@@ -49,64 +49,28 @@ test('a trailing-dot host is the same host: loopback unlocks it, a public name s
   assert.equal(isAllowedImageUrl('http://127.0.0.1./x.png'), false, 'the URL parser drops the dot of an IPv4');
 });
 
-test('loopback literals are blocked (127/8, ::1, bracketed)', () => {
-  for (const url of [
-    'http://127.0.0.1/x.png',
-    'http://127.1.2.3/x.png',
-    'http://[::1]/x.png',
-    'http://[::1]:9000/x.png',
-  ]) assert.equal(isAllowedImageUrl(url), false, url);
-});
-
-test('WHATWG-normalised IPv4 spellings of loopback are blocked too', () => {
-  // new URL() canonicalises these to 127.0.0.1 before the guard sees them.
-  assert.equal(isAllowedImageUrl('http://0x7f.0.0.1/x.png'), false);
-  assert.equal(isAllowedImageUrl('http://2130706433/x.png'), false);
-});
-
-test('private ranges are blocked (10/8, 172.16/12, 192.168/16)', () => {
-  for (const url of [
-    'http://10.0.0.5/x.png',
-    'http://172.16.0.1/x.png',
-    'http://172.31.255.255/x.png',
-    'http://192.168.1.10/x.png',
-  ]) assert.equal(isAllowedImageUrl(url), false, url);
-  // Just outside 172.16/12 is public.
-  assert.equal(isAllowedImageUrl('http://172.15.0.1/x.png'), true);
-  assert.equal(isAllowedImageUrl('http://172.32.0.1/x.png'), true);
-});
-
-test('link-local and the metadata IP are blocked', () => {
-  assert.equal(isAllowedImageUrl('http://169.254.169.254/latest/meta-data/'), false);
-  assert.equal(isAllowedImageUrl('http://169.254.0.7/x.png'), false);
-  assert.equal(isAllowedImageUrl('http://[fe80::1]/x.png'), false);
-  assert.equal(isAllowedImageUrl('http://[FE80::a:b]/x.png'), false);
-});
-
-test('the reserved/documentation classes the CLI and desktop guards block are blocked too', () => {
-  for (const host of ['192.0.0.1', '192.0.2.7', '198.18.0.1', '198.19.255.1', '198.51.100.4',
-    '203.0.113.9', '224.0.0.1', '240.0.0.1', '255.255.255.255', '[fec0::1]']) {
-    assert.equal(isAllowedImageUrl(`http://${host}/x.png`), false, host);
-  }
-});
-
-test('CGNAT, ULA, and unspecified are blocked', () => {
-  assert.equal(isAllowedImageUrl('http://100.64.0.1/x.png'), false);
-  assert.equal(isAllowedImageUrl('http://100.127.9.9/x.png'), false);
-  assert.equal(isAllowedImageUrl('http://100.63.0.1/x.png'), true);   // below CGNAT
-  assert.equal(isAllowedImageUrl('http://100.128.0.1/x.png'), true);  // above CGNAT
-  assert.equal(isAllowedImageUrl('http://[fc00::1]/x.png'), false);
-  assert.equal(isAllowedImageUrl('http://[fdab:1::2]/x.png'), false);
-  assert.equal(isAllowedImageUrl('http://0.0.0.0/x.png'), false);
-  assert.equal(isAllowedImageUrl('http://[::]/x.png'), false);
-});
-
-test('IPv4-mapped IPv6 is checked as its embedded IPv4', () => {
-  // new URL() re-serialises ::ffff:10.0.0.1 in hex-group form; both spellings block.
-  assert.equal(isAllowedImageUrl('http://[::ffff:10.0.0.1]/x.png'), false);
-  assert.equal(isAllowedImageUrl('http://[::ffff:a00:1]/x.png'), false);
-  assert.equal(isAllowedImageUrl('http://[::ffff:127.0.0.1]/x.png'), false);
-  assert.equal(isAllowedImageUrl('http://[::ffff:808:808]/x.png'), true);   // 8.8.8.8
+// Address literals by class. common/fixtures/net/hosts.json holds the canonical rows
+// (hostCorpus.test.js walks them through this guard); these are the spellings beside them.
+const LITERALS = [
+  ['loopback, 127/8 and a ported ::1', false, ['127.1.2.3', '[::1]:9000']],
+  ['a hex IPv4 the URL parser canonicalises to loopback', false, ['0x7f.0.0.1']],
+  ['private 10/8 and 192.168/16', false, ['10.0.0.5', '192.168.1.10']],
+  ['just below 172.16/12', true, ['172.15.0.1']],
+  ['link-local beside the metadata address', false, ['169.254.0.7']],
+  ['reserved and documentation ranges', false, ['192.0.0.1', '192.0.2.7', '198.19.255.1', '198.51.100.4']],
+  ['inside CGNAT', false, ['100.127.9.9']],
+  ['either side of CGNAT', true, ['100.63.0.1', '100.128.0.1']],
+  ['IPv4-mapped, dotted', false, ['[::ffff:10.0.0.1]']],
+  ['IPv4-mapped public', true, ['[::ffff:808:808]']],
+  // Each routes to the IPv4 it carries, so the IPv4 decides: compatible, NAT64, 6to4.
+  ['IPv6 embedding a private, loopback or metadata IPv4', false, ['[::7f00:1]', '[::10.0.0.1]', '[64:ff9b::10.0.0.1]',
+    '[64:ff9b::a9fe:a9fe]', '[64:ff9b::c0a8:101]', '[2002:a00:1::1]', '[2002:a9fe:a9fe::]', '[2002:c0a8:101:5::9]', '[2002::]']],
+  ['NAT64 embedding a public IPv4, dotted', true, ['[64:ff9b::8.8.8.8]']],
+  ['the local-use NAT64 prefix 64:ff9b:1::/48, whatever it carries', false, ['[64:ff9b:1::808:808]', '[64:ff9b:1:abcd::1]']],
+];
+test('address literals are judged by the range they fall in, however they are spelled', () => {
+  for (const [why, allowed, hosts] of LITERALS)
+    for (const host of hosts) assert.equal(isAllowedImageUrl(`http://${host}/x.png`), allowed, `${why}: ${host}`);
 });
 
 test('allowSameHostAs permits the scanned page\'s OWN origin (any private class)', () => {
@@ -161,23 +125,6 @@ test('allowLoopback permits loopback ONLY (explicit-user URLs)', () => {
   assert.equal(isAllowedImageUrl('http://10.0.0.5/x.png', allow), false);
   assert.equal(isAllowedImageUrl('http://169.254.169.254/x.png', allow), false);
   assert.equal(isAllowedImageUrl('http://[fe80::1]/x.png', allow), false);
-});
-
-// Each of these routes to the IPv4 it carries, so the IPv4 decides: a public one passes.
-test('IPv6 forms that embed an IPv4 are checked as that IPv4 (compatible, NAT64, 6to4)', () => {
-  for (const host of ['[::127.0.0.1]', '[::7f00:1]', '[::10.0.0.1]', '[::a9fe:a9fe]',
-    '[64:ff9b::10.0.0.1]', '[64:ff9b::7f00:1]', '[64:ff9b::a9fe:a9fe]', '[64:ff9b::c0a8:101]',
-    '[2002:7f00:1::]', '[2002:a00:1::1]', '[2002:a9fe:a9fe::]', '[2002:c0a8:101:5::9]', '[2002::]']) {
-    assert.equal(isAllowedImageUrl(`http://${host}/x.png`), false, host);
-  }
-  for (const host of ['[64:ff9b::808:808]', '[64:ff9b::8.8.8.8]', '[2002:808:808::1]']) {
-    assert.equal(isAllowedImageUrl(`http://${host}/x.png`), true, host);
-  }
-});
-
-test('the local-use NAT64 prefix 64:ff9b:1::/48 is refused whatever it carries', () => {
-  assert.equal(isAllowedImageUrl('http://[64:ff9b:1::808:808]/x.png'), false);
-  assert.equal(isAllowedImageUrl('http://[64:ff9b:1:abcd::1]/x.png'), false);
 });
 
 test('allowLoopback admits an embedded loopback, never an embedded private or metadata IPv4', () => {

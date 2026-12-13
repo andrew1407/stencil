@@ -5,7 +5,7 @@ import { chatEventOf } from './chat.js';
 import { Emitter } from '../../core/emitter.js';
 import PAIR from '../../../../common/config/pair.json' with { type: 'json' };
 import { PairEndpoint, TIMING } from './endpoint.js';
-import { PairError, jsonTooDeep } from './frames.js';
+import { PairError, jsonOverCaps } from './frames.js';
 import { cleanName } from './deviceName.js';
 import { focusOf } from './follow.js';
 import { pairAddress } from '../../core/connection/urlRules.js';
@@ -29,13 +29,15 @@ const lowerHeaders = (h) => {
 const NULL_BODY = new Set([101, 103, 204, 205, 304]);
 const LINK_ID = new RegExp(PAIR.address.linkIdPattern);
 const CHAT_EVENTS = ['chat', 'chatEntry', 'chatStatus'];
-// §4: what a guest reads as raw bytes — a 2xx to a file's or a chat picture's GET; every other body it parses.
+// §4: what a guest reads as raw bytes — a 2xx to a file's or a chat picture's GET; every other body it parses. A
+// chat picture's answer holds at most caps.maxChatImageBytes, refused as it arrives, never buffered past it.
 const RAW_READ = /^\/(projects\/[^/]+\/files|pair\/chat\/images)\/[^/]+$/;
 const readsJson = (req, status) => !(req.method === 'GET' && status < 300 && RAW_READ.test(req.path));
+const bodyCapOf = (req, caps) => (req.method === 'GET' && req.path.startsWith('/pair/') && RAW_READ.test(req.path) ? caps.maxChatImageBytes : Infinity);
 
 export class PairGuest {
   #ep = null;
-  #pending = new Map();   // stream -> { answer | resolve, reject, touch }
+  #pending = new Map();   // stream -> { answer | resolve, reject, touch, cap }
   #sockets = new Set();
   #waiters = new Set();   // requests held while `maxStreams` are open
   #caps;
@@ -53,7 +55,7 @@ export class PairGuest {
     this.#ep = new PairEndpoint(link, {
       role: 'guest', caps, timing,
       hold: own ? () => {} : undefined,
-      awaiting: (s) => this.#pending.has(s),
+      awaiting: (s) => this.#pending.has(s), bodyCap: (s) => this.#pending.get(s)?.cap ?? Infinity,
       progress: (s) => { this.#pending.get(s)?.touch?.(); this.#wake(); },
       onMessage: (m) => this.#onMessage(m),
       onClose: (code) => this.#ended(code),
@@ -137,10 +139,10 @@ export class PairGuest {
   // §4: a cancelled request holds its place until the host's FIN ends it.
   #open() { return this.#pending.size - (this.#pending.has(0) ? 1 : 0) + this.#ep.dropping; }
 
-  // A status or header a Response refuses, or JSON nested past the cap, fails this one request (§4).
+  // A status or header a Response refuses, or JSON past the depth or value cap, fails this one request (§4).
   #response(head, m) {
     const { status, headers } = m.head;
-    if (readsJson(head, status) && jsonTooDeep(m.body, this.#caps.maxJsonDepth)) throw new TypeError('the host sent a malformed answer');
+    if (readsJson(head, status) && jsonOverCaps(m.body, this.#caps)) throw new TypeError('the host sent a malformed answer');
     try { return new Response(NULL_BODY.has(status) ? null : m.body, { status, headers: new Headers(headers) }); }
     catch { throw new TypeError('the host sent a malformed answer'); }
   }
@@ -194,7 +196,7 @@ export class PairGuest {
           try { resolve(this.#response(head, m)); } catch (e) { reject(e); }
         },
         reject: (e) => { settle(); reject(e); },
-        touch: () => { if (timer !== null) arm(); },
+        touch: () => { if (timer !== null) arm(); }, cap: bodyCapOf(head, this.#caps),
       });
       this.#ep.sendBody('request', stream, head, body).then(
         () => { if (this.#pending.has(stream)) arm(); },

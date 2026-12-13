@@ -41,7 +41,7 @@ namespace stencil::gui {
     void setPlaying(bool on);
 
    signals:
-    // The clip does not play here, or its frames are past maxSide: dropped at decode (§14.4).
+    // The clip does not play here, or its frames are past maxSide or maxPixels: dropped at decode (§14.4).
     void unplayable();
 
    private:

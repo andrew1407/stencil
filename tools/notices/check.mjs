@@ -1,5 +1,6 @@
-// THIRD_PARTY_NOTICES.md names every package a shipped artifact's lockfile pulls in: the server's
-// go.mod, the mcp Cargo.lock and the bot's packages.lock.json files, each against its own section.
+// THIRD_PARTY_NOTICES.md names every package a shipped artifact pulls in: the server's go.mod, the mcp
+// Cargo.lock, the bot's packages.lock.json files, the cli's build.zig.zon and the desktop's CMake
+// fetches, each against its own section.
 //   node tools/notices/check.mjs --check   (report unlisted packages, exit 1)
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -27,12 +28,29 @@ export const section = (text, surface) => {
   return text.slice(at, end < 0 ? undefined : at + 3 + end);
 };
 
-const tokens = (line) => new Set(line.split(/[\s,|()[\]`]+/).filter(Boolean));
+// The dependencies cli/build.zig.zon fetches, by their key.
+export const zigDependencies = (text) =>
+  [...text.matchAll(/^\s*\.(\w+)\s*=\s*\.\{\s*\n(?:\s*\/\/.*\n)*\s*\.url\s*=/gm)].map((m) => m[1]);
+
+// What the desktop's CMake pulls in: each FetchContent it declares by name, each `name|url|hash`
+// row of a fetched list, and each package it finds.
+export const cmakeDependencies = (text) => [
+  ...[...text.matchAll(/FetchContent_Declare\(\s*(\w+)\b(?!\$)/g)].map((m) => m[1]).filter((n) => !n.endsWith('_')),
+  ...[...text.matchAll(/"(\w+)\|https?:\/\//g)].map((m) => m[1]),
+  ...[...text.matchAll(/find_package\(\s*(\w+)/g)].map((m) => m[1]),
+];
+
+// The component cell of each table row: a name in prose or in a licence cell lists nothing.
+const components = (sectionText) => sectionText.split('\n')
+  .filter((line) => line.startsWith('|') && !/^\|\s*(?:-|Component\b)/.test(line))
+  .map((line) => line.split('|')[1]);
+
+const tokens = (cell) => new Set(cell.split(/[\s,()[\]`]+/).filter(Boolean));
 
 // Listed by its full name, a Go module by its last path segment, or a dotted .NET name as a
 // prefix row (`Microsoft.Extensions Logging, Logging.Console`) holding the remainder.
 export const listed = (name, sectionText) => {
-  const rows = sectionText.split('\n').map(tokens);
+  const rows = components(sectionText).map(tokens);
   const last = name.replace(/\/v\d+$/, '').split('/').pop();
   if (rows.some((t) => t.has(name) || (name.includes('/') && t.has(last)))) return true;
   const parts = name.split('.');
@@ -41,6 +59,15 @@ export const listed = (name, sectionText) => {
     return rows.some((t) => t.has(head) && t.has(rest));
   });
 };
+
+// A fetched library is listed by the name it is written with (`Mbed TLS`, `Qt 6`) or by the last
+// segment of the link beside it (`…/nothings/stb`).
+const flat = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
+export const listedComponent = (name, sectionText) => components(sectionText).some((cell) => {
+  const links = [...cell.matchAll(/\]\(([^)]+)\)/g)].map((m) => flat(m[1].replace(/\/+$/, '').split('/').pop()));
+  const names = cell.replace(/\]\([^)]*\)/g, '').split(/,|—|\u2013/).map(flat);
+  return links.includes(flat(name)) || names.includes(flat(name));
+});
 
 const botLocks = (root) => {
   const src = path.join(root, 'bot/src');
@@ -55,13 +82,16 @@ export const run = (root = ROOT) => {
     ['server', 'server/go.mod', goModules],
     ['mcp', 'mcp/Cargo.lock', cargoCrates],
     ...botLocks(root).map((rel) => ['bot', rel, nugetPackages]),
+    ['cli', 'cli/build.zig.zon', zigDependencies, listedComponent],
+    ['desktop', 'desktop/CMakeLists.txt', cmakeDependencies, listedComponent],
+    ['desktop', 'desktop/cmake/StencilPairRadios.cmake', cmakeDependencies, listedComponent],
   ];
   const problems = [];
-  for (const [surface, rel, parse] of sources) {
+  for (const [surface, rel, parse, isListed = listed] of sources) {
     const text = section(notices, surface);
     if (!text) { problems.push(`${NOTICES}: no "## ${surface}" section`); continue; }
     for (const name of new Set(parse(read(rel)))) {
-      if (!listed(name, text)) problems.push(`${rel}: ${name} is not listed under "## ${surface}"`);
+      if (!isListed(name, text)) problems.push(`${rel}: ${name} is not listed under "## ${surface}"`);
     }
   }
   return { problems: [...new Set(problems)] };

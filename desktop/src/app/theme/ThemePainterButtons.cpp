@@ -7,6 +7,7 @@
 #include "../../support/skin/SkinLookStrategy.hpp"
 #include "ProjectTitleController.hpp"
 #include "theme.hpp"
+#include "../../support/skinPrefs.hpp"
 #include <QComboBox>
 #include <QLabel>
 #include <QScrollArea>
@@ -14,6 +15,7 @@
 #include <QButtonGroup>
 #include <QCheckBox>
 #include <QDir>
+#include "../../support/sheets/solidBorders.hpp"
 
 // MainWindow's theming: the toolbar button fills and the menu-hosted controls.
 
@@ -105,7 +107,7 @@ namespace stencil::gui {
     if (hooks.ctxMenu->filterButtons)
       for (QAbstractButton* b : hooks.ctxMenu->filterButtons->buttons()) toggles.append(b);
     for (QWidget* toggle : toggles)
-      if (toggle) toggle->setStyleSheet(css);
+      if (toggle) toggle->setStyleSheet(stencil::support::solidSheet(css));
   }
   // The applyTheme part a settings change can move with the palette standing: the chips, the fit pair's
   // ink, the hint and the drop hint (their keys), the canvas ground and the overlays' places.
@@ -122,7 +124,7 @@ namespace stencil::gui {
       const QColor blank(hooks.projectHost->docSource.blankColor);
       hooks.updateColorSwatch(hooks.nameBar->blankColorBtn, blank.isValid() ? blank : QColor(Qt::white));
     }
-    if (hooks.tools->statusHint) hooks.tools->statusHint->setStyleSheet(support::statusHintSheet());   // a skin lights it its own way
+    if (hooks.tools->statusHint) hooks.tools->statusHint->setStyleSheet(stencil::support::solidSheet(support::statusHintSheet()));   // a skin lights it its own way
     hooks.positionOverlayArrows();   // re-tint the Controls-pill chevron + the panel re-open tab
     sizeViewToggles();
     QPalette vp;
@@ -134,6 +136,25 @@ namespace stencil::gui {
     refreshDropHint();
     restyleImageSizeInfo();
     hooks.projectTitle()->applyProjectNameStyle(false);
+  }
+
+  // A toolbar glyph takes its ground's on-colour (theme.hpp onAccentInk, or white on danger red).
+  QColor MainWindow::toolButtonIconColor(QAction* act, const QColor& normal, const QToolButton* b) const {
+    if (support::skinTraits().hasGlassToggles)   // glass carries the ink, a lit toggle's gel its own (qss/aqua/chrome.qss)
+      return act && act->isChecked() && act->isEnabled() ? support::skinGlass().onGel : normal;
+    if (support::skinTraits().hasNeonGlyphs)
+      return tools.dangerIcons.contains(act) ? themePalette(resolveDark(settings.themeMode), settings.accentColor).danger : normal;
+    if (!b)
+      for (const QToolButton* each : findChildren<QToolButton*>())
+        if (each->defaultAction() == act) { b = each; break; }
+    if (b && b->defaultAction() == act) {
+      const QString fill = b->property("toolFill").toString();
+      // A ghost toggle takes the accent's ink only while it is ON (qss/app/toolButtons.qss toolGhostBox:checked).
+      const bool litGhost = b->property("toolGhostBox").toBool() && act->isChecked() && act->isEnabled();
+      if (fill == QLatin1String("danger")) return QColor(Qt::white);
+      if (!fill.isEmpty() || litGhost) return themePalette(resolveDark(settings.themeMode), settings.accentColor).onAccent;
+    }
+    return tools.dangerIcons.contains(act) ? QColor(Qt::white) : normal;
   }
 
 }  // namespace stencil::gui

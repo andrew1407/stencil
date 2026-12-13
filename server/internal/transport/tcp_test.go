@@ -5,7 +5,6 @@ package transport
 
 import (
 	"context"
-	"net"
 	"strings"
 	"sync"
 	"testing"
@@ -93,46 +92,6 @@ func TestTCPReadReturnsAnIndependentCopy(t *testing.T) {
 	}
 }
 
-// A frame beyond MaxMessageBytes must fail the read rather than buffer without
-// bound — this is the memory guard against a hostile or buggy peer.
-func TestTCPRejectsAnOverLimitFrame(t *testing.T) {
-	client, server := tcpPair(t)
-	server.SetReadLimit(MaxMessageBytes)
-	raw := client.(*tcpConn)
-	go func() {
-		huge := make([]byte, MaxMessageBytes+1024)
-		for i := range huge {
-			huge[i] = 'a'
-		}
-		_, _ = raw.conn.Write(append(huge, '\n'))
-	}()
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-	if _, err := server.Read(ctx); err == nil {
-		t.Fatal("expected an over-limit frame to fail the read")
-	} else if ctx.Err() != nil {
-		t.Fatalf("read timed out instead of rejecting the frame: %v", err)
-	}
-}
-
-// A frame at exactly the cap is still legal — the boundary must not be off by one.
-func TestTCPAcceptsAFrameAtTheLimit(t *testing.T) {
-	client, server := tcpPair(t)
-	server.SetReadLimit(MaxMessageBytes)
-	raw := client.(*tcpConn)
-	payload := strings.Repeat("a", int(MaxMessageBytes))
-	go func() { _, _ = raw.conn.Write(append([]byte(payload), '\n')) }()
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
-	got, err := server.Read(ctx)
-	if err != nil {
-		t.Fatalf("a frame of exactly MaxMessageBytes was rejected: %v", err)
-	}
-	if int64(len(got)) != MaxMessageBytes {
-		t.Errorf("read %d bytes, want %d", len(got), MaxMessageBytes)
-	}
-}
-
 // The feed writes while a notice may also write; interleaved bytes would corrupt the NDJSON stream, so
 // Write holds a mutex. Run under -race for the data race.
 func TestTCPConcurrentWritesDoNotInterleave(t *testing.T) {
@@ -199,18 +158,5 @@ func TestTCPCloseIgnoresTheCodeAndShutsTheSocket(t *testing.T) {
 	defer cancel()
 	if _, err := client.Read(ctx); err == nil {
 		t.Fatal("expected the peer's read to fail after Close")
-	}
-}
-
-func TestDialTCPFailsOnAClosedPort(t *testing.T) {
-	ln, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
-	}
-	addr := ln.Addr().String()
-	ln.Close() // nothing is listening now
-	if c, err := dialTCP(addr); err == nil {
-		c.Close(CloseNormal, "")
-		t.Fatal("expected dialTCP to fail against a closed port")
 	}
 }

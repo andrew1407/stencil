@@ -62,7 +62,7 @@ test "pair chat: a guest's turn goes on while its sender is a guest, and its wat
     try r.start();
     defer r.stop();
     const l = r.links();
-    try r.host.admitLink(l[0], "s3cret");
+    try r.host.admitLink(l[0], "s3cret", rigMod.code);
     try r.guest.joinLink(l[1], "s3cret");
     try r.waitFor(r.guest, .joined);
     var session = try fixture.testSession(a);
@@ -89,7 +89,7 @@ test "pair chat: a guest's turn goes on while its sender is a guest, and its wat
     var watch = guestTurn.Watch{ .session = &session, .io = r.io(), .inner = null };
     const w = watch.waiter();
     try testing.expect(!w.poll(w.ctx, 1));
-    try testing.expect(r.host.removeGuest(1));
+    try testing.expect(r.host.removeGuest(rigMod.code) != null);
     try testing.expect(w.poll(w.ctx, 1));
     try testing.expectEqualStrings("they left", guestTurn.gone(&session).?);
     session.pair.chat_share = false;

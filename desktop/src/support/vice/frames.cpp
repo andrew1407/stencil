@@ -1,4 +1,5 @@
 #include "frames.hpp"
+#include "../skin/framedLook.hpp"
 
 #include "paint.hpp"
 #include "outerBar.hpp"
@@ -20,6 +21,7 @@
 #include <QPainter>
 #include <QPainterPath>
 #include <QWindow>
+#include "../sheets/solidBorders.hpp"
 
 namespace stencil::support {
 
@@ -97,7 +99,7 @@ namespace stencil::support {
     return isViceTile(w) && b && !b->isChecked() && b->isEnabled() && stateOf(w).active;
   }
 
-  ViceFrames::ViceFrames(QObject* parent) : QObject(parent) {
+  ViceFrames::ViceFrames(QObject* parent) : QObject(parent), shadows(new ViceShadowCache(this)) {
     for (QWidget* w : QApplication::allWidgets()) {
       insetWindow(w, true);
       if (auto* head = qobject_cast<QHeaderView*>(w)) clearHead(head, true);
@@ -142,13 +144,14 @@ namespace stencil::support {
     QScrollBar* bar = view->verticalScrollBar();
     if (!on && !bar->property(HEAD_CLEARED).toBool()) return;
     const QString sheet = on && head->isVisible() ? QStringLiteral("QScrollBar:vertical{margin-top:%1px;}").arg(head->height()) : QString();
-    if (bar->styleSheet() != sheet) bar->setStyleSheet(sheet);
+    if (const QString solid = stencil::support::solidSheet(sheet); bar->styleSheet() != solid) bar->setStyleSheet(solid);
     bar->setProperty(HEAD_CLEARED, on ? QVariant(true) : QVariant());
   }
 
   bool ViceFrames::eventFilter(QObject* o, QEvent* e) {
     if (!o->isWidgetType() || inside.contains(o)) return false;
     auto* w = static_cast<QWidget*>(o);
+    shadows->seen(e);
     switch (e->type()) {
       case QEvent::Paint: {
         auto* pe = static_cast<QPaintEvent*>(e);
@@ -157,12 +160,9 @@ namespace stencil::support {
         if (w->property(SHEER).toBool() && !qobject_cast<QMenu*>(w) && !w->inherits("QComboBoxPrivateContainer"))
           QPainter(w).fillRect(w->rect(), VC_TIP_BAND);
         if (isGround(w) || isPointsPanel(w) || isWindowShell(w) || isConsoleScreen(w) || isChatWindow(w)) return paintOver(w, pe);
-        const ViceShadow kind = viceShadowOf(w);
+        const ViceShadow kind = shadows->of(w);
         if (kind == ViceShadow::NONE) return false;
-        inside.insert(w);
-        const bool painted = paintWithViceShadow(w, pe, kind);
-        inside.remove(w);
-        return painted;
+        return paintInside(inside, w, [&] { return paintWithViceShadow(w, pe, kind); });
       }
       case QEvent::Enter: case QEvent::Leave: case QEvent::EnabledChange:
       case QEvent::MouseButtonPress: case QEvent::MouseButtonRelease:
@@ -193,9 +193,7 @@ namespace stencil::support {
 
   // The widget's own paint first, then its card or rim, under its children.
   bool ViceFrames::paintOver(QWidget* w, QPaintEvent* e) {
-    inside.insert(w);
-    QCoreApplication::sendEvent(w, e);
-    inside.remove(w);
+    paintOwnFirst(inside, w, e);
     QPainter p(w);
     p.setClipRegion(e->region());
     if (isGround(w)) {

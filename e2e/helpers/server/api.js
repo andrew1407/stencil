@@ -10,6 +10,15 @@ export const SERVER_TCP_PORT = Number(process.env.SERVER_TCP_PORT) || 8091;
 // The stack-dependent projects self-skip unless the backing stack was brought up.
 export const stackEnabled = process.env.E2E_STACK === '1';
 
+// An LLM spec on a server without the LLM env is a reported skip; E2E_REQUIRE_LLM=1 fails it
+// instead. Called inside the test, with what `GET /llm/info` said.
+export const needsLlm = (test, enabled) => {
+  if (enabled) return;
+  const why = 'server is running without the LLM env (helpers/compose/llm.yml not applied — e.g. E2E_SKIP_COMPOSE=1)';
+  if (process.env.E2E_REQUIRE_LLM) throw new Error(`E2E_REQUIRE_LLM is set and the ${why}`);
+  test.skip(true, why);
+};
+
 // Issue a session token. `request` is Playwright's APIRequestContext.
 export async function issueToken(request, label = 'e2e') {
   const res = await request.post(`${SERVER_URL}/auth/token`, {

@@ -77,6 +77,14 @@ impl ProviderMapping for OpenaiCompat {
     /// content is a blank reply only beside a kept picture (§6.6).
     fn reply(&self, value: &Value, raw: &str, pictured: bool) -> Result<String, ChatError> {
         let content = &value["choices"][0]["message"]["content"];
+        // finish_reason: `length` is a truncation, `content_filter` a refusal — neither a plan.
+        match value["choices"][0]["finish_reason"].as_str() {
+            Some("length") => return Err(ChatError::Truncated),
+            Some("content_filter") => {
+                return Err(ChatError::Refusal(openai_text(content).unwrap_or_default()))
+            }
+            _ => {}
+        }
         openai_text(content)
             .or_else(|| (pictured && content.is_null()).then(String::new))
             .ok_or_else(|| {

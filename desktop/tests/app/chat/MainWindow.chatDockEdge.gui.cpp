@@ -1,6 +1,7 @@
 // MainWindow GUI e2e — The resize edge per dock area, the session-transient restore, and the slide.
 // Shared ground (helpers, the loaded window, the motion pins) is in MainWindow.gui.hpp.
 #include "../../MainWindow.gui.hpp"
+#include "mainWindowShared.hpp"
 
 class MainWindowGuiTest : public QObject {
   Q_OBJECT
@@ -60,8 +61,8 @@ class MainWindowGuiTest : public QObject {
     QTRY_VERIFY(!edge->isVisible());
   }
 
-  // The chat dock is session-transient (browser full-reset-on-reload parity): a saved layout must
-  // NOT resurrect it. The selection panel DOES restore, and its toggle tracks that visibility.
+  // The chat dock is session-transient (browser full-reset-on-reload parity): it boots hidden and docked
+  // whatever it was. The saved layout DOES restore the selection panel, and its toggle tracks that visibility.
   void chatDockSessionTransientAndPanelToggleAfterRestore() {
     {
       stencil::gui::Settings s = stencil::gui::fileStore::loadSettings();
@@ -82,8 +83,10 @@ class MainWindowGuiTest : public QObject {
       QTRY_VERIFY(dock->isVisible());
       dock->setFloating(true);
       QTRY_VERIFY(dock->isFloating());
+      win.acts.panel->trigger();
+      QTRY_VERIFY(win.selPanel->isHidden());
       stencil::gui::Settings s = stencil::gui::fileStore::loadSettings();
-      s.windowState = QString::fromLatin1(win.editor->saveState().toBase64());
+      s.windowState = QString::fromLatin1(win.editor->saveState(stencil::gui::TOOLBAR_LAYOUT_VERSION).toBase64());
       stencil::gui::fileStore::saveSettings(s);
     }
     // Session 2: chat dock reset to hidden/docked-left/unchecked; the selection
@@ -102,12 +105,15 @@ class MainWindowGuiTest : public QObject {
       QVERIFY(chat && !chat->isChecked());
 
       auto* selPanel = win.findChild<QDockWidget*>("selectionPanelDock");
-      QVERIFY(selPanel && !selPanel->isHidden());
+      QVERIFY2(selPanel && selPanel->isHidden(), "the saved layout's hidden panel was not restored");
       QAction* panelAct = nullptr;
       for (QAction* a : win.findChildren<QAction*>())
         if (a->text() == "Selection Panel") { panelAct = a; break; }
       QVERIFY(panelAct);
-      QVERIFY(panelAct->isChecked());  // synced to the restored visibility
+      QVERIFY(!panelAct->isChecked());  // synced to the restored visibility
+      panelAct->trigger();
+      QTRY_VERIFY(!selPanel->isHidden());
+      QVERIFY(panelAct->isChecked());
       // Header chevron path: collapseRequested → acts.panel → animated hide.
       QVERIFY(QMetaObject::invokeMethod(selPanel, "collapseRequested"));
       QTRY_VERIFY(selPanel->isHidden());
@@ -119,6 +125,25 @@ class MainWindowGuiTest : public QObject {
       stencil::gui::fileStore::saveSettings(s);
     }
     beat();
+  }
+
+  // A saved layout that will not parse (a hand-edited or cut-off settings file) boots the default shell.
+  void aGarbledSavedLayoutBootsTheDefaultShell() {
+    for (const QString& state : {QStringLiteral("not base64 at all"), QString::fromLatin1(QByteArray(64, '\xff').toBase64())}) {
+      stencil::gui::Settings s = stencil::gui::fileStore::loadSettings();
+      s.windowState = state;
+      stencil::gui::fileStore::saveSettings(s);
+      MainWindow win(nullptr, false);
+      win.resize(1200, 800);
+      win.show();
+      QVERIFY(QTest::qWaitForWindowExposed(&win));
+      QVERIFY2(!win.selPanel->isHidden() && win.acts.panel->isChecked(), qPrintable(state));
+      QVERIFY(win.chatDock->isHidden());
+      for (QToolBar* tb : win.findChildren<QToolBar*>()) QVERIFY2(tb->isVisible(), qPrintable(tb->objectName()));
+    }
+    stencil::gui::Settings s = stencil::gui::fileStore::loadSettings();
+    s.windowState.clear();
+    stencil::gui::fileStore::saveSettings(s);
   }
 
   // The chat dock SLIDES: docked left, its WIDTH animates 0 → natural and back. Afterwards the

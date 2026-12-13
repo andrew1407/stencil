@@ -26,9 +26,10 @@ func (h *Hub) CloseAll() {
 }
 
 // Close ends the hub's own context, so it comes last: the goodbye writes ride it, and cancelling it
-// earlier is what silences the notice.
+// earlier is what silences the notice. The refusals still counted are reported on the way out.
 func (h *Hub) Close() {
 	h.cancel()
+	h.refusals.flush()
 }
 
 // liveConns snapshots the tracked connections so the notice + cancel run outside

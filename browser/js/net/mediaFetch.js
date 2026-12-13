@@ -2,7 +2,6 @@
 // guard, and an image dragged from another page by a CORS fetch under the same deadline; each body
 // is read through the size cap. Which URLs a drag carries is core/pointer/dragImageUrl.js.
 import { guardedFetch } from './fetchGuard.js';
-import { timeoutSignal } from './abortable.js';
 import { readBlobCapped } from './cappedBody.js';
 import { withHostTwins, hostOf, fileNameForUrl } from '../core/pointer/dragImageUrl.js';
 
@@ -12,15 +11,17 @@ export const fetchUrlToFile = async (url, init = {}) => {
   const resp = await guardedFetch(url, init);
   if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
   const blob = await readBlobCapped(resp);
-  const ext = (blob.type.split('/')[1] || url.split(/[?#]/)[0].split('.').pop() || 'png').slice(0, 5);
-  const name = (url.split(/[?#]/)[0].split('/').pop() || 'image').replace(/\.[a-z0-9]+$/i, '') + '.' + ext;
+  // A data:/blob: URL names nothing: its last segment is the payload itself.
+  const path = /^\s*(data|blob):/i.test(url) ? '' : url.split(/[?#]/)[0];
+  const ext = (blob.type.split('/')[1] || path.split('.').pop() || 'png').slice(0, 5);
+  const name = (path.split('/').pop() || 'image').replace(/\.[a-z0-9]+$/i, '') + '.' + ext;
   return new File([blob], name, { type: blob.type || 'image/png' });
 };
 
 // CORS-limited; the thrown messages are what the callers surface. `accept` bounds the
 // MIME types (the chat also takes video).
 export const fetchDraggedMediaFile = async (url, { accept = /^image\// } = {}) => {
-  const resp = await fetch(url, { mode: 'cors', signal: timeoutSignal() }).catch(() => {
+  const resp = await guardedFetch(url, { mode: 'cors' }).catch(() => {
     throw new Error(`${hostOf(url)} refused the request (CORS or an unreachable host)`);
   });
   if (!resp.ok) throw new Error(`${hostOf(url)} answered HTTP ${resp.status}`);

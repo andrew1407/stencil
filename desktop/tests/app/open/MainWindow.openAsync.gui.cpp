@@ -1,7 +1,10 @@
 // MainWindow GUI e2e — A picture decodes off the GUI thread and lands in a continuation: the loop
-// keeps turning, a load a newer one overtook is dropped, a window closed mid-decode is safe, and the
-// boot restore holds the first show until it lands. Shared ground is in MainWindow.gui.hpp.
+// keeps turning, a load a newer one overtook is dropped (a URL one with all it carried), a window
+// closed mid-decode is safe, and the boot restore holds the first show until it lands.
+// Shared ground is in MainWindow.gui.hpp.
 #include "../../MainWindow.gui.hpp"
+
+#include "../../support/heldImageServer.hpp"
 
 #include <QThreadPool>
 
@@ -87,6 +90,27 @@ class MainWindowGuiTest : public QObject {
     QVERIFY2(!bigLanded, "the overtaken project still answered as opened");
     QCOMPARE(win.projectHost.activeProjectId, QStringLiteral("small"));
     QCOMPARE(win.canvas->getImagePath(), guiTestImage());
+    QCOMPARE(win.canvas->getOriginalImage().size(), QSize(240, 160));
+  }
+
+  // A URL load a file open overtook lands nowhere, and what it carried (its link's layout, provenance,
+  // quick crop) is dropped with it: the next URL load starts clean.
+  void anOvertakenUrlLoadLeavesNothingForTheNext() {
+    stencil::test::HeldImageServer http;
+    QVERIFY(http.listen());
+    MainWindow win(nullptr, false);
+    win.resize(1000, 760);
+    win.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&win));
+    auto& doc = win.projectHost.docSource;
+    doc.pendingProvSource = http.url();
+    doc.pendingLaunchLayoutJson = QStringLiteral("{}");
+    win.parts.sourceOpener.openImageSource(http.url(), -1);
+    QTRY_COMPARE(http.requests, 1);
+    win.parts.sourceOpener.openImageHere(guiTestImage(), false);
+    QTRY_VERIFY(win.canvas->hasImage());
+    http.release();
+    QTRY_VERIFY(doc.pendingLaunchLayoutJson.isEmpty() && doc.pendingProvSource.isEmpty());
     QCOMPARE(win.canvas->getOriginalImage().size(), QSize(240, 160));
   }
 

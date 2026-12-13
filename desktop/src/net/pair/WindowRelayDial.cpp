@@ -52,7 +52,12 @@ namespace stencil::net::pair {
     ids.removeIf([this](const QString& id) { return id == own || !isId(id); });
     for (const QString& id : ids.mid(0, MAX_WINDOWS)) {
       QLocalSocket* s = dial(id, round);
-      connect(s, &QLocalSocket::connected, s, [s] { writeLine(s, {{"t", "who"}}); });
+      // A listener not of this user is no window of the roll call: it hears nothing and leaves no trace.
+      connect(s, &QLocalSocket::connected, s, [s] {
+        if (listenerIsOwn(s)) return writeLine(s, {{"t", "who"}});
+        s->disconnect();   // closed after `connected` has returned: the socket is still settling inside it
+        QMetaObject::invokeMethod(s, [s] { s->abort(); }, Qt::QueuedConnection);
+      });
       connect(s, &QLocalSocket::readyRead, s, [s, id, found] {
         const bool fits = readLines(s, [&](const QJsonObject& m) {
           const bool isSeen = std::any_of(found->begin(), found->end(), [&](const Window& w) { return w.id == id; });
@@ -88,7 +93,14 @@ namespace stencil::net::pair {
       if (outgoing.value(to).socket == s && outgoing.value(to).done) settleOutgoing(to, QString(), Failure::TIMEOUT);
     });
     const QString name = cutChars(hostName, config().caps.maxNameChars);
-    connect(s, &QLocalSocket::connected, s, [s, code, name] { writeLine(s, {{"t", "offer"}, {"name", name}, {"code", code}}); });
+    connect(s, &QLocalSocket::connected, this, [this, s, to, code, name] {
+      if (listenerIsOwn(s)) return writeLine(s, {{"t", "offer"}, {"name", name}, {"code", code}});
+      // The code never leaves and no reply is heard; settled once `connected` has returned.
+      s->disconnect(this);
+      QMetaObject::invokeMethod(this, [this, s, to] {
+        if (outgoing.value(to).socket == s) settleOutgoing(to, QString(), Failure::GONE);
+      }, Qt::QueuedConnection);
+    });
     connect(s, &QLocalSocket::readyRead, this, [this, s, to] {
       static const QHash<QString, Replied> BY_TYPE{
           {QStringLiteral("answer"), &WindowRelay::repliedAnswer},

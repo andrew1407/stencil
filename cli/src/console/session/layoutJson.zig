@@ -123,13 +123,16 @@ pub fn parseLayoutInto(gpa: std.mem.Allocator, layout_bytes: []const u8, out: *E
     if (obj.get("mirrored")) |mv| out.mirrored = mv == .bool and mv.bool;
     if (obj.get("cropRect")) |cv| {
         if (cv == .object) {
-            const co = cv.object; // canonical {x,y,w,h} wins over the legacy {width,height} (common/fixtures/layout)
-            out.crop = .{
-                .x = json.clamped(i32, json.num(co, "x", 0)),
-                .y = json.clamped(i32, json.num(co, "y", 0)),
-                .w = json.clamped(i32, json.num(co, if (co.contains("w")) "w" else "width", 0)),
-                .h = json.clamped(i32, json.num(co, if (co.contains("h")) "h" else "height", 0)),
-            };
+            // {x,y,w,h}, or the legacy {x,y,width,height} older uploads carry (canonical keys winning), all four
+            // numbers, as the browser's normalizeCropRect reads it (common/fixtures/layout/_schema.md): else no crop.
+            const co = cv.object;
+            const nan = std.math.nan(f64);
+            const w_key: []const u8 = if (co.contains("w")) "w" else "width";
+            const h_key: []const u8 = if (co.contains("h")) "h" else "height";
+            const r = [4]f64{ json.num(co, "x", nan), json.num(co, "y", nan), json.num(co, w_key, nan), json.num(co, h_key, nan) };
+            if (!std.math.isNan(r[0]) and !std.math.isNan(r[1]) and !std.math.isNan(r[2]) and !std.math.isNan(r[3])) {
+                out.crop = .{ .x = json.clamped(i32, r[0]), .y = json.clamped(i32, r[1]), .w = json.clamped(i32, r[2]), .h = json.clamped(i32, r[3]) };
+            }
         }
     }
 }

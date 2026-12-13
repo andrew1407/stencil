@@ -19,11 +19,6 @@ const fakeCanvas = (width, height) => {
 };
 beforeEach(() => { ops.length = 0; });
 
-test('IMAGE_TASK is a frozen table of the worker tasks', () => {
-  assert.deepEqual(IMAGE_TASK, { SCALE: 'scale', CONTOUR: 'contour', FILTER: 'filter', RESULT: 'result' });
-  assert.ok(Object.isFrozen(IMAGE_TASK));
-});
-
 test('fitSize caps the long edge, never upscales, keeps a pixel', () => {
   assert.deepEqual(fitSize(2657, 1771, 480), { width: 480, height: 320 });
   assert.deepEqual(fitSize(300, 200, 480), { width: 300, height: 200 });

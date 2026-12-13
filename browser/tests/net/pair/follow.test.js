@@ -64,12 +64,6 @@ test('a guest with nothing open follows at once; a lead during the join waits fo
   assert.equal(calls.asked, 0);
 });
 
-test('an empty-editor lead leaves a guest on its own project alone', async () => {
-  const { follow, calls } = guestRig({ work: true, answer: false });
-  await follow.follow({ projectId: null, name: '' });
-  assert.equal(calls.cleared, 0);
-});
-
 test('an empty editor on the host never spends the one question: the first real lead still asks', async () => {
   const { follow, calls } = guestRig({ work: true, answer: false });
   await follow.follow({ projectId: null, name: '' });

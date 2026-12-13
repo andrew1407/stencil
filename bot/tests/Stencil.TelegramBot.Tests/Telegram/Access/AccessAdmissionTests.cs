@@ -1,11 +1,7 @@
-using Stencil.TelegramBot.Application.Editing;
 using Stencil.TelegramBot.Bot.Telegram;
-using Stencil.TelegramBot.Bot.Telegram.Access;
 using Stencil.TelegramBot.Bot.Telegram.Messaging;
 using Stencil.TelegramBot.Bot.Telegram.Sync;
 using Stencil.TelegramBot.Infrastructure.Configuration;
-using Stencil.TelegramBot.Infrastructure.Sessions;
-using Stencil.TelegramBot.Infrastructure.Workspace;
 using Stencil.TelegramBot.Tests.Doubles;
 using Stencil.TelegramBot.Bot.Telegram.Api;
 
@@ -20,17 +16,13 @@ public sealed class AccessAdmissionTests : IDisposable
     private const long _stranger = 999;
     private const long _chatId = 66;
 
-    private readonly string _dataDir =
-        TempDirs.New("bot-admission");
-    private readonly MockStencilCli _cli = new();
     private readonly MockBotClient _bot = new();
-    private readonly InMemorySessionStore _store = new();
     private readonly ManualClock _clock = new();
+    private readonly HandlerRig _rig;
 
-    public void Dispose()
-    {
-        TempDirs.Delete(_dataDir);
-    }
+    public AccessAdmissionTests() => _rig = AdmittingOnly([_allowed], "bot-admission", _bot);
+
+    public void Dispose() => _rig.Dispose();
 
     internal sealed class ManualClock : TimeProvider
     {
@@ -39,26 +31,17 @@ public sealed class AccessAdmissionTests : IDisposable
         public override DateTimeOffset GetUtcNow() => Now;
     }
 
-    internal static UpdateRouter RouterFor(
-        string dataDir, InMemorySessionStore store, MockStencilCli cli, MockBotClient bot, TimeProvider? clock,
-        SyncRegistry? sync, params long[] allowed)
-    {
-        BotOptions options = new()
-        {
-            DataDir = dataDir, AllowedUsers = new HashSet<long>(allowed), RefusalReplyWindow = TimeSpan.FromMinutes(5),
-        };
-        EditingService editing = new(cli, new UserWorkspace(options), store);
-        var handlers = TestHandlers.Create(options, store, cli, bot, editing: editing);
-        return new UpdateRouter(handlers, new CallbackAction(handlers, bot, store), editing, store, bot,
-            new UserGate(), options, new MockLogger<UpdateRouter>(), clock: clock, sync: sync);
-    }
+    /// <summary>A rig whose allowlist holds only <paramref name="allowed"/>, a stranger answered once per five minutes.</summary>
+    internal static HandlerRig AdmittingOnly(long[] allowed, string scratch, MockBotClient? bot = null, MockStencilCli? cli = null) =>
+        new(scratch, options: new BotOptions { AllowedUsers = new HashSet<long>(allowed), RefusalReplyWindow = TimeSpan.FromMinutes(5) },
+            bot: bot, cli: cli);
 
     internal static Message TextFrom(long userId, string text) =>
         new() { Chat = new Chat { Id = _chatId }, From = new User { Id = userId }, Text = text };
 
     private readonly SyncRegistry _sync = new();
 
-    private UpdateRouter router() => RouterFor(_dataDir, _store, _cli, _bot, _clock, _sync, _allowed);
+    private UpdateRouter router() => _rig.NewRouter(logger: new MockLogger<UpdateRouter>(), clock: _clock, sync: _sync);
 
     private int refusals() =>
         _bot.Requests.OfType<SendMessageRequest>().Count(m => m.Text == Replies.AccessRefused(closed: false));

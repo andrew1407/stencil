@@ -93,3 +93,13 @@ stencil_headless_test(stencil_pagefiticons_headless
   SOURCES tests/support/icon/pageFitIcons.headless.cpp
   LIBS stencil_gui_objs Qt6::Widgets
   INCLUDE_TESTS)
+
+# The sheets' drawn-picture cache (support/sheets/artCache): drawn once a run, each family pruned to its newest.
+stencil_headless_test(stencil_artcache_headless
+  SOURCES tests/support/sheets/artCache.headless.cpp src/support/sheets/artCache.cpp
+  LIBS Qt6::Gui)
+
+# The whole-border pass (support/sheets/solidBorders): translucent multi-side borders flattened, the rest kept, drawn.
+stencil_headless_test(stencil_solidborders_headless
+  SOURCES tests/support/sheets/solidBorders.headless.cpp src/support/sheets/solidBorders.cpp
+  LIBS Qt6::Widgets)

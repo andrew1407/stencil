@@ -35,3 +35,9 @@ export const fakePage = (skin = 'aqua', { accent = 'blue', custom = '' } = {}) =
   const restore = installDom({ document: doc, StencilKit: { hexOf: (k) => HEX[k], faviconSvg: (hex) => `<svg plain="${hex}"/>` } });
   return { doc, root, win, logo, gears, plain, link, fire, restore };
 };
+
+// The window lib/skin/hold.js reads: the stored accent and motion, the face, and a custom colour if any.
+export const holdWin = (accent, motion, theme, custom = '') => ({
+  StencilAccent: { get: () => accent }, StencilMotion: { get: () => motion }, StencilSkin: { aqua: { get: () => false } },
+  document: { documentElement: { style: { getPropertyValue: () => custom }, getAttribute: (k) => (k === 'data-theme' ? theme : null) } },
+});

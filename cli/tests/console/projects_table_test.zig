@@ -5,6 +5,7 @@ const std = @import("std");
 const server = @import("../../src/server/client.zig");
 const projectsTable = @import("../../src/console/render/projectsTable.zig");
 const logo = @import("../../src/app/logo.zig");
+const Capture = @import("../../src/console/llm/fixture.zig").Capture;
 const testing = std.testing;
 
 const now_ms: i64 = 1_700_000_000_000;
@@ -98,20 +99,11 @@ test "gatherRows: a server that cannot list is reported and skipped, not propaga
     try testing.expectEqual(@as(usize, 2), rows.items.len);
 }
 
-// Collects renderTable output through logo.zig's sink seam.
-const Cap = struct {
-    buf: std.ArrayList(u8) = .empty,
-    fn sink(ctx: *anyopaque, bytes: []const u8) void {
-        const self: *Cap = @ptrCast(@alignCast(ctx));
-        self.buf.appendSlice(testing.allocator, bytes) catch {};
-    }
-};
-
 test "renderTable: a long multi-byte description is cut back to a codepoint boundary" {
     const a = testing.allocator;
-    var cap = Cap{};
-    defer cap.buf.deinit(a);
-    logo.setSink(Cap.sink, &cap);
+    var cap = Capture.init(testing.allocator);
+    defer cap.deinit();
+    cap.install();
     defer logo.clearSink();
     defer logo.init(false, false);
     logo.init(true, false); // NO_COLOR: the note is plain text

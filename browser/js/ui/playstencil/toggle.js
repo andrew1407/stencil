@@ -22,6 +22,7 @@ const setGround = (doc, hex) => {
 export const playStencilSkin = createSkinSession({
   name: SKIN_NAME,
   look: PLAYSTENCIL.look,
+  tiles: true,
   offToast: OFF_TOAST,
   favicon: playStencilFavicon,
   scene: { imageName: IMAGE_NAME, projectName: PROJECT_NAME, image: PLAYSTENCIL.image, wordLines,
@@ -47,6 +48,8 @@ export const playStencilSkin = createSkinSession({
     swapPlayStencilLogo(doc.body, false);
     repinDrawFaces(app);
   },
+  pause: (doc) => setPlayStencilSky(doc, false),
+  resume: (doc) => setPlayStencilSky(doc, true),
 });
 
 export const playStencilActive = playStencilSkin.active;

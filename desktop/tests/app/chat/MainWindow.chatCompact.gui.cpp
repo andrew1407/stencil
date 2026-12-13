@@ -1,6 +1,8 @@
-// MainWindow GUI e2e — The compact popover the toolbar icon opens, and the settings shortcut beside it.
+// MainWindow GUI e2e — The compact popover the toolbar icon opens (Escape closing it), and the settings shortcut beside it.
 // Shared ground (helpers, the loaded window, the motion pins) is in MainWindow.gui.hpp.
 #include "../../MainWindow.gui.hpp"
+
+#include <QPlainTextEdit>
 
 class MainWindowGuiTest : public QObject {
   Q_OBJECT
@@ -157,8 +159,18 @@ class MainWindowGuiTest : public QObject {
     QTest::keyRelease(&win, Qt::Key_Alt);
     QTest::qWait(50);
     QVERIFY2(dock->isVisible(), "Alt release must never close a dblclick-opened popover");
-    chat->setChecked(false);
-    QTRY_VERIFY(!dock->isVisible());
+    // …but Escape does, wherever it lands: over the window, or typed inside the popover itself.
+    QVERIFY2(win.chatCompactShowing(), "the double-click opened the compact popover");
+    QTest::keyClick(&win, Qt::Key_Escape);
+    QTRY_VERIFY2(!dock->isVisible(), "Escape over the window closes the compact popover");
+    QVERIFY(!chat->isChecked());
+    doubleClick();
+    QTRY_VERIFY(dock->isVisible());
+    QWidget* inside = dock->findChild<QPlainTextEdit*>() ? static_cast<QWidget*>(dock->findChild<QPlainTextEdit*>()) : dock->widget();
+    QVERIFY(inside);
+    QTest::keyClick(inside, Qt::Key_Escape);
+    QTRY_VERIFY2(!dock->isVisible(), "Escape typed inside the popover closes it");
+    QVERIFY(!chat->isChecked());
 
     // A DISABLED icon opens nothing — mini window included — and must not arm a
     // stale popover anchor that would pin the NEXT dialog to it.

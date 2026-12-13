@@ -91,7 +91,8 @@ class ServerCorpusTest(unittest.TestCase):
     self.assertEqual(sorted(set(WALKED) | set(NOT_MADE)), sorted(_CASES))
 
   def test_session(self) -> None:
-    self.assertEqual(self.walk(("session",), lambda c: c.connect()).credential_kind, "session")
+    conn = self.walk(("session",), lambda c: c.connect())
+    self.assertEqual((conn.status, conn.credential_kind), ("connected", "session"))
 
   def test_refused_token_neither_probes_nor_mints(self) -> None:
     with self.assertRaises(ServerError) as err:

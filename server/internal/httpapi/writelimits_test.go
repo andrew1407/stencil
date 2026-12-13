@@ -10,7 +10,7 @@ import (
 // Updates and deletes spend the same per-session write bucket as creations and uploads, and the
 // refusal carries the configured Retry-After.
 func TestUpdatesAndDeletesShareTheWriteBudget(t *testing.T) {
-	api := limitAPI(t, Deps{WriteRatePerMin: 3, RetryAfter: 90 * time.Second})
+	api := apiWith(t, Deps{WriteRatePerMin: 3, RetryAfter: 90 * time.Second})
 	tok := issueToken(t, api, "")
 	rec := do(t, api, http.MethodPost, "/projects", tok, []byte(`{"name":"P","hasImage":true}`))
 	var p struct{ ID string }

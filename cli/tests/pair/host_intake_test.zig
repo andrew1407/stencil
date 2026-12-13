@@ -7,16 +7,15 @@ const config = @import("../../src/pair/config.zig");
 const frame = @import("../../src/pair/wire/frame.zig");
 const hostMod = @import("../../src/pair/host/host.zig");
 const access = @import("../../src/pair/host/access.zig");
-const inboxMod = @import("../../src/pair/run/inbox.zig");
+const inboxMod = @import("../../src/pair/link/inbox.zig");
 const rig = @import("rig.zig");
 const testing = std.testing;
 
 const a = testing.allocator;
-const hello = "{\"v\":1,\"name\":\"Guest\",\"clientId\":\"c_1\",\"secret\":\"s3cret\"}";
+const hello = rig.helloJson("Guest", "c_1", "s3cret");
 
 const Rig = struct {
-    threaded: std.Io.Threaded,
-    inbox: inboxMod.Inbox = undefined,
+    base: rig.HostRig = undefined,
     h: *hostMod.Host = undefined,
     g: *hostMod.Guest = undefined,
     token: [64]u8 = undefined,
@@ -27,13 +26,12 @@ const Rig = struct {
 
     /// A host sharing `p1` and one welcomed guest (a viewer, as `access.default` makes it), its token minted.
     fn start(self: *Rig, max_guest_bytes: ?usize, own: bool) !void {
-        self.inbox = .{ .gpa = a, .io = self.threaded.io() };
-        self.h = try hostMod.Host.create(a, self.threaded.io(), "Host");
+        try self.base.start();
+        self.h = self.base.h;
         if (max_guest_bytes) |n| self.h.store.caps.maxGuestBytes = n;
         _ = try self.h.store.share(.{ .id = "p1", .name = "Shared" }, null);
-        self.g = (try self.h.addLink(.{ .id = 1, .body = .{ .loopback = 2 }, .inbox = &self.inbox }, if (own) "" else "s3cret", own, 0)).?;
-        var buf: [128]u8 = undefined;
-        self.g.ep.receive(frame.encodeInto(&buf, .{ .type = .hello, .payload = hello }), 1);
+        self.g = try self.base.guest(1, if (own) "" else "s3cret", own);
+        rig.sayHello(self.g, hello);
         const minted = try self.ask("POST", "/auth/token", "", "");
         defer a.free(minted.body);
         const doc = try std.json.parseFromSlice(struct { token: []const u8 }, a, minted.body, .{ .ignore_unknown_fields = true });
@@ -43,9 +41,7 @@ const Rig = struct {
     }
 
     fn stop(self: *Rig) void {
-        self.h.destroy();
-        self.inbox.deinit();
-        self.threaded.deinit();
+        self.base.stop();
     }
 
     /// One request's frames, FIN held back unless `fin`; the stream it opened.
@@ -73,7 +69,7 @@ const Rig = struct {
         const stream = try self.send(method, path, query, body, true);
         var events: std.ArrayList(inboxMod.Event) = .empty;
         defer events.deinit(a);
-        self.inbox.drain(&events, 0);
+        self.base.inbox.drain(&events, 0);
         defer for (events.items) |e| a.free(e.bytes);
         var all: std.ArrayList(u8) = .empty;
         defer all.deinit(a);
@@ -90,7 +86,7 @@ const Rig = struct {
 };
 
 test "pair host: a viewer's 1 MiB write buffers no more than its head and is answered 403; an editor's is applied" {
-    var r = Rig{ .threaded = std.Io.Threaded.init(a, .{}) };
+    var r: Rig = .{};
     try r.start(null, false);
     defer r.stop();
     const body = try a.alloc(u8, 1 << 20);
@@ -111,7 +107,7 @@ test "pair host: a viewer's 1 MiB write buffers no more than its head and is ans
     defer a.free(chat.body);
     try testing.expectEqual(@as(u16, 409), chat.status);
 
-    try testing.expect(access.set(r.h, 1, .edit));
+    try testing.expect(access.set(r.h, &rig.codeOf(1), .edit) != null);
     const applied = try r.ask("POST", path, "ext=png&w=4&h=3", body);
     defer a.free(applied.body);
     try testing.expectEqual(@as(u16, 201), applied.status);
@@ -120,11 +116,11 @@ test "pair host: a viewer's 1 MiB write buffers no more than its head and is ans
 }
 
 test "pair host: a body dropped from a viewer is answered 403 though the host made it an editor before its last frame" {
-    var r = Rig{ .threaded = std.Io.Threaded.init(a, .{}) };
+    var r: Rig = .{};
     try r.start(null, false);
     defer r.stop();
     const stream = try r.send("POST", "/projects/p1/files/result", "ext=png&w=4&h=3", "pixels", false);
-    try testing.expect(access.set(r.h, 1, .edit));
+    try testing.expect(access.set(r.h, &rig.codeOf(1), .edit) != null);
     var buf: [16]u8 = undefined;
     r.g.ep.receive(frame.encodeInto(&buf, .{ .type = .request, .stream = stream }), 3);
     try testing.expect(!r.g.ep.closed);
@@ -133,10 +129,10 @@ test "pair host: a body dropped from a viewer is answered 403 though the host ma
 }
 
 test "pair host: a guest link's unfinished requests hold caps.maxGuestBytes together, one byte more is bodyTooLarge" {
-    var r = Rig{ .threaded = std.Io.Threaded.init(a, .{}) };
+    var r: Rig = .{};
     try r.start(4096, false);
     defer r.stop();
-    try testing.expect(access.set(r.h, 1, .edit));
+    try testing.expect(access.set(r.h, &rig.codeOf(1), .edit) != null);
     var body: [4096]u8 = @splat(1);
     const path = "/projects/p1/files/result";
     _ = try r.send("POST", path, "", body[0..1024], false);
@@ -154,7 +150,7 @@ test "pair host: a guest link's unfinished requests hold caps.maxGuestBytes toge
 }
 
 test "pair host: the host's own link is held to no such budget" {
-    var r = Rig{ .threaded = std.Io.Threaded.init(a, .{}) };
+    var r: Rig = .{};
     try r.start(64, true);
     defer r.stop();
     var body: [4096]u8 = @splat(1);
@@ -174,10 +170,10 @@ fn nestedCreate(n: usize) ![]u8 {
 }
 
 test "pair host: a body nested past caps.maxJsonDepth is refused 400 before it is parsed, one at the cap is taken" {
-    var r = Rig{ .threaded = std.Io.Threaded.init(a, .{}) };
+    var r: Rig = .{};
     try r.start(null, false);
     defer r.stop();
-    try testing.expect(access.set(r.h, 1, .edit));
+    try testing.expect(access.set(r.h, &rig.codeOf(1), .edit) != null);
     const depth = (config.Caps{}).maxJsonDepth;
     for ([_]struct { usize, u16 }{ .{ depth - 1, 201 }, .{ depth, 400 }, .{ 100_000, 400 } }) |c| {
         const body = try nestedCreate(c[0]);

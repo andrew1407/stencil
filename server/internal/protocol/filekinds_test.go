@@ -3,10 +3,7 @@ package protocol
 // The file-kind allowlist: what the files endpoints and the filestore accept,
 // and which kinds the per-file DELETE route may remove.
 
-import (
-	"reflect"
-	"testing"
-)
+import "testing"
 
 func TestIsVariantKindAcceptsExactlyOneThroughEight(t *testing.T) {
 	for _, kind := range []string{"variant1", "variant2", "variant3", "variant4",
@@ -66,25 +63,5 @@ func TestIsFilestoreOnlyKindIsASubsetThatExcludesOriginalAndResult(t *testing.T)
 		if IsFilestoreOnlyKind(kind) && !IsFileKind(kind) {
 			t.Errorf("%q is filestore-only but not an accepted file kind", kind)
 		}
-	}
-}
-
-// The kind constants are wire values echoed in REST paths; renaming the Go
-// identifier is fine, changing the string is not.
-func TestKindConstantWireValues(t *testing.T) {
-	got := map[string]string{
-		"KindOriginal": KindOriginal,
-		"KindResult":   KindResult,
-		"KindVideo":    KindVideo,
-		"KindChat":     KindChat,
-	}
-	want := map[string]string{
-		"KindOriginal": "original",
-		"KindResult":   "result",
-		"KindVideo":    "video",
-		"KindChat":     "chat",
-	}
-	if !reflect.DeepEqual(got, want) {
-		t.Errorf("file-kind wire values drifted:\n got %v\nwant %v", got, want)
 	}
 }

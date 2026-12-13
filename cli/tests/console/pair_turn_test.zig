@@ -7,33 +7,13 @@ const logo = @import("../../src/app/logo.zig");
 const line_edit = @import("../../src/console/line_edit/line_edit.zig");
 const loop = @import("../../src/console/loop.zig");
 const turn = @import("../../src/console/handlers/pair/turn.zig");
-const Capture = @import("console_harness.zig").Capture;
+const harness = @import("console_harness.zig");
+const Capture = harness.Capture;
+const Reader = harness.Reader;
+const fakeClock = harness.fakeClock;
 const testing = std.testing;
 
 const password = "hunter2-turn-secret";
-
-var clock_vt: std.Io.VTable = undefined;
-var clock_ms: i64 = 1_700_000_000_000;
-fn clockNow(_: ?*anyopaque, _: std.Io.Clock) std.Io.Timestamp {
-    return .{ .nanoseconds = @as(i96, clock_ms) * std.time.ns_per_ms };
-}
-fn fakeClock(base: std.Io) std.Io {
-    clock_vt = base.vtable.*;
-    clock_vt.now = clockNow;
-    return .{ .userdata = base.userdata, .vtable = &clock_vt };
-}
-
-const Reader = struct {
-    answer: []const u8,
-    asked: usize = 0,
-    fn read(ctx: ?*anyopaque, question: []const u8, out: []u8) ?usize {
-        const self: *Reader = @ptrCast(@alignCast(ctx.?));
-        self.asked += 1;
-        std.testing.expectEqualStrings("TURN password (input hidden): ", question) catch unreachable;
-        @memcpy(out[0..self.answer.len], self.answer);
-        return self.answer.len;
-    }
-};
 
 test "/pair turn holds the login, shows it without the password, and the pairing gathers with it" {
     const a = testing.allocator;
@@ -52,8 +32,9 @@ test "/pair turn holds the login, shows it without the password, and the pairing
     try testing.expectEqualStrings("TURN relay: none\n", cap.text());
     _ = try console.handle(&session, io, "/pair turn turn:relay.example.org:3478 ann");
     try testing.expectEqual(@as(usize, 1), reader.asked);
+    try testing.expectEqualStrings("TURN password (input hidden): ", reader.question());
     try testing.expectEqualStrings(password, session.pair.turn.password);
-    try testing.expectEqual(clock_ms + turn.ttl_ms, session.pair.turn.expires_ms);
+    try testing.expectEqual(harness.clock_ms + turn.ttl_ms, session.pair.turn.expires_ms);
     cap.buf.clearRetainingCapacity();
     _ = try console.handle(&session, io, "/pair turn");
     try testing.expect(std.mem.startsWith(u8, cap.text(), "TURN relay turn:relay.example.org:3478 as \"ann\" — held until "));
@@ -117,10 +98,11 @@ test "a TURN login is dropped once its session time is up, said so at the next /
     defer session.deinit();
 
     _ = try console.handle(&session, io, "/pair turn turn:10.0.0.5 ann");
-    clock_ms += turn.ttl_ms - 1;
+    try testing.expectEqualStrings("TURN password (input hidden): ", reader.question());
+    harness.clock_ms += turn.ttl_ms - 1;
     _ = try console.handle(&session, io, "/pair turn");
     try testing.expect(session.pair.turn.held());
-    clock_ms += 1;
+    harness.clock_ms += 1;
     cap.buf.clearRetainingCapacity();
     _ = try console.handle(&session, io, "/pair turn");
     try testing.expectEqualStrings("note: the TURN login's session time is up — it was dropped\nTURN relay: none\n", cap.text());

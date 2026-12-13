@@ -14,7 +14,8 @@ export interface ChatLocation {
 }
 
 export interface ChatPersistence {
-  /** Swap the conversation to project `id` (null = a fresh temporary/blank editor). */
+  /** Swap the conversation to project `id` (null = a fresh temporary/blank editor); a turn in flight is stopped
+   *  unless the plan itself opened the project. */
   projectOpened(id: string | null): Promise<void>;
   /** While a pairing's shared chat shows (contracts/pair §6c): the log is neither saved nor swapped, and the rows it
    *  added are never saved. Released with another project open, that project's saved chat comes back where chats are

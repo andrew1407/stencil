@@ -145,6 +145,39 @@ test('app.chat exposes history (rowsToMessages over the log), abort, and isSendi
   assert.deepStrictEqual([s.ctrl.cleared, s.session.chatLog().length], [1, 0]);
 });
 
+// The §10 echo guard never reads picked labels as the user's words (the model wrote them): the card says which
+// it sent, and the turn keeps that through the send, its Retry and its Resend.
+test('a picked option is sent as a card answer, a typed one as the user\'s — and Retry and Resend keep the mark', async () => {
+  const { rowEl, rightClick, openRowMenu, clickRowItem } = await import('../../helpers/chatSurfacesRig.js');
+  const s = await wireBothSurfaces();
+  const marks = [];
+  const send = s.ctrl.send;
+  s.ctrl.send = (text, opts) => { marks.push([text, !!opts?.card]); return send(text, opts); };
+  const fails = async () => { s.ctrl.fail(new Error('down')); await new Promise((r) => setTimeout(r, 0)); };
+  const ask = { question: 'Open which?', mode: 'single', allowCustom: true, customLabel: 'Other',
+    options: [{ label: 'https://a.example/cat.png' }, { label: 'neither' }] };
+  const answer = (fill) => {
+    const row = s.session.appendChatRow({ role: 'assistant', text: 'Which one?', ask });
+    const card = rowEl(s.panel.transcript, `${row.id}-ask`);
+    fill(card.querySelectorAll('input'));
+    card.querySelector('.chat-ask-submit').fire('click');
+  };
+  answer((inputs) => { inputs[0].checked = true; });
+  const picked = s.session.chatLog().at(-2);
+  assert.deepStrictEqual([picked.text, picked.fromCard], [ask.options[0].label, true]);
+  await fails();
+  s.panel.transcript.querySelector('.chat-retry-cta').fire('click');
+  await fails();
+  rightClick(s.flyout.transcript, rowEl(s.flyout.transcript, picked.id));
+  clickRowItem(openRowMenu(), 'Resend');
+  await fails();
+  answer((inputs) => { inputs[2].checked = true; inputs[3].value = 'https://a.example/cat.png'; });
+  assert.deepStrictEqual(marks, [[ask.options[0].label, true], [ask.options[0].label, true], [ask.options[0].label, true],
+    ['https://a.example/cat.png', false]]);
+  assert.ok(!s.session.chatLog().at(-2).fromCard, 'text typed at the card is the user\'s own');
+  await fails();
+});
+
 // ── Assistant modal commits on Save (desktop dialog parity) ──
 test('assistant settings modal has Cancel/Save and only Save writes storage', async () => {
   for (const id of ['chat-settings-cancel', 'chat-settings-save']) once(id);

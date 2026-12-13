@@ -72,14 +72,16 @@ namespace stencil::net::pair {
     pc->onStateChange([this, post](rtc::PeerConnection::State s) {
       if (s == rtc::PeerConnection::State::Failed) post([this] { fail(QStringLiteral("the connection failed")); });
     });
-    if (side == Side::ANSWER)
-      pc->onDataChannel([this, post](std::shared_ptr<rtc::DataChannel> dc) {
-        post([this, dc] {
-          if (done || channel || dc->label() != config().channelLabel.toStdString()) return;
-          channel = dc;
-          watchChannel();
-        });
+    // The offer made its one channel itself; the answer adopts the first under the pairing's label.
+    if (side == Side::OFFER) return pc->onDataChannel(closeStray);
+    pc->onDataChannel([this, post, label = config().channelLabel.toStdString()](std::shared_ptr<rtc::DataChannel> dc) {
+      if (dc->label() != label) return closeStray(dc);
+      post([this, dc] {
+        if (done || channel) return closeStray(dc);
+        channel = dc;
+        watchChannel();
       });
+    });
   }
 
   void RtcHandshake::watchChannel() {

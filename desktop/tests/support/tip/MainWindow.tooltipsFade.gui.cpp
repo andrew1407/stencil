@@ -49,14 +49,15 @@ class MainWindowGuiTest : public QObject {
     QTRY_VERIFY_WITH_TIMEOUT(!tip->isVisible(), 1500);
 
     // Reduced motion: shown solid at once, hidden at once — the same end states.
-    qputenv("STENCIL_NO_ANIM", "1");
-    sendToolTipTo(btn);
-    QVERIFY(tip->isVisible());
-    QCOMPARE(tip->windowOpacity(), 1.0);
-    QApplication::sendEvent(btn, &leave);
-    QTRY_VERIFY_WITH_TIMEOUT(!tip->isVisible(), stencil::gui::AppTooltip::LEAVE_GRACE_MS + 200);
-    QVERIFY2(!tip->fadingOut(), "reduced motion still played the fade-out");
-    qunsetenv("STENCIL_NO_ANIM");
+    {
+      const auto still = withoutMotion();
+      sendToolTipTo(btn);
+      QVERIFY(tip->isVisible());
+      QCOMPARE(tip->windowOpacity(), 1.0);
+      QApplication::sendEvent(btn, &leave);
+      QTRY_VERIFY_WITH_TIMEOUT(!tip->isVisible(), stencil::gui::AppTooltip::LEAVE_GRACE_MS + 200);
+      QVERIFY2(!tip->fadingOut(), "reduced motion still played the fade-out");
+    }
     beat();
   }
 

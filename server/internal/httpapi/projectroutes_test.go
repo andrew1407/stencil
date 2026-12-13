@@ -10,10 +10,7 @@ import (
 	"time"
 
 	"stencil/server/internal/clock"
-	"stencil/server/internal/eventbus"
-	"stencil/server/internal/filestore"
 	"stencil/server/internal/protocol"
-	"stencil/server/internal/testutil"
 )
 
 func TestProjectLifecycleHTTP(t *testing.T) {
@@ -94,20 +91,15 @@ func TestProjectExpiryHTTP(t *testing.T) {
 // With a default PROJECT_TTL set, a create with no explicit expiry is stamped now+TTL while a create
 // that names its own expiry keeps it.
 func TestCreateProjectDefaultTTLHTTP(t *testing.T) {
-	fs, err := filestore.New(t.TempDir())
-	if err != nil {
-		t.Fatal(err)
-	}
-	st := testutil.NewMemStore()
-	api := New(Deps{Projects: st, Sessions: st, Files: fs, Bus: eventbus.NewInProc(), ProjectTTL: time.Hour, AdminToken: testAdmin})
+	t.Cleanup(clock.Stub(clock.Fixed(1_000)))
+	api := apiWith(t, Deps{ProjectTTL: time.Hour})
 	tok := issueToken(t, api, "")
 
-	// No expiry in the body → stamped now + 1h (a large positive value).
 	rec := do(t, api, http.MethodPost, "/projects", tok, []byte(`{"name":"Auto","hasImage":true}`))
 	var auto protocol.ProjectRecord
 	json.Unmarshal(rec.Body.Bytes(), &auto)
-	if auto.ExpiresAt <= clock.NowMs() {
-		t.Fatalf("default TTL not stamped: %+v", auto)
+	if want := int64(1_000 + time.Hour.Milliseconds()); auto.ExpiresAt != want {
+		t.Fatalf("expiresAt = %d, want now + PROJECT_TTL = %d", auto.ExpiresAt, want)
 	}
 
 	// An explicit expiry is respected (not overwritten by the default).
@@ -206,14 +198,5 @@ func TestCreateRejectsImagelessProject(t *testing.T) {
 	// An image-backed create (as every real client sends) still succeeds.
 	if rec := do(t, api, http.MethodPost, "/projects", tok, []byte(`{"name":"WithImage","hasImage":true}`)); rec.Code != http.StatusCreated {
 		t.Fatalf("image-backed create should 201, got %d", rec.Code)
-	}
-}
-
-func TestStrictJSONRejectsUnknownFields(t *testing.T) {
-	api, _ := testAPI(t, "")
-	tok := issueToken(t, api, "")
-	rec := do(t, api, http.MethodPost, "/projects", tok, []byte(`{"name":"x","bogus":1}`))
-	if rec.Code != http.StatusBadRequest {
-		t.Fatalf("unknown field should 400, got %d", rec.Code)
 	}
 }

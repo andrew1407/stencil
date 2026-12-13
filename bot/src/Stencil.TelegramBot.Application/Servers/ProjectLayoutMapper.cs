@@ -46,7 +46,21 @@ public static class ProjectLayoutMapper
         {
             return [];
         }
-        return StencilJson.FromElement<List<LayoutLine>>(lines) ?? [];
+        return [.. lines.EnumerateArray().Select(lineOf).OfType<LayoutLine>()];
+    }
+
+    // A line another client wrote malformed is skipped, so the project still opens.
+    private static LayoutLine? lineOf(JsonElement element)
+    {
+        try
+        {
+            LayoutLine? line = StencilJson.FromElement<LayoutLine>(element);
+            return line?.Points is null || line.Points.Any(static p => p is null) ? null : line;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
     }
 
     // A custom tint resolves to its filterColor.
@@ -90,7 +104,7 @@ public static class ProjectLayoutMapper
         return (((quarters % 4) + 4) % 4);
     }
 
-    // cropRect is in rotated-image space (canonical {x,y,w,h} or legacy {width,height}); null = no
+    // cropRect is in rotated-image space ({x,y,w,h}, or the legacy {width,height} older projects carry); null = no
     // crop.
     private static string? readCrop(JsonElement layout, int rotate, bool flip, int originalWidth, int originalHeight)
     {

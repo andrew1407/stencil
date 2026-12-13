@@ -113,14 +113,16 @@ int main(int argc, char** argv) {
   QApplication::setCursorFlashTime(0);   // a steady text caret: a still never catches a blink phase
   qApp->setQuitOnLastWindowClosed(false);
 
-  // STENCIL_DOCS_MODE=clip films the theme wipe; anything else takes the stills this pass
-  // was named (empty = all of them).
-  const bool clip = qEnvironmentVariable("STENCIL_DOCS_MODE") == QLatin1String("clip");
+  // STENCIL_DOCS_MODE=clip films the theme wipe, =skins photographs the skins for the browser
+  // comparison; anything else takes the stills this pass was named (empty = all of them).
+  const QString mode = qEnvironmentVariable("STENCIL_DOCS_MODE");
+  const bool clip = mode == QLatin1String("clip");
   const QString theme = qEnvironmentVariable("STENCIL_DOCS_THEME", QStringLiteral("dark"));
   fileStore::saveSettings(pinned(theme));
   seedProjects(state.path());
   std::printf("%s:\n", qPrintable(theme));
   if (clip) MainWindowGuiTest::themeClip();
+  else if (mode == QLatin1String("skins")) MainWindowGuiTest::skinComparison();
   else MainWindowGuiTest::windowStates(theme, ShotSet(qEnvironmentVariable("STENCIL_DOCS_SHOTS")));
   std::printf("done\n");
   return 0;

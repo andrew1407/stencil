@@ -8,6 +8,7 @@
 #include "launchOptions.hpp"
 
 using stencil::gui::ScriptDialog;
+using stencil::gui::ScriptHost;
 
 namespace {
 
@@ -84,7 +85,7 @@ class MainWindowGuiTest : public QObject {
   void cleanup() { win.reset(); }
 
   void eitherModeOpensTheWindowAndRunsNothing() {
-    for (const QString mode : {QStringLiteral("run"), QStringLiteral("open"), QString()}) {
+    for (const QString& mode : {QStringLiteral("run"), QStringLiteral("open"), QString()}) {
       openWindow();
       win->canvas->loadFromImage(flat(QColor(200, 40, 40)));
       closeScriptWindowWhenShown();
@@ -102,12 +103,44 @@ class MainWindowGuiTest : public QObject {
     win->canvas->loadFromImage(flat(QColor(200, 40, 40)));
     const qint64 before = win->canvas->getOriginalImage().cacheKey();
     closeScriptWindowWhenShown();
-    win->parts.scriptHost.adoptLinkedScript(QStringLiteral("@filter bw\n"), before);
+    win->parts.scriptHost.adoptLinkedScript(QStringLiteral("@filter bw\n"),
+                                            ScriptHost::LinkedPictureWait{before, win->projectHost.docSource.loadFailures});
     QTest::qWait(300);
     QVERIFY2(shownText.isEmpty(), "the window came up before the picture landed");
     win->canvas->loadFromImage(flat(QColor(20, 40, 200), QSize(30, 20)));
     QTRY_COMPARE(shownText, QStringLiteral("@filter bw\n"));
     QVERIFY(keyAtShow != before);
+  }
+
+  // A linked picture that fails hands the script over at once, not at the fetch deadline.
+  void aFailedLinkedPictureHandsTheScriptOverAtOnce() {
+    openWindow();
+    win->canvas->loadFromImage(flat(QColor(200, 40, 40)));
+    closeScriptWindowWhenShown();
+    QUrl u = linkOf(QStringLiteral("@filter bw\n"), QStringLiteral("open"));
+    QUrlQuery q(u);
+    q.addQueryItem(QStringLiteral("src"), QStringLiteral("data:image/png;base64,bm90IGEgcGljdHVyZQ=="));
+    u.setQuery(q);
+    QElapsedTimer clock;
+    clock.start();
+    win->openStencilUrl(u);
+    QTRY_COMPARE_WITH_TIMEOUT(shownText, QStringLiteral("@filter bw\n"), 5000);
+    QVERIFY2(clock.elapsed() < 5000, "the script waited out the fetch deadline");
+  }
+
+  // The Script window waits for a question already up to be answered, never opening over it.
+  void theScriptWaitsForAnOpenQuestion() {
+    openWindow();
+    QDialog question(win.get());
+    question.setModal(true);
+    question.show();
+    QTRY_COMPARE(QApplication::activeModalWidget(), &question);
+    closeScriptWindowWhenShown();
+    win->parts.scriptHost.adoptLinkedScript(QStringLiteral("@filter bw\n"), std::nullopt);
+    QTest::qWait(300);
+    QVERIFY2(shownText.isEmpty(), "the Script window opened over another question");
+    question.reject();
+    QTRY_COMPARE(shownText, QStringLiteral("@filter bw\n"));
   }
 
   // Rule 9: a linked script that names a local picture is refused on Run, and the picture stays;

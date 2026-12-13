@@ -69,10 +69,11 @@ pub const Walk = struct {
         self.failures += 1;
     }
 
-    /// Print the tally under `label` and assert the walk was clean.
+    /// Print the tally under `label` and assert the walk was clean and walked something.
     pub fn report(self: *Walk, label: []const u8) !void {
         std.debug.print("{s} corpus: walked {d}, skipped {d}\n", .{ label, self.walked, self.skipped });
         try std.testing.expectEqual(@as(usize, 0), self.failures);
+        try std.testing.expect(self.walked > 0); // an empty or misread corpus proves nothing
     }
 };
 

@@ -8,7 +8,8 @@ import { editorMemento } from '../../core/historyStack.js';
 // The layout line fields the registry declares — what a preview snapshot copies back.
 const LINE_FIELDS = Object.keys(SCHEMA.ops.get('layout').keys.lines.items.fields);
 
-const cropOf = (r) => (r ? { x: r.x, y: r.y, width: r.width ?? r.w, height: r.height ?? r.h } : null);
+// The facade's wire {x,y,w,h} → the memento's {x,y,width,height}.
+const cropOf = (r) => (r ? { x: r.x, y: r.y, width: r.w, height: r.h } : null);
 const sameRect = (a, b) => !!a && !!b && a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
 
 // Read from `lines` (the LIVE list), not `layout` — that getter is the persisted project layout
