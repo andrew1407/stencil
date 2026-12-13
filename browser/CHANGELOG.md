@@ -9,6 +9,16 @@ Shipped in Stencil 1.1.0. Co-editing with another Stencil directly, with no serv
 
 ### Added
 
+- On a touchscreen a double tap on a point or a line shows its coordinate tooltip, the one a mouse gets by hovering,
+  and selects nothing; it stands centred above the finger, below it near the top of the screen, stays after the
+  finger lifts and goes at the next touch. A single tap on one selects it once the double-tap window has passed, and
+  a double tap while drawing still ends the line with no tooltip.
+- On a phone the selected-line bar opening or closing above the canvas plays where it stands: the page used to chase
+  the canvas as the bar's space opened, scrolling the bar out of view from under its own cloud. The canvas now eases
+  down under the bar and back; a bar that would stand wholly out of view just appears.
+- On a phone or tablet the Controls & shortcuts, description, keywords and script windows, the chat and a dropdown's
+  search open without the caret in their field, so no soft keyboard pops up over them, as every other window already
+  did; with a mouse and keys they still open ready to type into.
 - Clicking the picture no longer rings the canvas in a focus outline under the webcore, aqua, retrowave, vice, destiny,
   creed and playstencil skins: their focus ring outranked the canvas's own "no ring" rule.
 - Under Transition motion the context menu grows out of the click every time: a submenu row the growing menu slid under

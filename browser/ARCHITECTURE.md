@@ -539,6 +539,12 @@ debounced saves and the IndexedDB and server writes they start.
     the host answers only the routes of `contracts/pair` §6 over the projects it ticked; a code or a
     tab's message still goes through `decodeCode`; a pairing starts only from a user gesture, and its
     address never leaves the session (`isPairAddress`).
+15. **On a touch screen nothing opens with the caret in a field.** A window, the chat or a dropdown
+    that would focus its field on open asks `opensSoftKeyboard` first (`utils/dom.js`: no hover, a
+    coarse pointer), so no soft keyboard rises over what just opened; with a mouse and keys it still
+    opens ready to type into. A window passes its field as the shell's `focusOnOpen`, never focusing
+    it from `onOpen` (`tests/ui/modal/openFocus.test.js`). A field the user tapped, or a rename they
+    asked for, takes the caret as always.
 
 ## Tests
 

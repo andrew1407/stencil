@@ -1,6 +1,6 @@
 // The chat panel's open/closed life: the dock it wears, the dust flight in and out of the
 // toolbar icon, the compact popover, and every gesture that dismisses it.
-import { PHONE_MEDIA } from '../../../utils.js';
+import { PHONE_MEDIA, opensSoftKeyboard } from '../../../utils.js';
 import { wireModalOpenGestures } from '../../tip/popover.js';
 import { subscribe, EVENTS } from '../../../eventBus/appBus.js';
 import { modalShells } from '../../modal/registry.js';
@@ -138,7 +138,7 @@ export function wireOpenState(deps) {
     openBtn?.classList.toggle('active', on);
     if (on) {
       refreshStatus();
-      input.focus();
+      if (!opensSoftKeyboard(input)) input.focus();
     }
   };
   const showCompact = () => {
@@ -148,7 +148,7 @@ export function wireOpenState(deps) {
     setOpen(true);
   };
   const openCompact = (convert = false) => {
-    if (panelIsOpen() && !(convert && !chatDock.isCompact())) { input.focus(); return; }
+    if (panelIsOpen() && !(convert && !chatDock.isCompact())) { if (!opensSoftKeyboard(input)) input.focus(); return; }
 // Converting a live panel: let the outgoing shape close, then open the compact one;
 // mid-close, ride it out via afterClose.
     if (host.classList.contains('chat-closing')) { afterClose = showCompact; return; }

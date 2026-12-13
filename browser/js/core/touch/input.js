@@ -4,7 +4,8 @@ import { TOUCH_DEFAULTS } from './gestures.js';
 import { nowMs } from '../draw/holdDrawView.js';
 import { beginPinch, pinchTo, applyPinchFrame, endPinch } from './pinch.js';
 import { findTouchById, grabTouchTarget, touchDragTo, touchDragEnd,
-         releaseTouchGrab, tapClickAt } from './drag.js';
+         releaseTouchGrab } from './drag.js';
+import { tapAt } from './doubleTap.js';
 import { beginTouchPan, touchPanTo, endTouchPan } from './pan.js';
 
 export const touchHandlers = (ctrl, viewport) => {
@@ -12,9 +13,7 @@ export const touchHandlers = (ctrl, viewport) => {
   const moveTol = TOUCH_DEFAULTS.moveTol;
   let longPressTimer = null;
 
-  const clearLongPress = () => {
-    if (longPressTimer) { clearTimeout(longPressTimer); longPressTimer = null; }
-  };
+  const clearLongPress = () => { clearTimeout(longPressTimer); longPressTimer = null; };
   const dropSingle = () => {
     clearLongPress();
     ctrl.abandonHold();
@@ -42,6 +41,7 @@ export const touchHandlers = (ctrl, viewport) => {
 
   const onStart = e => {
     if (!app.image) return;
+    app.tooltip?.hide();   // a double tap's tooltip (doubleTap.js) lasts until the next touch
 
     // Two fingers abandon any in-flight single-finger gesture.
     if (e.touches.length >= 2) {
@@ -119,9 +119,9 @@ export const touchHandlers = (ctrl, viewport) => {
 
     if (st.mode === 'point' || st.mode === 'segment') {
       if (st.dragged) touchDragEnd(app, st);
-      else { releaseTouchGrab(app, st); tapClickAt(app, e, st); }
+      else { releaseTouchGrab(app, st); tapAt(app, e, st); }
     } else if (st.mode === 'tap') {
-      ctrl.endTapGesture(st, () => tapClickAt(app, e, st));
+      ctrl.endTapGesture(st, () => tapAt(app, e, st));
     } else if (st.mode === 'pan') {
       endTouchPan(app);
     }

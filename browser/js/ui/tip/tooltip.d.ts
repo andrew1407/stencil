@@ -1,6 +1,7 @@
 import type { DrawingApp } from '../../core/drawingApp.js';
 import type { StencilElement } from '../base.js';
 import type { CoordLatch } from './coordLatch.js';
+import type { TipPointer } from './placement.js';
 
 /** The body rows a box `room` px tall holds under its header row (desktop tipTable fitTipRows). */
 export declare function tipRowsFit(room: number, rowPx?: number): number;
@@ -20,6 +21,8 @@ export declare class StencilTooltip extends StencilElement {
   coordLatch: CoordLatch;
   /** A line table's body row as last measured, px. */
   rowPx: number;
+  /** What it was last shown for: a finger (applyTouch) places it above the touch, a cursor beside it. */
+  pointer: TipPointer;
   static readonly SHOW_DELAY_MS: number;
   static readonly IN_MS: number;
   static readonly OUT_MS: number;
@@ -28,6 +31,8 @@ export declare class StencilTooltip extends StencilElement {
   static template(): string;
   wire(app: DrawingApp): void;
   applyHover(clientX: number, clientY: number, x: number, y: number, mods: { altKey?: boolean; ctrlKey?: boolean; metaKey?: boolean; shiftKey?: boolean }, immediate?: boolean, lineAt?: number, pointAt?: null): void;
+  /** What hovering (x, y) would show, at once and unmodified, placed above a finger lifted at the client point. */
+  applyTouch(clientX: number, clientY: number, x: number, y: number): void;
   /** `immediate` false: a fresh target waits the tip delay (a Ctrl/⌘ press, so a double tap never flashes it). */
   refresh(mods: { altKey?: boolean; ctrlKey?: boolean; metaKey?: boolean; shiftKey?: boolean }, immediate?: boolean): void;
   scheduleShow(key: string, revealFn: () => void, immediate: boolean): void;

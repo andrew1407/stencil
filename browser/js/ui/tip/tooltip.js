@@ -5,11 +5,12 @@ import { unitFixed, unitLabel } from '../../utils.js';
 import { decideHover, refreshHover, scheduleReveal } from './tooltipHover.js';
 import { tipsHeld, onTipsHeld } from './tipHold.js';
 import { createCoordLatch } from './coordLatch.js';
+import { placeTip, SCREEN_EDGE_PX, TIP_POINTER } from './placement.js';
 import { getPageDimensions, pixelToPageCoords } from '../../core/parse/pageMetrics.js';
-const SCREEN_EDGE_PX = 10;   // position(): never nearer a viewport edge
 const ROW_PX = 35;           // a .tooltip-table row until one is measured: 15px text, 8px padding each side, its 1px line
 // The body rows a box `room` px tall holds under its header row and 2px border (desktop tipTable fitTipRows).
 export const tipRowsFit = (room, rowPx = ROW_PX) => Math.max(1, Math.floor((room - rowPx - 4) / rowPx));
+const NO_MODS = Object.freeze({ altKey: false, shiftKey: false, ctrlKey: false, metaKey: false });
 // ── Component: hover/coordinate tooltip ─────────────────────────
 // Owns its dynamically-filled DOM and the show/hide/position logic.
 export class StencilTooltip extends StencilElement {
@@ -27,6 +28,7 @@ export class StencilTooltip extends StencilElement {
   isFlying = false;       // its entrance is still in the air: it stays where that aims
   coordLatch = createCoordLatch();   // Ctrl/⌘ tapped twice: the coordinate readout as if held
   rowPx = ROW_PX;         // a line table's body row as last measured, px
+  pointer = TIP_POINTER.CURSOR;   // what it was shown for: a finger (applyTouch) places it above, not beside
 
   static inner() { return ''; } // content is rendered on demand by show()/showLine()
   static template() { return hostTag('stencil-tooltip', 'id="tooltip" class="tooltip"', StencilTooltip.inner()); }
@@ -41,7 +43,14 @@ export class StencilTooltip extends StencilElement {
   }
 
   applyHover(clientX, clientY, x, y, mods, immediate = false, lineAt = undefined, pointAt = undefined) {
+    this.pointer = TIP_POINTER.CURSOR;
     decideHover(this, clientX, clientY, x, y, mods, immediate, lineAt, pointAt);
+  }
+
+  // What hovering (x, y) would show, at once, for a finger lifted at the client point.
+  applyTouch(clientX, clientY, x, y) {
+    this.pointer = TIP_POINTER.FINGER;
+    decideHover(this, clientX, clientY, x, y, NO_MODS, true);
   }
 
   refresh(mods, immediate = true) { refreshHover(this, mods, immediate); }
@@ -186,15 +195,8 @@ export class StencilTooltip extends StencilElement {
   position(clientX, clientY) {
     this.lastCursor = { x: clientX, y: clientY };
     if (this.isFlying) return;
-    const tooltipRect = this.getBoundingClientRect();
-    const viewportWidth = window.innerWidth;
-    const viewportHeight = window.innerHeight;
-    let left = clientX + 15;
-    let top = clientY + 15;
-    if (left + tooltipRect.width > viewportWidth) left = clientX - tooltipRect.width - 15;
-    if (top + tooltipRect.height > viewportHeight) top = clientY - tooltipRect.height - 15;
-    if (left < 0) left = SCREEN_EDGE_PX;
-    if (top < 0) top = SCREEN_EDGE_PX;
+    const view = { width: window.innerWidth, height: window.innerHeight };
+    const { left, top } = placeTip(this.getBoundingClientRect(), clientX, clientY, view, this.pointer);
     this.style.left = left + 'px';
     this.style.top = top + 'px';
   }

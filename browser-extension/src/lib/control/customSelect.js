@@ -7,6 +7,7 @@ import { attachMenuScrollbar } from './menuScrollbar.js';
 import { wireAltPeek } from '../tip/altPeek.js';
 import { escapeLayer } from '../popup/escape.js';
 import { listboxKeys } from '../popup/listKeys.js';
+import { opensSoftKeyboard } from '../popup/softKeyboard.js';
 
 // The browser's base.js rowMatches.
 const rowMatches = (text, query) => {
@@ -85,7 +86,7 @@ const openMenu = (st, fromKeys = false) => {
   // Placed in viewport space: `.controls` clips its overflow.
   showMenu(menu, trigger, { dismiss: () => closeMenu(st) });
   attachMenuScrollbar(menu);   // only a list too tall for its cap draws a thumb
-  if (st.searchInput) st.searchInput.focus();
+  if (st.searchInput && !opensSoftKeyboard(st.searchInput)) st.searchInput.focus();
   trigger.setAttribute('aria-expanded', 'true');
   document.addEventListener('pointerdown', st.onDocDown, true);
   st.escape.on();

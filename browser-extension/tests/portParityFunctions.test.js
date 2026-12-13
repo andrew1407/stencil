@@ -101,6 +101,7 @@ const FUNCTIONS = [
   ['chatRowMenu', '../../browser/js/ui/chat/row/chatRowMenuModel.js', '../src/lib/chat/msgMenu.js', ['CHAT_ROW_MENU_JUMP_GAP', 'rowMenuLiftPx', 'rowMenuLiftFits']],
   // enhanceSelect's menu half, over an explicit state object; the face, row match and hover delay stay each side's.
   ['customSelectMenu', '../../browser/js/ui/control/customSelect.js', '../src/lib/control/customSelect.js', ['applySearch', 'buildOptions', 'openMenu', 'closeMenu']],
+  ['softKeyboard', '../../browser/js/utils/dom.js', '../src/lib/popup/softKeyboard.js', ['SOFT_KEYBOARD_MEDIA', 'KEYBOARD_FIELDS', 'opensSoftKeyboard']],
   // In-extension inline copies: a content script or an injected function cannot import.
   ['pageImagesEditorApi', '../src/lib/image/pageImages.js', '../src/content/editorApiMain.js', ['nameFromUrl']],
   ['pageImagesMedia', '../src/lib/image/pageImages.js', '../src/content/pageApiMedia.js', ['cssImageUrls', 'nameFromUrl']],

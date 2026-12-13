@@ -176,7 +176,7 @@ export const keywordChipsField = ({ placeholder }) => ({
       set: (value) => { list = parseKeywords(value); snap(); },
       // Whatever is still typed counts as named — Save never drops it on the floor.
       get: () => addKeywords(list, input.value),
-      focus: () => input.focus(),
+      field: input,
       reset: () => { input.value = ''; },   // closing discards what was typed, never added
     };
   },

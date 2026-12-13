@@ -53,7 +53,7 @@ export const wireModalShell = (overlay, openBtn, closeBtn, { onOpen, onClose, es
   const anchorLike = (v) => !!v && (typeof v.getBoundingClientRect === 'function' || isRect(v));
   // An element counts only while shown: an opener folded away with the rows falls from above.
   const rectOf = (el) => (typeof el?.getBoundingClientRect === 'function' ? shownRect(el) : rawRect(el));
-  let fromAbove = false;   // this open had no shown control, so its close rises back up
+  let fromAbove = false, focusTimer = null;   // fromAbove: this open had no shown control, so its close rises back up
   const setOriginVars = (el = originEl) => flight.setOrigin(rectOf(el));
 
   // `from` null means there is no control: fall from above. Omitted means the shell's opener.
@@ -85,7 +85,8 @@ export const wireModalShell = (overlay, openBtn, closeBtn, { onOpen, onClose, es
     // unless the user picked a field in it meanwhile: that one keeps the caret.
     const focusTarget = typeof focusOnOpen === 'function' ? focusOnOpen() : focusOnOpen;
     const heldAtOpen = document.activeElement;
-    if (focusTarget?.focus && !opensSoftKeyboard(focusTarget)) setTimeout(() => {
+    clearTimeout(focusTimer);
+    if (focusTarget?.focus && !opensSoftKeyboard(focusTarget)) focusTimer = setTimeout(() => {
       const now = document.activeElement;
       if (!api.isOpen() || (now !== heldAtOpen && boxOf()?.contains(now))) return;
       focusTarget.focus();
@@ -95,6 +96,7 @@ export const wireModalShell = (overlay, openBtn, closeBtn, { onOpen, onClose, es
   // `backTo` overrides where this one close lands (an outcome that opened an image goes into
   // the toolbar's Open control); a click handler's event is not an anchor and is ignored.
   const close = (backTo = null) => {
+    clearTimeout(focusTimer);
     onClose?.();
     // A removal's motes are on <body> and outlive the window that started them. The window's
     // own close flight starts after this, so the sweep never catches it.

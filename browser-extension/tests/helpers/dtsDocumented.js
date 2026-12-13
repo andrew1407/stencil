@@ -129,6 +129,7 @@ export const DOCUMENTED = [
   'lib/pollClock.d.ts',
   'lib/popup/escape.d.ts',
   'lib/popup/listKeys.d.ts',
+  'lib/popup/softKeyboard.d.ts',
   'lib/prefs/ledger.d.ts',
   'lib/prefs/motionPrefs.d.ts',
   'lib/prefs/pins.d.ts',

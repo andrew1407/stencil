@@ -56,8 +56,8 @@ export const createProjectMetaModal = ({
         onOpen: () => {
           const id = targetId();
           port.set(load(id != null ? app.storage.store.getMeta(id) : null));
-          setTimeout(() => port.focus(), 0);
         },
+        focusOnOpen: port.field,
       });
       this.#openFor = (id, { from = null, backTo = null, onSaved = null } = {}) => {
         row = { id, onSaved };
@@ -84,7 +84,7 @@ export const metaTextField = ({ placeholder, rows, commitsOn }) => ({
     return {
       set: (value) => { text.value = value; },
       get: () => text.value,
-      focus: () => text.focus(),
+      field: text,
       // Closing discards an unsaved edit; onOpen reads the store again.
       reset: () => { text.value = ''; },
     };

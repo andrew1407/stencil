@@ -29,6 +29,29 @@ export const barGrow = (panel) => {
 export const barShrink = (panel) => (transitioning() && panel.animate
   ? panel.animate(SHRINK, { duration: motionMs(SHRINK_MS), easing: 'cubic-bezier(0.4,0,1,1)', fill: 'forwards' }) : null);
 
+// A stacked page's scroll anchor chases the canvas as the space above it opens or shuts, scrolling the bar out from
+// under its own cloud: held off while a slot runs, so the bar plays where it stands and the canvas eases aside.
+const anchors = new WeakMap();   // panel → puts the scroller's own overflow-anchor back
+const holdAnchor = (panel) => {
+  const el = globalThis.document?.scrollingElement;
+  if (!el?.style || anchors.has(panel)) return;
+  const was = el.style.overflowAnchor;
+  el.style.overflowAnchor = 'none';
+  anchors.set(panel, () => { el.style.overflowAnchor = was; });
+};
+const releaseAnchor = (panel) => { anchors.get(panel)?.(); anchors.delete(panel); };
+
+// The scroll the anchor took as the bar's box appeared, given the page's scrollY before it, px.
+const anchorShift = (scrolledFrom) => (globalThis.scrollY ?? 0) - (scrolledFrom ?? 0);
+
+// A box wholly above or below the view, where no motion of it can be seen.
+const isOutOfView = (top, height) => top + height <= 0 || (globalThis.innerHeight > 0 && top >= globalThis.innerHeight);
+
+const undoAnchorShift = (panel, scrolledFrom) => {
+  holdAnchor(panel);
+  globalThis.scrollTo?.(globalThis.scrollX ?? 0, scrolledFrom);
+};
+
 // The space under the bar eases open or shut from where a cut run stands, the bar riding above what follows (user
 // report: the page jumped by its height); its own box stays whole, so an entrance measures it as it will stand.
 const slot = (panel, open) => {
@@ -36,7 +59,8 @@ const slot = (panel, open) => {
   const now = inFlight && typeof getComputedStyle === 'function' ? parseFloat(getComputedStyle(panel).marginBottom) : NaN;
   inFlight?.cancel();
   slots.delete(panel);
-  if (motionReduced() || !panel.animate || typeof getComputedStyle !== 'function') return null;
+  if (motionReduced() || !panel.animate || typeof getComputedStyle !== 'function') { releaseAnchor(panel); return null; }
+  holdAnchor(panel);
   const cs = getComputedStyle(panel);
   const rest = parseFloat(cs.marginBottom) || 0;
   // A column's row gap goes with the bar too, or the page still steps by it once the bar hides (row.js slide).
@@ -52,8 +76,9 @@ const slot = (panel, open) => {
   run.finished.then(() => {
     if (slots.get(panel) !== run) return;
     slots.delete(panel);
+    releaseAnchor(panel);
     if (open) { panel.style.removeProperty('position'); panel.style.removeProperty('z-index'); }
-  }, () => {});
+  }, () => { if (!slots.has(panel)) releaseAnchor(panel); });
   return run;
 };
 
@@ -67,9 +92,14 @@ export const barIn = (panel, point) => {
     for (const a of panel.getAnimations?.() ?? []) if (a !== slots.get(panel)) a.cancel();
     panel.style.visibility = '';
   }
+  const scrolledFrom = globalThis.scrollY;
   panel.style.display = 'block';
   panel.style.transformOrigin = 'center bottom';
   if (!wasHidden) return;
+  const r = back ? null : panel.getBoundingClientRect?.();   // laid out first: the anchor scrolls on layout
+  const shift = back ? 0 : anchorShift(scrolledFrom);
+  if (r && isOutOfView(r.top + shift, r.height)) { settleSurface(panel); return; }
+  if (shift) undoAnchorShift(panel, scrolledFrom);
   slot(panel, true);
   if (surfaceIn(panel, point(false), { belowChat: true })) return;
   if (genieIn(panel, pointBox(point(false)))) return;
@@ -86,7 +116,8 @@ export const barOut = (panel, point) => {
     for (const k of ['display', 'visibility', 'position', 'z-index']) panel.style.removeProperty(k);
     panel.style.display = 'none';
   };
-  if (!shown) { settleSurface(panel); hide(); return null; }
+  const r = shown && panel.getBoundingClientRect?.();
+  if (!shown || (r && isOutOfView(r.top, r.height))) { settleSurface(panel); hide(); return null; }
   const copyFlies = surfaceOut(panel, point(true), { belowChat: true }) || genieAway(panel, pointBox(point(true)));
   if (copyFlies) panel.style.visibility = 'hidden';
   else barShrink(panel);

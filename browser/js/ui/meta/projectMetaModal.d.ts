@@ -5,7 +5,8 @@ import type { StencilElement } from '../base.js';
 export interface MetaFieldPort<V> {
   set: (value: V) => void;
   get: () => V;
-  focus: () => void;
+  /** The field a window opening puts the caret in, unless that raises a soft keyboard (modal/shell.js). */
+  field: HTMLElement;
   /** Drops what was typed but never committed; the shell calls it on close. */
   reset?: () => void;
 }

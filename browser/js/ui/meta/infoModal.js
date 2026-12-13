@@ -55,7 +55,8 @@ export class StencilInfoModal extends StencilElement {
     search.addEventListener('input', () => render(search.value));
 
     wireModalShell(overlay, openBtn, closeBtn, {
-      onOpen: () => { search.value = ''; render(''); setTimeout(() => search.focus(), 30); },
+      onOpen: () => { search.value = ''; render(''); },
+      focusOnOpen: search,
     });
   }
 }

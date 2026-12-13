@@ -1271,6 +1271,16 @@
       ]
     },
     {
+      "name": "softKeyboard",
+      "from": "browser/js/utils/dom.js",
+      "to": "browser-extension/src/lib/popup/softKeyboard.js",
+      "names": [
+        "SOFT_KEYBOARD_MEDIA",
+        "KEYBOARD_FIELDS",
+        "opensSoftKeyboard"
+      ]
+    },
+    {
       "name": "pageImagesEditorApi",
       "from": "browser-extension/src/lib/image/pageImages.js",
       "to": "browser-extension/src/content/editorApiMain.js",

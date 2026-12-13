@@ -170,5 +170,8 @@ that hides what it drops.
 - **Pins before motion.** Record the pins before moving UI code; they must be identical after.
 - **UI freeze in refactors.** Moving code changes no pixel and no string. An intended visual
   change is re-pinned on purpose and named as such, never absorbed into a move's proof.
+- **No caret on a touch screen.** A window, the chat or a dropdown opening never focuses its field
+  where `opensSoftKeyboard` holds (no hover, a coarse pointer): a window passes the field as
+  `focusOnOpen`, anything else asks `opensSoftKeyboard` first. Desktop still opens ready to type.
 - **Prove it.** A split, a move or a rename is proved with the `split-move` skill's proofs
   (`moveCheck.mjs`: `LOST 0`, only the wrapper NEW; `commentOnlyDiff.mjs`: every file `OK`).

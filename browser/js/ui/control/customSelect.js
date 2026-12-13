@@ -5,7 +5,7 @@ import { markSwap, motionMs } from '../motion.js';
 import { buildSelectFace } from './customSelectFace.js';
 import { wireAltPeek } from '../tip/altPeek.js';
 import { subscribe, EVENTS } from '../../eventBus/appBus.js';
-import { isTypingInFocus } from '../../utils.js';
+import { isTypingInFocus, opensSoftKeyboard } from '../../utils.js';
 import { escapeLayer } from '../popup/escape.js';
 import { listboxKeys } from '../popup/listKeys.js';
 import constants from '../../../../common/config/constants.json' with { type: 'json' };
@@ -82,7 +82,7 @@ const openMenu = (st, fromKeys = false) => {
   // Placed in viewport space: `.controls` clips its overflow.
   showMenu(menu, trigger, { dismiss: () => closeMenu(st) });
   attachMenuScrollbar(menu);   // only a list too tall for its cap draws a thumb
-  if (st.searchInput) st.searchInput.focus();
+  if (st.searchInput && !opensSoftKeyboard(st.searchInput)) st.searchInput.focus();
   trigger.setAttribute('aria-expanded', 'true');
   document.addEventListener('pointerdown', st.onDocDown, true);
   st.escape.on();
