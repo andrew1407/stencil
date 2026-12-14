@@ -41,6 +41,7 @@ export class Storage {
   #commit = null;
 
   save({ viewOnly = false } = {}) {
+    if (this.app.previewHeld) return;   // a drag preview on screen (core/app/dragPreview.js) is not the project
     const blocked = saveBlockedReason(this);
     if (blocked) {
       if (!this.#tempStatusTimer) {

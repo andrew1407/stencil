@@ -7,7 +7,6 @@
 
 #include <QColor>
 #include <QImage>
-#include <QString>
 #include <memory>
 
 class QPainter;
@@ -35,8 +34,7 @@ namespace stencil::gui {
     int imageWidth() const { return image.width(); }
     int imageHeight() const { return image.height(); }
 
-    // The untouched original; image is the cropped region.
-    const QImage& getOriginalImage() const { return originalImage; }
+    const QImage& getOriginalImage() const { return originalImage; }   // untouched; image is the cropped region
     // The original with the mirror and rotation baked in — the pixel space cropRect lives in.
     QImage effectiveOriginalImage() const;
     core::CropRect getCropRect() const { return cropRect; }
@@ -47,8 +45,7 @@ namespace stencil::gui {
     // Natural page size in cm (NOT orientation-swapped) and the page fit: the two shape the default crop.
     void setPageCm(double widthCm, double heightCm);
     void setPageFit(const QString& fit) { pageFit = fit; }
-    // Bumped by every picture replacement and by a load that begins decoding off-thread: a decode
-    // that lands under an older value lost to a newer load.
+    // Bumped by each picture replacement and off-thread decode start: a decode landing under an older one lost.
     quint64 pictureGeneration() const { return pictureGen; }
     quint64 beginPictureLoad() { return ++pictureGen; }
 
@@ -133,13 +130,16 @@ namespace stencil::gui {
     // What renderToImage reads, copied to render on another thread: the picture and its filter, the
     // lines and their look, and the palette resolved on this one. QImage copies share their pixels.
     std::shared_ptr<CanvasScene> renderCopy() const;
+    // A drag's preview (CanvasWidget::previewEdit): a render copy at the step one undo (`step` -1) or redo (+1)
+    // would show, null without one; paintPreview draws a copy at `scale`, its picture, filter and lines, no rings.
+    std::shared_ptr<CanvasScene> previewCopy(int step = 0) const;
+    void paintPreview(QPainter& p, double scale) const;
     const QImage& getImage() const { return image; }
     QString imageBaseName() const;
     QString imageExt() const;
 
    protected:
-    // Something the view shows changed; a widget repaints.
-    virtual void sceneChanged() {}
+    virtual void sceneChanged() {}   // something the view shows changed; a widget repaints
 
     // Under `fit` (empty: pageFit): crop → the page's aspect centred on the rotated original, else all of it.
     core::CropRect defaultCropRect(const QString& fit = {}) const;

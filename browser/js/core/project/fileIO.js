@@ -8,6 +8,7 @@ import { currentLayoutPayload } from './meta/projectMeta.js';
 import { loadImageFromFile } from '../image/loadFlow.js';
 import { newEditor } from '../launch/openFlow.js';
 import { landZoom } from '../zoom/pan.js';
+import { endDragPreview } from '../app/dragPreview.js';
 
 // The shape projectFile.buildProjectFile wants; JSON/IO live in ExportService + file.js.
 export const projectFileState = (app, { includeTheme = true } = {}) => {
@@ -69,6 +70,7 @@ export const applyProjectFile = async (app, project, { incognito = false } = {})
 // Live file sync: update the CURRENT project's layout in place via the co-edit adopt path,
 // optionally union-merging lines on a conflict.
 export const applyProjectFileInPlace = (app, project, opts = {}) => {
+  endDragPreview(app);
   if (!project || !app.image) return;
   const layout = project.layout || {};
   const verdict = validateLayout(layout, {

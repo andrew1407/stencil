@@ -14,6 +14,7 @@ namespace stencil::support::colorDragParts {
   struct Spot {
     QPointer<QWidget> glow;
     ColorSwatch swatch;
+    int row = -1, column = -1;   // a table's cell; -1 for a chip
     bool live() const {
       return glow && glow->isVisible() && !glow->property(PAINTED_OUT_PROPERTY).toBool() && glow->isEnabled() && (!swatch.enabled || swatch.enabled()) &&
              swatch.read && swatch.read().isValid();
@@ -23,11 +24,13 @@ namespace stencil::support::colorDragParts {
   struct Cells {
     QPointer<QTableWidget> table;
     std::function<ColorSwatch(int, int)> at;
+    std::function<ColorArea(int, int)> areaAt;
   };
 
   QHash<QWidget*, Cells>& tables();   // keyed by the table's viewport, where its presses land
   std::optional<Spot> cellSpot(const Cells& cells, int row, int column);
-  // The drag hooks of one source: `lift` answers the swatch the press took hold of.
-  IconDragHooks colorHooks(std::function<std::optional<Spot>()> lift, QWidget* owner);
+  // The drag hooks of one source: `lift` answers the swatch the press took hold of; `areaOf` its extra target.
+  IconDragHooks colorHooks(std::function<std::optional<Spot>()> lift, QWidget* owner,
+                           std::function<ColorArea(const Spot&)> areaOf = {});
 
 }  // namespace stencil::support::colorDragParts

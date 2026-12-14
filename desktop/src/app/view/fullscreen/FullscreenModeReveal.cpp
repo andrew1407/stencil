@@ -32,6 +32,9 @@ namespace stencil::gui {
       });
       return;
     }
+    // A popup a revealed row opened (a combo's list, a menu) holds every surface as it stands: the pointer on a list
+    // hanging below the keep band slid its row away under it (browser fullscreen/panels.js stripOpened).
+    if (QApplication::activePopupWidget()) return;
     QScrollArea* scroll = hooks.scroll();
     SelectionPanel* selPanel = hooks.selPanel();
     const QPoint p = w.mapFromGlobal(state.pointer.value_or(QCursor::pos()));

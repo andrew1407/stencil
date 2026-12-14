@@ -114,8 +114,18 @@ namespace stencil::gui {
     // The menu runs its own loop and closes before the picker opens (deferred): no stray grab dismisses it.
     support::wireColorChip(hooks.nameBar->colorBtn, [this] { hooks.projectHost->flows.showProjectColorMenu(); },
                            [this] { hooks.projectHost->flows.setActiveProjectColor(QString()); });
-    support::installColorDrag(hooks.nameBar->colorBtn, {[this] { return hooks.projectHost->flows.projectNameColor(); },
-                                                   [this](const QColor& c) { hooks.projectHost->flows.setActiveProjectColor(c.name()); }});
+    support::ColorSwatch projectColor{[this] { return hooks.projectHost->flows.projectNameColor(); },
+                                      [this](const QColor& c) { hooks.projectHost->flows.setActiveProjectColor(c.name()); },
+                                      /*withAlpha=*/false, [this] { return hooks.projectTitle()->takesProjectColor(); }};
+    projectColor.preview = [this](const QColor& c) { hooks.projectTitle()->previewProjectColor(c.name()); };
+    projectColor.unpreview = [this] { hooks.projectTitle()->previewProjectColor(QString()); };
+    support::installColorDrag(hooks.nameBar->colorBtn, projectColor);
+    // Shown for a colour drag's whole life, as the browser's html.color-dragging reveals #project-color-btn.
+    support::watchColorDrags(hooks.nameBar->colorBtn, [this](bool on) {
+      hooks.nameBar->colorDrag = on;
+      if (!on) hooks.projectTitle()->previewProjectColor(QString());
+      hooks.projectTitle()->refreshProjectNameButtons();
+    });
     hooks.tools->statusHintSlot = hintSlot(&w, hooks.tools->statusHint);
     hooks.tools->statusHintAction = tbName->addWidget(hooks.tools->statusHintSlot);
     hooks.tools->statusHintAction->setVisible(false);

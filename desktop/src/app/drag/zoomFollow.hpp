@@ -9,8 +9,8 @@ namespace stencil::gui {
 
   // ln 8 / 300: about 300 px of drag spans ×8 or ÷8.
   inline constexpr double ZOOM_DRAG_K = 0.006931471805599453;
-  // The browser's hold-zoom tick (ui/bindings/viewport/holdZoom.js HOLD_REPEAT_MS); the step is the
-  // core's ZOOM_HOLD_STEP. The desktop's − and + have no hold of their own.
+  // ms between the fit drag's steps over − or + (ui/bindings/viewport/holdZoom.js HOLD_REPEAT_MS); the
+  // step is the core's ZOOM_HOLD_STEP.
   inline constexpr int HOLD_ZOOM_TICK_MS = 90;
 
   // `sign` +1 zooms in, -1 out. Unclamped: the window's setZoom holds it to the zoom range.

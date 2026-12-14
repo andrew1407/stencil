@@ -91,9 +91,10 @@ export const edgeReachOf = (style) => (style === STYLE_WATER ? EDGE.water.amp + 
 export const edgeBaseOf = (style) => 1 + edgeDipOf(style) + 0.012;
 
 // The palette as CSS: PALETTE_STOPS even mixes of the accent pair (a skin that repoints --accent
-// names it in --dust-accent / --dust-accent-2), then the TINT_CSS minority.
-export const paletteCss = (stops = PALETTE_STOPS) => [
+// names it in --dust-accent / --dust-accent-2, or `a` / `b` name the pair), then the TINT_CSS minority.
+export const DUST_PAIR = Object.freeze(['var(--dust-accent, var(--accent))', 'var(--dust-accent-2, var(--accent-2))']);
+export const paletteCss = (stops = PALETTE_STOPS, [a, b] = DUST_PAIR) => [
   ...Array.from({ length: stops }, (_, i) =>
-    `color-mix(in srgb, var(--dust-accent, var(--accent)) ${Math.round(100 - (100 * i) / (stops - 1))}%, var(--dust-accent-2, var(--accent-2)))`),
+    `color-mix(in srgb, ${a} ${Math.round(100 - (100 * i) / (stops - 1))}%, ${b})`),
   ...TINT_CSS,
 ];

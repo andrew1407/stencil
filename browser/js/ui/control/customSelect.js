@@ -4,6 +4,7 @@ import { attachMenuScrollbar } from './menuScrollbar.js';
 import { markSwap, motionMs } from '../motion.js';
 import { buildSelectFace } from './customSelectFace.js';
 import { wireAltPeek } from '../tip/altPeek.js';
+import { hoverPreview } from '../motion/motionPrefs.js';
 import { subscribe, EVENTS } from '../../eventBus/appBus.js';
 import { isTypingInFocus, opensSoftKeyboard } from '../../utils.js';
 import { escapeLayer } from '../popup/escape.js';
@@ -106,7 +107,7 @@ const closeMenu = (st) => {
 // style the native popup, so the toolbar's compact selects looked misplaced there.
 // `preview(value)` is a canvas-only repaint on hover; it never persists — only a real
 // pick commits, through the native `change` event.
-export function enhanceSelect(selectEl, { search = false, icons = null, preview = null, fitRows = false } = {}) {
+export function enhanceSelect(selectEl, { search = false, icons = null, preview = null, fitRows = false, dragOut = null, lift = null } = {}) {
   if (!selectEl || selectEl.dataset.csEnhanced) return;
   selectEl.dataset.csEnhanced = '1';
 
@@ -115,9 +116,9 @@ export function enhanceSelect(selectEl, { search = false, icons = null, preview 
   const { wrap, trigger, menu, cur, curIcon, syncDisabled, fitToWidestOption } = buildSelectFace(selectEl);
   if (fitRows) menu.dataset.ddFit = '1';
 
-  // The committed value returns once the pointer leaves the list or the menu closes without a
-  // pick; the preview waits for the pointer to settle, so skimming repaints nothing.
-  const st = { selectEl, menu, trigger, search, icons, preview, hoverMs: constants.DEBOUNCE.previewHoverMs,
+  // The committed value returns once the pointer leaves the list or the menu closes without a pick; the
+  // preview waits for the pointer to settle and for the hoverPreview switch, read at each rest, to allow it.
+  const st = { selectEl, menu, trigger, search, icons, preview: preview && ((v) => { if (hoverPreview()) preview(v); }), hoverMs: constants.DEBOUNCE.previewHoverMs,
     searchInput: null, noMatchRow: null, hoverTimer: null, previewActive: false };
   const clearHover = () => { if (st.hoverTimer) { clearTimeout(st.hoverTimer); st.hoverTimer = null; } };
   const restorePreview = () => {
@@ -180,7 +181,8 @@ export function enhanceSelect(selectEl, { search = false, icons = null, preview 
   const keys = listboxKeys({ rows: shownRows, focusEl: () => st.searchInput || trigger, current: currentRow,
     pick: (li) => li.click() });
   // Open, it gives way to a window opening over it (a hotkey's), as to a press outside.
-  const open = (fromKeys = false) => { openMenu(st, fromKeys === true); st.unwatch ??= subscribe(EVENTS.windowOpened, close, { target: document }); };
+  const open = (fromKeys = false) => { openMenu(st, fromKeys === true); st.unwatch ??= subscribe(EVENTS.windowOpened, close, { target: document });
+    for (const li of menu.querySelectorAll('.accent-dd-opt')) dragOut?.(li, li.dataset.value, st); };
   const close = () => { closeMenu(st); st.unwatch?.(); st.unwatch = null; };
   // The pick applies first, so the exit and the trigger's swap play under the newly picked
   // value. The raw setter keeps the wrapped one's sync for after the dispatch.
@@ -207,7 +209,8 @@ export function enhanceSelect(selectEl, { search = false, icons = null, preview 
     open, close, isOpen: () => !menu.hidden, enabled: () => !selectEl.disabled,
     isTyping: isTypingInFocus,
   });
-  wireDragPick(trigger, menu, { open, close, enabled: () => !selectEl.disabled });
+  // A selector whose value drags (`lift(trigger)`) lifts it past the slop instead of opening its list.
+  if (lift) lift(trigger); else wireDragPick(trigger, menu, { open, close, enabled: () => !selectEl.disabled });
   Object.assign(st, { sync, choose, clearHover, restorePreview, onDocDown, escape, keys, currentRow, peek });
   sync();   // initial trigger label; the menu itself is (re)built on open()
   // Options filled in later (server list, open-in targets) leave no value to set on load;
@@ -220,7 +223,7 @@ export function enhanceSelect(selectEl, { search = false, icons = null, preview 
 
 // Every <select> in one pass; a second call is a no-op (enhanceSelect marks what it took
 // over). `search` marks the long lists (e.g. page-size) where scrolling alone is slow.
-export function enhanceAllSelects(root = document, { search = ['page-size'], preview = null } = {}) {
+export function enhanceAllSelects(root = document, { search = ['page-size'], preview = null, dragOut = null, lift = null } = {}) {
   for (const sel of root.querySelectorAll('select:not([data-cs-skip])'))
-    enhanceSelect(sel, { search: search.includes(sel.id), preview: preview ? preview(sel) : null });
+    enhanceSelect(sel, { search: search.includes(sel.id), preview: preview ? preview(sel) : null, dragOut: dragOut?.(sel) ?? null, lift: lift?.(sel) ?? null });
 }

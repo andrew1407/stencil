@@ -74,7 +74,8 @@ namespace stencil::support {
         {"--text-tt-header", &DestinyTokens::label}, {"--input-bg", &DestinyTokens::well}, {"--input-text", &DestinyTokens::ink},
         {"--danger", &DestinyTokens::danger}, {"--success", &DestinyTokens::glow}, {"--warning", &DestinyTokens::warning},
         {"--disabled-bg", &DestinyTokens::tile2}, {"--disabled-text", &DestinyTokens::dim}, {"--sb-thumb", &DestinyTokens::lit},
-        {"--sb-thumb-hover", &DestinyTokens::glow}, {"--sb-thumb-active", &DestinyTokens::frame}, {"--resizer-grip", &DestinyTokens::lit}};
+        {"--sb-thumb-hover", &DestinyTokens::glow}, {"--sb-thumb-active", &DestinyTokens::frame}, {"--resizer-grip", &DestinyTokens::lit},
+        {"--drag-accent", &DestinyTokens::glow}};
     const DestinyTokens& t = destinyTokensNow(dark);
     // The coordinate and tip heads: black by night, the tile by day.
     if (!std::strcmp(css, "--bg-coord-th") || !std::strcmp(css, "--bg-tt-th")) return dark ? t.black : t.tile;

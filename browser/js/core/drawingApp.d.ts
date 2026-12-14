@@ -186,7 +186,7 @@ export declare class DrawingApp {
 
   // ── Edits ──
   /** One undo step; `ask: false` skips the confirmation (the eraser dropped on the canvas). */
-  clearAllLines(opts?: { ask?: boolean }): Promise<void>;
+  clearAllLines(opts?: { openAnchor?: { left: number; top: number; width: number; height: number } | null }): Promise<void>;
 
   // ── History + status ──
   /** Pushes the current lines, crop, turn and filter as one undo step. */

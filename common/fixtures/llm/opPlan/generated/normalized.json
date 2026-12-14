@@ -6586,7 +6586,7 @@
       "desktop",
       "bot"
      ],
-     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"lineStyle\",\"detail\":\"\\\"thickness\\\" must be an integer 1..20\",\"message\":\"Invalid lineStyle action: \\\"thickness\\\" must be an integer 1..20\"}}"
+     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"lineStyle\",\"detail\":\"\\\"thickness\\\" must be an integer 1..1000\",\"message\":\"Invalid lineStyle action: \\\"thickness\\\" must be an integer 1..1000\"}}"
     }
    ]
   },
@@ -6600,7 +6600,7 @@
       "desktop",
       "bot"
      ],
-     "json": "{\"status\":\"valid\",\"reply\":\"ok\",\"actions\":[{\"op\":\"lineStyle\",\"thickness\":20}],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":null}"
+     "json": "{\"status\":\"valid\",\"reply\":\"ok\",\"actions\":[{\"op\":\"lineStyle\",\"thickness\":1000}],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":null}"
     }
    ]
   },
@@ -6614,7 +6614,7 @@
       "desktop",
       "bot"
      ],
-     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"lineStyle\",\"detail\":\"\\\"thickness\\\" must be an integer 1..20\",\"message\":\"Invalid lineStyle action: \\\"thickness\\\" must be an integer 1..20\"}}"
+     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"lineStyle\",\"detail\":\"\\\"thickness\\\" must be an integer 1..1000\",\"message\":\"Invalid lineStyle action: \\\"thickness\\\" must be an integer 1..1000\"}}"
     }
    ]
   },
@@ -6670,7 +6670,7 @@
       "desktop",
       "bot"
      ],
-     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"lineStyle\",\"detail\":\"\\\"pointSize\\\" must be an integer 1..30\",\"message\":\"Invalid lineStyle action: \\\"pointSize\\\" must be an integer 1..30\"}}"
+     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"lineStyle\",\"detail\":\"\\\"pointSize\\\" must be an integer 1..1000\",\"message\":\"Invalid lineStyle action: \\\"pointSize\\\" must be an integer 1..1000\"}}"
     }
    ]
   },
@@ -6684,7 +6684,7 @@
       "desktop",
       "bot"
      ],
-     "json": "{\"status\":\"valid\",\"reply\":\"ok\",\"actions\":[{\"op\":\"lineStyle\",\"pointSize\":30}],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":null}"
+     "json": "{\"status\":\"valid\",\"reply\":\"ok\",\"actions\":[{\"op\":\"lineStyle\",\"pointSize\":1000}],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":null}"
     }
    ]
   },
@@ -6698,7 +6698,7 @@
       "desktop",
       "bot"
      ],
-     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"lineStyle\",\"detail\":\"\\\"pointSize\\\" must be an integer 1..30\",\"message\":\"Invalid lineStyle action: \\\"pointSize\\\" must be an integer 1..30\"}}"
+     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"lineStyle\",\"detail\":\"\\\"pointSize\\\" must be an integer 1..1000\",\"message\":\"Invalid lineStyle action: \\\"pointSize\\\" must be an integer 1..1000\"}}"
     }
    ]
   },

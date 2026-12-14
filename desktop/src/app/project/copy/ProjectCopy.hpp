@@ -64,8 +64,9 @@ namespace stencil::gui {
     // so its flight plays on that window rather than under it.
     void offer(const CopyRequest& from, const QRect& closeRect = {},
                std::function<void(QString, CopyOpen)> done = {}, QWidget* over = nullptr);
-    // The toolbar's Image button: its three scopes, then offer() for the live editor.
-    void showToolbarMenu();
+    // The toolbar's Image button: its three scopes, then offer() for the live editor; under the button,
+    // or with its top-left `at` (GLOBAL) and grown from there, where the button was dragged and dropped.
+    void showToolbarMenu(std::optional<QPoint> at = std::nullopt);
     // The projects window's rows; "Just copy" leaves it up with the new row selected.
     void wireProjectsList(ProjectsDialog& dlg);
     // What a request can honour (browser settleCopyOptions): incognito only when opened and local.
@@ -84,8 +85,9 @@ namespace stencil::gui {
     // The name chip's right-click menu over the open editor: its name and stencil:// links.
     void showNameMenu(QWidget* anchor, const QPoint& globalPos);
     // The share button's right-click: Image › three variants (through `shareImage`), then the links;
-    // a click shares, a double click copies.
-    void showShareMenu(QWidget* anchor, const QPoint& globalPos, const std::function<void(const QString&)>& shareImage);
+    // a click shares, a double click copies. `atDrop`: grown from `globalPos`, not out of `anchor`.
+    void showShareMenu(QWidget* anchor, const QPoint& globalPos, const std::function<void(const QString&)>& shareImage,
+                       bool atDrop = false);
 
    private:
     // ProjectCopySource.cpp

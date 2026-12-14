@@ -4,6 +4,8 @@
 #include "../../MainWindow.gui.hpp"
 #include "windowMotion.hpp"
 
+#include <QComboBox>
+
 class MainWindowGuiTest : public QObject {
   Q_OBJECT
 
@@ -53,6 +55,33 @@ class MainWindowGuiTest : public QObject {
       at(mid);
       QTest::qWait(stencil::gui::foldOutMs(band.y() == 3) + 100);
     }
+    win.parts.fullscreen.state.pointer.reset();
+  }
+
+  // A list a revealed row opened hangs below the keep band: the pointer moving onto it slid the row, and the
+  // combo with it, away under the list (user report). Browser twin: tests/ui/fullscreen/stripPopup.test.js.
+  void aComboListOpenFromTheRowsKeepsThemUp() {
+    MainWindow win(nullptr, false);
+    win.resize(1200, 800);
+    win.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&win));
+    win.parts.fullscreen.toggleFullscreenKind(true);
+    QTRY_VERIFY(win.parts.fullscreen.state.active);
+    const auto at = [&win](QPoint p) { win.parts.fullscreen.state.pointer = win.mapToGlobal(p); win.parts.fullscreen.fsHoverTick(); };
+    at(QPoint(win.width() / 2, 3));
+    QVERIFY(win.parts.fullscreen.state.barsShown);
+    QComboBox* combo = win.tools.imageFilter;
+    QVERIFY(combo);
+    QTRY_VERIFY(combo->isVisible());
+    combo->showPopup();
+    QTRY_VERIFY(QApplication::activePopupWidget() != nullptr);
+    const QPoint below(win.width() / 2, win.height() - 40);
+    at(below);
+    QVERIFY2(win.parts.fullscreen.state.barsShown, "the rows slid away under their own open list");
+    combo->hidePopup();
+    QTRY_VERIFY(QApplication::activePopupWidget() == nullptr);
+    at(below);
+    QVERIFY2(!win.parts.fullscreen.state.barsShown, "with the list shut the pointer below takes the rows away");
     win.parts.fullscreen.state.pointer.reset();
   }
 

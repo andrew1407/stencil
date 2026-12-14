@@ -71,11 +71,10 @@ class MainWindowGuiTest : public QObject {
     QVERIFY2(!win.parts.view.fitAnim, "Fit glided under None");
     QCOMPARE(win.canvas->getScale(), stencil::core::clampScale(win.parts.view.fitScale()));
     const double before = win.canvas->getScale();
-    win.parts.view.zoomIn();
-    QVERIFY2(win.canvas->getScale() > before, "+ did not land in the same turn");
-    const double up = win.canvas->getScale();
-    win.parts.view.zoomOut();
-    QVERIFY2(win.canvas->getScale() < up, "− did not land in the same turn");
+    win.acts.zoomIn->trigger();
+    QVERIFY2(std::abs(win.canvas->getScale() - before * stencil::core::ZOOM_CLICK_FACTOR) < 1e-9, "+ did not land in the same turn");
+    win.acts.zoomOut->trigger();
+    QVERIFY2(std::abs(win.canvas->getScale() - before) < 1e-9, "− did not land in the same turn");
     win.setZoom(3.0);
     QCOMPARE(win.canvas->getScale(), 3.0);
     bool animated = false;

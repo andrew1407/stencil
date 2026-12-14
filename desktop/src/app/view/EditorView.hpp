@@ -40,6 +40,7 @@ namespace stencil::gui {
   struct Settings;
   struct ToolbarControls;
   struct WindowActions;
+  struct ZoomView;
 
   // How the editor is viewed: zoom steps, scrolling and the scrollbars' reveal, the tool rows shown or
   // folded, and the page units the view reads in.
@@ -96,8 +97,8 @@ namespace stencil::gui {
     void applyUnitToPageCombo();
     void applyUnits(const QString& code);
     void syncUnitControls();   // the unit switches, then syncPageFitControls
-    void zoomIn();
-    void zoomOut();
+    // The zoom as a press or a drag reads and holds it: shown about the view's centre, or put back.
+    ZoomView zoomView();
     void setToolbarsVisible(bool on);
     void setToolbarsShown(bool show, bool animate);
     void animateBarsHeight(const QList<QToolBar*>& bars, bool show);
@@ -115,6 +116,8 @@ namespace stencil::gui {
     ViewAnchor viewAnchor() const;
     // Back to the anchor's zoom with its point centred; a fitted anchor refits instead.
     void restoreAnchor(const ViewAnchor& a);
+    // The same, eased as zoomToFit eases (instant when motion is off): a fit preview's way back (app/drag).
+    void glideToAnchor(const ViewAnchor& a);
     // A QGraphicsOpacityEffect per bar: QSS cannot express hidden-until-pan-then-fade.
     // `show` false only re-lays the canvas out: a zoom the user did not make shows no scrollbars.
     void revealCanvasScrollbars(bool show = true);

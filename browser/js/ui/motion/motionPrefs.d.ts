@@ -1,6 +1,6 @@
 export type MotionMode = 'particles' | 'water' | 'fire' | 'slide' | 'neon' | 'transition' | 'none';
 export interface MotionPrefs { mode: MotionMode; drawing: DrawingStyle;
-  multiWindow: boolean; speed: number; consoleSpeed: number; }
+  multiWindow: boolean; hoverPreview: boolean; speed: number; consoleSpeed: number; }
 
 export declare const MOTION_STORAGE_KEY: string;
 /** Fired after every change (eventBus/appBus.js EVENTS.motionChanged). */
@@ -44,6 +44,9 @@ export declare const drawingAnimations: () => DrawingStyle;
 /** Many windows open at once, with no backdrop and no outside-click close. Desktop twin: motionPrefs.hpp multiWindow(). */
 export declare const multiWindow: () => boolean;
 export declare const DEFAULT_MULTI_WINDOW: boolean;
+/** Resting on an open selector list's row previews it. Desktop twin: motionPrefs.hpp hoverPreview(). */
+export declare const hoverPreview: () => boolean;
+export declare const DEFAULT_HOVER_PREVIEW: boolean;
 /** True while a session override lies over the stored prefs. */
 export declare const motionOverridden: () => boolean;
 export declare const motionSpeed: () => number;

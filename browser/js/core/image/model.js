@@ -4,7 +4,7 @@ import { keepLineSelection } from '../line/selection.js';
 import { pageNaturalSize } from '../settings/units.js';
 import { cropAspect, centeredCrop, cropChange, isLandscapeOrientation, scaleLinePoints, snapCropRect, rotateEditQuarter, mirrorEdit } from '../parse/cropGeometry.js';
 import { context2d } from './decodeLimit.js';
-import { viewerRefuses } from '../app/viewerLock.js';
+import { viewerRefuses, viewerLocked } from '../app/viewerLock.js';
 import { normalizePageFit } from '../parse/pageFit.js';
 
 // Non-destructive crop + mirror + quarter-turn rotation over `originalImage` (never modified);
@@ -127,39 +127,48 @@ export class ImageModel {
   }
 
 // dir < 0 rotates left (CCW), dir > 0 right (CW); the crop window and every line follow.
-  rotateImage(dir) {
+  rotateImage(dir, opts) {
     this.#reorient(this.app.quarterTurn, (img) =>
       rotateEditQuarter(this.app.lines, this.app.cropRect, this.app.rotationQuarters, img.width, img.height, dir > 0), dir,
-    (a, w, h) => (dir > 0 ? { ...a, x: h - a.y, y: a.x } : { ...a, x: a.y, y: w - a.x }));
+    (a, w, h) => (dir > 0 ? { ...a, x: h - a.y, y: a.x } : { ...a, x: a.y, y: w - a.x }), opts);
   }
 
 // A left-right flip of the shown picture; the crop window and every line follow.
-  flipImage() {
+  flipImage(opts) {
     this.#reorient(this.app.mirrorFlip, (img) => {
       const flip = mirrorEdit(this.app.lines, this.app.cropRect, this.app.rotationQuarters, img.width, img.height);
       this.app.mirrored = !this.app.mirrored;
       return flip;
-    }, 0, (a, w) => ({ ...a, x: w - a.x }));
+    }, 0, (a, w) => ({ ...a, x: w - a.x }), opts);
   }
 
 // One orientation edit: `edit` moves the lines and returns the new window and turn; one undo step.
 // `follow` carries the zoom anchor's image point through the same turn, so the zoom survives it.
-  #reorient(arm, edit, dir, follow) {
+// `preview`: shown only (core/app/dragPreview.js) — no step, motion, save or sync.
+  #reorient(arm, edit, dir, follow, { preview = false } = {}) {
     const app = this.app;
-    if (viewerRefuses(app)) return;
+    if (preview ? viewerLocked(app) || !app.originalImage : viewerRefuses(app)) return;
     if (!app.originalImage) {
       notify('Open an image first', 'fail');
       return;
     }
     const anchor = app.zoomPan.viewAnchor?.();
     const { width: w, height: h } = app.cropRect;
-    const motion = arm?.() ?? { play() {} };
+    const motion = (!preview && arm?.()) || { play() {} };
     const next = edit(app.originalImage);
     app.rotationQuarters = next.quarters;
     app.cropRect = next.crop;
     this.rebuildCroppedImage();
-    this.#afterImageGeometryChange(anchor && follow(anchor, w, h));
+    const to = anchor && follow(anchor, w, h);
+    if (preview) return void this.#showView(to);
+    this.#afterImageGeometryChange(to);
     motion.play(dir);
+  }
+
+  #showView(anchor) {
+    if (anchor) this.app.zoomPan.restoreAnchor(anchor);
+    else this.app.zoomPan.fitToWindow();
+    this.app.renderer.redraw();
   }
 
 // A crop still at `fromFit`'s default takes the current fit's (crop: the page's aspect, else the

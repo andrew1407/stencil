@@ -5,6 +5,7 @@ import { validateLayout, normalizeCropRect, sanitizeLines } from '../layout.js';
 import { editorMemento } from '../historyStack.js';
 import { CHANGE, changed } from '../app/changes.js';
 import { sha256 } from '../sha256.js';
+import { endDragPreview } from '../app/dragPreview.js';
 
 // What identifies the server's picture: the SHA-256 the server took of its stored original, and a
 // blank's fill. A layout push or a result upload changes neither; a record with no hash names none.
@@ -44,6 +45,7 @@ const peerView = (app, layout) => {
 // Lines land only when they differ, and a crop or turn is re-derived from the original as undo does.
 // One step only when lines, view or filter moved: a peer's result upload leaves no empty undo step.
 export const applyPeerLayout = (app, layout, remote) => {
+  endDragPreview(app);
   const view = peerView(app, layout);
   const verdict = validateLayout(layout, {
     hasImage: true, imgW: app.canvas.width, imgH: app.canvas.height, hasExistingLines: false,

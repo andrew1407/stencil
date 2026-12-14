@@ -67,7 +67,7 @@ namespace stencil::gui {
     });
   }
 
-  void ProjectCopy::showToolbarMenu() {
+  void ProjectCopy::showToolbarMenu(std::optional<QPoint> dropAt) {
     QWidget* button = w.buttonForAction(w.acts.copyProject);
     QMenu menu(w.window);
     support::CopyScope picked = support::CopyScope::LAYOUT;
@@ -76,8 +76,9 @@ namespace stencil::gui {
                            [&picked, &chose](support::CopyScope s) { picked = s; chose = true; });
     support::MenuShimmer shimmer(&menu);
     gui::compactIconMenu(menu);
-    const QPoint at = button ? button->mapToGlobal(QPoint(0, button->height())) : QCursor::pos();
-    if (button) support::revealMenuFrom(menu, button);
+    const QPoint at = dropAt ? *dropAt : button ? button->mapToGlobal(QPoint(0, button->height())) : QCursor::pos();
+    if (dropAt) support::revealMenu(menu, at);
+    else if (button) support::revealMenuFrom(menu, button);
     menu.exec(at);
     if (!chose) return;
     // Deferred so the menu's mouse grab is gone before the modal opens (ProjectFlows::showProjectColorMenu).

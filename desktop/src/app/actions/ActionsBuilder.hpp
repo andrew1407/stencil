@@ -4,6 +4,7 @@
 #include <utility>
 
 class QAction;
+class QRect;
 class QScrollArea;
 class QWidget;
 
@@ -73,6 +74,7 @@ namespace stencil::gui {
     // Its three runs, in order: the picture's own actions, the drawing and view ones, the windows'.
     void wireImageActions();
     void wireEditActions();
+    void wireZoomKeys();
     void wireWindowActions();
     void mapHotkeyActions();
     void setActionTooltips();
@@ -84,5 +86,9 @@ namespace stencil::gui {
     MainWindow& w;
     Hooks hooks;
   };
+
+  // Clear All Lines asked, then done as one undo step (browser drawingApp.js clearAllLines); the confirm
+  // grows out of `from` (GLOBAL), an invalid rect = the gesture that raised it.
+  void askClearAllLines(QWidget* parent, CanvasWidget* canvas, Notifications* notify, const QRect& from);
 
 }  // namespace stencil::gui

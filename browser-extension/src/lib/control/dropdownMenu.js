@@ -19,6 +19,9 @@ const caretPoint = (r) => (r?.width > 0 && r.height > 0
 export const arrowBox = (p) => p && { left: p.x - 6, top: p.y - 6, width: 12, height: 12 };
 const arrowAt = (r) => arrowBox(caretPoint(r));
 export const menuDustPoint = (trigger) => caretPoint(trigger?.getBoundingClientRect?.());
+// A list opened at a point (a dropped icon) stands it in for the trigger: its top-left corner lands there.
+const pointBox = (p) => ({ left: p.x, right: p.x, top: p.y, bottom: p.y, width: 0, height: 0 });
+const dustOf = (menu, at) => menu.__ddPoint ?? caretPoint(at);
 // The slide entrance (menuFromAnchor) grows a list out of the point its motes fly from. `left`
 // is its laid-out left edge; measured with the entrance held off when not given.
 export const growFrom = (menu, point, { left = null, above = false } = {}) => {
@@ -49,7 +52,8 @@ export const dropdownPosition = ({ anchor, box, viewport, gap = GAP, margin = MA
 
 export const placeMenu = (menu, trigger) => {
   if (!menu || !trigger || !trigger.getBoundingClientRect) return;
-  const a = restingRect(trigger);
+  const pt = menu.__ddPoint;
+  const a = pt ? pointBox(pt) : restingRect(trigger);
   menu.__ddAt = a;   // the trigger's box the list was placed against, for the motes' anchor
   const vw = window.innerWidth;
   const vh = window.innerHeight;
@@ -61,37 +65,38 @@ export const placeMenu = (menu, trigger) => {
   // (menuFromAnchor), which placed a list flipped above its trigger over the trigger.
   const r = menu.getBoundingClientRect();
   const box = { width: menu.offsetWidth || r.width, height: menu.offsetHeight || r.height };
-  const { left, top } = dropdownPosition({ anchor: a, box, viewport: { width: vw, height: vh } });
+  const { left, top } = dropdownPosition({ anchor: a, box, viewport: { width: vw, height: vh }, gap: pt ? 0 : GAP });
   menu.style.left = `${Math.round(left)}px`;
   menu.style.top = `${Math.round(top)}px`;
   // A list that had to flip ABOVE its trigger grows out of its bottom edge instead of its
   // top one, so the open/close animation still comes from the corner nearest the control.
   menu.classList.toggle('dd-above', top < a.top);
-  growFrom(menu, menuDustPoint(trigger), { left, above: top < a.top });
+  growFrom(menu, pt ?? menuDustPoint(trigger), { left, above: top < a.top });
 };
 
-// Show `menu` under `trigger`: move it to <body>, unhide it, and place it. Re-places on resize; a scroll
-// that carries the trigger off calls `dismiss` (its owner's close), else the list follows it.
-export const showMenu = (menu, trigger, { dismiss = null } = {}) => {
+// Show `menu` under `trigger`, or at the point `at`: move it to <body>, unhide it, and place it. Re-places on
+// resize; a scroll that carries the trigger off calls `dismiss` (its owner's close), else the list follows it.
+export const showMenu = (menu, trigger, { dismiss = null, at = null } = {}) => {
   if (!menu) return;
   unfollow(menu);   // a re-open while open (a second right-click) re-wires, never stacks
   if (!home.has(menu)) home.set(menu, { parent: menu.parentElement, next: menu.nextSibling });
   if (typeof document !== 'undefined' && menu.parentElement !== document.body) document.body.appendChild(menu);
   menu.classList.add('dd-portal');
   menu.hidden = false;
+  menu.__ddPoint = at ? { x: at.x, y: at.y } : null;
   placeMenu(menu, trigger);
   revealChosen(menu);   // before the flight's picture: the list lands on the rows it opened with
   // Kept so hideMenu can send the motes back where they came from, whoever calls it.
   menu.__ddTrigger = trigger;
   // Placed first, so the motes stream at the box the list will actually occupy; they belong to
   // the trigger, their `anchor`. (surfaceIn settles the menu itself when it can't fly.)
-  const flown = surfaceIn(menu, menuDustPoint(trigger), { ms: MENU_IN_MS, anchor: trigger, anchorBox: menu.__ddAt });
-  if (!flown) menuIn(menu, arrowAt(trigger.getBoundingClientRect()));
-  const off = (e) => e?.type === 'scroll' && dismiss && !menu.contains?.(e.target) && anchorMoved(trigger, menu.__ddAt);
+  const flown = surfaceIn(menu, at ?? menuDustPoint(trigger), { ms: MENU_IN_MS, anchor: trigger, anchorBox: menu.__ddAt });
+  if (!flown) menuIn(menu, at ? arrowBox(at) : arrowAt(trigger.getBoundingClientRect()));
+  const off = (e) => !at && e?.type === 'scroll' && dismiss && !menu.contains?.(e.target) && anchorMoved(trigger, menu.__ddAt);
   const reflow = menu.__ddReflow = (e) => (off(e) ? dismiss() : placeMenu(menu, trigger));
   window.addEventListener('resize', reflow);
   window.addEventListener('scroll', reflow, true);
-  trackTrigger(menu, trigger);
+  if (!at) trackTrigger(menu, trigger);
 };
 
 // `resize`/`scroll` miss the moves that happen here — a chat panel sliding in re-lays the page
@@ -126,11 +131,10 @@ export const hideMenu = (menu) => {
   if (!menu) return;
   // Hidden at once; its cloud or picture flies at the box it was placed against, not a re-laid trigger.
   const at = menu.__ddAt || menu.__ddTrigger?.getBoundingClientRect?.();
-  const away = !menu.hidden && menuAway(menu, arrowAt(at));
-  if (!away) surfaceOut(menu, menu.hidden ? null : caretPoint(at), { ms: MENU_OUT_MS, anchor: menu.__ddTrigger, anchorBox: at });
+  const away = !menu.hidden && menuAway(menu, arrowBox(dustOf(menu, at)));
+  if (!away) surfaceOut(menu, menu.hidden ? null : dustOf(menu, at), { ms: MENU_OUT_MS, anchor: menu.__ddTrigger, anchorBox: at });
   settleGenie(menu);
-  menu.__ddTrigger = null;
-  menu.__ddAt = null;
+  menu.__ddTrigger = menu.__ddAt = menu.__ddPoint = null;
   menu.hidden = true;
   unfollow(menu);
   menu.classList.remove('dd-portal');

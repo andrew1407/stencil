@@ -60,6 +60,17 @@
       QTabBar#selectionTabBar::tab:selected { color: %TEXT_COORD_H3%; border-bottom: 2px solid %ACCENT%; }
       /* The browser's own cell padding (layout.css .coordinates-table: 6px 5px). */
       QTableWidget#pointsTable::item, QTableWidget#linesList::item { padding: 6px 5px; }
+      /* rows.css td > input: an editor opened in a cell keeps inside it, its value whole, with no height of its own. */
+      QTableWidget#pointsTable QLineEdit, QTableWidget#linesList QLineEdit, QTableWidget#linesList QAbstractSpinBox {
+        padding: 0 2px; min-height: 0; border-radius: 0;
+      }
+      /* Its arrows are off, yet without an origin of their own the style still keeps their room, leaving the text a sliver. */
+      QTableWidget#linesList QAbstractSpinBox::up-button, QTableWidget#linesList QAbstractSpinBox::down-button {
+        subcontrol-origin: border; width: 0; height: 0;
+      }
+      QTableWidget#pointsTable QLineEdit:hover:enabled, QTableWidget#pointsTable QLineEdit:focus,
+      QTableWidget#linesList QLineEdit:hover:enabled, QTableWidget#linesList QLineEdit:focus,
+      QTableWidget#linesList QAbstractSpinBox:hover:enabled, QTableWidget#linesList QAbstractSpinBox:focus { padding: 0 1px; }
       /* Both selection fills off, so only the delegate's outline shows. */
       QTableWidget#pointsTable::item:selected, QTableWidget#linesList::item:selected { background: transparent; color: %TEXT%; }
       /* rows.css, a hovered td: the cell under the pointer takes its row's wash once more. */

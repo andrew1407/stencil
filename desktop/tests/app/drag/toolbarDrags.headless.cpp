@@ -111,9 +111,10 @@ int main(int argc, char** argv) {
   drag(fit, centreOf(fit) + QPoint(0, 60));
   check(glows(window) == 2, "a fit drag lights − and + as its targets");
   drag(fit, centreOf(in));
-  check(near(z, 1.0 + stencil::core::ZOOM_HOLD_STEP), "arriving on + steps the zoom in at once");
+  QTest::qWait(40);
+  check(z > 1.0 && z < 1.0 + stencil::core::ZOOM_HOLD_STEP, "arriving on + eases the zoom in at once, no jump");
   QTest::qWait(HOLD_ZOOM_TICK_MS * 2 + 45);
-  check(z >= 1.0 + 2 * stencil::core::ZOOM_HOLD_STEP - 1e-9, "…and on at the hold-zoom rate while it rests there");
+  check(z > 1.0 + stencil::core::ZOOM_HOLD_STEP, "…and on, a step every tick, while it rests there");
   const double stepped = z;
   drag(fit, centreOf(out));
   QTest::qWait(HOLD_ZOOM_TICK_MS * 2 + 45);
@@ -126,6 +127,7 @@ int main(int argc, char** argv) {
   drag(fit, centreOf(in));
   QTest::qWait(HOLD_ZOOM_TICK_MS * 2 + 45);
   release(fit, centreOf(in));
+  QTest::qWait(250);   // the step in the air lands
   const double held = z;
   QTest::qWait(HOLD_ZOOM_TICK_MS * 2);
   check(held > 1.0 && z == held && glows(window) == 0, "released anywhere else, the zoom stays and stepping stops");

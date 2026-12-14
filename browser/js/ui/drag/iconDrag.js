@@ -5,6 +5,8 @@
 import { pointInRect } from '../../utils.js';
 import { createDragGhost } from '../canvas/dragGhost.js';
 import { holdTips } from '../tip/tipHold.js';
+import { lookGhost } from './look/ghost.js';
+import { lookTarget, endTargetLooks } from './look/targets.js';
 import constants from '../../../../common/config/constants.json' with { type: 'json' };
 
 export const DRAG_SLOP_PX = constants.POPOVER.pressSlopPx;
@@ -86,29 +88,46 @@ const swallowNextClick = () => {
   setTimeout(off, 0);
 };
 
-const iconGhost = (el, at) => {
-  const ghost = createDragGhost(el, at.x, at.y, GHOST_OPACITY);
+// No text selection starts from a press on a control that is not a text field, nor anywhere once it drags.
+const isField = (el) => /^(INPUT|TEXTAREA)$/.test(el.tagName ?? '') || !!el.isContentEditable;
+const noSelect = (e) => e.preventDefault();
+const clearSelection = (el) => {
+  if (!isField(el)) { window.getSelection?.()?.removeAllRanges?.(); return; }
+  try { el.setSelectionRange(el.selectionEnd, el.selectionEnd); } catch { /* a number field keeps none to clear */ }
+};
+const selectGuard = (el) => {
+  let on = false;
+  const block = (b) => { if (b !== on) window[b ? 'addEventListener' : 'removeEventListener']('selectstart', noSelect, true); on = b; };
+  return { press: () => block(!isField(el)), drag: () => { block(true); clearSelection(el); }, end: () => block(false) };
+};
+
+// A `dress`ed ghost wears the look its owner gives it, at full opacity.
+const iconGhost = (el, at, dress) => {
+  const ghost = createDragGhost(el, at.x, at.y, dress ? 1 : GHOST_OPACITY);
   ghost.el.style.boxShadow = '';   // the shining rim is css/animations/icon/drag.css's
   ghost.el.classList.add(GHOST_CLASS);
-  return ghost;
+  dress?.(ghost.el, el);
+  const look = lookGhost(ghost.el, dress ? null : el);
+  return { el: ghost.el, move: ghost.move, destroy: () => { look.destroy(); ghost.destroy(); } };
 };
 
 // `hooks`: start / move / drop / cancel as the machine's, plus `ghost` (false: the owner draws its own),
-// `ghostCentred` (the ghost rides centred on the pointer, not held where it was grabbed)
-// and `enabled` (checked at each press; a disabled control is not dragged).
+// `ghostCentred` (the ghost rides centred on the pointer, not held where it was grabbed), `dressGhost`
+// (copy, el) giving the copy its own look, and `enabled` (checked at each press; a disabled control is not dragged).
 export const wireIconDrag = (el, hooks = {}) => {
   if (!el?.addEventListener) return null;
-  const { ghost: wantGhost = true, ghostCentred = false, enabled = () => !el.disabled } = hooks;
+  const { ghost: wantGhost = true, ghostCentred = false, dressGhost = null, enabled = () => !el.disabled } = hooks;
   let pointerId = null;
   let ghost = null;
   let counted = false;
   let pressAt = null;
   let swallow = false;
+  const guard = selectGuard(el);
 
   const finish = () => {
     ghost?.destroy();
     ghost = null;
-    if (counted) { counted = false; settle(); }
+    if (counted) { counted = false; endTargetLooks(); settle(); }
     document.documentElement.classList.remove(DRAGGING_CLASS);
     el.classList.remove(SOURCE_CLASS);
     window.removeEventListener('keydown', onKey, true);
@@ -135,10 +154,11 @@ export const wireIconDrag = (el, hooks = {}) => {
       try { el.setPointerCapture?.(pointerId); } catch { /* the pointer is already gone */ }
       const r = ghostCentred ? el.getBoundingClientRect() : null;
       const hold = r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : pressAt;
-      if (wantGhost) ghost = iconGhost(el, hold);
+      if (wantGhost) ghost = iconGhost(el, hold, dressGhost);
       document.documentElement.classList.add(DRAGGING_CLASS);
       el.classList.add(SOURCE_CLASS);
       window.addEventListener('keydown', onKey, true);
+      guard.drag();
       swallow = true;
       return true;
     },
@@ -150,20 +170,17 @@ export const wireIconDrag = (el, hooks = {}) => {
 
   // Window listeners from the press on: a small icon loses the pointer before it passes the slop.
   const onMove = (e) => { if (e.pointerId === pointerId) machine.move(e.clientX, e.clientY); };
+  const stop = () => { listen(false); pointerId = null; finish(); };
   const onUp = (e) => {
     if (e.pointerId !== pointerId) return;
-    listen(false);
-    pointerId = null;
-    finish();
+    stop();
     machine.release(e.clientX, e.clientY);
     if (swallow) swallowNextClick();
     swallow = false;
   };
   const onLost = (e) => {
     if (e.pointerId !== pointerId) return;
-    listen(false);
-    pointerId = null;
-    finish();
+    stop();
     machine.abort();
   };
   const listen = (on) => {
@@ -172,6 +189,7 @@ export const wireIconDrag = (el, hooks = {}) => {
     window[f]('pointerup', up, true);
     window[f]('pointercancel', onLost, true);
     window[f]('lostpointercapture', orphan, true);   // a captured node's removal fires it at the document
+    guard[on ? 'press' : 'end']();
   };
   // A source removed mid-drag (its row rebuilt) cancels at the first word after, and drops nothing.
   const [move, up, orphan] = [onMove, onUp, () => {}]
@@ -198,4 +216,5 @@ export const markDropTarget = (el, on, over = false) => {
   if (!el?.classList) return;
   el.classList.toggle(TARGET_CLASS, !!on);
   el.classList.toggle(TARGET_OVER_CLASS, !!on && !!over);
+  lookTarget(el, on, over);
 };

@@ -47,7 +47,7 @@ namespace stencil::gui {
   // The Lines tab's fixed columns (browser .lines-table colgroup): the chips, the numbers, the count,
   // the eye and the bin; the name takes the rest.
   inline constexpr int LINE_COL_CHIP = 26;
-  inline constexpr int LINE_COL_NUM = 30;
+  inline constexpr int LINE_COL_NUM = 36;   // LIMITS.pointMax, 4 digits, with its editor
   inline constexpr int LINE_COL_PTS = 34;
   inline constexpr int LINE_COL_BTN = 26;
 
@@ -213,13 +213,10 @@ namespace stencil::gui {
       if (idx.column() == this->lastColumn) p->fillRect(QRect(r.right() - w + 1, r.top(), w, r.height()), ring);
     }
 
-    // A cell widget (the row's bin) takes the whole cell: the base insets it by the QSS
-    // ::item padding, which clipped the bin and its hover ring. Real editors keep that inset.
-    void updateEditorGeometry(QWidget* w, const QStyleOptionViewItem& opt,
-                              const QModelIndex& idx) const override {
-      const auto* view = qobject_cast<const QAbstractItemView*>(opt.widget);
-      if (view && view->indexWidget(idx) == w) w->setGeometry(opt.rect);
-      else QStyledItemDelegate::updateEditorGeometry(w, opt, idx);
+    // A cell widget (the row's bin) and an editor take the whole cell: the base insets them by the QSS
+    // ::item padding, which clipped the bin's hover ring and pushed an editor past the row (rows.css td > input).
+    void updateEditorGeometry(QWidget* w, const QStyleOptionViewItem& opt, const QModelIndex&) const override {
+      w->setGeometry(opt.rect);
     }
 
    private:

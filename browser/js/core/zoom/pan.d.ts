@@ -10,10 +10,13 @@ export declare const canvasOrigin: () => { x: number; y: number };
 export declare const zoomMin: () => number;
 /** The largest zoom scale (32); core-bound (wasm) with the JS fallback as the reference. */
 export declare const zoomMax: () => number;
-/** One − / + press or zoom key, a double press or Shift, and one held tick, in scale units. */
-export declare const ZOOM_PRESS_STEP: number;
-export declare const ZOOM_PRESS_STEP_BIG: number;
+/** One tick of a fit drag over − or +, in scale units. */
 export declare const ZOOM_HOLD_STEP: number;
+/** The − / + buttons and the zoom keys: a tap multiplies the zoom by ZOOM_CLICK_FACTOR, a hold by ZOOM_HOLD_RATE per second; _BIG with Shift. */
+export declare const ZOOM_CLICK_FACTOR: number;
+export declare const ZOOM_HOLD_RATE: number;
+export declare const ZOOM_CLICK_FACTOR_BIG: number;
+export declare const ZOOM_HOLD_RATE_BIG: number;
 /** `step` scale units as given up to 100%, multiplied by the scale above it; the core's when loaded. */
 export declare const zoomStepAt: (scale: number, step: number) => number;
 /** The scale and scroll that fit a swept image-space rect to the viewport, centred, capped at zoomMax(). */
@@ -58,8 +61,6 @@ export declare class ZoomPan {
   zoomAroundCenter(newScale: number): void;
   /** The user's fit: eased to the fit scale, landing through fitToWindow. */
   zoomToFit(): void;
-  /** One press of `step` toward `sign` (+1 in, −1 out), proportional above 100%. */
-  stepZoom(sign: 1 | -1, step: number): void;
   zoomToImagePoint(newScale: number, imgX: number, imgY: number): void;
   /** No image → ignored. `persist` false skips the debounced save. */
   setZoom(newScale: number, persist?: boolean): void;

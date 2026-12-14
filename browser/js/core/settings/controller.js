@@ -5,7 +5,7 @@ import { NOTIFY_CHANNELS, setNotifyChannel } from './notifyChannel.js';
 import {
   applyMirror, paintFormulaToggle, paintFormulaError,
   readControl, forEachControl, paintTooltipOption, paintMotionMode, paintMotionDrawing,
-  paintMotionMultiWindow, paintNotifyChannel,
+  paintMotionMultiWindow, paintHoverPreview, paintNotifyChannel,
 } from '../../ui/settings/settingMirrors.js';
 import { SETTINGS } from './registry.js';
 import { FilterSteps } from './filterStep.js';
@@ -14,7 +14,7 @@ import { viewerRefuses } from '../app/viewerLock.js';
 
 export { COMPARE_MODES } from './registry.js';
 // The on/off motion prefs, each with the Visuals checkbox it repaints.
-const MOTION_SWITCHES = { drawing: [checkedDrawingStyle, paintMotionDrawing], multiWindow: [(v) => !!v, paintMotionMultiWindow] };
+const MOTION_SWITCHES = { drawing: [checkedDrawingStyle, paintMotionDrawing], multiWindow: [(v) => !!v, paintMotionMultiWindow], hoverPreview: [(v) => !!v, paintHoverPreview] };
 
 // `persist:false` is the live-drag (input) path that commits on the trailing change.
 export class SettingsController {
@@ -62,14 +62,14 @@ export class SettingsController {
   setCompareMode(m) { this.set('compareMode', m); }
 
   // Live-apply a setting's VISUAL effect without committing it (the dropdowns' hover
-  // preview): model field + repaint only. Restore by previewing the committed value.
-  preview(key, value) {
+  // preview): model field + repaint, `shown` also on its controls. Restore by previewing the committed value.
+  preview(key, value, { shown = false } = {}) {
     const d = SETTINGS[key];
-    if (!d) return;
     let v;
-    try { v = d.parse ? d.parse(value) : value; } catch { return; }
+    try { v = d.parse ? d.parse(value) : value; } catch { return; }   // an unknown key (no d) lands here too
     if (v === undefined) return;
     this.app[d.field] = v;
+    if (shown) for (const m of d.mirror || []) applyMirror(m, v);
     if (d.redraw) this.app.renderer.redraw();
   }
 
@@ -200,7 +200,7 @@ export class SettingsController {
     } else if (key === 'speed' || key === 'consoleSpeed') {
       setMotionPrefs({ [key]: value });   // clamped as it is stored
     } else {
-      throw new Error(`Unknown motion setting: ${key} (use mode | drawing | multiWindow | speed | consoleSpeed)`);
+      throw new Error(`Unknown motion setting: ${key} (use mode | drawing | multiWindow | hoverPreview | speed | consoleSpeed)`);
     }
     return motionPrefs();
   }

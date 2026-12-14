@@ -94,8 +94,8 @@ export class StencilMainContent extends StencilElement {
                         <tr>
                             <th data-title="Line number">#</th>
                             <th data-title="Line name — double-click a row's to rename it">Name</th>
-                            <th colspan="2" data-title="Line — its own color and thickness">Line</th>
-                            <th colspan="2" data-title="Point — its points' color and size">Point</th>
+                            <th colspan="2" data-col="line" data-title="Line — its own color and thickness&#10;Drop a color or a number here: every line takes it">Line</th>
+                            <th colspan="2" data-col="point" data-title="Point — its points' color and size&#10;Drop a color or a number here: every line takes it">Point</th>
                             <th class="lines-count-cell" data-title="Points">Pts</th>
                             <th class="lines-remove-cell" colspan="2"></th>
                         </tr>

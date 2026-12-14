@@ -8,8 +8,6 @@
 #include "pointerTuning.hpp"
 #include "strokeGrowth.hpp"
 #include <QElapsedTimer>
-#include <QPoint>
-#include <QRectF>
 #include <QTimer>
 #include <QWidget>
 #include <functional>
@@ -47,7 +45,7 @@ namespace stencil::gui {
     double hitRadius(double basePx) const { return basePx / (scale > 0 ? scale : 1.0); }
 
     void setLines(const core::Lines& lines);     // replace all, reset the history
-    void commitLines(const core::Lines& lines);  // replace all, push ONE undo step
+    void commitLines(const core::Lines& lines, bool restyled = false);  // replace all, ONE undo step; `restyled`: the same lines recoloured, selection kept
     bool commitLayout(const core::Lines& lines, const core::CropRect& crop, int quarters, int mirrored = -1);  // ONE step; refits
     bool commitFilter(const QString& mode, const QColor& tint);  // the scene's pick, plus changed()
     void startNewLine();      // commit the in-progress line, begin a fresh one
@@ -103,6 +101,10 @@ namespace stencil::gui {
     bool getIsDrawing() const { return isDrawing; }
     void setHoldDrawDelay(int ms);   // the hold-to-draw dwell (browser holdDraw.js)
     int holdDrawDelay() const { return hold.delayMs; }
+    // A toolbar drag's preview: `copy` (previewCopy, then edited) is painted in the scene's place; the document,
+    // its history, the selection and every signal stay as they are. Null paints the scene again.
+    void previewEdit(std::shared_ptr<CanvasScene> copy);
+    bool previewingEdit() const { return editPreview != nullptr; }
    signals:
     void hovered(double imageX, double imageY);  // image-space cursor position
     // `immediate` only from refreshHoverForModifiers() — a modifier change updates at once (browser
@@ -143,8 +145,7 @@ namespace stencil::gui {
     void wheelEvent(QWheelEvent* event) override;
     bool event(QEvent* event) override;  // intercepts QEvent::NativeGesture (trackpad pinch)
     void leaveEvent(QEvent* event) override;
-    // A modifier key changing over the canvas re-applies the hover state without a mouse move.
-    bool eventFilter(QObject* watched, QEvent* event) override;
+    bool eventFilter(QObject* watched, QEvent* event) override;   // a modifier change re-applies the hover
    private:
     friend class GestureRoutes;   // each gesture's move and release
     void toggleLineIndex(int idx);
@@ -188,10 +189,8 @@ namespace stencil::gui {
     void insertPointOnSegment(int lineIdx, int insertIdx, double x, double y);
     void addConnectedPoint(double x, double y);
     void closeContinuedShape();
-    // THE one close route — click and hold-to-draw both come here (browser tryCloseShapeAt).
-    bool tryCloseShapeAt(const core::Point& ip);
-    // Caller must have validated continueLineIdx.
-    void insertContinuationPoint(const core::Point& ip, bool advance);
+    bool tryCloseShapeAt(const core::Point& ip);   // THE one close route, click and hold-to-draw (browser tryCloseShapeAt)
+    void insertContinuationPoint(const core::Point& ip, bool advance);   // the caller validated continueLineIdx
     // closeGrabSize undoes the zoom on core::shouldCloseShape's slack so it is constant on screen.
     double closeGrabSize(const core::Line& line) const;
     bool updateHover(double imageX, double imageY);
@@ -225,6 +224,7 @@ namespace stencil::gui {
     mutable LineBounds bounds;
     QTimer fxTimer;
     QElapsedTimer fxClock;
+    std::shared_ptr<CanvasScene> editPreview;   // previewEdit's copy, painted while set
   };
 
 }

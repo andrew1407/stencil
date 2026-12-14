@@ -119,6 +119,7 @@ namespace stencil::gui {
     QSpinBox* holdDelay = nullptr;
     QComboBox* drawAnim = nullptr;         // particles | neon | transition | none (browser vs-draw-anim)
     QCheckBox* multiWindow = nullptr;      // windows side by side (browser vs-multi-window)
+    QCheckBox* hoverPreview = nullptr;     // a rested hover on a selector's row previews it (browser vs-hover-preview)
     QComboBox* motionMode = nullptr;       // particles | water | fire | slide | none (browser vs-motion-mode)
     QDoubleSpinBox* motionSpeedSpin = nullptr;   // the animation speed (browser vs-motion-speed)
     QSlider* motionSpeed = nullptr;              // …and the same in hundredths

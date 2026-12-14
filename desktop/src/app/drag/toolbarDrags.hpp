@@ -6,9 +6,14 @@
 #include <QPoint>
 #include <Qt>
 #include <functional>
+#include <string>
 
 class QAbstractButton;
 class QWidget;
+
+namespace stencil::core {
+  struct Line;
+}
 
 namespace stencil::gui {
 
@@ -20,9 +25,22 @@ namespace stencil::gui {
   // Dropped away from the icon, `open` runs with the drop point (GLOBAL).
   void installDialogDrag(QAbstractButton* icon, DragBegin begin, std::function<void(const QPoint&)> open);
 
-  // `canvas` glows while the drag lasts; dropped on it `apply` runs, anywhere else nothing does.
-  void installCanvasDrag(QAbstractButton* icon, DragBegin begin, std::function<QWidget*()> canvas,
-                         std::function<void()> apply);
+  // What a drag shows while the pointer is over the canvas: `show` puts the result up, `hide` takes it
+  // down exactly, with nothing kept, saved or sent (browser core/app/dragPreview.js).
+  struct CanvasPreview {
+    std::function<void()> show, hide;
+  };
+
+  // `canvas` glows while the drag lasts and over it `preview` shows; dropped on it the preview goes and
+  // `apply` runs, anywhere else, on Escape or with the source gone only the preview goes.
+  void installCanvasDrag(QWidget* source, DragBegin begin, std::function<QWidget*()> canvas,
+                         std::function<void()> apply, CanvasPreview preview = {});
+  // The same, `applyAt` given the drop point (GLOBAL) a window it opens grows out of.
+  void installCanvasDropAt(QWidget* source, DragBegin begin, std::function<QWidget*()> canvas,
+                           std::function<void(const QPoint&)> applyAt, CanvasPreview preview = {});
+
+  // `l` in line colour `color`, its points kept as they look: points that followed the line pin its old colour first.
+  void wearLineColor(core::Line& l, const std::string& color);
 
   // Where the chat can go: the dock bands (shown while `live` holds), a side, a float at a point.
   struct ChatPlacing {
@@ -48,11 +66,15 @@ namespace stencil::gui {
     std::function<ZoomHold()> hold;
   };
 
-  // `sign` +1 zooms in, -1 out, by the pointer's distance from the icon's centre.
-  void installZoomDrag(QAbstractButton* icon, DragBegin begin, int sign, ZoomView view);
+  class ZoomPress;
+
+  // `sign` +1 zooms in, -1 out, by the pointer's distance from the icon's centre; a live `press`
+  // stops as the drag takes it over, which zooms from where the press began.
+  void installZoomDrag(QAbstractButton* icon, DragBegin begin, int sign, ZoomView view, ZoomPress* press = nullptr);
 
   // `out` and `in` glow; resting on either steps the zoom its way, and released on `fit` it is restored.
+  // Over `canvas` the `fit` preview shows (the zoom easing to fit) and a drop there keeps it.
   void installFitDrag(QAbstractButton* fit, QAbstractButton* out, QAbstractButton* in, DragBegin begin,
-                      ZoomView view);
+                      ZoomView view, std::function<QWidget*()> canvas = {}, CanvasPreview fitPreview = {});
 
 }  // namespace stencil::gui

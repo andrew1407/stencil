@@ -1,6 +1,7 @@
 #include "frames.hpp"
 #include "../skin/framedLook.hpp"
 #include "ground.hpp"
+#include "rows/rowGlow.hpp"
 #include "../skin/skinMetrics.hpp"
 #include "../skin/tileRole.hpp"
 #include "../modal/ModalBackdrop.hpp"
@@ -185,6 +186,7 @@ namespace stencil::support {
       lamps->offer(w);
     }
     paintRowLight(p, w, t);
+    paintRowGlows(p, w, t);
     if (isNamed(w, {"chatTitleBar"})) lamps->offer(w);   // the chat's title dims and relights with its lamp
     paintCrt(p, w, t);
     paintRings(p, w, e->rect());

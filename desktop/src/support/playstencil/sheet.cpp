@@ -72,7 +72,8 @@ namespace stencil::support {
         {"--input-bg", &PsTokens::well}, {"--input-text", &PsTokens::ink}, {"--danger", &PsTokens::danger},
         {"--success", &PsTokens::success}, {"--warning", &PsTokens::warning}, {"--disabled-bg", &PsTokens::disabledBg},
         {"--disabled-text", &PsTokens::dim}, {"--sb-thumb", &PsTokens::ruleHi}, {"--sb-thumb-hover", &PsTokens::ink},
-        {"--sb-thumb-active", &PsTokens::ink}, {"--resizer-grip", &PsTokens::ruleHi}};
+        {"--sb-thumb-active", &PsTokens::ink}, {"--resizer-grip", &PsTokens::ruleHi},
+        {"--drag-accent", &PsTokens::ink}};
     const PsTokens& t = playStencilTokensNow(dark);
     if (!std::strcmp(css, "--on-accent") && t.pale && !dark) return t.ink;
     if (!std::strcmp(css, "--bg-coord-even")) return t.pale && !dark ? QColor(51, 55, 63, 13) : QColor(255, 255, 255, 13);

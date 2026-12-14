@@ -1380,14 +1380,14 @@
           "type": "integer",
           "range": [
             1,
-            20
+            1000
           ]
         },
         "pointSize": {
           "type": "integer",
           "range": [
             1,
-            30
+            1000
           ]
         },
         "style": {

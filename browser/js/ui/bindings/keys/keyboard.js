@@ -9,12 +9,13 @@ import { dragMove } from '../../../core/touch/dragGestures.js';
 import { removeSelectedLines } from '../../../core/line/editOps.js';
 import { CHANGE, changed } from '../../../core/app/changes.js';
 import { cliModeOn } from '../../../console/shell/gate.js';
-import { ZOOM_PRESS_STEP, ZOOM_PRESS_STEP_BIG } from '../../../core/zoom/pan.js';
+import { wireZoomKeys } from './zoomKeys.js';
 import { refusesEdit } from '../../../core/app/viewerLock.js';
 import { pressWaits } from './coordLatch.js';
 import { editorCovered } from '../../modal/registry.js';
 export function wireKeyboard(app) {
-  const { HK_HANDLERS, EDIT_HOTKEYS, LINE_TRANSFORM_HOTKEYS } = hotkeyActions(app);
+  const zoomKeys = wireZoomKeys(app);
+  const { HK_HANDLERS, EDIT_HOTKEYS, LINE_TRANSFORM_HOTKEYS } = hotkeyActions(app, zoomKeys);
   document.addEventListener('keydown', e => {
     if (cliModeOn()) return;   // the stage's prompt owns every key, the typing chords too
     if (isTypingTarget(e.target)) {
@@ -59,16 +60,8 @@ export function wireKeyboard(app) {
       return;
     }
 
-    // Alt + (=/+/−) ergonomic zoom shortcuts (not in the registry so they can't be remapped away)
-    // Shift held → the big press step, otherwise the press step (core/state/zoomPan.hpp)
-    if (e.altKey && !e.ctrlKey && !e.metaKey) {
-      const inc = e.code === 'Equal' || e.code === 'NumpadAdd';
-      const dec = e.code === 'Minus' || e.code === 'NumpadSubtract';
-      if (inc || dec) {
-        e.preventDefault();
-        app.zoomPan.stepZoom(inc ? +1 : -1, e.shiftKey ? ZOOM_PRESS_STEP_BIG : ZOOM_PRESS_STEP);
-      }
-    }
+    // Alt + (=/+/−) ergonomic zoom shortcuts, not in the registry so they can't be remapped away.
+    zoomKeys.altPlusMinus(e);
   });
 
   // Refresh tooltip and cursor the instant a modifier is pressed or released over the canvas, so

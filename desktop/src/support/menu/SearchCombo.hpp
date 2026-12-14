@@ -32,6 +32,13 @@ namespace stencil::gui {
     // currentData() when the pointer leaves; it must only repaint, never persist.
     void setPreview(std::function<void(const QString&)> fn);
     QListView* popupList();
+    // A row of the open list dragged out onto the image (app/drag): previewed as a rested hover would be at once,
+    // -1 puts the committed value back; pickRow picks it as a click does. Rows are the list's (filtered) rows.
+    void previewRow(int listRow);
+    void pickRow(int listRow) { choose(listRow); }
+    // A press past the slop drags its current value (app/drag), so its list opens on the click instead of the press.
+    void setLiftable(bool on);
+    bool liftable() const { return lifts; }
     QWidget* popupWindow() const { return popup; }   // null until the first open
     // A preferred-width floor (px) shared with its row's group, never a minimum: a narrow window still squeezes it.
     void setWidthFloor(int px) { if (px != widthFloor) widthFloor = px, updateGeometry(); }
@@ -41,6 +48,7 @@ namespace stencil::gui {
     bool eventFilter(QObject* watched, QEvent* event) override;
     void paintEvent(QPaintEvent* event) override;
     void mousePressEvent(QMouseEvent* event) override;
+    void mouseReleaseEvent(QMouseEvent* event) override;
 
   private:
     int widthFloor = 0;
@@ -74,6 +82,8 @@ namespace stencil::gui {
     void armDragPick(const QPoint& from);   // GLOBAL: where the held press stands as the list opens
     QPoint dragFrom;            // the press that opened the list, while its button is held
     bool dragArmed = false;
+    bool lifts = false;         // setLiftable
+    unsigned liftDrags = 0;     // support::dragsStarted() at a lifting press
     bool dragging = false;      // …and has moved past the slop
     ShimmerOverlay* sweep = nullptr;   // its own hover sweep, held while its list grabs the pointer
   };

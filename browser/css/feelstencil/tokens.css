@@ -51,6 +51,8 @@
     --dust-ink:         var(--fl-ink);
     --dust-accent:      var(--fl-tile-base);
     --dust-accent-alt:  var(--fl-tile-hi);
+    --drag-accent:      var(--fl-tile-hot);   /* a drag rings lighter than the accent tiles it lights */
+    --drag-shard:       var(--fl-tile-base);
     --bg-page:          #b4b4b4;
     --bg-container:     transparent;
     --bg-controls:      transparent;

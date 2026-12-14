@@ -5,6 +5,7 @@
 #include "../../MainWindow.gui.hpp"
 #include "../drag/iconDragGui.hpp"
 #include "iconDrag.hpp"
+#include <QSignalSpy>
 
 using stencil::support::DROP_GLOW_NAME;
 
@@ -34,7 +35,9 @@ class MainWindowGuiTest : public QObject {
     const QColor line = win.tools.lineColorValue;
     QVERIFY(win.tools.filterColorValue != line);
     liftIcon(win.tools.lineColorBtn);
-    QVERIFY2(dropGlows(win, DROP_GLOW_NAME) >= 2, "the other chips glow while the colour is carried");
+    QVERIFY2(dropGlows(win, DROP_GLOW_NAME) >= 1, "the other chips glow while the colour is carried");
+    QVERIFY2(win.tools.pointColorBtn->property(stencil::support::DROP_TARGET_PROPERTY).toBool(),
+             "…the point chip too, already showing the line's colour");
     dropIcon(win.tools.lineColorBtn, iconCentre(win.tools.filterColorBtn));
     QVERIFY2(win.tools.filterColorValue == line && QColor(win.settings.filterColor) == line,
              "the tint took the line colour and keeps it");
@@ -52,6 +55,24 @@ class MainWindowGuiTest : public QObject {
     carry(win.tools.lineColorBtn, win.tools.pointColorBtn);
     QVERIFY2(QColor(win.settings.defaultPointColor) == win.tools.lineColorValue,
              "the line's colour dropped on them is theirs to keep, as picking it is");
+  }
+
+  // Dropped on the point chip that already shows it (its points follow the line), nothing changes: no pin, no step.
+  void aSameColourDropChangesNothing() {
+    MainWindow win(nullptr, /*restoreLast=*/false);
+    QVERIFY(opened(win)->hasImage());
+    QVERIFY(reachable(win.tools.pointColorBtn));
+    QVERIFY(win.settings.defaultPointColor.isEmpty() || QColor(win.settings.defaultPointColor) == win.tools.lineColorValue);
+    const QString points = win.settings.defaultPointColor;
+    const int steps = win.canvas->historySize();
+    QSignalSpy changes(win.canvas, &CanvasWidget::changed);
+    liftIcon(win.tools.lineColorBtn);
+    QVERIFY(win.tools.pointColorBtn->property(stencil::support::DROP_TARGET_PROPERTY).toBool());
+    dropIcon(win.tools.lineColorBtn, iconCentre(win.tools.pointColorBtn));
+    QCOMPARE(win.settings.defaultPointColor, points);
+    QCOMPARE(win.canvas->historySize(), steps);
+    QVERIFY(changes.isEmpty());
+    QCOMPARE(dropGlows(win, DROP_GLOW_NAME), 0);
   }
 
   void aDropOffEverySwatchChangesNothing() {

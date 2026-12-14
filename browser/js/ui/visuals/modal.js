@@ -102,7 +102,7 @@ export class StencilVisualsModal extends StencilElement {
     // Enhanced HERE, with each mode's glyph (animated on hover), not by the app-wide pass
     // — data-cs-skip on the <select> keeps that pass off it, or its plain rows would win.
     for (const select of [motionMode, drawing]) enhanceSelect(select, { icons: motionModeIcon });
-    const checks = [['vs-multi-window', 'multiWindow']].map(([id, k]) => [document.getElementById(id), k]);
+    const checks = [['vs-multi-window', 'multiWindow'], ['vs-hover-preview', 'hoverPreview']].map(([id, k]) => [document.getElementById(id), k]);
     const syncMotion = () => {
       const m = motionPrefs();
       for (const [box, key] of checks) box.checked = m[key];

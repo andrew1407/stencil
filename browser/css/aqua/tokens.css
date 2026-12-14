@@ -57,6 +57,7 @@
     --on-accent:      var(--aq-on-select);
     --dust-ink:       var(--aq-ink);
     --dust-accent:    var(--aq-focus);
+    --drag-accent:    var(--aq-focus);   /* a drag rings in the focus halo, as its drop targets do */
     --bg-page:        var(--aq-desktop);
     --bg-container:   var(--aq-face);
     --bg-controls:    var(--aq-face);

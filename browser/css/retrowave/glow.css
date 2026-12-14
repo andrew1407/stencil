@@ -29,7 +29,65 @@ textarea):focus, :root[data-skin="retrowave"] :is(.script-editor-wrap, #chat-inp
     background: color-mix(in srgb, var(--rw-a) 20%, transparent) !important;
     box-shadow: inset 0 0 0 1px var(--rw-a), inset 0 0 12px var(--rw-haze);
     color: var(--rw-ink);
-    text-shadow: var(--rw-text-glow);
+}
+:root[data-skin="retrowave"] :is(.project-menu-item:hover, .chat-row-menu-item:hover, .chat-more-item:hover:not(:disabled),
+.coordinates-table tbody tr:hover) { text-shadow: var(--rw-text-glow); }
+/* A list's rows (a dropdown's, the zoom presets', the context menu's) shine as a usable tab does, words and glyph lit
+   in the accent; under the pointer or the keyboard (.dd-hover, .ctx-kb) the words burn ink-hot inside the row's tube. */
+:root[data-skin="retrowave"] :is(.accent-dd-opt, .zoom-menu-item, .ctx-item, .ctx-checkbox-item, .ctx-radio-item) {
+    color: var(--rw-a);
+    text-shadow: 0 0 calc(6px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--rw-a) 65%, transparent);
+}
+:root[data-skin="retrowave"] :is(.accent-dd-opt, .ctx-item) :is(.ctx-icon, .cs-opt-icon) { color: currentColor; }
+:root[data-skin="retrowave"]:not([data-theme="light"]) :is(.accent-dd-opt, .zoom-menu-item) :is(.cs-opt-icon, .accent-check) {
+    filter: drop-shadow(0 0 calc(4px * var(--rw-glow-k)) color-mix(in srgb, currentColor 70%, transparent));
+}
+:root[data-skin="retrowave"] :is(.ctx-item, .accent-dd-opt) .ctx-hotkey { text-shadow: none; }
+:root[data-skin="retrowave"] :is(.accent-dd-opt:hover, .accent-dd-opt.dd-hover, .zoom-menu-item:hover, .ctx-item:hover,
+.ctx-item.ctx-open-sub, .ctx-item.ctx-kb, .ctx-checkbox-item:hover, .ctx-radio-item:hover) {
+    color: var(--rw-ink);
+    text-shadow: 0 0 3px var(--rw-a), 0 0 calc(10px * var(--rw-glow-k) * var(--rw-surge)) var(--rw-a);
+}
+/* The chosen row is a different light from the hovered one: the pale tube's words over the deep shade's wash, a
+   lit bar at its left edge. Hovered too, it keeps the bar inside the hover's tube. */
+:root[data-skin="retrowave"] :is(.accent-dd-opt[aria-selected="true"], .zoom-menu-item.active) {
+    background: color-mix(in srgb, var(--rw-b) 26%, transparent);
+    color: var(--rw-d);
+    box-shadow: inset 3px 0 0 var(--rw-d), inset 0 0 10px color-mix(in srgb, var(--rw-b) 45%, transparent);
+    text-shadow: 0 0 3px var(--rw-b), 0 0 calc(10px * var(--rw-glow-k) * var(--rw-surge)) var(--rw-b);
+}
+:root[data-skin="retrowave"] :is(.accent-dd-opt[aria-selected="true"]:is(:hover, .dd-hover), .zoom-menu-item.active:hover) {
+    color: var(--rw-ink);
+    box-shadow: inset 3px 0 0 var(--rw-d), inset 0 0 0 1px var(--rw-a), inset 0 0 12px var(--rw-haze);
+}
+/* By day a lit row's words are ink with a thin neon edge, not a blur, as a title's are. */
+:root[data-skin="retrowave"][data-theme="light"] :is(.accent-dd-opt:hover, .accent-dd-opt.dd-hover, .zoom-menu-item:hover,
+.ctx-item:hover, .ctx-item.ctx-open-sub, .ctx-item.ctx-kb, .ctx-checkbox-item:hover, .ctx-radio-item:hover) {
+    color: var(--rw-ink-line);
+    text-shadow: 0 0 1px var(--rw-a), 0 0 6px color-mix(in srgb, var(--rw-a) 35%, transparent);
+}
+:root[data-skin="retrowave"][data-theme="light"] :is(.accent-dd-opt[aria-selected="true"], .zoom-menu-item.active) {
+    color: var(--rw-b);
+    text-shadow: 0 0 1px color-mix(in srgb, var(--rw-b) 60%, transparent);
+}
+:root[data-skin="retrowave"][data-theme="light"] :is(.accent-dd-opt[aria-selected="true"]:is(:hover, .dd-hover),
+.zoom-menu-item.active:hover) { color: var(--rw-ink-line); }
+/* The list's own panel under its rows: the base covers drew in --bg-container and its scroll shade in --shadow, which
+   here is a whole shadow, not a colour, and voided the layer list, thumb and all. The thumb is a lit tube. */
+:root[data-skin="retrowave"] .accent-dd-menu {
+    background:
+        linear-gradient(90deg, transparent, var(--rw-a) 30%, var(--rw-core) 50%, var(--rw-a) 70%, transparent)
+            right 3px top var(--dd-sb-pos, 0px) / 6px var(--dd-sb-len, 0px) no-repeat scroll,
+        linear-gradient(var(--rw-panel) 40%, transparent) top / 100% 20px no-repeat local,
+        linear-gradient(transparent, var(--rw-panel) 60%) bottom / 100% 20px no-repeat local,
+        radial-gradient(farthest-side at 50% 0, var(--rw-haze), transparent) top / 100% 10px no-repeat scroll,
+        radial-gradient(farthest-side at 50% 100%, var(--rw-haze), transparent) bottom / 100% 10px no-repeat scroll,
+        var(--rw-panel);
+}
+:root[data-skin="retrowave"] .accent-dd-search-row {
+    background: var(--rw-panel);
+    border-bottom: 1px solid color-mix(in srgb, var(--rw-a) 45%, transparent);
+    box-shadow: 0 1px 10px var(--rw-haze);
 }
 :root[data-skin="retrowave"] ::selection { background: var(--rw-b); color: #ffffff; }
 :root[data-skin="retrowave"] a { color: var(--rw-d); text-shadow: 0 0 6px color-mix(in srgb, var(--rw-d) 45%, transparent); }

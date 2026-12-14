@@ -59,6 +59,13 @@ namespace stencil::gui {
     emit selectionChanged();
   }
 
+  // Only the widget's size follows the copy (a turn swaps it); a picture closed meanwhile keeps its own.
+  void CanvasWidget::previewEdit(std::shared_ptr<CanvasScene> copy) {
+    if (!copy && !editPreview) return;
+    editPreview = image.isNull() ? nullptr : std::move(copy);
+    setScale(scale);
+  }
+
   void CanvasWidget::applyCrop(const core::CropRect& rect, bool recalc) {
     if (originalImage.isNull()) return;
     if (gesture.dragging()) cancelGesture();

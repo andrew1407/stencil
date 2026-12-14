@@ -10,6 +10,8 @@ export declare const viewerLocked: (app: DrawingApp, link?: Link) => boolean;
 export declare const viewerRefuses: (app: DrawingApp, link?: Link) => boolean;
 /** True when an editing gesture stops: a viewer told why (viewerRefuses), or a comparison view. */
 export declare const refusesEdit: (app: DrawingApp) => boolean;
+/** `!refusesEdit` without the toast: neither a viewer guest nor a comparison view. */
+export declare const canEdit: (app: DrawingApp) => boolean;
 /** Throws `stencil: <VIEW_ONLY>` when `viewerLocked`. */
 export declare const assertEditable: (app: DrawingApp, link?: Link) => void;
 /** True while this tab is a viewer guest: nothing it sends may write to its host. */

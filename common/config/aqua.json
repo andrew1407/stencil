@@ -65,6 +65,7 @@
   "--on-accent": "--aq-on-select",
   "--dust-ink": "--aq-ink",
   "--dust-accent": "--aq-focus",
+  "--drag-accent": "--aq-focus",
   "--bg-page": "--aq-desktop",
   "--bg-container": "--aq-face",
   "--bg-controls": "--aq-face",

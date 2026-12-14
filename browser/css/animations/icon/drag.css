@@ -1,7 +1,8 @@
 /* A toolbar control being dragged (js/ui/drag/iconDrag.js): the page grabs, its ghost's rim shines,
    the control it left waits dashed for a cancelling return, a drop target glows and brightens.
    --drag-accent is the chosen accent where a skin re-points --accent at a fixed colour of its own. */
-html.icon-dragging, html.icon-dragging * { cursor: grabbing !important; }
+/* No text is selected under a drag, whatever it passes over. */
+html.icon-dragging, html.icon-dragging * { cursor: grabbing !important; -webkit-user-select: none !important; user-select: none !important; }
 .icon-drag-source { opacity: 0.45; outline: 1px dashed var(--drag-accent, var(--accent-2)); outline-offset: 2px; }
 /* A toolbar toggle's on-look is its id's (settings.css #chat-btn.active …), which the id-less copy loses: it wore the
    generic green `button.active` instead (user report). A skin's own on-look still outranks this. */
@@ -28,21 +29,33 @@ svg.icon-drag-ghost {
     from { filter: drop-shadow(0 0 0.5px var(--drag-accent, var(--accent))) drop-shadow(0 0 1px var(--drag-accent, var(--accent))); }
     to   { filter: var(--ghost-mark); }
 }
+/* Neon: a white-hot core in the accent, pulsing quicker than the plain shine. */
+:is(.icon-drag-ghost, .value-drag-chip, .color-drag-chip).icon-drag-ghost-neon {
+    --ghost-rim: 0 0 0 1.5px color-mix(in srgb, var(--drag-accent, var(--accent)) 55%, white),
+                 0 0 10px var(--drag-accent, var(--accent)),
+                 0 0 22px color-mix(in srgb, var(--drag-accent, var(--accent)) 70%, transparent);
+    animation: icon-ghost-neon 0.9s ease-in-out infinite alternate;
+}
+svg.icon-drag-ghost.icon-drag-ghost-neon {
+    --ghost-rim: none;
+    --ghost-mark: drop-shadow(0 0 3px var(--drag-accent, var(--accent))) drop-shadow(0 0 12px var(--drag-accent, var(--accent)));
+    animation-name: icon-ghost-shine-mark;
+}
+@keyframes icon-ghost-neon {
+    from { box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--drag-accent, var(--accent)) 70%, transparent),
+                       0 0 4px color-mix(in srgb, var(--drag-accent, var(--accent)) 40%, transparent),
+                       0 0 8px transparent; }
+    to   { box-shadow: var(--ghost-rim); }
+}
 /* Still under no motion: the rim held at its brightest. */
 @media (prefers-reduced-motion: reduce) {
     .icon-drag-ghost { animation: none; box-shadow: var(--ghost-rim); filter: var(--ghost-mark, none); }
+    :is(.value-drag-chip, .color-drag-chip).icon-drag-ghost-neon { animation: none; box-shadow: var(--ghost-rim); }
 }
 html[data-motion="none"] .icon-drag-ghost { animation: none; box-shadow: var(--ghost-rim); filter: var(--ghost-mark, none); }
-.icon-drop-target {
-    --drop-glow: 0 0 0 2px color-mix(in srgb, var(--drag-accent, var(--accent)) 45%, transparent),
-                 0 0 10px color-mix(in srgb, var(--drag-accent, var(--accent)) 35%, transparent);
-    box-shadow: var(--drop-glow);
-    transition: box-shadow 140ms ease;
-}
-.icon-drop-target-over {
-    --drop-glow: 0 0 0 2px var(--drag-accent, var(--accent)), 0 0 18px var(--drag-accent, var(--accent));
-}
-/* The canvas frame's own ring on a server project (layout/canvas/frame.css) outranks the class alone. */
-.canvas-viewport.icon-drop-target { box-shadow: var(--drop-glow); }
+html[data-motion="none"] :is(.value-drag-chip, .color-drag-chip).icon-drag-ghost-neon { animation: none; box-shadow: var(--ghost-rim); }
+/* A lit target's look follows the motion mode (js/ui/drag/look/mode.js) and is drawn on the drag's overlay from its
+   box (js/ui/drag/look/rimLine.js), so a table cell or a clipped field wears it too; --drop-ring is the colour it reads. */
+.icon-drop-target { --drop-ring: var(--drag-accent, var(--accent)); }
 /* A checkbox's label glows for it, rounded as the controls are (a bare label is square). */
 label.icon-drop-target { border-radius: var(--drop-label-radius, 6px); }

@@ -130,7 +130,7 @@ namespace stencil::gui {
       if (nameBar.colorBtn) nameBar.colorBtn->setVisible(on);
       if (nameBar.copyBtn) nameBar.copyBtn->setVisible(on);
       setPaintedOut(nameBar.edit, on && !nameBar.hover);
-      setPaintedOut(nameBar.colorBtn, on && !nameBar.hover);
+      setPaintedOut(nameBar.colorBtn, on && !nameBar.hover && !nameBar.colorDrag);
       setPaintedOut(nameBar.copyBtn, on && !nameBar.hover);
     };
     if (!affordable) {
@@ -177,9 +177,19 @@ namespace stencil::gui {
   }
 
   // Editing → accent-outlined input; read-only → a plain title with NO border (browser title look).
+  bool ProjectTitleController::takesProjectColor() const {
+    return !incognito && (!activeProjectId.isEmpty() || !remote.session->getLink().id.isEmpty());
+  }
+
+  void ProjectTitleController::previewProjectColor(const QString& color) {
+    if (previewColor == color) return;
+    previewColor = color;
+    applyProjectNameStyle(nameBar.editing);
+  }
+
   void ProjectTitleController::applyProjectNameStyle(bool editing) {
     if (!nameBar.field) return;
-    const QString color = incognito ? QString() : h.projectColor();
+    const QString color = incognito ? QString() : !previewColor.isEmpty() ? previewColor : h.projectColor();
     const QColor c(color);
     const QColor skinInk = support::skinLook().ink(support::SkinLookStrategy::Ink::PROJECT_NAME, h.dark());
     // Bold + a lighter grey than the browser's #80868f: Qt can't give a QLineEdit the legibility text-shadow.

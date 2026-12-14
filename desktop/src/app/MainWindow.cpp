@@ -47,7 +47,6 @@ namespace stencil::gui {
     parts.menuBuilder.buildMenus();
     parts.menuBuilder.addDesktopSwitches();
     parts.toolbarBuilder.buildToolbar();
-    parts.exportMenus.wireExportOptionsPopups();  // needs the copy/save-image buttons buildToolbar() just made
     parts.fullscreen.wireFullscreenButton();
     parts.assembly.setupChatFullscreen();
     parts.dockChrome.buildOverlayArrows();   // sync the Controls-pill chevron glyph (after the toolbar exists)

@@ -73,7 +73,7 @@ feed a ui area subscribes to (`core/app/changes.js`) and the app's view seam (`V
 | `js/ui/console/` | the console window: markup, the typewriter reveal, the view, the prompt input and the `aside` modal | opens beside whatever is up and is closed by nothing but its own close; every line is `textContent`, never `innerHTML` |
 | `js/ui/cli/` | CLI mode: the stage over the page, the banner, the accent recolour (`recolour.js`), the status line and its peeks, the CLI-only commands and the skins (`skin/`, over `config/console/skins.json` and `fx.json`; `skin/restyle.js` re-dresses every run in the accent as the Zig console's restyle does) | a view over the live editor through the same interpreter; its stylesheet carries no `transition` or `animation`; a skin dresses the stage and writes no store |
 | `js/ui/toolbarLook/` | Visuals ▸ Top menu look ▸ Edit…: the window (`modal.js`), the board's markup and clicks (`board.js`), its pointer drags (`boardDrag.js`) and the live gap a drag opens (`boardSlot.js`), over the layout model in `js/core/settings/toolbarLayout.js` and the canon `common/config/toolbarLayout.json`; `ui/toolbar/arrange.js` moves the live toolbar's nodes to the saved layout | edits a copy, saved only on Save; the live toolbar moves its real nodes (ids stay wired) and an untouched one is left as written; a drag is by pointer, so a finger drags too |
-| `js/ui/popup/` | what every open list or menu shares: the one Escape owner (`escape.js`), a toolbar icon's dropdown list (`triggerMenu.js`) and a listbox's keyboard (`listKeys.js`) | the popup opened last takes Escape alone, so the window or fullscreen under it stays; a list is walked with Arrow/Home/End and picked with Enter while focus stays on its trigger (`aria-activedescendant`) |
+| `js/ui/popup/` | what every open list or menu shares: the one Escape owner (`escape.js`), a toolbar icon's dropdown list (`triggerMenu.js`), the same list opened where a dragged icon drops (`pointMenu.js`) and a listbox's keyboard (`listKeys.js`) | the popup opened last takes Escape alone, so the window or fullscreen under it stays; a list is walked with Arrow/Home/End and picked with Enter while focus stays on its trigger (`aria-activedescendant`) |
 | `js/ui/` | string-returning components composed by `layout()`, one folder per region; `bindings/` wires controls, the pointer and touch input (`bindings/pointer/`) and the viewport to the app, `control/` holds the control areas | a region answers its parent by event and the app by the bus; it may import `net/` and `llm/` (left of it in the layer order) for the connection and assistant controls it renders |
 | `js/worker/` | the cross-tab projects sync worker and the image worker | a worker filter is bit-identical to the main-thread one |
 | `js/wasm/` | the generated `stencilCore.js` glue and its `stencilCore.wasm` | gitignored; built by `npm run build-wasm` / CI |
@@ -188,7 +188,7 @@ classDiagram
 | Interpreter | `FormulaEngine` (`core/parse/formulaEngine.js`), recursive descent over `core/parse/formulaContext.js` | Ports `core/parse/formulaParser.cpp`; never `eval` |
 | Interpreter + runner | `core/script/` lowers a `.stc` to an op stream; `console/scriptRunner.js` executes it | The parser never touches the editor and the runner never re-parses; op-plan caps guard model output, not the user's script |
 | Command table | `commandOf` / `completions` (`console/shell/table.js`) over `config/console/commands.json`, dispatching into `createHandlers` | A row and its handler are proved to match both ways; a `cliMode` row answers only inside CLI mode |
-| Gesture machines | `createIconDrag` (`ui/drag/iconDrag.js`), `createDragPick` (`ui/control/dropdownMenu.js`), `createDragMenu` (`ui/projects/list/dragMenu.js`), `wireColorDrag` (`ui/drag/colorDrag.js`), `wireAltPeek` (`ui/tip/altPeek.js`) | A pure machine under thin DOM wiring; a drag acts only on release, and a release back on its source or Escape changes nothing; the ghost's rim shines in the accent while it follows the pointer (`css/animations/icon/drag.css`); the fullscreen strip, which holds the live toolbar, stays up until the drop (`afterIconDrag`) |
+| Gesture machines | `createIconDrag` (`ui/drag/iconDrag.js`), `createDragPick` (`ui/control/dropdownMenu.js`), `createDragMenu` (`ui/projects/list/dragMenu.js`), `wireColorDrag` (`ui/drag/colorDrag.js`), `wireAltPeek` (`ui/tip/altPeek.js`) | A pure machine under thin DOM wiring; a drag acts only on release, and a release back on its source or Escape changes nothing; the ghost wears its source's computed face (`ui/drag/look/wear.js`: a skin dresses a control by its place on the page) and its rim shines in the skin's `--drag-accent`, else the accent, while it follows the pointer (`css/animations/icon/drag.css`; the shards fly `--drag-accent` / `--drag-shard`), and the ghost and every lit target wear the motion mode's look (`ui/drag/look/`, all on one shared overlay canvas drawn from each target's box, so table cells and clipped fields wear it too: a plain outline, a neon rim under Neon, and under a particle mode the logo stage's shards thrown out of every outline, bursting off a still ghost and trailing a moving one), all of it gone at the drag's end; the fullscreen strip, which holds the live toolbar, stays up until the drop (`afterIconDrag`) |
 
 ## Design
 
@@ -397,11 +397,30 @@ classDiagram
   a sink that cannot deliver returns false and the toasts show it.
 - **Drag gestures.** A toolbar icon dragged off its spot carries its action to the release
   point (`ui/bindings/controls/toolbarDrags.js`): an opener opens its window there, a canvas
-  action applies only on the canvas frame, and a zoom drag scales with distance. The header logo
+  action (rotate, flip, undo, redo, clear all, the Points / Lines checks, fit, and a row dragged out
+  of an open filter or compare list, `ui/drag/listItemDrag.js`, whose ghost wears the list's opaque
+  look, and the toolbar's line or point colour swatch, lit while a line can take it, a drop of a colour
+  every line already wears changing nothing,
+  `core/line/toolbarColor.js`) previews while the pointer is over
+  the canvas frame and applies only when released there, and a zoom drag scales with distance. The
+  preview is `core/app/dragPreview.js`: a snapshot taken on entering and put back silently on
+  leaving, saves and pushes held meanwhile, so a drop records one undo step and a cancel none; a
+  change from outside (a peer, another tab, the watched file) takes the preview back before it lands. The
+  "Preview on hover in selectors" switch (`motionPrefs` `hoverPreview`) gates only the resting
+  hover preview of a list; the drag-out works either way. The header logo
   dragged onto the bare canvas previews and then applies the clean view through the controls' own
   setters; dropped on a line (on the canvas, its Lines-tab row or the selected-line bar) it gives
   that line the toolbar's style as one history step, and on a control it resets it through the
-  double-click reset's default table (`ui/drag/logoTargets.js`). The theme switch dragged opens a preview-only lens over a page copy in the other
+  double-click reset's default table (`ui/drag/logoTargets.js`). A colour or a thickness / point-size number dragged
+  from its control (`ui/drag/value/`: the toolbar's fields and swatches, a Lines-table row's cells
+  and swatches, the selected-line bar's) lands on the canvas (every line), a Lines-table title
+  (every line, as that column's kind), another field, cell or swatch; the hovered target shows the
+  value, the canvas previews it, a swatch whose colour changes the picture (the tint, the Blank
+  fill, a selected line's) previews too, and a number is clamped to its target's range. A selector's
+  value travels the same way (`ui/drag/value/selectDrag.js`): a list row, or the closed selector
+  lifting its current value as a chip, lands on the canvas or on another selector of its kind (a line
+  style on the toolbar's Line style or the selected-line bar's Style), a target holding it unlit. No text
+  selection starts from any drag. The theme switch dragged opens a preview-only lens over a page copy in the other
   theme; the theme itself changes only on a click.
 - **Single-file build.** `vite.config.js` carries its rules inline (no plugins) and links every
   skin's sheets where the pre-paint script stands;

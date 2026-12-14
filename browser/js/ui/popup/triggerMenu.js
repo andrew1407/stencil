@@ -5,6 +5,7 @@ import { showMenu, hideMenu } from '../control/dropdownMenu.js';
 import { attachMenuScrollbar } from '../control/menuScrollbar.js';
 import { wireModalOpenGestures } from '../tip/popover.js';
 import { escapeLayer } from './escape.js';
+import { setPointMenu } from './pointMenu.js';
 
 // `canOpen()` gates the list, `build(menu)` refills it per open, `onClose()` runs after it hides, `openFull()` is
 // the trigger's plain click; `scrollbar` draws a thumb on a list too tall for its cap; `eagerClick` as popover.js.
@@ -18,10 +19,11 @@ export const wireTriggerMenu = (trigger, { canOpen = () => true, build = null, o
 
   const onDocDown = (e) => { if (!trigger.contains(e.target) && !menu.contains(e.target)) close(); };
   const escape = escapeLayer(() => close());
-  const openPopover = () => {
-    if (!canOpen() || (!build && !menu.hidden)) return;
+  // `at`: the point a dropped trigger opens the list at, instead of under itself.
+  const openPopover = (at = null) => {
+    if (!canOpen() || (!build && !menu.hidden && !at)) return;
     build?.(menu);
-    showMenu(menu, trigger, { dismiss: () => close() });
+    showMenu(menu, trigger, { dismiss: () => close(), at });
     if (scrollbar) attachMenuScrollbar(menu);   // only a list too tall for its cap draws a thumb
     document.addEventListener('pointerdown', onDocDown, true);
     escape.on();
@@ -35,8 +37,8 @@ export const wireTriggerMenu = (trigger, { canOpen = () => true, build = null, o
     onClose?.();
   };
   const g = wireModalOpenGestures(trigger, {
-    openFull: () => openFull({ menu, openPopover, close }),
-    openPopover,
+    openFull: () => openFull({ menu, openPopover: () => openPopover(), close }),
+    openPopover: () => openPopover(),
     closePopover: close,
     isPopoverOpen: () => !menu.hidden,
     isPeekEngaged: () => menu.matches(':hover'),
@@ -44,5 +46,6 @@ export const wireTriggerMenu = (trigger, { canOpen = () => true, build = null, o
   });
   menu.addEventListener('mouseenter', () => g.boxEnter());
   menu.addEventListener('mouseleave', () => g.boxLeave());
-  return { menu, close };
+  setPointMenu(trigger, { openAt: openPopover, canOpen });
+  return { menu, close, openAt: openPopover };
 };

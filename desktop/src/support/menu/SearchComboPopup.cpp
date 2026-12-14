@@ -6,6 +6,7 @@
 #include "../aqua/AquaCheckDelegate.hpp"
 
 #include "uiTimings.hpp"
+#include "../control/dblReset.hpp"
 #include <QApplication>
 #include <QCursor>
 #include <QEvent>
@@ -114,9 +115,27 @@ namespace stencil::gui {
 
   // The list opens on the press; while that press is held every widget's mouse events pass here.
   void SearchComboBox::mousePressEvent(QMouseEvent* event) {
+    if (lifts && event->button() == Qt::LeftButton) {
+      setFocus(Qt::MouseFocusReason);
+      liftDrags = support::dragsStarted();
+      return event->accept();
+    }
     const bool wasOpen = popup && popup->isVisible();
     QComboBox::mousePressEvent(event);
     if (event->button() == Qt::LeftButton && !wasOpen) armDragPick(event->globalPosition().toPoint());
+  }
+
+  // A lifting selector's click; one with a default opens once the double-click window passes (dblReset.hpp).
+  void SearchComboBox::mouseReleaseEvent(QMouseEvent* event) {
+    QComboBox::mouseReleaseEvent(event);
+    if (lifts && event->button() == Qt::LeftButton && liftDrags == support::dragsStarted() &&
+        !property(support::RESET_DEFAULT_PROPERTY).isValid() && !(popup && popup->isVisible()))
+      showPopup();
+  }
+
+  void SearchComboBox::setLiftable(bool on) {
+    lifts = on;
+    setProperty(support::LIFTS_VALUE_PROPERTY, on);
   }
 
   // A widget's event, never the window's copy of it, so each move and the release count once.

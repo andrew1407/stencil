@@ -31,7 +31,7 @@ const box = (type = 'checkbox', checked = false) => {
   return el;
 };
 const paintOf = (el) => ({ backgroundColor: el.checked && !el.inkless ? 'rgb(124, 58, 237)' : 'rgba(0, 0, 0, 0)',
-                           borderTopColor: 'rgb(9, 9, 9)' });
+                           borderTopColor: 'rgb(9, 9, 9)', opacity: el.hidden ? '0' : '1' });
 
 test('one delegated listener wires every checkbox, as one filter does on the desktop', () => {
   globalThis.getComputedStyle = paintOf;
@@ -63,6 +63,10 @@ test('one delegated listener wires every checkbox, as one filter does on the des
   pill.inkless = true;
   root.dispatch('change', { target: pill });
   assert.equal(cloudKind(pill), null, 'an indicator that paints nothing has nothing to scatter');
+  const veiled = box('checkbox', true);
+  veiled.hidden = true;
+  root.dispatch('change', { target: veiled });
+  assert.equal(cloudKind(veiled), null, 'a box drawn invisible (a pill toggle) shows no tick');
   root.dispatch('change', { target: boxEl(rect(0, 0, 40, 20), { type: 'text' }) });
   // …and a programmatic set animates too, but only a real change.
   const set = box('checkbox', false);

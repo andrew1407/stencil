@@ -6,7 +6,11 @@
 #include "QuarterTurnOverlay.hpp"
 #include "../../support/modal/modalChrome.hpp"   // confirmModal — the browser-styled question
 #include "tipContent.hpp"
+#include "zoomKeys.hpp"
+#include "keySeq.hpp"
+#include "HotkeyTable.hpp"
 
+#include <QPointer>
 #include <QScrollArea>
 
 namespace stencil::gui {
@@ -92,6 +96,22 @@ namespace stencil::gui {
     });
   }
 
+  // The zoom keys press and hold as the − / + buttons do; the View menu's items and the actions' own
+  // shortcuts (a text box keeps the keys) are one click step each.
+  void ActionsBuilder::wireZoomKeys() {
+    ZoomKeys::Hooks keyHooks;
+    keyHooks.window = [this]() -> QWidget* { return &w; };
+    keyHooks.enabled = [this] { return hooks.acts->zoomIn->isEnabled(); };
+    keyHooks.bigYields = [this] { return hooks.canvas()->selectionCount() >= 1 && !hooks.canvas()->compareReadOnly(); };
+    keyHooks.bound = [this](const QString& id) {
+      return QKeySequence(platformizeSeq(qtKeySeq(hooks.keys->value(id, hooks.keys->defaults.value(id)))));
+    };
+    auto* keys = new ZoomKeys(&w, hooks.parts->view.zoomView(), std::move(keyHooks));
+    for (QAction* a : {hooks.acts->zoomIn, hooks.acts->zoomOut}) a->setAutoRepeat(false);
+    QObject::connect(hooks.acts->zoomIn, &QAction::triggered, keys, [keys] { keys->tap(+1); });
+    QObject::connect(hooks.acts->zoomOut, &QAction::triggered, keys, [keys] { keys->tap(-1); });
+  }
+
   void ActionsBuilder::wireEditActions() {
     QObject::connect(hooks.acts->startDraw, &QAction::triggered, hooks.canvas(),
                      &CanvasWidget::startDrawingMode);
@@ -116,23 +136,10 @@ namespace stencil::gui {
     });
     QObject::connect(hooks.acts->deletePoint, &QAction::triggered, &w,
                      [this] { hooks.canvas()->deletePoint(hooks.canvas()->getSelectedPoint()); });
-    // Browser parity (drawingApp.js clearAllLines): a wipe asks first, in the same confirm the trash uses.
-    QObject::connect(hooks.acts->clearAll, &QAction::triggered, &w, [this] {
-      ConfirmSpec spec;
-      spec.title = MainWindow::tr("Clear all lines");
-      spec.message = MainWindow::tr("Wipe ALL lines from the canvas? This cannot be undone except via Undo.");
-      spec.confirmIcon = QStringLiteral("trash");
-      spec.danger = true;
-      if (!confirmModal(&w, spec)) {
-        if (hooks.notify()) hooks.notify()->info(MainWindow::tr("Clear canceled"));   // declined = a notice, not a failure
-        return;
-      }
-      hooks.canvas()->clearAll();
-      if (hooks.notify()) hooks.notify()->success(MainWindow::tr("All lines cleared"));
-    });
+    QObject::connect(hooks.acts->clearAll, &QAction::triggered, &w,
+                     [this] { askClearAllLines(&w, hooks.canvas(), hooks.notify(), QRect()); });
     QObject::connect(hooks.acts->deselect, &QAction::triggered, hooks.canvas(), &CanvasWidget::deselect);
-    QObject::connect(hooks.acts->zoomIn, &QAction::triggered, &w, [this] { hooks.parts->view.zoomIn(); });
-    QObject::connect(hooks.acts->zoomOut, &QAction::triggered, &w, [this] { hooks.parts->view.zoomOut(); });
+    wireZoomKeys();
     QObject::connect(hooks.acts->fit, &QAction::triggered, &w, [this] { hooks.parts->view.zoomToFit(); });
     QObject::connect(hooks.acts->showPoints, &QAction::toggled, &w, [this](bool on) {
       hooks.canvas()->setShowPoints(on);
@@ -183,6 +190,25 @@ namespace stencil::gui {
     hooks.acts->contextMenu = newAction("Canvas Context Menu", hooks.keys->value("contextMenu", "Shift+F10"));
     hooks.setActionTip(hooks.acts->contextMenu, "Open the canvas context menu at the pointer (or the canvas centre)");
     QObject::connect(hooks.acts->contextMenu, &QAction::triggered, &w, [this] { hooks.parts->canvasMenu.showContextMenuFromKeyboard(); });
+  }
+
+  // A wipe asks first, in the same confirm the trash uses.
+  void askClearAllLines(QWidget* parent, CanvasWidget* canvas, Notifications* notify, const QRect& from) {
+    if (!canvas) return;
+    ConfirmSpec spec;
+    spec.title = MainWindow::tr("Clear all lines");
+    spec.message = MainWindow::tr("Wipe ALL lines from the canvas? This cannot be undone except via Undo.");
+    spec.confirmIcon = QStringLiteral("trash");
+    spec.danger = true;
+    spec.flight.openRect = from;
+    const QPointer<CanvasWidget> c = canvas;
+    if (!confirmModal(parent, spec)) {
+      if (notify) notify->info(MainWindow::tr("Clear canceled"));   // declined = a notice, not a failure
+      return;
+    }
+    if (!c) return;
+    c->clearAll();
+    if (notify) notify->success(MainWindow::tr("All lines cleared"));
   }
 
 }  // namespace stencil::gui

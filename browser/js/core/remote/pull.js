@@ -6,6 +6,7 @@ import { normalizeKeywords } from '../project/meta/projectNaming.js';
 import { normalizeHex } from '../settings/accents.js';
 import { loadImageFromFile } from '../image/loadFlow.js';
 import { PROJECT_ACTION } from '../../worker/messages.js';
+import { endDragPreview } from '../app/dragPreview.js';
 
 export class RemotePull {
   constructor(app) { this.app = app; }
@@ -13,6 +14,7 @@ export class RemotePull {
   // `live` is asked again after the download: the editor may have left the project meanwhile.
   async reloadPicture(conn, link, full, live) {
     const app = this.app;
+    endDragPreview(app);
     const src = full.project?.source || '';
     const blob = await this.fetchRemoteOriginal(conn, link.remoteId, src);
     if (!blob || !live()) return false;

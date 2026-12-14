@@ -31,6 +31,9 @@ export const visualsModalInner = () => `
                 <div class="vs-row"><label for="vs-multi-window" data-title="Keep several windows open side by side: nothing is dimmed or blurred, a click outside closes none, and the app stays usable behind them">Multiple windows</label>
                     <span class="vs-ctrl vs-ctrl-check"><input type="checkbox" id="vs-multi-window"></span>
                 </div>
+                <div class="vs-row"><label for="vs-hover-preview" data-title="On: resting the pointer on an item of an open list previews it on the image. Off: a click picks it — drag an item onto the image to preview it there, and release to apply">Preview on hover in selectors</label>
+                    <span class="vs-ctrl vs-ctrl-check"><input type="checkbox" id="vs-hover-preview"></span>
+                </div>
                 <div class="vs-row"><label data-title="How a line draws as you add its points">Drawing animation</label>
                     <span class="vs-ctrl"><select id="vs-draw-anim" data-cs-skip>
                         ${DRAWING_STYLE_LABELS.map(([v, label]) => `<option value="${v}">${label}</option>`).join('')}

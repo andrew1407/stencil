@@ -4,7 +4,7 @@ import { hexToRgba } from '../../utils/color.js';
 import constants from '../../../../common/config/constants.json' with { type: 'json' };
 
 // px, the one dash table the desktop pen and the core rasteriser read too.
-const { dashed: DASH_PATTERN, dotted: DOT_PATTERN } = constants.STROKE_DASH;
+const { dashed: DASH_PATTERN, dotted: DOT_PATTERN, unitThickness: DASH_UNIT } = constants.STROKE_DASH;
 const { FOCUS_RING, HOVER_RING, SELECT_GLOW, MARKER_RING } = constants;
 
 // Glow/ring colours are asked for once per selected line and highlighted point EVERY
@@ -36,6 +36,16 @@ export const ringFor = (css) => {
 };
 
 const SHORT_HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
+
+// The px dash pattern of `style` at `thickness`, scaled by max(1, thickness / unitThickness)
+// so round caps never close the gaps (core DashPattern::scaledFor); [] for a solid line.
+const DASHES = Object.freeze({ dashed: DASH_PATTERN, dotted: DOT_PATTERN });
+export const dashFor = (style, thickness) => {
+  const base = DASHES[style];
+  if (!base) return [];
+  const k = thickness > DASH_UNIT ? thickness / DASH_UNIT : 1;
+  return k === 1 ? base : base.map((v) => v * k);
+};
 
 // JS twin of core's pointColorOr (core/models.hpp) — keep identical; "unset" includes ''.
 export const pointColorOf = (line) => (line.pointColor ? line.pointColor : line.color);
@@ -97,13 +107,7 @@ export function drawLine(r, line, isSelected = false, lineIdx = -99) {
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
 
-  if (line.style === 'dashed') {
-    ctx.setLineDash(DASH_PATTERN);
-  } else if (line.style === 'dotted') {
-    ctx.setLineDash(DOT_PATTERN);
-  } else {
-    ctx.setLineDash([]);
-  }
+  ctx.setLineDash(dashFor(line.style, line.thickness));
 
   tracePath(ctx, line, pts);
 

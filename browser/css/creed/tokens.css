@@ -68,6 +68,8 @@
     --dust-ink:         var(--cr-ink);
     --dust-accent:      var(--cr-mote);
     --dust-accent-alt:  var(--cr-gold);
+    --drag-accent:      var(--cr-gold);      /* a drag's rim, glow and shards in the HUD's gold, not the sea */
+    --drag-shard:       var(--cr-gold-hi);
     --bg-page:          var(--cr-sea);
     --bg-container:     transparent;
     --bg-controls:      var(--cr-glass);

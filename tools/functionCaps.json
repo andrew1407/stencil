@@ -64,7 +64,6 @@
     "browser/js/llm/voice/level.js#createLevelMeter": 97,
     "browser/js/llm/voice/modes.js#createVoiceModes": 170,
     "browser/js/ui/accent/picker.js#fillAccentMenu": 129,
-    "browser/js/ui/bindings/controls/projectColorButton.js#wireProjectColorButton": 84,
     "browser/js/ui/bindings/dropPaste.js#wireDropPaste": 166,
     "browser/js/ui/bindings/keys/hotkeyActions.js#hotkeyActions": 141,
     "browser/js/ui/bindings/keys/keyboard.js#wireKeyboard": 105,

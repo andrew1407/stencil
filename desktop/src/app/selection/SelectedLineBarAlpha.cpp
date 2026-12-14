@@ -65,6 +65,11 @@ namespace stencil::gui {
     support::wireColorChip(well, open, [this, settle, resetTo] { if (!updating) settle(resetTo()); });
   }
 
+  void SelectedLineBar::previewWell(QPushButton* well, const QColor& c) {
+    const QColor& own = well == colorSwatch ? currentColor : well == pointColorSwatch ? currentPointColor : currentFill;
+    if (well) setColorSwatch(well, c.isValid() ? c : own);
+  }
+
   void SelectedLineBar::syncAlpha() {
     const bool was = updating;
     updating = true;

@@ -54,7 +54,9 @@ stencil_headless_test(stencil_projectsbatch_headless
     src/support/menu/menuReveal.cpp
     src/support/menu/popupSlide.cpp
     src/support/menu/SearchCombo.cpp src/support/menu/SearchComboPopup.cpp
-    src/support/drag/dragOverlays.cpp
+    src/support/drag/dragOverlays.cpp src/support/drag/dropGlow.cpp src/support/dust/dragDust.cpp
+    src/support/logo/logoStageRules.cpp src/support/logo/logoStageConfig.cpp src/support/logo/logoStageCloud.cpp
+    src/support/logo/logoStageMotion.cpp
     src/support/vice/inks.cpp src/support/vice/text.cpp
     src/support/drag/markGlow.cpp
     src/support/drag/targetCorner.cpp
@@ -91,7 +93,9 @@ stencil_headless_test(stencil_projectsdialogrows_headless
     src/support/menu/menuReveal.cpp
     src/support/menu/popupSlide.cpp
     src/support/menu/SearchCombo.cpp src/support/menu/SearchComboPopup.cpp
-    src/support/drag/dragOverlays.cpp
+    src/support/drag/dragOverlays.cpp src/support/drag/dropGlow.cpp src/support/dust/dragDust.cpp
+    src/support/logo/logoStageRules.cpp src/support/logo/logoStageConfig.cpp src/support/logo/logoStageCloud.cpp
+    src/support/logo/logoStageMotion.cpp
     src/support/vice/inks.cpp src/support/vice/text.cpp
     src/support/drag/markGlow.cpp
     src/support/drag/targetCorner.cpp

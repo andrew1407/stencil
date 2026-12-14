@@ -1,7 +1,7 @@
 #pragma once
 // The dash table, in px (common/config/constants.json STROKE_DASH through the qrc), read
-// once. The browser's renderer reads the same table; a QPen counts in pen widths, so the
-// stroke divides by its own width.
+// once. The browser's renderer reads the same table (render.js dashFor); a QPen counts in pen
+// widths, so the stroke divides by its own width.
 #include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -14,10 +14,12 @@ namespace stencil::gui::strokeDash {
   // A build without the qrc; tests/canvas/draw/strokeDash holds these equal to the table.
   inline const QList<qreal> FALLBACK_DASHED{10.0, 5.0};
   inline const QList<qreal> FALLBACK_DOTTED{2.0, 5.0};
+  inline constexpr qreal FALLBACK_UNIT_THICKNESS = 2.0;
 
   struct Table {
     QList<qreal> dashed = FALLBACK_DASHED;
     QList<qreal> dotted = FALLBACK_DOTTED;
+    qreal unitThickness = FALLBACK_UNIT_THICKNESS;
   };
 
   inline const Table& table() {
@@ -35,6 +37,7 @@ namespace stencil::gui::strokeDash {
       };
       read("dashed", out.dashed);
       read("dotted", out.dotted);
+      out.unitThickness = dash.value(QStringLiteral("unitThickness")).toDouble(FALLBACK_UNIT_THICKNESS);
       return out;
     }();
     return t;
@@ -55,8 +58,18 @@ namespace stencil::gui::strokeDash {
     return px;
   }
 
+  // The px pattern at `thickness`: scaled by max(1, thickness / unitThickness), so the round
+  // caps never close the gaps.
+  inline QList<qreal> scaledPx(const std::string& style, qreal thickness) {
+    QList<qreal> px = patternPx(style);
+    const qreal unit = table().unitThickness;
+    const qreal k = thickness > unit ? thickness / unit : 1.0;
+    for (qreal& v : px) v *= k;
+    return px;
+  }
+
   inline QList<qreal> penPattern(const std::string& style, qreal width) {
-    return inPenUnits(patternPx(style), width);
+    return inPenUnits(scaledPx(style, width), width);
   }
 
 }  // namespace stencil::gui::strokeDash

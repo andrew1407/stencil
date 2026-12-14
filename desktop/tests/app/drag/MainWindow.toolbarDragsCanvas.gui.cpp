@@ -1,5 +1,5 @@
 // MainWindow GUI e2e — Dragging the canvas and zoom icons (app/drag): clear-all dropped on the
-// canvas clears at once as one undo step, rotate and flip apply there as their click does, and
+// canvas asks as its click does, a yes clearing as one undo step, rotate and flip apply there as their click does, and
 // nothing happens elsewhere; zoom −/+ follow the pointer's distance and fit steps over them, each
 // restoring the starting zoom when released back on itself. Shared ground is in MainWindow.gui.hpp.
 #include "../../MainWindow.gui.hpp"
@@ -22,7 +22,7 @@ class MainWindowGuiTest : public QObject {
  private slots:
   void initTestCase() { prepareGuiTestCase(); }
 
-  void clearAllDroppedOnTheCanvasClearsWithoutAsking() {
+  void clearAllDroppedOnTheCanvasAsksAsItsClickDoes() {
     MainWindow win(nullptr, /*restoreLast=*/false);
     QVERIFY(openLoaded(win) && win.canvas->hasImage());
     stencil::core::Line a, b;
@@ -32,18 +32,35 @@ class MainWindowGuiTest : public QObject {
     settleLayout(&win, 150);
     QWidget* icon = win.buttonForAction(win.acts.clearAll);
     QVERIFY(icon && icon->isEnabled());
-    ModalSeen asked;
-    catchModal(asked, 1500);
+    const int steps = win.canvas->historySize();
+    ModalSeen elsewhere;
+    catchModal(elsewhere, 600);
     dragIcon(icon, offCanvas(win), offCanvas(win));
+    QTest::qWait(700);
+    QVERIFY2(!elsewhere.seen, "dropped off the canvas, nothing asks");
     QCOMPARE(int(win.canvas->getLines().size()), 2);
+    ModalSeen declined;
+    const QString dir = qEnvironmentVariable("STENCIL_DRAG_SHOTS");
+    if (!dir.isEmpty()) declined.shot = dir + QStringLiteral("/clear-drop-confirm.png");
+    catchModal(declined, 3000);
     liftIcon(icon);
     QCOMPARE(glows(win), 1);
     dropIcon(icon, canvasMid(win));
-    QTRY_VERIFY(win.canvas->getLines().empty());
-    QVERIFY2(!asked.seen, "the drop asked for a confirmation");
+    QTRY_VERIFY2(declined.seen, "the drop opens the click's confirm");
+    QCOMPARE(int(win.canvas->getLines().size()), 2);   // declined: every line stays
+    QCOMPARE(win.canvas->historySize(), steps);
+    QVERIFY(!win.canvas->previewingEdit());
     QCOMPARE(glows(win), 0);
     QLabel* toast = win.notify->toasts()->lastToast();
-    QVERIFY2(toast && toast->text().contains(QStringLiteral("All lines cleared")), "…and said it, as a confirmed clear does");
+    QVERIFY2(toast && toast->text().contains(QStringLiteral("Clear canceled")), "…and says so, as the click does");
+    ModalSeen yes;
+    yes.accept = true;
+    catchModal(yes, 3000);
+    dragIcon(icon, canvasMid(win), canvasMid(win));
+    QTRY_VERIFY(win.canvas->getLines().empty());
+    QVERIFY(yes.seen);
+    toast = win.notify->toasts()->lastToast();
+    QVERIFY(toast && toast->text().contains(QStringLiteral("All lines cleared")));
     win.acts.undo->trigger();
     QCOMPARE(int(win.canvas->getLines().size()), 2);   // one undo step brings both back
   }
@@ -92,9 +109,31 @@ class MainWindowGuiTest : public QObject {
     QVERIFY2(near(win.canvas->getScale(), kept / 8), "300 px out, − zooms ÷8");
     const double before = win.canvas->getScale();
     QTest::mouseClick(in, Qt::LeftButton);
-    // The press step every surface takes: ZOOM_PRESS_STEP, proportional above 100% (core zoomStepAt).
-    QVERIFY2(near(win.canvas->getScale(), before + stencil::core::zoomStepAt(before, stencil::core::ZOOM_PRESS_STEP)),
-             "a plain click on + still steps the zoom");
+    // One click factor, and no second step from the button's action (user report).
+    QTRY_VERIFY2(std::abs(win.canvas->getScale() - before * stencil::core::ZOOM_CLICK_FACTOR) < 1e-6,
+                 "a plain click on + steps the zoom one click factor");
+    QTest::qWait(250);
+    QVERIFY2(std::abs(win.canvas->getScale() - before * stencil::core::ZOOM_CLICK_FACTOR) < 1e-6, "…and only that");
+  }
+
+  // Held, + zooms on from the press with no hop and stops on the release (user report).
+  void holdingPlusZoomsOnUntilTheRelease() {
+    MainWindow win(nullptr, /*restoreLast=*/false);
+    QVERIFY(openLoaded(win) && win.canvas->hasImage());
+    settleLayout(&win, 150);
+    win.setZoom(0.5);
+    QWidget* in = win.buttonForAction(win.acts.zoomIn);
+    QTest::mousePress(in, Qt::LeftButton);
+    QTest::qWait(60);
+    const double early = win.canvas->getScale();
+    QVERIFY2(early < 0.5 * stencil::core::ZOOM_CLICK_FACTOR, qPrintable(QStringLiteral("a hop at the press: %1").arg(early)));
+    QTest::qWait(600);
+    const double later = win.canvas->getScale();
+    QVERIFY2(later > early && later > 0.5 * stencil::core::ZOOM_CLICK_FACTOR, "the hold zooms on");
+    QTest::mouseRelease(in, Qt::LeftButton);
+    const double stopped = win.canvas->getScale();
+    QTest::qWait(250);
+    QCOMPARE(win.canvas->getScale(), stopped);
   }
 
   void theFitDragStepsOnMinusAndPlusAndRestoresOnItself() {
@@ -106,7 +145,7 @@ class MainWindowGuiTest : public QObject {
     QWidget* in = win.buttonForAction(win.acts.zoomIn);
     QWidget* out = win.buttonForAction(win.acts.zoomOut);
     liftIcon(fit);
-    QCOMPARE(glows(win), 2);   // − and + start shining
+    QCOMPARE(glows(win), 3);   // − and + start shining, and the canvas the fit previews on
     iconMouse(fit, QEvent::MouseMove, iconCentre(in));
     QTest::qWait(stencil::gui::HOLD_ZOOM_TICK_MS * 3 + 60);
     const double stepped = win.canvas->getScale();
@@ -120,7 +159,7 @@ class MainWindowGuiTest : public QObject {
     liftIcon(fit);
     iconMouse(fit, QEvent::MouseMove, iconCentre(in));
     QTest::qWait(stencil::gui::HOLD_ZOOM_TICK_MS * 2 + 60);
-    dropIcon(fit, canvasMid(win));
+    dropIcon(fit, offCanvas(win));   // the canvas is where a drop keeps the fit
     const double kept = win.canvas->getScale();
     QTest::qWait(stencil::gui::HOLD_ZOOM_TICK_MS * 2);
     QVERIFY2(kept > 1.0 && win.canvas->getScale() == kept, "released elsewhere, the zoom stays and stops");

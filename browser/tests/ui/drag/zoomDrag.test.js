@@ -140,3 +140,31 @@ test('fit: released over fit, the zoom returns to where the drag began', () => {
   m.release(CX + 1, CY + 1);
   assert.equal(app.scale, fitted);
 });
+
+test('fit over the canvas previews the fit, leaving takes it back, a drop there keeps it', () => {
+  const view = installViewport({ vpW: 1000, vpH: 700, imgW: 2000, imgH: 1400, scale: 1 });
+  const [zoomIn, zoomOut, page, canvas] = ['button', 'button', 'div', 'div'].map((t) => createStubElement(t));
+  const log = [];
+  let shown = false;
+  const preview = {
+    get shown() { return shown; },
+    show: () => { shown = true; log.push('show'); },
+    hide: () => { shown = false; log.push('hide'); },
+    commit: (act, { keep }) => { shown = false; log.push(keep ? 'keep' : 'commit'); act(); },
+    cancel: () => { shown = false; },
+  };
+  const stepper = { over() {}, stop() {} };
+  const m = createIconDrag({
+    ...fitDragHooks({ zp: view.zp, zoomIn, zoomOut, stepper, frame: () => canvas, preview }),
+    originRect: () => ICON,
+    targetAt: (x) => (x >= 600 ? canvas : x >= 300 && x < 330 ? zoomIn : page),
+  });
+  m.press(CX, CY);
+  m.move(700, 300);
+  assert.ok(canvas.classList.contains(TARGET_OVER_CLASS), 'the canvas glows under the pointer');
+  m.move(310, 24);
+  m.move(700, 300);
+  m.release(700, 300);
+  assert.deepEqual(log, ['show', 'hide', 'show', 'keep']);
+  assert.equal(canvas.classList.contains(TARGET_CLASS), false);
+});

@@ -1,5 +1,6 @@
 #include "markGlow.hpp"
 
+#include <QHash>
 #include <QImage>
 #include <algorithm>
 #include <vector>
@@ -45,6 +46,71 @@ namespace stencil::support {
     QPixmap out = QPixmap::fromImage(glow);
     out.setDevicePixelRatio(dpr);
     return out;
+  }
+
+  namespace {
+    constexpr double FACE_SHARE = 0.24, CORE_SHARE = 0.35;   // wear.js LIT facePct, corePct
+    constexpr double GLOW_NEAR = 2, GLOW_FAR = 6;            // wear.js LIT glowPx
+    constexpr int FACE_NEAR = 24;   // a channel step within which a pixel is the face's own colour
+    constexpr int RIM_PX = 4;       // px of a control's rim the glyph never reaches
+
+    QColor mixed(const QColor& a, double share, const QColor& b) {
+      return QColor::fromRgbF(a.redF() * share + b.redF() * (1 - share), a.greenF() * share + b.greenF() * (1 - share),
+                              a.blueF() * share + b.blueF() * (1 - share));
+    }
+    int apart(QRgb p, const QColor& c) {
+      return std::max({std::abs(qRed(p) - c.red()), std::abs(qGreen(p) - c.green()), std::abs(qBlue(p) - c.blue())});
+    }
+  }  // namespace
+
+  LitGhost lightGhost(const QPixmap& source, const QColor& accent, int pad) {
+    const qreal dpr = source.devicePixelRatio() > 0 ? source.devicePixelRatio() : 1.0;
+    QImage img = source.toImage().convertToFormat(QImage::Format_ARGB32);
+    QHash<QRgb, int> seen;   // the face: the commonest solid colour
+    for (int y = 0; y < img.height(); ++y)
+      for (const QRgb* p = reinterpret_cast<const QRgb*>(img.constScanLine(y)), *end = p + img.width(); p != end; ++p)
+        if (qAlpha(*p) == 255) ++seen[*p];
+    QRgb most = 0;
+    int mostCount = 0;
+    for (auto it = seen.cbegin(); it != seen.cend(); ++it)
+      if (it.value() > mostCount) {
+        most = it.key();
+        mostCount = it.value();
+      }
+    const QColor face(most), tinted = mixed(accent, FACE_SHARE, face), core = mixed(accent, CORE_SHARE, Qt::white);
+    const QRect inner = img.rect().adjusted(qRound(RIM_PX * dpr), qRound(RIM_PX * dpr), -qRound(RIM_PX * dpr), -qRound(RIM_PX * dpr));
+    int far = 0;
+    for (int y = inner.top(); y <= inner.bottom(); ++y) {
+      const auto* row = reinterpret_cast<const QRgb*>(img.constScanLine(y));
+      for (int x = inner.left(); x <= inner.right(); ++x)
+        if (qAlpha(row[x]) > 0) far = std::max(far, apart(row[x], face));
+    }
+    QImage glyph(img.size(), QImage::Format_ARGB32);
+    glyph.fill(Qt::transparent);
+    for (int y = 0; y < img.height(); ++y) {
+      auto* row = reinterpret_cast<QRgb*>(img.scanLine(y));
+      auto* ink = reinterpret_cast<QRgb*>(glyph.scanLine(y));
+      for (int x = 0; x < img.width(); ++x) {
+        const int a = qAlpha(row[x]), d = apart(row[x], face);
+        if (!a) continue;
+        if (d <= FACE_NEAR) row[x] = qRgba(tinted.red(), tinted.green(), tinted.blue(), a);
+        else if (far > FACE_NEAR && inner.contains(x, y)) {
+          const double t = std::clamp(double(d - FACE_NEAR) / (far - FACE_NEAR), 0.0, 1.0);
+          const QColor c = mixed(core, t, tinted);
+          row[x] = qRgba(c.red(), c.green(), c.blue(), a);
+          ink[x] = qRgba(core.red(), core.green(), core.blue(), int(a * t));
+        }
+      }
+    }
+    LitGhost lit;
+    lit.face = QPixmap::fromImage(img);
+    lit.face.setDevicePixelRatio(dpr);
+    if (far <= FACE_NEAR) return lit;
+    lit.glyph = QPixmap::fromImage(glyph);
+    lit.glyph.setDevicePixelRatio(dpr);
+    lit.glowNear = markGlow(lit.glyph, accent, GLOW_NEAR, pad);
+    lit.glowFar = markGlow(lit.glyph, accent, GLOW_FAR, pad);
+    return lit;
   }
 
 }  // namespace stencil::support

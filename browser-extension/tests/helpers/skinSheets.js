@@ -24,7 +24,8 @@ export const BROWSER_PAGE = ['--bg-page', '--bg-container', '--bg-controls', '--
   '--text-label', '--text-muted', '--section-title', '--settings-title', '--settings-label', '--text-info',
   '--text-coord-h3', '--text-sel-label', '--text-shortcut', '--text-key', '--text-empty', '--project-name-fg',
   '--project-name-shadow', '--text-tooltip', '--text-tt-header', '--input-bg', '--input-text', '--success', '--warning',
-  '--disabled-bg', '--disabled-text', '--sb-track', '--resizer-grip', '--cell-hot'];
+  '--disabled-bg', '--disabled-text', '--sb-track', '--resizer-grip', '--cell-hot',
+  '--drag-accent', '--drag-shard'];   // the browser's drag rim and shards; the popup names its own --drag-accent
 // --sk-* feed the browser's shared tile layer (browser/css/skin/tiles.css), which the extension's pages do not wear.
 export const shared = (all, page) => Object.fromEntries(Object.entries(all).filter(([n]) => !page.includes(n) && !n.startsWith('--sk-')));
 

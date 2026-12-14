@@ -74,7 +74,8 @@ namespace stencil::support {
         {"--text-tt-header", &FlTokens::onTile}, {"--input-bg", &FlTokens::well}, {"--input-text", &FlTokens::ink},
         {"--danger", &FlTokens::danger}, {"--success", &FlTokens::success}, {"--warning", &FlTokens::warning},
         {"--disabled-bg", &FlTokens::tileDim}, {"--disabled-text", &FlTokens::disabledText}, {"--sb-thumb", &FlTokens::ruleHi},
-        {"--sb-thumb-hover", &FlTokens::tileBase}, {"--sb-thumb-active", &FlTokens::tileLo}, {"--resizer-grip", &FlTokens::ruleHi}};
+        {"--sb-thumb-hover", &FlTokens::tileBase}, {"--sb-thumb-active", &FlTokens::tileLo}, {"--resizer-grip", &FlTokens::ruleHi},
+        {"--drag-accent", &FlTokens::tileHot}, {"--drag-shard", &FlTokens::tileBase}};
     const FlTokens& t = feelStencilTokensNow(dark);
     if (!std::strcmp(css, "--bg-page")) return page(t);
     for (const char* clear : {"--bg-container", "--bg-controls", "--bg-info", "--bg-coord-panel", "--bg-coord-table", "--bg-drop-hint"})

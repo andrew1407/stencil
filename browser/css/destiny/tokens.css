@@ -67,6 +67,7 @@
     --dust-ink:         var(--ds-ink);
     --dust-accent:      var(--ds-glow);
     --dust-accent-alt:  var(--ds-lit);
+    --drag-accent:      var(--ds-glow);   /* a drag rings in the glow round the tile */
     --bg-page:          var(--ds-ground);
     --bg-container:     transparent;
     --bg-controls:      var(--ds-panel);

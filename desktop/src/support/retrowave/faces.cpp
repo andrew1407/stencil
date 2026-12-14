@@ -46,6 +46,8 @@ namespace stencil::support {
       RwFace f;
       f.radius = 7;
       if (s.disabled) return f;
+      // tiles.css's 1.5px tube: the sheet's 1px border and half a pixel more just outside it, in its colour.
+      f.ring = lit(t.a, 0.5 * (s.hover ? 1 : 0.3 + 0.4 * s.on));
       if (s.focus) {
         f.ring = t.a;
         f.outer = {{14 * k, t.a}};

@@ -95,7 +95,7 @@ class MainWindowGuiTest : public QObject {
     canvas->undo();
     QCOMPARE(canvas->getLines()[0].thickness, 3.0);   // one undo step
     // A value past LIMITS is held to them, as the bar's are.
-    emit win.selPanel->lineThicknessEdited(0, 99);
+    emit win.selPanel->lineThicknessEdited(0, stencil::support::lineLimits::table().thickMax + 500);
     QCOMPARE(canvas->getLines()[0].thickness, double(stencil::support::lineLimits::table().thickMax));
   }
 

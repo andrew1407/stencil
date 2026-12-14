@@ -62,6 +62,10 @@ namespace stencil::gui {
     if (filterDirty) refreshFilter();
     const CompareMode compare = effectiveCompareMode();
     const QRectF target(0, 0, image.width() * scale, image.height() * scale);
+    if (editPreview) {
+      editPreview->paintPreview(p, scale);
+      return;
+    }
     if (cleanPreview) {   // the logo drag's clean view: the bare picture, nothing over it
       basePremul.draw(p, target, image);
       return;

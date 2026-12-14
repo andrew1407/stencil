@@ -1,5 +1,5 @@
 import { core } from '../abi/stencilCore.js';
-import { zoomAroundCenter, zoomToFit, zoomToImagePoint } from './animation.js';
+import { zoomAroundCenter, zoomToFit, zoomToImagePoint, stopZoomFlight } from './animation.js';
 import {
   canvasOrigin, canvasViewport, availContentHeight, availContentWidth, viewportChromeY, settledContentHeight,
   originAt, syncViewportHeight, syncCoordPanelHeight, sizeAtOnce,
@@ -19,11 +19,14 @@ const ZOOM_MAX = 32;
 export const zoomMin = core.bind('zoomMin', () => ZOOM_MIN);
 export const zoomMax = core.bind('zoomMax', () => ZOOM_MAX);
 
-// One − / + press or zoom key, a double press or Shift, and one held tick: the fallback twins of
-// core/state/zoomPan.hpp ZOOM_PRESS_STEP, ZOOM_PRESS_STEP_BIG, ZOOM_HOLD_STEP.
-export const ZOOM_PRESS_STEP = 0.25;
-export const ZOOM_PRESS_STEP_BIG = 1.0;
+// One tick of a fit drag over − or +: the fallback twin of core/state/zoomPan.hpp ZOOM_HOLD_STEP.
 export const ZOOM_HOLD_STEP = 0.05;
+// The − / + buttons and the zoom keys: a tap's factor and a hold's per second, _BIG with Shift
+// (zoomPan.hpp ZOOM_CLICK_FACTOR, ZOOM_HOLD_RATE and their _BIG).
+export const ZOOM_CLICK_FACTOR = 1.2;
+export const ZOOM_HOLD_RATE = 2.0;
+export const ZOOM_CLICK_FACTOR_BIG = 2.0;
+export const ZOOM_HOLD_RATE_BIG = 4.0;
 // `step` scale units as given up to 100%, times the scale above it (core/state/zoomPan.cpp zoomStepAt).
 export const zoomStepAt = core.bind('zoomStepAt', (scale, step) => step * Math.max(1, scale));
 
@@ -84,8 +87,6 @@ export class ZoomPan {
   zoomAroundCenter(newScale) { zoomAroundCenter(this, newScale); }
   // The user's fit: eased to the fit scale, then fitToWindow (which a load or a refit calls directly).
   zoomToFit() { zoomToFit(this); }
-  // One press of `step` toward `sign` (+1 in, −1 out), proportional above 100%.
-  stepZoom(sign, step) { this.zoomAroundCenter(this.app.scale + sign * zoomStepAt(this.app.scale, step)); }
   zoomToImagePoint(newScale, imgX, imgY) { zoomToImagePoint(this, newScale, imgX, imgY); }
 
   setZoom(newScale, persist = true) {
@@ -138,7 +139,7 @@ export class ZoomPan {
     const app = this.app;
     if (!app.image) return;
     if (!anchor || anchor.fit) { this.fitToWindow(); return; }
-    if (app.zoomAnimRaf) { cancelAnimationFrame(app.zoomAnimRaf); app.zoomAnimRaf = null; }
+    stopZoomFlight(app);
     app.canvas.classList?.add('zoom-no-transition');
     this.setZoom(anchor.scale);
     const vp = canvasViewport();

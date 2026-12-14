@@ -50,6 +50,10 @@ namespace stencil::support {
       static bool on = false;
       return on;
     }
+    inline bool& hoverPreviewState() {
+      static bool on = true;
+      return on;
+    }
     inline const MotionSwitches& live() {
       return overrideState() ? *overrideState() : storedState();
     }
@@ -141,6 +145,11 @@ namespace stencil::support {
   // Browser twin: motionPrefs.js multiWindow().
   inline bool multiWindow() { return detail::multiWindowState(); }
   inline void setMultiWindow(bool on) { detail::multiWindowState() = on; }
+
+  // A rested pointer on an item of an open selector list previews it; off, only a drag out onto the
+  // image does (Settings.hoverPreview, browser vs-hover-preview).
+  inline bool hoverPreview() { return detail::hoverPreviewState(); }
+  inline void setHoverPreview(bool on) { detail::hoverPreviewState() = on; }
 
   // Whether an open window dims and blurs what is behind it (support/ModalBackdrop): one window at a
   // time does, side by side does not. Browser twin: motionPrefs.js data-modal-backdrop.

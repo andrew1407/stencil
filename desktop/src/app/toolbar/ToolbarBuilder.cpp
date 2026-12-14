@@ -71,6 +71,7 @@ namespace stencil::gui {
     // The buttons only exist now; styleActionIcons already ran with nothing to find.
     hooks.parts->theme.styleDangerToolButtons();
     hooks.parts->theme.installThemeLens();
+    hooks.parts->exportMenus.wireExportOptionsPopups();   // before the drags: a button's last filter sees its press first
     buildIconDrags();
     for (QToolButton* b : hooks.tools->imageSection->findChildren<QToolButton*>())   // kept wherever Top menu look moves it
       if (b != hooks.tools->openImageBtn) {

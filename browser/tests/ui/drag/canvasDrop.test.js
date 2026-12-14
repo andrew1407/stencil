@@ -71,3 +71,56 @@ test('with no canvas frame the press stays a press', () => {
   assert.equal(m.release(500, 300), false, 'the click stays the button\'s');
   assert.deepEqual(acts, []);
 });
+
+// A preview session that logs what the hooks ask of it.
+const session = (log) => {
+  let shown = false;
+  return {
+    get shown() { return shown; },
+    show: () => { shown = true; log.push('show'); },
+    hide: () => { shown = false; log.push('hide'); },
+    commit: (act, { keep }) => { shown = false; log.push(keep ? 'commit-keep' : 'commit'); act(); },
+    cancel: () => { if (shown) log.push('cancel'); shown = false; },
+  };
+};
+const previewRig = (keep = false) => {
+  const picture = createStubElement('canvas');
+  const vp = createStubElement('div', { contains: (n) => n === vp || n === picture });
+  const page = createStubElement('div');
+  const log = [];
+  const m = createIconDrag({
+    ...canvasDropHooks({ frame: () => vp, act: () => log.push('act'), preview: session(log), keep }),
+    originRect: () => ICON,
+    targetAt: (x) => (x >= 400 ? picture : page),
+  });
+  return { m, log };
+};
+
+test('the preview shows on entering the canvas, hides on leaving and shows again on re-entry', () => {
+  const { m, log } = previewRig();
+  m.press(110, 20);
+  m.move(110, 60);
+  m.move(500, 300);
+  m.move(520, 310);
+  m.move(300, 300);
+  m.move(500, 300);
+  assert.deepEqual(log, ['show', 'hide', 'show']);
+});
+
+test('a drop on the canvas commits once and acts; elsewhere or Escape it cancels and never acts', () => {
+  const on = previewRig(true);
+  on.m.press(110, 20);
+  on.m.move(500, 300);
+  on.m.release(500, 300);
+  assert.deepEqual(on.log, ['show', 'commit-keep', 'act']);
+  const off = previewRig();
+  off.m.press(110, 20);
+  off.m.move(500, 300);
+  off.m.release(300, 300);
+  assert.deepEqual(off.log, ['show', 'cancel']);
+  const esc = previewRig();
+  esc.m.press(110, 20);
+  esc.m.move(500, 300);
+  esc.m.abort();
+  assert.deepEqual(esc.log, ['show', 'cancel']);
+});

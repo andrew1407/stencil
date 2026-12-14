@@ -6685,12 +6685,12 @@
     "actions": [
      {
       "op": "lineStyle",
-      "thickness": 20
+      "thickness": 1000
      }
     ]
    },
    "expect": "valid",
-   "reason": "\"thickness\" at its upper bound 20"
+   "reason": "\"thickness\" at its upper bound 1000"
   },
   {
    "name": "gen-lineStyle-thickness-above-max",
@@ -6705,12 +6705,12 @@
     "actions": [
      {
       "op": "lineStyle",
-      "thickness": 21
+      "thickness": 1001
      }
     ]
    },
    "expect": "invalid",
-   "reason": "\"thickness\" must be an integer <= 20"
+   "reason": "\"thickness\" must be an integer <= 1000"
   },
   {
    "name": "gen-lineStyle-thickness-fractional",
@@ -6805,12 +6805,12 @@
     "actions": [
      {
       "op": "lineStyle",
-      "pointSize": 30
+      "pointSize": 1000
      }
     ]
    },
    "expect": "valid",
-   "reason": "\"pointSize\" at its upper bound 30"
+   "reason": "\"pointSize\" at its upper bound 1000"
   },
   {
    "name": "gen-lineStyle-pointSize-above-max",
@@ -6825,12 +6825,12 @@
     "actions": [
      {
       "op": "lineStyle",
-      "pointSize": 31
+      "pointSize": 1001
      }
     ]
    },
    "expect": "invalid",
-   "reason": "\"pointSize\" must be an integer <= 30"
+   "reason": "\"pointSize\" must be an integer <= 1000"
   },
   {
    "name": "gen-lineStyle-pointSize-fractional",

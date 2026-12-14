@@ -88,6 +88,8 @@ namespace stencil::support {
   // with the brand's rounded corners. A cloud is born along it, so the grains hug the art: a
   // circle buries the four corners, a sharp square leaves a bare crescent outside each one.
   QPointF markEdge(double size, double angle);
+  // The same ray met by any box `halfW` × `halfH` from its centre, its corners rounded `corner` (a drag's outline).
+  QPointF boxEdge(double halfW, double halfH, double corner, double angle);
 
   int bigLogoSize(int w, int h);
   // A BOUNCING show (shrink, grow) travels the whole range, so its big end fills the window

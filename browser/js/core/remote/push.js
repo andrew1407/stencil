@@ -10,6 +10,7 @@ import { restingJob } from '../draw/restingPaint.js';
 import { resultPngBytes } from '../../worker/imageTasks.js';
 import { currentLayoutPayload } from '../project/meta/projectMeta.js';
 import { viewerLocked } from '../app/viewerLock.js';
+import { pushWaitsForPreview } from '../app/dragPreview.js';
 
 const MAX_TRIES = 6;
 
@@ -40,7 +41,7 @@ const mergePeer = async (app, conn, hooks, seen, stale) => {
 // converged — then reloaded).
 export const pushLayout = async (app, hooks) => {
   // A viewer guest sends no write (pair contract §6b): the host would refuse it.
-  if (!app.remoteLink || !getSyncToServer() || viewerLocked(app)) return null;
+  if (!app.remoteLink || !getSyncToServer() || viewerLocked(app) || pushWaitsForPreview(app)) return null;
   let conn;
   try {
     conn = requireConnection(app.connections, app.remoteLink.address);

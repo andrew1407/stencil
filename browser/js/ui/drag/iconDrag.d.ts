@@ -63,6 +63,8 @@ export declare function wireIconDrag(el: HTMLElement, hooks?: IconDragHooks & {
   ghost?: boolean;
   /** The ghost rides centred on the pointer, not held where it was grabbed. */
   ghostCentred?: boolean;
+  /** Gives the ghost its own look; a dressed ghost rides at full opacity. */
+  dressGhost?(ghost: HTMLElement, el: HTMLElement): void;
   enabled?(): boolean;
 }): IconDragHandle | null;
 

@@ -54,9 +54,12 @@ namespace stencil::core {
 
     const auto stroke = parseColor(line.color);
     const bool strokeOn = stroke && stroke->a > 0;
-    if (strokeOn)
+    if (strokeOn) {
+      const DashPattern* style = lookupPtr(DASH_STYLES, line.style);
+      const DashPattern dash = style ? style->scaledFor(line.thickness) : DashPattern{};
       coverage::strokePolyline(buf, w, h, line.points, line.locked, line.thickness,
-                               lookupPtr(DASH_STYLES, line.style), *stroke);
+                               style ? &dash : nullptr, *stroke);
+    }
     // Markers (a disc under a ring contrasting with it) do not ride on the stroke, as
     // canvas/Qt draw them either way; an unset point colour inherits `color`, though.
     if (line.pointSize <= 0.0) return;

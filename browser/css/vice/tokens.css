@@ -56,6 +56,7 @@
     --dust-ink:         var(--vc-ink);
     --dust-accent:      var(--vc-pink);
     --dust-accent-alt:  var(--vc-sky);
+    --drag-accent:      var(--vc-pink);   /* a drag's rim, glow and shards pink, as its drop ring */
     --bg-page:          var(--vc-black);
     --bg-container:     var(--vc-black);
     --bg-controls:      var(--vc-night);

@@ -106,7 +106,7 @@ TEST_CASE("rasterizeLine: an off-canvas fill span leaves no spurious edge stripe
   CHECK(at(straddle, w, w - 1, 10, 3) == 255);
 }
 
-// Dashes are px along the path whatever the thickness, round-capped, phase kept at corners.
+// Dashes are px along the path up to 2 px thick, round-capped, phase kept at corners.
 TEST_CASE("rasterizeLine: a dashed stroke leaves gaps along the path") {
   const auto buf = drawn(48, 20, mk({{2, 10}, {42, 10}}, "red", 2, 0, "dashed"));
   CHECK(at(buf, 48, 4, 10, 3) > 0);    // pos 2.5: the first 10 px dash
@@ -117,6 +117,31 @@ TEST_CASE("rasterizeLine: a dashed stroke leaves gaps along the path") {
   CHECK(at(dots, 48, 6, 10, 3) == 0);    // pos 4.5: its gap
 }
 
+// From 5 px the round caps closed a fixed [10, 5] gap and a dashed line burned solid (user
+// report): the pattern scales by thickness / 2, so a 12 px dash is [60, 30] and a dot [12, 30].
+TEST_CASE("rasterizeLine: a thick dashed or dotted stroke keeps its gaps") {
+  const auto dash = drawn(210, 60, mk({{2, 30}, {202, 30}}, "red", 12, 0, "dashed"));
+  CHECK(at(dash, 210, 30, 30, 3) == 255);  // arc 28.5: the first 60 px dash
+  CHECK(at(dash, 210, 77, 30, 3) == 0);    // arc 75.5: the 30 px gap, clear of both 6 px caps
+  CHECK(at(dash, 210, 120, 30, 3) == 255); // arc 118.5: the second dash
+  const auto dots = drawn(210, 60, mk({{2, 30}, {202, 30}}, "red", 12, 0, "dotted"));
+  CHECK(at(dots, 210, 6, 30, 3) == 255);   // arc 4.5: a 12 px dot
+  CHECK(at(dots, 210, 29, 30, 3) == 0);    // arc 27.5: its gap
+  CHECK(at(dots, 210, 50, 30, 3) == 255);  // arc 48.5: the next dot
+}
+
+TEST_CASE("the dash table scales only above DASH_UNIT_THICKNESS") {
+  for (const double t : {0.5, 1.0, 2.0}) {
+    CHECK(DASHED.scaledFor(t).on == DASHED.on);
+    CHECK(DASHED.scaledFor(t).off == DASHED.off);
+    CHECK(DOTTED.scaledFor(t).on == DOTTED.on);
+  }
+  CHECK(DASHED.scaledFor(12.0).on == 60.0);
+  CHECK(DASHED.scaledFor(12.0).off == 30.0);
+  CHECK(DOTTED.scaledFor(5.0).on == 5.0);
+  CHECK(DOTTED.scaledFor(5.0).off == 12.5);
+}
+
 TEST_CASE("drift: the dash table matches STROKE_DASH in common/config/constants.json") {
   const auto dashed = canonicalDash("dashed"), dotted = canonicalDash("dotted");
   REQUIRE_MESSAGE(dashed.size() == 2, "constants.json lost STROKE_DASH.dashed (or moved)");
@@ -125,6 +150,10 @@ TEST_CASE("drift: the dash table matches STROKE_DASH in common/config/constants.
   CHECK(dashed[1] == DASHED.off);
   CHECK(dotted[0] == DOTTED.on);
   CHECK(dotted[1] == DOTTED.off);
+  const std::string json = repoFiles::constantsJson();
+  const std::size_t unit = json.find("\"unitThickness\"", json.find("\"STROKE_DASH\""));
+  REQUIRE_MESSAGE(unit != std::string::npos, "constants.json lost STROKE_DASH.unitThickness");
+  CHECK(std::strtod(json.c_str() + json.find(':', unit) + 1, nullptr) == DASH_UNIT_THICKNESS);
 }
 
 TEST_CASE("a stroke wider than MAX_STROKE_THICKNESS burns at the cap") {

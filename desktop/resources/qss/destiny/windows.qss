@@ -32,7 +32,7 @@
       QListView#searchComboList::item { border: 0; }
       /* windows.css: the row under the pointer a square bar; the chosen one keeps its corners and a 2px glow at its head
          (the border eats the padding it adds, so its words stay put). */
-      QListView#searchComboList::item:hover { background: %DS_BAR%; color: %DS_BAR_INK%; border-radius: 0; }
+      QListView#searchComboList::item:hover { background: %DS_BAR%; color: %DS_BAR_INK%; border-radius: %ROW_RADIUS%; }
       QListView#searchComboList::item:selected { background: %DS_BAR%; color: %DS_BAR_INK%; border-left: 2px solid %DS_GLOW%; padding-left: 7px; }
       QToolTip, QFrame#stencilAppTooltip { background: %DS_NOTE%; color: %DS_INK%; border: 1px solid %DS_RULE_HI%; border-radius: 0; }
       QLabel#stencilAppTooltipBody { color: %DS_INK%; font-family: %DS_HEAD%; }

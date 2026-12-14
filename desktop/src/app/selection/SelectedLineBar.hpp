@@ -29,6 +29,15 @@ namespace stencil::gui {
     // …and the point well, to the toolbar's point colour (what a new line's points take).
     void setPointColorDefault(std::function<QColor()> source);
     void restyleIcons(const QColor& iconColor);
+    // Its fields and wells, which value drags start from and land on (app/drag/ToolbarBuilderValueDrags.cpp).
+    QSpinBox* thicknessField() const { return thickness; }
+    QSpinBox* pointSizeField() const { return pointSize; }
+    QPushButton* lineWell() const { return colorSwatch; }
+    QPushButton* pointWell() const { return pointColorSwatch; }
+    QPushButton* fillWell() const { return fillSwatch; }
+    QComboBox* styleField() const { return style; }
+    // A dragged colour shown in `well`; invalid puts the line's own back.
+    void previewWell(QPushButton* well, const QColor& c);
 
    protected:
     void resizeEvent(QResizeEvent* event) override;

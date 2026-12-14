@@ -3,6 +3,7 @@
 #include "RowHoverSlide.hpp"    // the hovered row eases 2px right (browser .accent-dd-opt:hover)
 #include "ShimmerOverlay.hpp"   // …and takes the app's glass sweep with it, as the trigger does
 #include "uiTimings.hpp"
+#include "../motionPrefs.hpp"
 #include "../aqua/AquaCheckDelegate.hpp"
 #include "../swatch/accent.hpp"
 
@@ -107,7 +108,7 @@ namespace stencil::gui {
       if (preview && !pendingPreview.isEmpty()) { previewing = true; preview(pendingPreview); }
     });
     connect(list, &QListView::entered, this, [this](const QModelIndex& idx) {
-      if (!preview) return;
+      if (!preview || !support::hoverPreview()) return;   // off: hovering shows nothing (Settings.hoverPreview)
       pendingPreview = idx.data(Qt::UserRole).toString();
       previewTimer.start();   // fires once the pointer settles on the row
     });
@@ -145,6 +146,15 @@ namespace stencil::gui {
     if (!preview || !previewing) return;
     previewing = false;
     preview(currentData().toString());   // the committed value the trigger still holds
+  }
+
+  void SearchComboBox::previewRow(int listRow) {
+    if (listRow < 0 || !proxy || listRow >= proxy->rowCount()) return restorePreview();
+    previewTimer.stop();
+    pendingPreview.clear();
+    if (!preview) return;
+    previewing = true;
+    preview(proxy->index(listRow, 0).data(Qt::UserRole).toString());
   }
 
   void SearchComboBox::choose(int proxyRow) {

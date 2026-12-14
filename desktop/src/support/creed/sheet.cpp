@@ -84,7 +84,8 @@ namespace stencil::support {
         {"--input-bg", &CreedTokens::well}, {"--input-text", &CreedTokens::ink}, {"--danger", &CreedTokens::danger},
         {"--success", &CreedTokens::mote}, {"--warning", &CreedTokens::gold}, {"--disabled-bg", &CreedTokens::disabledBg},
         {"--disabled-text", &CreedTokens::dim}, {"--sb-thumb", &CreedTokens::ruleHi}, {"--sb-thumb-hover", &CreedTokens::ink},
-        {"--sb-thumb-active", &CreedTokens::gold}, {"--resizer-grip", &CreedTokens::ruleHi}};
+        {"--sb-thumb-active", &CreedTokens::gold}, {"--resizer-grip", &CreedTokens::ruleHi},
+        {"--drag-accent", &CreedTokens::gold}, {"--drag-shard", &CreedTokens::goldHi}};
     if (!std::strcmp(css, "--bg-coord-even")) return QColor(255, 255, 255, 10);
     if (!std::strcmp(css, "--bg-coord-hover")) return QColor(255, 255, 255, 26);
     return skinAlias(ALIASES, creedTokensNow(dark), css);

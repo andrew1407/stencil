@@ -69,7 +69,8 @@ namespace stencil::support {
   void iconDragEnded();
 
   // The drop and the cancel run on the next event-loop turn, after the source has seen its release,
-  // so a hook may open a modal; a source that is no button sees no live drag's moves or release.
+  // so a hook may open a modal; a source that is no button sees no live drag's moves or release. A source
+  // already wired takes another drag only with a `grab`, each pressing on the parts its own grab answers.
   void installIconDrag(QWidget* source, IconDragHooks hooks);
   bool iconDragActive(const QWidget* source);
 

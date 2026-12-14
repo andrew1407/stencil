@@ -1,6 +1,7 @@
 // MainWindow GUI e2e — a drop target under the neon skins (browser css/retrowave/tiles.css, css/vice/tiles.css
 // .icon-drop-target): retrowave rings it in its accent with a glow, white-cored under the pointer; vice keeps the
-// tile's black drop and rings it pink. Each look is measured on the window as drawn, round a toolbar selector.
+// tile's black drop and rings it pink; the motion mode's rim lies over each ring, white-cored, as the browser's
+// overlay lies over the tile's box-shadow. Each look is measured on the window as drawn, round a toolbar selector.
 #include "../../MainWindow.gui.hpp"
 #include "skinPrefs.hpp"
 #include "../../../src/support/drag/iconDrag.hpp"
@@ -42,6 +43,13 @@ class MainWindowGuiTest : public QObject {
         if (const QColor p = img.pixelColor(x, y); p.alpha() && std::abs(p.red() - c.red()) + std::abs(p.green() - c.green()) + std::abs(p.blue() - c.blue()) < tol) ++n;
     return n;
   }
+  static int bright(const QImage& img) {   // a white core over the accent: past 520 of 765 summed
+    int n = 0;
+    for (int y = 0; y < img.height(); ++y)
+      for (int x = 0; x < img.width(); ++x)
+        if (const QColor p = img.pixelColor(x, y); p.alpha() && p.red() + p.green() + p.blue() > 520) ++n;
+    return n;
+  }
   static void dress(MainWindow& win, const char* word) {
     win.settings.motionMode = "water";
     win.applySettings(win.settings, /*persist=*/true);
@@ -77,7 +85,7 @@ class MainWindowGuiTest : public QObject {
     QVERIFY2(over > before + 150, qPrintable(QStringLiteral("the 3px pink ring round it: %1 -> %2").arg(before).arg(over)));
   }
 
-  // tiles.css: under the pointer a white 2px core inside a 4px accent ring.
+  // tiles.css: under the pointer a white 2px core inside a 4px accent ring, the mode's white-cored rim over it.
   void aRetrowaveTargetHasAWhiteCore() {
     MainWindow win(nullptr, /*restoreLast=*/false);
     win.resize(1280, 860);
@@ -87,10 +95,10 @@ class MainWindowGuiTest : public QObject {
     QVERIFY(support::isRetrowave());
     QComboBox* box = selector(win);
     QVERIFY(box);
-    const int before = near(ring(win, box, 0, 2), Qt::white, 40);
+    const int before = bright(ring(win, box, 0, 4));
     support::markDropTarget(box, true, true);
     QTest::qWait(60);
-    const int over = near(ring(win, box, 0, 2), Qt::white, 40);
+    const int over = bright(ring(win, box, 0, 4));
     support::markDropTarget(box, false);
     QVERIFY2(over > before + 150, qPrintable(QStringLiteral("the white core round it: %1 -> %2").arg(before).arg(over)));
   }
@@ -116,8 +124,10 @@ class MainWindowGuiTest : public QObject {
     const QRectF body = QRectF(24, 24, at.width(), at.height()) - shape.inset;
     const auto lit = [&](double x, double y) { const QColor c = img.pixelColor(int(x * k), int(y * k)); return c.red() + c.green() + c.blue(); };
     QVERIFY2(shape.radius >= 4, qPrintable(QStringLiteral("the tube's corner: %1px").arg(shape.radius)));
-    QVERIFY2(lit(body.center().x(), body.top() - 1) > 600, "the white core on the tube's top edge");
-    QVERIFY2(lit(body.left() - 1, body.top() - 1) < 600, "the white core rounds off the tube's corner");
+    const int edge = std::max({lit(body.center().x(), body.top() - 1), lit(body.center().x(), body.top() - 2),
+                               lit(body.center().x(), body.top() - 3)});
+    QVERIFY2(edge > 520, qPrintable(QStringLiteral("the white core on the tube's top edge: %1").arg(edge)));
+    QVERIFY2(lit(body.left() - 1, body.top() - 1) < 520, "the white core rounds off the tube's corner");
   }
 
   // logoTargets.js glowOf: a checkbox glows as its whole label, rounded at 6px (label.icon-drop-target).

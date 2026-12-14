@@ -5,7 +5,9 @@
 #include "../../support/skinPrefs.hpp"
 #include "../../support/skin/SkinLookStrategy.hpp"
 #include <QGraphicsOpacityEffect>
+#include <QHeaderView>
 #include <algorithm>
+#include <cmath>
 
 namespace stencil::gui {
 
@@ -78,6 +80,38 @@ namespace stencil::gui {
         it->setForeground(ink);
         it->setData(SELECTED_ROLE, sel);
       }
+  }
+
+  int SelectionPanel::lineSizeColumn(bool point) { return point ? LCOL_SIZE : LCOL_THICK; }
+
+  QWidget* SelectionPanel::lineHeadZone(bool point) {
+    if (!lines) return nullptr;
+    QHeaderView* head = lines->horizontalHeader();
+    QWidget*& zone = headZones[point ? 1 : 0];
+    if (!zone) {
+      zone = new QWidget(head);
+      zone->setAttribute(Qt::WA_TransparentForMouseEvents);
+      zone->setObjectName(point ? QStringLiteral("linesPointHeadZone") : QStringLiteral("linesLineHeadZone"));
+    }
+    const int first = point ? LCOL_POINT : LCOL_COLOR;
+    zone->setGeometry(head->sectionViewportPosition(first), 0, head->sectionSize(first) + head->sectionSize(first + 1),
+                      head->height());
+    zone->show();
+    return zone;
+  }
+
+  void SelectionPanel::previewLineSwatch(int row, bool point, const QColor& c) {
+    QWidget* cell = lines && row >= 0 && row < lines->rowCount() ? lines->cellWidget(row, point ? LCOL_POINT : LCOL_COLOR) : nullptr;
+    QWidget* chip = cell ? cell->findChild<QWidget*>(point ? QStringLiteral("linesPointSwatch") : QStringLiteral("linesSwatch")) : nullptr;
+    if (chip) static_cast<LineChip*>(chip)->showColor(c);
+  }
+
+  void SelectionPanel::previewLineSize(int row, bool point, int value) {
+    QTableWidgetItem* it = lines ? lines->item(row, lineSizeColumn(point)) : nullptr;
+    if (!it || row >= static_cast<int>(builtRows.size())) return;
+    const core::Line& own = builtRows[static_cast<std::size_t>(row)].first;
+    QSignalBlocker quiet(lines);   // shown, not typed: itemChanged would read it as an edit
+    it->setData(Qt::EditRole, value >= 0 ? value : int(std::lround(point ? own.pointSize : own.thickness)));
   }
 
 }  // namespace stencil::gui

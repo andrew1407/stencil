@@ -40,10 +40,13 @@ namespace stencil::guitest {
     dropIcon(icon, at);
   }
 
-  // Armed before a gesture that may open a dialog: the first modal's frame is noted and it is closed.
+  // Armed before a gesture that may open a dialog: the first modal's frame is noted and it is closed,
+  // accepted when `accept` holds; a non-empty `shot` saves its face there first.
   struct ModalSeen {
     QRect frame;
     bool seen = false;
+    bool accept = false;
+    QString shot;
   };
   inline void catchModal(ModalSeen& seen, int capMs = 3000) {
     auto* poll = new QTimer(qApp);
@@ -60,7 +63,9 @@ namespace stencil::guitest {
         poll->stop();
         poll->deleteLater();
       }
-      if (dlg) dlg->reject();
+      if (dlg && !seen.shot.isEmpty()) dlg->grab().save(seen.shot);
+      if (dlg && seen.accept) dlg->accept();
+      else if (dlg) dlg->reject();
     });
     poll->start();
   }

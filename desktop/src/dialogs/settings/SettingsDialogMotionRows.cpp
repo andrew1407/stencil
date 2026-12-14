@@ -71,6 +71,11 @@ namespace stencil::gui {
           "Keep several windows open side by side: nothing is dimmed or blurred, a click outside "
           "closes none, and the app stays usable behind them");
     addRow(r, tr("Multiple windows"), multiWindow, /*column=*/false);
+    addCheck(r, hoverPreview, current.hoverPreview,   // the browser row's data-title, word for word
+             "On: resting the pointer on an item of an open list previews it on the image. Off: a click picks "
+             "it — drag an item onto the image to preview it there, and release to apply");
+    hoverPreview->setObjectName(QStringLiteral("hoverPreviewCheck"));
+    addRow(r, tr("Preview on hover in selectors"), hoverPreview, /*column=*/false);
 
     // Each choice's glyph (support/icon/motionIcons.hpp — the browser's motion/icons.js): on the trigger at rest, and
     // on the popup rows animated as they are hovered; in the text colour, like the labels (never the accent — user decision).

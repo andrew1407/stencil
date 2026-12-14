@@ -8,6 +8,11 @@ import MOTION from '../../../../common/config/motion.json' with { type: 'json' }
 // so rapid clicks start from the visual position, not the stale logical target.
 const shownScale = (app) => app.renderedScale ?? app.scale;
 
+/** Drops the zoom flight in the air, if any: the scale on screen stays where it is. */
+export const stopZoomFlight = (app) => {
+  if (app?.zoomAnimRaf) { cancelAnimationFrame(app.zoomAnimRaf); app.zoomAnimRaf = null; }
+};
+
 export const zoomAroundCenter = (zp, newScale) => {
   const app = zp.app;
   if (!app.image) return;
@@ -38,7 +43,7 @@ export const zoomAroundCenter = (zp, newScale) => {
 const tweenZoom = (zp, vp, newScale, scrollX1, scrollY1, { duration = 200, done = null } = {}) => {
   const app = zp.app;
   // Any flight in the air is dropped: this one starts from whatever is on screen NOW.
-  if (app.zoomAnimRaf) { cancelAnimationFrame(app.zoomAnimRaf); app.zoomAnimRaf = null; }
+  stopZoomFlight(app);
   const scaleStart = shownScale(app);
   const scrollX0 = vp.scrollLeft;
   const scrollY0 = vp.scrollTop;
@@ -107,7 +112,7 @@ export const zoomToImagePoint = (zp, newScale, imgX, imgY) => {
   newScale = zp.clampScale(newScale);
   const vp = document.getElementById('canvas-viewport');
   if (!vp) { zp.setZoom(newScale); return; }
-  if (app.zoomAnimRaf) { cancelAnimationFrame(app.zoomAnimRaf); app.zoomAnimRaf = null; }
+  stopZoomFlight(app);
   const scaleStart = shownScale(app);
   // On-screen offset of the focal point, through the centring margins.
   const o0 = canvasOrigin();
@@ -122,4 +127,16 @@ export const zoomToImagePoint = (zp, newScale, imgX, imgY) => {
   vp.scrollLeft = imgX * newScale + o1.x - offX;
   vp.scrollTop = imgY * newScale + o1.y - offY;
   requestAnimationFrame(() => app.canvas.classList.remove('zoom-no-transition'));
+};
+
+// Back to a viewAnchor's zoom with its image point centred, eased like a fit; a fitted anchor eases to the fit.
+export const zoomToAnchor = (zp, anchor) => {
+  const app = zp.app;
+  const vp = canvasViewport();
+  if (!anchor || anchor.fit) { zoomToFit(zp); return; }
+  if (!app.image || !vp || typeof requestAnimationFrame !== 'function') { zp.restoreAnchor(anchor); return; }
+  const scale = zp.clampScale(anchor.scale);
+  const o = zp.originAt(scale);
+  tweenZoom(zp, vp, scale, Math.max(0, anchor.x * scale + o.x - vp.clientWidth / 2),
+    Math.max(0, anchor.y * scale + o.y - vp.clientHeight / 2), { duration: FIT_ZOOM_MS });
 };

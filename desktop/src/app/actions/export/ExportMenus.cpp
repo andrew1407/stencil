@@ -3,6 +3,7 @@
 #include "ExportMenus.hpp"
 #include "WindowActions.hpp"
 #include "exportPreview.hpp"
+#include "iconDrag.hpp"   // dragsStarted
 #include "menuReveal.hpp"
 #include "menuRowPolish.hpp"
 #include "uiTimings.hpp"
@@ -87,10 +88,11 @@ namespace stencil::gui {
         if (obj != btn) return false;
         switch (e->type()) {
           case QEvent::MouseButtonPress:
+            drags = support::dragsStarted();
             return static_cast<QMouseEvent*>(e)->button() == Qt::LeftButton;
           case QEvent::MouseButtonRelease:
             if (static_cast<QMouseEvent*>(e)->button() != Qt::LeftButton) return false;
-            if (act->isEnabled()) timer.start();
+            if (act->isEnabled() && drags == support::dragsStarted()) timer.start();   // a drag's release clicks nothing
             return true;
           case QEvent::MouseButtonDblClick:
             if (static_cast<QMouseEvent*>(e)->button() != Qt::LeftButton) return false;
@@ -114,6 +116,7 @@ namespace stencil::gui {
       QAction* act;
       QMenu* menu;
       QTimer timer;
+      unsigned drags = 0;   // support::dragsStarted() at the press
     };
   }  // namespace
 
@@ -165,6 +168,17 @@ namespace stencil::gui {
     };
     wireButton(hooks.acts->copyImage, hooks.acts->copyImageOptionsMenu);
     wireButton(hooks.acts->saveImage, hooks.acts->saveImageOptionsMenu);
+  }
+
+  // The Download or Copy image button's list once more, its top-left on `global` and grown from there, gone
+  // once it closes: the button dragged off and dropped (browser ui/popup/pointMenu.js).
+  void ExportMenus::popupOptionsAt(const QPoint& global, bool copy) {
+    auto* m = new QMenu(hooks.window);
+    populateExportVariantMenu(m, copy);
+    support::wireMenuRowPolish(m, hooks.window, /*compact=*/true);
+    QObject::connect(m, &QMenu::aboutToHide, m, &QObject::deleteLater);
+    support::revealMenu(*m, global);
+    m->popup(global);
   }
 }  // namespace stencil::gui
 

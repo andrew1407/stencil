@@ -25,6 +25,10 @@ namespace stencil::support {
         // glow.css menu rows: the accent at 20%; windows.css: a header's line at 55%, the overlay's veil the night at 55%.
         {"%RW_ROW%", skinRgba(rwAlpha(t.a, 0.2))}, {"%RW_RULE%", skinRgba(rwAlpha(t.a, 0.55))}, {"%RW_VEIL%", skinRgba(rwAlpha(t.night, 0.55))},
         {"%RW_INK_LINE%", t.inkLine.name()}, {"%RW_TITLE%", (dark ? t.ink : t.inkLine).name()},
+        // glow.css list rows: a hovered row's words (the day face's dark rim), a chosen one on the second neon at 26%
+        // in the third's light (the day face's second), a search row ruled at 45%; the scroll thumb's white-hot core.
+        {"%RW_ROW_INK%", (dark ? t.ink : t.inkLine).name()}, {"%RW_SEL%", skinRgba(rwAlpha(t.b, 0.26))},
+        {"%RW_SEL_INK%", (dark ? t.d : t.b).name()}, {"%RW_A45%", skinRgba(rwAlpha(t.a, 0.45))}, {"%RW_CORE%", t.core.name()},
         {"%MENU_PAD_R%", QString::number(stencil::gui::MENU_ITEM_RIGHT_PAD_PX)}};
     return skinOverlay("retrowave", values);
   }

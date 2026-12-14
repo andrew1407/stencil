@@ -74,7 +74,7 @@ export declare const edgeJitter: (style: ParticleStyle, k: number, points?: numb
 export declare const edgeDipOf: (style: ParticleStyle) => number;
 export declare const edgeReachOf: (style: ParticleStyle) => number;
 export declare const edgeBaseOf: (style: ParticleStyle) => number;
-export declare const paletteCss: (stops?: number) => string[];
+export declare const paletteCss: (stops?: number, pair?: readonly [string, string]) => string[];
 
 export interface DrawScratch {
   out: Record<string, number>; buckets: Map<number, number[]>;

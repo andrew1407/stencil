@@ -62,7 +62,7 @@
       QWidget#scriptMenuPanel QPushButton, QWidget#chatMenuPanel QPushButton#chatSuggestChip { border-radius: 0; }
       QWidget#searchComboSearchRow { border-bottom: 1px solid %WC_SHADOW%; }
       QListView#searchComboList { font-size: %WC_FONT_PX%px; }
-      QListView#searchComboList::item { color: %WC_INK%; border-radius: 0; }
+      QListView#searchComboList::item { color: %WC_INK%; border-radius: %ROW_RADIUS%; }
       /* The value the list already holds and the row under the pointer are two different things:
          the pointer's row takes the navy bar, the current value a grey one. */
       QListView#searchComboList::item:selected:!hover { background: %WC_SHADOW%; color: %WC_ON_SELECT%; }

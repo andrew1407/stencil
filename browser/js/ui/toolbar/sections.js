@@ -116,7 +116,7 @@ export const toolbarStyleSectionsHtml = () => `            <!-- ── Section: 
                     <label for="line-color" style="font-weight:normal;font-size:12px;color:var(--text-muted);">Color</label>
                     <input type="color" id="line-color" value="${V.color}" data-title="Line color">
                     <label for="line-thickness" style="font-weight:normal;font-size:12px;color:var(--text-muted);">Thickness</label>
-                    <input type="number" id="line-thickness" value="${V.thickness}" ${THICKNESS_RANGE} data-title="Line thickness" style="width:54px">
+                    <input type="number" id="line-thickness" value="${V.thickness}" ${THICKNESS_RANGE} data-title="Line thickness" style="width:60px">
                     <select id="line-style" data-title="Line style">
                         <option value="solid">Solid</option>
                         <option value="dashed">Dashed</option>
@@ -132,7 +132,7 @@ export const toolbarStyleSectionsHtml = () => `            <!-- ── Section: 
                     <label for="point-color" style="font-weight:normal;font-size:12px;color:var(--text-muted);">Color</label>
                     <input type="color" id="point-color" value="${V.color}" data-title="Point color">
                     <label for="point-size" style="font-weight:normal;font-size:12px;color:var(--text-muted);">Size</label>
-                    <input type="number" id="point-size" value="${V.pointSize}" ${POINT_SIZE_RANGE} data-title="Point size" style="width:54px">
+                    <input type="number" id="point-size" value="${V.pointSize}" ${POINT_SIZE_RANGE} data-title="Point size" style="width:60px">
                 </div>
             </div>
 

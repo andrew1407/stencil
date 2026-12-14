@@ -47,9 +47,7 @@ namespace stencil::gui {
     QString formulaX;
     QString formulaY;
     bool tooltipEnabled = true;
-    // Browser tooltipShowPage/Screen/Coords, all default true.
-    bool tooltipShowPage = true;
-    bool tooltipShowScreen = true, tooltipShowCoords = true;
+    bool tooltipShowPage = true, tooltipShowScreen = true, tooltipShowCoords = true;   // browser tooltipShowPage/Screen/Coords
     // "none" | "bw" | "sepia" | "invert" | "contour" | "custom"; filterColor is the custom tint.
     QString imageFilter = "none";
     QString filterColor = DEFAULT_ACCENT_HEX;
@@ -57,6 +55,7 @@ namespace stencil::gui {
     // Motion (browser js/ui/motion/motionPrefs.js; support/modal/modalReveal.hpp drives them).
     QString drawingAnimations = "particles";   // particles | neon | transition | none; an old bool: particles / none
     bool multiWindow = false;   // windows side by side, non-modal (browser motionPrefs multiWindow)
+    bool hoverPreview = true;   // a rested hover on a selector's row previews it (browser motionPrefs hoverPreview)
     QString toolbarLayout;      // Visuals ▸ Top menu look as compact JSON, "" = the canon (support/toolbarLook/toolbarLayout.hpp)
     bool fsEdgeReveal = true;   // fullscreen: an edge brings in the tool rows, the panel and an unpinned chat (browser fsReveal)
     // "particles" | "water" | "fire" | "slide" | "transition" | "none"; unknown reads as "particles".

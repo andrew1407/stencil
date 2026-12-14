@@ -146,6 +146,11 @@ A colour is a hex literal (`#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa`), a CSS colou
 
 A `@rect` is a `@line` with `locked` set, which is what closes it and enables the fill.
 
+Every surface paints `dashed` and `dotted` from one `[on, off]` table in px,
+`STROKE_DASH` in `common/config/constants.json`, stroked with round caps. The table holds up
+to `unitThickness` (2 px); a thicker line scales both lengths by
+`max(1, thickness / unitThickness)`, so its caps never close the gaps.
+
 ## §6 Templates
 
 `@stencil <name>:` defines one. The name is every word before the `:`, so `lines and rect` is

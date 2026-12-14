@@ -179,6 +179,7 @@ namespace stencil::gui {
     support::setDrawingStyle(support::drawingStyleFromKey(s.drawingAnimations));
     const bool collapse = support::multiWindow() && !s.multiWindow, spread = !support::multiWindow() && s.multiWindow;
     support::setMultiWindow(s.multiWindow);
+    support::setHoverPreview(s.hoverPreview);
     if (collapse) parts.popover.collapseToOneWindow();
     if (spread) parts.popover.setWindowsSideBySide(true);
     if (motionMoved) support::clearMotionOverride();

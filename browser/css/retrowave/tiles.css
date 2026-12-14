@@ -32,12 +32,21 @@
 #toggle-controls, #toggle-coord-panel, #zoom-fit, #chat-btn, #voice-chat-btn, #pair-rtc-btn):not(.active):not(:disabled):hover {
     background: color-mix(in srgb, var(--rw-c) 18%, var(--rw-tile)) !important;
 }
-/* Chat, voice and pairing drop their border by id (components/settings/settings.css), so their tube is put back by id. */
-:root[data-skin="retrowave"] :is(#chat-btn, #voice-chat-btn, #pair-rtc-btn):not(:disabled) {
+/* Chat, voice, pairing and Fit drop their border by id (components/settings/settings.css), so their tube is put back by id. */
+:root[data-skin="retrowave"] :is(#chat-btn, #voice-chat-btn, #pair-rtc-btn, #zoom-fit):not(:disabled) {
     border: 1.5px solid color-mix(in srgb, var(--rw-c) calc(40% + 60% * var(--rw-on)), transparent) !important;
     border-radius: 8px;
     box-shadow: 0 0 calc(8px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--rw-c) calc(75% * var(--rw-on)), transparent),
                 inset 0 0 calc(9px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--rw-c) calc(30% * var(--rw-on)), transparent);
+}
+/* The id-styled buttons' 4px corners and their own disabled faces outrank the tile's, so a dead one is put back by id. */
+:root[data-skin="retrowave"] :is(#settings-btn, #visuals-btn, #info-btn, #fullscreen-toggle, #incognito-toggle, #theme-toggle,
+#chat-btn, #voice-chat-btn, #pair-rtc-btn, #zoom-fit, #vs-reset, #reset-all-hotkeys) { border-radius: 8px; }
+:root[data-skin="retrowave"] :is(#settings-btn, #visuals-btn, #info-btn, #fullscreen-toggle, #incognito-toggle, #theme-toggle,
+#chat-btn, #voice-chat-btn, #pair-rtc-btn, #zoom-fit):disabled {
+    border: 1.5px solid var(--rw-c) !important;
+    background: transparent !important;
+    color: var(--rw-c) !important;
 }
 /* A flickering control's glyph dims with the tube round it; only there, so an icon's own hidden state (a menu's
    unticked check) stays hidden. Its halo layer (icons.js) is its glow, no filter. */
@@ -85,6 +94,13 @@
     border-radius: 7px;
     color: var(--rw-ink);
 }
+/* The controls guide's search carries its field face inline (ui/meta/infoModal.js), so the skin's field is put back over it. */
+:root[data-skin="retrowave"] #info-search {
+    border: 1.5px solid color-mix(in srgb, var(--rw-c) calc(30% + 40% * var(--rw-on)), transparent) !important;
+    border-radius: 7px !important;
+    background-color: var(--rw-deep) !important;
+}
+:root[data-skin="retrowave"] #info-search:is(:hover, :focus) { border-color: var(--rw-c) !important; }
 :root[data-skin="retrowave"] :is(.project-row, .connect-row) {
     border-color: color-mix(in srgb, var(--rw-a) calc(30% + 45% * var(--rw-on)), transparent);
     box-shadow: 0 0 calc(8px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--rw-a) calc(35% * var(--rw-on)), transparent);

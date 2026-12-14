@@ -194,14 +194,14 @@ export class DrawingApp extends EditingBase {
     reportIncognitoSession(this);
   }
 
-// `ask` false skips the confirmation, for a gesture that already said "clear"; still one undo step.
-  async clearAllLines({ ask = true } = {}) {
+// `openAnchor`: the rect the confirm grows from (an eraser's drop point), else the gesture's.
+  async clearAllLines({ openAnchor = null } = {}) {
     if (refusesEdit(this)) return;
     if ((!this.lines || this.lines.length === 0) && (!this.currentLine || this.currentLine.points.length === 0)) {
       notify('No lines to clear', 'info');
       return;
     }
-    if (ask && !(await this.confirm('Wipe ALL lines from the canvas? This cannot be undone except via Undo.', { title: 'Clear all lines', danger: true, confirmIcon: 'eraser' }))) {
+    if (!(await this.confirm('Wipe ALL lines from the canvas? This cannot be undone except via Undo.', { title: 'Clear all lines', danger: true, confirmIcon: 'eraser', openAnchor }))) {
       notify('Clear canceled', 'info');
       return;
     }

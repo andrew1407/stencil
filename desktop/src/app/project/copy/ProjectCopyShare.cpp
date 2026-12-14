@@ -106,7 +106,7 @@ namespace stencil::gui {
   // The share button's menu (browser ui/share/projectMenu.js shareMenuItems): Image › Current / No
   // lines / Original, then each link; a click shares (`shareImage` for a picture), a double click copies.
   void ProjectCopy::showShareMenu(QWidget* anchor, const QPoint& globalPos,
-                                  const std::function<void(const QString&)>& shareImage) {
+                                  const std::function<void(const QString&)>& shareImage, bool atDrop) {
     if (!w.canvas->hasImage()) return;
     const QHash<support::ShareItem, QString> text = liveText();
     const QColor ink = w.window->palette().color(QPalette::WindowText);
@@ -130,7 +130,8 @@ namespace stencil::gui {
     support::MenuShimmer shimmer(&menu);
     gui::compactIconMenu(menu);
     gui::compactIconMenu(*images);
-    if (anchor) support::revealMenuFrom(menu, anchor);
+    if (atDrop) support::revealMenu(menu, globalPos);
+    else if (anchor) support::revealMenuFrom(menu, anchor);
     menu.exec(globalPos);
   }
 

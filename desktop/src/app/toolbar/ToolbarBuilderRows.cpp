@@ -151,7 +151,10 @@ namespace stencil::gui {
   // The share button's right-click (browser bindings/controls/shareButton.js): Image › its three
   // variants, then the open project's stencil:// links (app/project/copy/ProjectCopyShare.cpp).
   void ToolbarBuilder::wireShareButtonMenu() {
-    auto* btn = qobject_cast<QToolButton*>(hooks.buttonForAction(hooks.acts->shareImage));
+    // Not buttonForAction(): it finds only a shown button, and the window is not shown yet.
+    QToolButton* btn = nullptr;
+    for (QToolButton* b : hooks.tools->imageSection->findChildren<QToolButton*>())
+      if (b->defaultAction() == hooks.acts->shareImage) btn = b;
     if (!btn) return;
     btn->setContextMenuPolicy(Qt::CustomContextMenu);
     QObject::connect(btn, &QToolButton::customContextMenuRequested, &w, [this, btn](const QPoint& at) {

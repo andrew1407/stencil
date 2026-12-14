@@ -7,6 +7,9 @@ import { wireScrollbarHover } from '../control/scrollbarHover.js';
 import { enhanceAllSelects } from '../control/customSelect.js';
 import { installDblReset } from '../control/reset/dblReset.js';
 import { wireColorDrag } from '../drag/colorDrag.js';
+import { wireNumberDrag } from '../drag/value/numberDrag.js';
+import { IMAGE_SELECTS, listDragOut } from '../drag/listItemDrag.js';
+import { selectLift } from '../drag/value/selectDrag.js';
 import { wireStyleControls } from './controls/styleControls.js';
 import { wireSelectionPanelControls } from './selectionPanel.js';
 import { wirePageAndDisplayControls } from './controls/pageAndDisplay.js';
@@ -73,14 +76,16 @@ export function wireControls(app) {
   app.mirrorFlip = () => beginMirrorFlip(app.canvas.parentElement, flight(app.canvas));
   installDblReset(document);
   wireColorDrag(app);
+  wireNumberDrag(app);
   // Last, so every select the layout rendered wears the app's own dropdown rather than the OS
   // one; a second pass over an already-enhanced select is a no-op.
   enhanceAllSelects(document, {
     search: ['page-size'],
     preview: (sel) => {
-      if (sel.id === 'image-filter') return (v) => app.settings.preview('imageFilter', v);
-      if (sel.id === 'compare-mode') return (v) => app.settings.preview('compareMode', v);
-      return null;
+      const key = IMAGE_SELECTS[sel.id];
+      return key ? (v) => app.settings.preview(key, v) : null;
     },
+    dragOut: (sel) => listDragOut(app, sel),
+    lift: (sel) => selectLift(app, sel),
   });
 }

@@ -125,6 +125,7 @@ set(STENCIL_RETROWAVE_SOURCES
   src/support/retrowave/icons.cpp
   src/support/retrowave/sheet.cpp
   src/support/retrowave/glow.cpp
+  src/support/retrowave/rows/rowGlow.cpp
   src/support/retrowave/faces.cpp
   src/support/retrowave/lamps.cpp
   src/support/retrowave/frames.cpp
@@ -354,11 +355,16 @@ list(APPEND STENCIL_GUI_SOURCES
   src/support/control/numericInput.cpp
   src/support/drag/iconDrag.cpp
   src/support/drag/iconDragMachine.cpp
+  src/support/drag/listItemDrag.cpp
   src/support/drag/dragOverlays.cpp
+  src/support/drag/dropGlow.cpp
+  src/support/dust/dragDust.cpp
   src/support/drag/markGlow.cpp
   src/support/drag/targetCorner.cpp
   src/support/drag/colorDrag.cpp
   src/support/drag/colorDragCells.cpp
+  src/support/drag/dropSpots.cpp
+  src/support/drag/sizeDrag.cpp
   src/support/share/exportPreview.cpp
   src/support/share/menuDoubleClick.cpp
   src/support/session/SessionLease.cpp

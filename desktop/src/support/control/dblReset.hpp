@@ -33,6 +33,8 @@ namespace stencil::support {
   inline constexpr const char* CAPTION_FIELD_PROPERTY = "captionField";
 
   inline constexpr const char* RESET_HOOK_PROPERTY = "resetHook";
+  // A selector whose press lifts its value (SearchComboBox::setLiftable): its list opens on the click, never under a held press.
+  inline constexpr const char* LIFTS_VALUE_PROPERTY = "liftsValue";
 
   inline void setResetDefault(QObject* o, const QVariant& v) { if (o) o->setProperty(RESET_DEFAULT_PROPERTY, v); }
 
@@ -131,7 +133,7 @@ namespace stencil::support {
         QComboBox* c = comboOf(obj);
         if (!c || c->isEditable() || !c->isEnabled() || static_cast<QMouseEvent*>(ev)->button() != Qt::LeftButton)
           return t == QEvent::MouseButtonDblClick ? dblClick(obj, ev) : false;
-        if (opening && opening->isActive() && openFor == c) {   // the double-click's second press
+        if (opening && opening->isActive() && openFor == c && drags == dragsStarted()) {   // a double-click's second press
           opening->stop();
           resetCombo(c);
           return true;
@@ -139,14 +141,16 @@ namespace stencil::support {
         if (t == QEvent::MouseButtonDblClick) return true;   // one after a reset, or past the window: no open
         c->setFocus(Qt::MouseFocusReason);
         openFor = c;
+        drags = dragsStarted(), onRelease = false;
         if (!opening) {
           opening = new QTimer(this);
           opening->setSingleShot(true);
-          connect(opening, &QTimer::timeout, this, [this] { if (openFor && openFor->isVisible()) openFor->showPopup(); });
+          connect(opening, &QTimer::timeout, this, [this] { openNow(QGuiApplication::mouseButtons() & Qt::LeftButton); });
         }
         opening->start(uiTimings().doubleClickMs);
-        return true;
+        return !lifts(c);   // a lifting selector sees its press: past the slop it drags its value
       }
+      if (t == QEvent::MouseButtonRelease && onRelease && obj == openFor.data()) openNow(false);
       if (t == QEvent::MouseButtonRelease && pendingAction) {
         QPointer<QAction> a = pendingAction;
         pendingAction.clear();
@@ -161,6 +165,11 @@ namespace stencil::support {
     }
 
    private:
+    static bool lifts(const QObject* c) { return c && c->property(LIFTS_VALUE_PROPERTY).toBool(); }
+    void openNow(bool held) {
+      onRelease = openFor && lifts(openFor) && held;
+      if (openFor && openFor->isVisible() && !onRelease && (!lifts(openFor) || drags == dragsStarted())) openFor->showPopup();
+    }
     // An ignored double-click climbs to the parents: only a hit is recorded, never a miss.
     bool dblClick(QObject* obj, QEvent* ev) {
       if (pendingCheck || pendingAction) return false;
@@ -186,6 +195,7 @@ namespace stencil::support {
     }
     QPointer<QTimer> opening;      // a plain click's list, opened once no second click came
     QPointer<QComboBox> openFor;
+    unsigned drags = 0; bool onRelease = false;   // dragsStarted() at the press; a lifting selector's open waits for its release
     QPointer<QAbstractButton> pendingCheck;
     QPointer<QAction> pendingAction;
   };

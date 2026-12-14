@@ -4,6 +4,7 @@ import { icon } from '../icons.js';
 import { showMenu, hideMenu, wireDragPick } from '../control/dropdownMenu.js';
 import { attachMenuScrollbar } from '../control/menuScrollbar.js';
 import { wireAltPeek } from '../tip/altPeek.js';
+import { hoverPreview } from '../motion/motionPrefs.js';
 import { isTypingInFocus } from '../../utils.js';
 import constants from '../../../../common/config/constants.json' with { type: 'json' };
 import { escapeLayer } from '../popup/escape.js';
@@ -142,7 +143,7 @@ export function fillAccentMenu(menu, onPick, preview = null) {
         clearHover();
         hoverTimer = setTimeout(() => {
           hoverTimer = null;
-          if (shownKey === a.key) return;
+          if (shownKey === a.key || !hoverPreview()) return;
           shownKey = a.key;
           holdReplays(true);
           preview.on(a.key);

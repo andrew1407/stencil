@@ -9,13 +9,35 @@ import { STAGE, markEdge } from './stageRules.js';
 const CLOUD = STAGE.cloud;
 const lerp = (range, t) => range[0] + (range[1] - range[0]) * t;
 
+// The point `u` (0–1) of the way round a w×h box centred on 0, clockwise from its top-left, and its outward normal.
+export const outlinePoint = (w, h, u, into = {}) => {
+  const put = (x, y, nx, ny) => { into.x = x; into.y = y; into.nx = nx; into.ny = ny; return into; };
+  let d = fract(u) * 2 * (w + h);
+  if (d < w) return put(d - w / 2, -h / 2, 0, -1);
+  if ((d -= w) < h) return put(w / 2, d - h / 2, 1, 0);
+  if ((d -= h) < w) return put(w / 2 - d, h / 2, 0, 1);
+  return put(-w / 2, h / 2 - (d - w), -1, 0);
+};
+
+// A box's edge as a birthplace (`rim` {w, h, spread}): born anywhere along it, thrown out along its normal
+// fanned by `spread` turns and leaning off the centre, so the corners spray as the stage's mark does.
+const rimMote = (size, reach, rnd, rim) => {
+  const p = outlinePoint(rim.w, rim.h, rnd());
+  const d = Math.hypot(p.x, p.y) || 1;
+  const angle = Math.atan2(p.ny + 0.35 * p.y / d, p.nx + 0.35 * p.x / d) + (rnd() - 0.5) * 2 * rim.spread * 2 * Math.PI;
+  const speed = lerp(CLOUD.speedShare, rnd()) * size * reach;
+  return { x: p.x, y: p.y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, age: 0,
+    life: lerp(CLOUD.lifeMs, rnd()), r: lerp(CLOUD.sizeShare, rnd()) * size * 0.5, w: rnd(), len: size * CLOUD.styleThrowShare };
+};
+
 // A mote leaving the mark's edge at a random heading: it drifts outward, ages, and fades.
 // `reach` carries the hold's intensity into how far it travels, so the cloud widens under a press.
-export const newStageMote = (size, reach = 1, rnd = Math.random, dir = null) => {
+export const newStageMote = (size, reach = 1, rnd = Math.random, dir = null, rim = null) => {
   // With a heading the grains form a PLUME clear of the mark: born a gap behind it, thrown
   // further back, so the trail reads beside the icon instead of under it. `dir`'s LENGTH is how
   // strongly it forms, so the ring becomes a tail as the mark picks up speed instead of at a step.
   const pull = dir ? Math.min(1, Math.hypot(dir.x, dir.y)) : 0;
+  if (rim && (pull === 0 || rnd() >= pull)) return rimMote(size, reach, rnd, rim);
   const spread = Math.PI - (Math.PI - CLOUD.tailSpreadTurns * 2 * Math.PI) * pull;
   const angle = pull > 0 ? Math.atan2(-dir.y, -dir.x) + (rnd() - 0.5) * 2 * spread
                          : rnd() * 2 * Math.PI;
@@ -76,8 +98,10 @@ export const driftedStageMote = (m, f, into = {}) => {
   return into;
 };
 
-// One emitter per stage: `style` is a dustCloud style name, null for a show that flies none.
-export const createStageCloud = (style) => {
+// One emitter per stage: `style` is a dustCloud style name, null for a show that flies none. A small mark
+// (a drag's ghost) takes `grainScale` x bigger grains, and `palette` the CSS colours in place of the dust's
+// own (paletteCss: a drag's shards fly in the skin's drag colours).
+export const createStageCloud = (style, { grainScale = 1, palette = null } = {}) => {
   const motes = [];
   const code = PARTICLE_STYLES[style] ?? null;
   let colours = null;
@@ -98,11 +122,16 @@ export const createStageCloud = (style) => {
         return driftedStageMote(m, styleFrame(code, p, p, m.w, m.len, tMs, {}));
       });
     },
-    // `boost` is the stage's: 1 at rest, more under the pointer, most while it is held down.
-    step(dt, size, boost = 1, { dir = null, rnd = Math.random } = {}) {
+    // `boost` is the stage's: 1 at rest, more under the pointer, most while it is held down. A box's `rim` is
+    // born on instead of the mark, `births` scales the rate alone and `cap` bounds the live grains.
+    step(dt, size, boost = 1, { dir = null, rnd = Math.random, rim = null, births = 1, cap = CLOUD.maxLive } = {}) {
       if (code === null) return 0;
-      const want = Math.min(spawnStageCount(boost, dt, rnd), CLOUD.maxLive - motes.length);
-      for (let i = 0; i < want; i++) motes.push(styleStageMote(newStageMote(size, boost, rnd, dir), code));
+      const want = Math.min(spawnStageCount(boost * births, dt, rnd), cap - motes.length);
+      for (let i = 0; i < want; i++) {
+        const m = newStageMote(size, boost, rnd, dir, rim);
+        m.r *= grainScale;
+        motes.push(styleStageMote(m, code));
+      }
       let kept = 0;
       for (const m of motes) if (stepStageMote(m, dt)) motes[kept++] = m;
       motes.length = kept;
@@ -112,7 +141,7 @@ export const createStageCloud = (style) => {
     // mark's own: the grains grow out of the header logo with it and shrink back into it.
     draw(ctx, doc, x, y, tMs, scale = 1) {
       if (code === null || !motes.length) return;
-      if (!colours) colours = paletteCss().map((css) => resolveColour(doc, css));
+      if (!colours) colours = (palette ?? paletteCss()).map((css) => resolveColour(doc, css));
       for (const key of order) counts[key] = 0;
       for (const m of motes) {
         const p = Math.min(1, m.age / m.life);

@@ -1,6 +1,6 @@
-// Clear All Lines (js/core/drawingApp.js clearAllLines): the toolbar click and the hotkey ask first,
-// and a refusal keeps every line; `{ ask: false }` (the eraser dropped on the canvas) clears at once.
-// Either way it is one history step and the same notice.
+// Clear All Lines (js/core/drawingApp.js clearAllLines): the toolbar click, the hotkey and the eraser
+// dropped on the canvas all ask first, the drop's confirm growing from its release point, and a refusal
+// keeps every line. A yes is one history step and the same notice.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { installDom, createStubElement } from '../helpers/dom.js';
@@ -26,7 +26,7 @@ const makeApp = (answer = true) => {
     renderer: { redraw() {}, effectiveCompareMode: () => 'none' },
     hideSelectionPanels() {},
     saveHistory: () => calls.push('history'),
-    confirm: async () => { calls.push('confirm'); return answer; },
+    confirm: async (msg, opts) => { calls.push('confirm'); app.asked = opts; return answer; },
   });
   return { app, calls };
 };
@@ -48,11 +48,19 @@ test('a refused confirmation keeps every line', async () => {
   assert.equal(app.lines.length, 2);
 });
 
-test('ask: false clears at once, with the same step and notice', async () => {
-  notices.length = 0;
-  const { app, calls } = makeApp(false);
-  await app.clearAllLines({ ask: false });
-  assert.deepEqual(calls, ['history'], 'no confirmation');
-  assert.equal(app.lines.length, 0);
-  assert.deepEqual(notices, [['All lines cleared', 'ok']]);
+test('the eraser dropped on the canvas asks too, its confirm growing from the drop point', async () => {
+  const at = { left: 488, top: 288, right: 512, bottom: 312, width: 24, height: 24 };
+  for (const answer of [false, true]) {
+    const { app, calls } = makeApp(answer);
+    await app.clearAllLines({ openAnchor: at });
+    assert.deepEqual(calls, answer ? ['confirm', 'history'] : ['confirm'], 'never cleared without a yes');
+    assert.equal(app.asked.openAnchor, at);
+    assert.equal(app.lines.length, answer ? 0 : 2);
+  }
+});
+
+test('a click leaves the confirm to grow from its own gesture', async () => {
+  const { app } = makeApp(false);
+  await app.clearAllLines();
+  assert.equal(app.asked.openAnchor, null);
 });

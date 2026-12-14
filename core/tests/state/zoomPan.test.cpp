@@ -11,11 +11,19 @@ TEST_CASE("clampScale matches zoom/pan.js limits [0.05, 32]") {
 }
 
 TEST_CASE("zoomStepAt is the step up to 100% and proportional above it") {
-  CHECK(zoomStepAt(0.5, ZOOM_PRESS_STEP) == doctest::Approx(0.25));
-  CHECK(zoomStepAt(1.0, ZOOM_PRESS_STEP) == doctest::Approx(0.25));
-  CHECK(zoomStepAt(9.4, ZOOM_PRESS_STEP) == doctest::Approx(2.35));    // ×1.25 at 940%, as at 100%
+  CHECK(zoomStepAt(0.5, 0.25) == doctest::Approx(0.25));
+  CHECK(zoomStepAt(1.0, 0.25) == doctest::Approx(0.25));
+  CHECK(zoomStepAt(9.4, 0.25) == doctest::Approx(2.35));    // ×1.25 at 940%, as at 100%
   CHECK(zoomStepAt(4.0, -ZOOM_HOLD_STEP) == doctest::Approx(-0.2));
-  CHECK(zoomStepAt(2.0, ZOOM_PRESS_STEP_BIG) == doctest::Approx(2.0));
+  CHECK(zoomStepAt(2.0, 1.0) == doctest::Approx(2.0));
+}
+
+TEST_CASE("a − / + click is a modest factor, which a held press passes within its first second") {
+  CHECK(ZOOM_CLICK_FACTOR > 1.0);
+  CHECK(ZOOM_CLICK_FACTOR < 1.25);   // below the old ×1.25 press step (user report)
+  CHECK(ZOOM_HOLD_RATE > ZOOM_CLICK_FACTOR);
+  CHECK(ZOOM_CLICK_FACTOR_BIG > ZOOM_CLICK_FACTOR);
+  CHECK(ZOOM_HOLD_RATE_BIG > ZOOM_CLICK_FACTOR_BIG);   // a big hold also passes its tap within a second
 }
 
 TEST_CASE("anchoredZoom keeps the focal pixel under the cursor fixed") {

@@ -1,4 +1,5 @@
 #include "colorDragParts.hpp"
+#include "dropSpots.hpp"
 #include <QAbstractButton>
 #include <QApplication>
 #include <QHash>
@@ -19,7 +20,7 @@ namespace stencil::support {
     const QColor t = target.read ? target.read() : QColor();
     QColor c = s;
     c.setAlpha(source.alpha && target.alpha ? s.alpha() : (target.alpha && t.isValid() ? t.alpha() : 255));
-    return t.isValid() && t.alpha() > 0 && t.rgba() == c.rgba() ? QColor() : c;
+    return c;
   }
 
   namespace colorDragParts {
@@ -32,13 +33,12 @@ namespace stencil::support {
       if (!cells.table || row < 0 || column < 0) return std::nullopt;
       ColorSwatch s = cells.at(row, column);
       if (!s.read) return std::nullopt;
-      return Spot{cells.table->cellWidget(row, column), std::move(s)};
+      return Spot{cells.table->cellWidget(row, column), std::move(s), row, column};
     }
   }  // namespace colorDragParts
 
   namespace {
     constexpr int CHIP_PX = 22;
-    constexpr int CHIP_OFFSET_PX = 12;   // the browser's CHIP_OFFSET_PX: the swatch under the pointer stays seen
     constexpr int CHECKER_PX = 4;
 
     // The colour riding beside the pointer, over a checkerboard so a translucent one reads as one.
@@ -48,10 +48,6 @@ namespace stencil::support {
         setAttribute(Qt::WA_TransparentForMouseEvents);
         resize(CHIP_PX, CHIP_PX);
         show();
-      }
-      void follow(const QPoint& global) {
-        move(parentWidget()->mapFromGlobal(global) + QPoint(CHIP_OFFSET_PX, CHIP_OFFSET_PX));
-        raise();
       }
 
      protected:
@@ -81,17 +77,20 @@ namespace stencil::support {
       static QHash<QWidget*, ColorSwatch> registry;
       return registry;
     }
-
-    std::optional<Spot> spotAt(QWidget* w, const QPoint& global) {
-      for (; w; w = w->parentWidget()) {
-        if (auto c = chips().constFind(w); c != chips().constEnd()) return Spot{w, *c};
-        if (auto t = tables().constFind(w); t != tables().constEnd() && t->table) {
-          const QModelIndex idx = t->table->indexAt(w->mapFromGlobal(global));
-          return cellSpot(*t, idx.row(), idx.column());
-        }
-        if (w->isWindow()) break;
-      }
-      return std::nullopt;
+    QHash<QWidget*, ColorArea>& areas() {
+      static QHash<QWidget*, ColorArea> registry;
+      return registry;
+    }
+    QHash<QObject*, std::function<void(bool)>>& watchers() {
+      static QHash<QObject*, std::function<void(bool)>> registry;
+      return registry;
+    }
+    void tellWatchers(bool on) {
+      for (const auto& w : QList<std::function<void(bool)>>(watchers().values())) w(on);
+    }
+    QHash<QWidget*, ColorZone>& zones() {
+      static QHash<QWidget*, ColorZone> registry;
+      return registry;
     }
 
     // Every swatch that could take a drop now; under a modal, only the ones in the source's window.
@@ -112,71 +111,86 @@ namespace stencil::support {
       return out;
     }
 
-    struct DragState {
-      ColorSwatch source;
-      QPointer<ColorChip> chip;
-      QList<Spot> lit;
-      QPointer<QWidget> over;
-    };
+    // Every other swatch is a target, one already showing the colour too; hovered, each previews the colour it would take.
+    void addSwatches(QList<DropSpot>& out, const Spot& source, const QWidget* owner) {
+      for (const Spot& t : liveSpots(owner)) {
+        const QColor to = t.glow != source.glow ? colorToApply(source.swatch, t.swatch) : QColor();
+        if (!to.isValid()) continue;
+        const ColorSwatch sw = t.swatch;
+        // One showing it already is kept: lit, no preview, and its drop changes, selects and saves nothing.
+        if (const QColor was = sw.read ? sw.read() : QColor(); was.isValid() && was.alpha() > 0 && was.rgba() == to.rgba()) {
+          out << DropSpot{t.glow, {}, {}, {}};
+          continue;
+        }
+        out << DropSpot{t.glow, [sw, to] { if (sw.preview) sw.preview(to); }, [sw] { if (sw.unpreview) sw.unpreview(); },
+                        [sw, to] { sw.apply(to); }};
+      }
+    }
+
+    void addZones(QList<DropSpot>& out, const QColor& c, const QWidget* owner) {
+      for (auto z = zones().constBegin(); z != zones().constEnd(); ++z) {
+        const ColorZone zone = *z;
+        if ((zone.wanted && !zone.wanted(c)) || !spotReachable(z.key(), owner)) continue;   // `wanted` may place it
+        out << DropSpot{z.key(), [zone, c] { if (zone.show) zone.show(c); }, zone.hide,
+                        [zone, c] { if (zone.apply) zone.apply(c); }};
+      }
+    }
   }  // namespace
 
-  IconDragHooks colorDragParts::colorHooks(std::function<std::optional<Spot>()> lift, QWidget* owner) {
-    auto st = std::make_shared<DragState>();
-    const auto end = [st] {
-      delete st->chip.data();
-      for (const Spot& t : st->lit) markDropTarget(t.glow, false);
-      st->lit.clear();
-      st->over = nullptr;
-    };
-    // Only a swatch lit at the start takes the drop: shown, enabled and not the source.
-    const auto litAt = [st](const QPoint& global) -> std::optional<Spot> {
-      const std::optional<Spot> hit = spotAt(QApplication::widgetAt(global), global);
-      for (const Spot& t : st->lit)
-        if (hit && t.glow == hit->glow) return t;
-      return std::nullopt;
-    };
-    IconDragHooks h;
-    h.ghost = false;
-    h.start = [st, lift, owner, end](const QPoint&, const QPoint& global) {
+  IconDragHooks colorDragParts::colorHooks(std::function<std::optional<Spot>()> lift, QWidget* owner,
+                                           std::function<ColorArea(const Spot&)> areaOf) {
+    return spotDragHooks(owner, [lift, owner, areaOf]() -> std::optional<SpotLift> {
       const std::optional<Spot> s = lift();
-      if (!s || !s->live() || s->swatch.read().alpha() == 0) return false;
-      st->source = s->swatch;
-      st->chip = new ColorChip(owner->window(), s->swatch.read());
-      st->chip->follow(global);
-      for (const Spot& t : liveSpots(owner))
-        if (t.glow != s->glow) {
-          st->lit << t;
-          markDropTarget(t.glow, true);
-        }
-      // A source gone mid-drag drops and cancels nothing, so its chip and glows go with it.
-      QObject::connect(owner, &QObject::destroyed, st->chip.data(), [end] { end(); });
-      return true;
-    };
-    h.move = [st, litAt](const IconDragPoint& p) {
-      if (st->chip) st->chip->follow(p.global);
-      const std::optional<Spot> t = litAt(p.global);
-      QWidget* now = t ? t->glow.data() : nullptr;
-      if (now == st->over) return;
-      if (st->over) markDropTarget(st->over, true, false);
-      st->over = now;
-      if (now) markDropTarget(now, true, true);
-    };
-    h.drop = [st, end, litAt](const IconDragPoint& p) {
-      const std::optional<Spot> t = litAt(p.global);
-      const ColorSwatch from = st->source;
-      end();
-      const QColor c = t ? colorToApply(from, t->swatch) : QColor();
-      if (c.isValid()) t->swatch.apply(c);
-    };
-    h.cancel = end;
-    return h;
+      if (!s || !s->live() || s->swatch.read().alpha() == 0) return std::nullopt;
+      const QColor c = s->swatch.read();
+      SpotLift out;
+      out.chip = new ColorChip(owner->window(), c);
+      QObject::connect(out.chip, &QObject::destroyed, [] { tellWatchers(false); });   // the chip goes with the drag
+      tellWatchers(true);
+      wearGhostLook(out.chip);
+      addSwatches(out.spots, *s, owner);
+      addZones(out.spots, c, owner);
+      // Only lit at the start while `wanted` holds; checked last, as the swatches may stand inside it.
+      const ColorArea area = areaOf ? areaOf(*s) : ColorArea{};
+      if (area.area && (!area.wanted || area.wanted()))
+        if (QWidget* a = area.area()) out.spots << DropSpot{a, area.show, area.hide, area.apply};
+      return out;
+    });
   }
 
-  void installColorDrag(QAbstractButton* chip, ColorSwatch swatch) {
+  void installColorDrag(QAbstractButton* chip, ColorSwatch swatch, ColorArea area) {
     if (!chip) return;
     chips().insert(chip, swatch);
-    QObject::connect(chip, &QObject::destroyed, [chip] { chips().remove(chip); });
-    installIconDrag(chip, colorHooks([chip] { return std::optional<Spot>(Spot{chip, chips().value(chip)}); }, chip));
+    areas().insert(chip, std::move(area));
+    QObject::connect(chip, &QObject::destroyed, [chip] {
+      chips().remove(chip);
+      areas().remove(chip);
+    });
+    installIconDrag(chip, colorHooks([chip] { return std::optional<Spot>(Spot{chip, chips().value(chip)}); }, chip,
+                                     [chip](const Spot&) { return areas().value(chip); }));
+  }
+
+  void setColorPreview(QWidget* chip, std::function<void(const QColor&)> preview, std::function<void()> unpreview) {
+    if (auto c = chips().find(chip); c != chips().end()) {
+      c->preview = std::move(preview);
+      c->unpreview = std::move(unpreview);
+    }
+  }
+
+  void setColorArea(QWidget* chip, ColorArea area) {
+    if (chips().contains(chip)) areas().insert(chip, std::move(area));
+  }
+
+  void watchColorDrags(QObject* owner, std::function<void(bool)> on) {
+    if (!owner) return;
+    watchers().insert(owner, std::move(on));
+    QObject::connect(owner, &QObject::destroyed, [owner] { watchers().remove(owner); });
+  }
+
+  void installColorZone(QWidget* zone, ColorZone z) {
+    if (!zone) return;
+    zones().insert(zone, std::move(z));
+    QObject::connect(zone, &QObject::destroyed, [zone] { zones().remove(zone); });
   }
 
 }  // namespace stencil::support

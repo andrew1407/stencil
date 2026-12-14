@@ -40,7 +40,7 @@ namespace stencil::gui {
       spin->setRange(min, max);
       spin->setValue(value);
       spin->setToolTip(tip);
-      spin->setMaximumWidth(56);
+      spin->setMaximumWidth(60);   // "1000" (LIMITS thickMax) beside the skin's full text margin
       spin->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
       return spin;
     };
@@ -110,10 +110,13 @@ namespace stencil::gui {
                                                   "Point color", hooks.tools->pointColorBtn);
       if (c.isValid()) applyPointColor(c);
     }, [this, applyPointColor] { applyPointColor(hooks.tools->lineColorValue); });   // the line's colour, as its own
-    // A chip dragged onto another hands it its colour, which lands through that chip's own pick.
-    support::installColorDrag(hooks.tools->lineColorBtn, {[this] { return hooks.tools->lineColorValue; }, applyLineColor});
+    // A chip dragged onto another hands it its colour, which lands through that chip's own pick; the line and
+    // point chips also onto the canvas, every line taking it.
+    support::installColorDrag(hooks.tools->lineColorBtn, {[this] { return hooks.tools->lineColorValue; }, applyLineColor},
+                              colorDropArea(false));
     support::installColorDrag(hooks.tools->pointColorBtn,
-                              {[this] { return hooks.parts->styleControls.effectiveDefaultPointColor(); }, applyPointColor});
+                              {[this] { return hooks.parts->styleControls.effectiveDefaultPointColor(); }, applyPointColor},
+                              colorDropArea(true));
     support::installColorDrag(hooks.tools->filterColorBtn, {[this] { return hooks.tools->filterColorValue; },
                                                        [this](const QColor& c) { hooks.applyTintColor(c, true); }});
   }

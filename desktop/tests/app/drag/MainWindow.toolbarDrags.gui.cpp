@@ -201,11 +201,14 @@ class MainWindowGuiTest : public QObject {
       return live;
     };
     for (QAction* act : {win.acts.chat, win.acts.projects, win.acts.settings, win.acts.crop, win.acts.clearAll, win.acts.rotateLeft,
-                         win.acts.rotateRight, win.acts.flipImage, win.acts.zoomIn, win.acts.zoomOut, win.acts.fit}) {
+                         win.acts.rotateRight, win.acts.flipImage, win.acts.undo, win.acts.zoomIn, win.acts.zoomOut, win.acts.fit,
+                         win.acts.saveImage, win.acts.copyImage, win.acts.copyProject}) {
       QWidget* icon = win.buttonForAction(act);
       QVERIFY2(icon && lifts(icon), qPrintable(act->text() + " does not drag"));
     }
-    for (QAction* act : {win.acts.undo, win.acts.redo, win.acts.saveImage, win.acts.copyImage, win.acts.copyProject,
+    if (QWidget* share = win.buttonForAction(win.acts.shareImage)) QVERIFY2(lifts(share), "Share does not drag");
+    // Redo has nothing to redo here: a greyed icon lifts nothing.
+    for (QAction* act : {win.acts.redo,
                          win.acts.saveProjectFile, win.acts.openProjectFile, win.acts.startDraw,
                          win.acts.fullscreen, win.acts.copyLayout, win.acts.downloadJson, win.acts.clearProject}) {
       QWidget* icon = win.buttonForAction(act);

@@ -17,6 +17,8 @@ export const viewerRefuses = (app, link = app.remoteLink) => {
 
 // Whether an editing gesture stops here: a viewer is told why; a comparison view refuses silently.
 export const refusesEdit = (app) => viewerRefuses(app) || app.compareReadOnly();
+// The same, asked silently (a drag lighting its targets): true when an edit may land now.
+export const canEdit = (app) => !viewerLocked(app) && !app.compareReadOnly?.();
 
 export const assertEditable = (app, link = app.remoteLink) => {
   if (viewerLocked(app, link)) throw new Error(`stencil: ${VIEW_ONLY}`);

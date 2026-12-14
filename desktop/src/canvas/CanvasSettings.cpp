@@ -12,7 +12,15 @@ namespace stencil::gui {
 
   // A scripted or planned edit lands here instead: the user's undo stack survives and the
   // change becomes one step on it, where setLines drops the stack on the floor.
-  void CanvasWidget::commitLines(const core::Lines& lines) {
+  void CanvasWidget::commitLines(const core::Lines& lines, bool restyled) {
+    if (restyled) {   // a line edit on every line at once, refused where line edits are
+      if (compareReadOnly() || lines.size() != this->lines.size()) return;
+      this->lines = lines;
+      commitHistory();
+      update();
+      emit selectionChanged();
+      return;
+    }
     if (gesture.dragging()) cancelGesture();
     resetStrokeFx();
     this->lines = lines;
@@ -54,8 +62,8 @@ namespace stencil::gui {
   void CanvasWidget::setScale(double scale) {
     this->scale = scale;
     if (!image.isNull()) {
-      setFixedSize(QSize(qRound(image.width() * this->scale),
-                         qRound(image.height() * this->scale)));
+      const QImage& shown = editPreview ? editPreview->getImage() : image;   // a previewed turn's size
+      setFixedSize(QSize(qRound(shown.width() * this->scale), qRound(shown.height() * this->scale)));
     }
     update();
   }

@@ -1,5 +1,6 @@
 #pragma once
 #include <QImage>
+#include <QPoint>
 #include <functional>
 
 class QAction;
@@ -24,8 +25,11 @@ namespace stencil::gui {
     };
     explicit ExportMenus(Hooks hooks) : hooks(std::move(hooks)) {}
 
-    // After buildToolbar() — needs buttonForAction.
+    // Once buildToolbar() has the buttons, before their drags (the drag must see a press first).
     void wireExportOptionsPopups();
+    // The Download (or, `copy`, the Copy image) button's options list with its top-left on `global` (GLOBAL),
+    // as a drag drops it.
+    void popupOptionsAt(const QPoint& global, bool copy);
     void wireExportPreviewHover(QMenu* menu);
     void populateExportVariantMenu(QMenu* menu, bool copy);
     QImage exportVariantPreviewImage(QAction* act) const;

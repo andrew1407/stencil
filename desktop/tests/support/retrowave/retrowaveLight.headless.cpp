@@ -7,13 +7,18 @@
 #include "../../../src/support/retrowave/ground.hpp"
 #include "../../../src/support/retrowave/tabs/partLights.hpp"
 #include "../../../src/support/retrowave/lamps.hpp"
+#include "../../../src/support/retrowave/rows/rowGlow.hpp"
 #include "skinPrefs.hpp"
 
 #include <QApplication>
 #include <QDialog>
 #include <QImage>
+#include <QListView>
+#include <QStringListModel>
+#include <QStyledItemDelegate>
 #include <QMainWindow>
 #include <QPainter>
+#include <QPointer>
 #include <QPushButton>
 #include <QToolBar>
 #include <QToolButton>
@@ -162,6 +167,49 @@ int main(int argc, char** argv) {
     const int half = lightAt(0.5), quarter = lightAt(0.25);
     check(rwShadowCacheSize() == slices, "the fade reuses the one light painted fainter: no slice per eased step");
     check(full > 0 && std::abs(2 * half - full) <= 2 && std::abs(4 * quarter - full) <= 4, "…its strength the hover's share, to rounding");
+  }
+  {   // glow.css's lit rows: a rest, hover and chosen text-shadow per face, painted cached over a list's rows
+    const RetrowaveTokens night = retrowaveTokens(QColor("#7c3aed"), true), day = retrowaveTokens(QColor("#7c3aed"), false);
+    const double k = rwGlowK(night, 1);
+    const QVector<RwShadow> hover = rwRowGlow(RwRowState::HOVER, night), chosen = rwRowGlow(RwRowState::CHOSEN, night);
+    check(hover.size() == 2 && hover[0].blur == 3 && hover[1].blur == 10 * k && hover[1].color == night.a, "a hovered row: 3px + 10px of the neon");
+    check(chosen.size() == 2 && chosen[1].color == night.b, "…a chosen one in the second neon");
+    const QVector<RwShadow> rest = rwRowGlow(RwRowState::REST, night);
+    check(rest.size() == 1 && rest[0].blur == 6 * k && near(rest[0].color.alphaF(), 0.65), "…a resting one 6px at 65%");
+    check(rwRowGlow(RwRowState::HOVER, day).size() == 1 && rwRowGlow(RwRowState::HOVER, day)[0].blur == 1 &&
+              near(rwRowGlow(RwRowState::HOVER, day)[0].color.alphaF(), 0.35) && rwRowGlow(RwRowState::CHOSEN, day).size() == 1, "…and the day face's own");
+    QStringListModel words(QStringList{"Solid", "Dashed", "Dotted"});
+    QListView list;
+    list.setObjectName(QStringLiteral("searchComboList"));
+    list.setModel(&words);
+    list.resize(160, 120);
+    list.selectionModel()->select(words.index(0), QItemSelectionModel::Select);
+    QImage img(list.viewport()->size(), QImage::Format_ARGB32_Premultiplied);
+    img.fill(Qt::transparent);
+    {
+      QPainter p(&img);
+      paintRowGlows(p, list.viewport(), night);
+    }
+    const QRect row = list.visualRect(words.index(1));
+    int lit = 0;
+    for (int x = 0; x < img.width(); ++x) lit += qAlpha(img.pixel(x, row.center().y())) > 0;
+    const int inks = rwRowInkCacheSize();
+    {
+      QPainter p(&img);
+      paintRowGlows(p, list.viewport(), night);
+    }
+    check(lit > 10 && inks >= 3 && rwRowInkCacheSize() == inks, "a list's rows glow, each row's ink cached and a repaint reuses it");
+    for (int i = 0; i < 200; ++i) {
+      words.setStringList({QString::number(i)});
+      QPainter p(&img);
+      paintRowGlows(p, list.viewport(), night);
+    }
+    check(rwRowInkCacheSize() <= 96, "…the cache bounded however many rows pass");
+    const auto options = list.findChildren<QStyledItemDelegate*>(QStringLiteral("rwRowOptions"), Qt::FindDirectChildrenOnly);
+    check(options.size() == 1, "…one row-option reader per list, however many paints");
+    QPointer<QStyledItemDelegate> reader = options.value(0);
+    { QListView gone; reader->setParent(&gone); }
+    check(reader.isNull(), "…owned by its list, gone with it");
   }
   return failures ? 1 : 0;
 }

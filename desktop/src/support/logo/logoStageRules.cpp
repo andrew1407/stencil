@@ -68,18 +68,22 @@ namespace stencil::support {
   }
 
   QPointF markEdge(double size, double angle) {
-    const double c = std::cos(angle), s = std::sin(angle);
     const double half = size * logoStageConfig().markEdgeShare;
-    const double r = std::min(size * logoStageConfig().markCornerShare, half);
-    const double flat = half - r;   // half-extents of the square the corners round off
+    return boxEdge(half, half, std::min(size * logoStageConfig().markCornerShare, half), angle);
+  }
+
+  QPointF boxEdge(double halfW, double halfH, double corner, double angle) {
+    const double c = std::cos(angle), s = std::sin(angle);
+    const double r = std::min({corner, halfW, halfH});
+    const double flatW = halfW - r, flatH = halfH - r;   // half-extents of the box the corners round off
     const double ac = std::abs(c), as = std::abs(s);
     double t;
-    if (ac > 0 && (half / ac) * as <= flat) t = half / ac;        // out through a vertical side
-    else if (as > 0 && (half / as) * ac <= flat) t = half / as;   // out through a horizontal one
+    if (ac > 0 && (halfW / ac) * as <= flatH) t = halfW / ac;        // out through a vertical side
+    else if (as > 0 && (halfH / as) * ac <= flatW) t = halfH / as;   // out through a horizontal one
     else {
-      // Out through a corner: the ray meets the arc of radius r centred on (flat, flat).
-      const double k = ac * flat + as * flat;
-      t = k + std::sqrt(std::max(0.0, k * k - (2 * flat * flat - r * r)));
+      // Out through a corner: the ray meets the arc of radius r centred on (flatW, flatH).
+      const double k = ac * flatW + as * flatH;
+      t = k + std::sqrt(std::max(0.0, k * k - (flatW * flatW + flatH * flatH - r * r)));
     }
     return QPointF(c * t, s * t);
   }

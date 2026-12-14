@@ -22,6 +22,8 @@ export interface LinePainter {
 export declare const ringFor: (css: string) => '#000' | '#fff';
 /** The colour a line's points draw in: its own pointColor when set, else its stroke colour. */
 export declare const pointColorOf: (line: { color: string; pointColor?: string }) => string;
+/** The px dash pattern of a style at a thickness: STROKE_DASH scaled by max(1, thickness / unitThickness); [] for solid. */
+export declare const dashFor: (style: string, thickness: number) => readonly number[];
 export declare function drawLine(r: LinePainter, line: object, isSelected?: boolean, lineIdx?: number): void;
 export declare function drawPoint(r: LinePainter, point: { x: number; y: number }, color: string,
                                  pointSize?: number, isSelected?: boolean, highlightState?: 0 | 1 | 2): void;

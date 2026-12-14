@@ -128,6 +128,19 @@ stencil_headless_test(stencil_icondragend_headless
   LIBS stencil_gui_objs Qt6::Test
   INCLUDE_TESTS)
 
+# The drag's look per motion mode (support/drag dragOverlays, dropGlow; dust/dragDust): ring, dust or neon, still
+# without motion, and nothing left on the frame clock after a drop, Escape or a deleted source.
+stencil_headless_test(stencil_draglook_headless
+  SOURCES tests/support/drag/dragLook.headless.cpp
+  LIBS stencil_gui_objs Qt6::Test
+  INCLUDE_TESTS)
+# The shards a particle-mode drag throws (dust/dragDust over logo/logoStageCloud): out of the outline, triangles,
+# capped, a plume behind a moving ghost; and every kind of lit target wearing its mode's look.
+stencil_headless_test(stencil_dragshards_headless
+  SOURCES tests/support/drag/dragShards.headless.cpp
+  LIBS stencil_gui_objs Qt6::Test
+  INCLUDE_TESTS)
+
 # Dragging a colour swatch onto another (support/drag/colorDrag): chips and a table's swatch cells.
 stencil_headless_test(stencil_colordrag_headless
   SOURCES tests/support/drag/colorDrag.headless.cpp
@@ -144,6 +157,16 @@ stencil_headless_test(stencil_combodragpick_headless
 # What dragging a toolbar icon does (app/drag/toolbarDrags), on plain buttons over stand-in hooks.
 stencil_headless_test(stencil_toolbardrags_headless
   SOURCES tests/app/drag/toolbarDrags.headless.cpp
+  LIBS stencil_gui_objs Qt6::Test)
+
+# The − / + press and hold (app/drag/zoomPress) on plain buttons over a stand-in view and clock.
+stencil_headless_test(stencil_zoompress_headless
+  SOURCES tests/app/drag/zoomPress.headless.cpp
+  LIBS stencil_gui_objs Qt6::Test)
+
+# The zoom keys (app/drag/zoomKeys) press and hold as the buttons do, on a plain window over a stepped clock.
+stencil_headless_test(stencil_zoomkeys_headless
+  SOURCES tests/app/drag/zoomKeys.headless.cpp
   LIBS stencil_gui_objs Qt6::Test)
 
 # Which dock zone a dragged chat arms (app/meta/dockZoneRule.hpp) over common/fixtures/chat/dockZones.json.

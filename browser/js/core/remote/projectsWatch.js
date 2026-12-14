@@ -5,6 +5,7 @@ import { getProjectsBackend } from '../project/store/projectsBackend.js';
 import { PROJECT_ACTION } from '../../worker/messages.js';
 import { canvasGestureActive } from '../pointer/gesture.js';
 import { newEditor } from '../launch/openFlow.js';
+import { endDragPreview } from '../app/dragPreview.js';
 
 // Safe to swap content under the user.
 const isIdle = (app) => !app.isDrawing && !canvasGestureActive(app);
@@ -36,7 +37,7 @@ const adoptPeerSave = (app, id, since = null) => {
     }, DEFER_MS);
     return;
   }
-  if (!since || top(app) === since.step) app.storage.syncActiveFromStorage();
+  if (!since || top(app) === since.step) { endDragPreview(app); app.storage.syncActiveFromStorage(); }
 // A colour change lives in the registry meta, not the payload syncActiveFromStorage reloads.
   app.updateProjectTitle();
 };

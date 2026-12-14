@@ -4,6 +4,7 @@
 #include "../../support/motion/HoverSlide.hpp"
 #include "../../support/uiTimings.hpp"
 #include "iconSet.hpp"
+#include "../../support/motionPrefs.hpp"
 #include "../../support/skinPrefs.hpp"
 #include "../../support/skin/SkinLookStrategy.hpp"
 #include "../../support/skin/skinDefaults.hpp"
@@ -136,7 +137,9 @@ namespace stencil::gui {
         if (e->type() == QEvent::Enter) {
           auto* w = qobject_cast<QWidget*>(o);
           const QString key = w ? w->property("accentKey").toString() : QString();
-          if (!key.isEmpty()) { pending = key; timer.start(); relightAccentRows(popover, w); }   // previews once rested
+          if (key.isEmpty()) return QObject::eventFilter(o, e);
+          if (support::hoverPreview()) { pending = key; timer.start(); }   // previews once rested, unless the setting is off
+          relightAccentRows(popover, w);
         } else if (e->type() == QEvent::Leave && popover) {
           const QPoint p = popover->mapFromGlobal(QCursor::pos());
           if (!popover->rect().contains(p)) {   // truly left

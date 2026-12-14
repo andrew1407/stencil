@@ -9,6 +9,13 @@ import { registerColorSwatch } from '../../drag/colorDragSwatches.js';
 import { wireColorButton } from '../../control/reset/dblReset.js';
 // The neutral grey an uncoloured project name is painted in, not the theme accent.
 const UNSET_NAME_COLOR = '#80868f';
+// A colour dropped on the button lands as the picker's own commit; hovered by one, the project name wears it.
+const registerNameDrop = (app, colorBtn, colorInput, nameColor) => registerColorSwatch(colorBtn, {
+  read: nameColor,
+  enabled: () => app.activeProjectId != null && !app.storage.incognito,
+  apply: (value) => { colorInput.value = value; colorInput.dispatchEvent(new Event('change')); },
+  hover: (value) => ({ face: () => { previewProjectColor(app, normalizeHex(value)); return () => previewProjectColor(app, null); } }),
+});
 export function wireProjectColorButton(app) {
   // A native picker for the colour of the project NAME: a drag tries colours on the name alone, closing
   // on one stores and pushes it once; a right-click or a double-click clears it to the theme accent.
@@ -23,12 +30,7 @@ export function wireProjectColorButton(app) {
       },
     });
     const nameColor = () => normalizeHex(app.storage.store.getMeta(app.activeProjectId)?.color || '') || UNSET_NAME_COLOR;
-    // A colour dropped on the button lands as the picker's own commit.
-    registerColorSwatch(colorBtn, {
-      read: nameColor,
-      enabled: () => app.activeProjectId != null && !app.storage.incognito,
-      apply: (value) => { colorInput.value = value; colorInput.dispatchEvent(new Event('change')); },
-    });
+    registerNameDrop(app, colorBtn, colorInput, nameColor);
     const openPicker = () => {
       previewProjectColor(app, null);
       colorInput.value = nameColor();

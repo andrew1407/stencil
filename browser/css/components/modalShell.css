@@ -125,7 +125,7 @@
 }
 .vs-row label { font-weight: normal; }
 /* A caption tied to its check toggles it, so it takes the hand the box does. */
-.vs-row label[for] { cursor: pointer; user-select: none; }
+.vs-row:has(input:is([type="checkbox"], [type="radio"])) > label[for] { cursor: pointer; user-select: none; }
 .vs-row input[type="color"] { width: 46px; height: 24px; padding: 2px; cursor: pointer; }
 .vs-row input[type="number"], .vs-row select { width: 90px; }
 /* One control column, flush right, so the rows read as a table (desktop settingsDialog parity).

@@ -62,6 +62,10 @@ namespace stencil::gui {
     void refreshProjectNameButtons();   // ✓/✗ visibility + ✓ enabled state, as the field is edited
     void updateNameHover();   // is the cursor over the name group (hover-reveal ✎/🎨)
     void applyProjectNameStyle(bool editing);
+    // A saved project (local or linked), not incognito: its name takes a colour (browser projectColorButton.js enabled).
+    bool takesProjectColor() const;
+    // The name painted in `color` while a dragged colour hovers 🎨; '' paints its own again.
+    void previewProjectColor(const QString& color);
     void enterNameEdit();
     void commitProjectName();
     void cancelProjectName();
@@ -83,6 +87,7 @@ namespace stencil::gui {
     const QPointer<Notifications>& notify;
     const Settings& settings;
     Hooks h;
+    QString previewColor;   // a hovering colour drag's, over the project's own
   };
 
 }  // namespace stencil::gui

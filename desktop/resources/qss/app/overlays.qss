@@ -39,7 +39,7 @@
         background: transparent; border: 0; outline: none; font-size: 16px;
       }
       QListView#searchComboList::item {
-        color: %TEXT%; padding: 6px 9px; border-radius: 5px;
+        color: %TEXT%; padding: 6px 9px; border-radius: %ROW_RADIUS%;
       }
       /* The browser's .accent-dd-opt:hover — the neutral row-hover grey, not the accent. */
       QListView#searchComboList::item:hover { background: %BG_COORD_HOVER%; }

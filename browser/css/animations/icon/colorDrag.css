@@ -12,3 +12,17 @@
                 repeating-conic-gradient(#c8c8c8 0% 25%, #ffffff 0% 50%) 0 0 / 8px 8px;
     pointer-events: none;
 }
+/* A thickness or point size being dragged (js/ui/drag/value/numberDrag.js): the number rides in a pill. */
+.value-drag-chip {
+    position: fixed;
+    z-index: 100005;
+    min-width: 22px;
+    padding: 2px 7px;
+    border-radius: 11px;
+    background: var(--bg-container);
+    color: var(--text-main);
+    font: 600 12px/18px system-ui, sans-serif;
+    text-align: center;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35), 0 0 0 1px var(--drag-accent, var(--accent));
+    pointer-events: none;
+}

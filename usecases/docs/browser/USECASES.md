@@ -203,7 +203,7 @@ raises the dock zones: drop in one to dock the chat of that side, anywhere else 
 
 ![the Projects icon dragged out, opening its window where it lands](img/drag-icon-window.gif)
 
-Rotate, flip and **Clear All Lines** (the eraser, which then asks nothing) act only when dropped
+Rotate, flip and **Clear All Lines** (the eraser, which still asks first) act only when dropped
 on the picture: the canvas frame glows while you drag and brightens under the pointer.
 
 ![rotate dragged onto the canvas](img/drag-icon-canvas.gif)

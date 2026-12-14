@@ -34,6 +34,8 @@ const checkedInk = (el) => {
 // cannot be dusted does nothing — the state itself has already changed.
 function playCheckDust(el, on) {
   if (!el?.getBoundingClientRect || el.hasAttribute?.(NO_SWAP_ATTR)) return false;
+  // A box drawn invisible (a pill toggle's input) has no tick to show: its host's on-state is the change (user report).
+  if (typeof getComputedStyle === 'function' && getComputedStyle(el).opacity === '0') return false;
   if (neonMotion()) return checkNeon(el, on);   // traced and shot in as light (motion/control/checkNeon.js)
   const ink = checkedInk(el);
   if (!ink) return false;

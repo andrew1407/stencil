@@ -5,7 +5,6 @@
 #include "windowMotion.hpp"
 #include "../../support/genie/GenieGhost.hpp"   // support::genie::flightEase
 #include "CanvasWidget.hpp"
-#include "zoomCore.hpp"
 #include "Notifications.hpp"
 #include "OverlayScrollArea.hpp"
 #include "../../support/control/WrapRow.hpp"
@@ -19,17 +18,6 @@
 // Zoom steps, precise scroll and the overlay scrollbars; the toolbar slide, its dust and the status hint's reveal.
 
 namespace stencil::gui {
-
-  // The press step every surface takes (core/state/zoomPan.hpp; browser holdZoom.js, hotkeyActions.js).
-  void EditorView::zoomIn() {
-    const double s = hooks.canvas()->getScale();
-    hooks.setZoom(s + core::zoomStepAt(s, core::ZOOM_PRESS_STEP), true, true);
-  }
-
-  void EditorView::zoomOut() {
-    const double s = hooks.canvas()->getScale();
-    hooks.setZoom(s - core::zoomStepAt(s, core::ZOOM_PRESS_STEP), true, true);
-  }
 
   // Invisible until an actual pan/zoom, never from hovering.
   void EditorView::revealCanvasScrollbars(bool show) {

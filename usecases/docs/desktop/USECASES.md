@@ -190,7 +190,7 @@ the chat on that side, anywhere else to float it there.
 
 ![the Projects icon dragged out, opening its dialog where it lands](img/drag-icon-window.gif)
 
-Rotate, flip and **Clear All Lines** (the eraser, which then asks nothing) act only when dropped
+Rotate, flip and **Clear All Lines** (the eraser, which still asks first) act only when dropped
 on the picture. Drag **+** or **−** and the zoom follows the pointer: the farther from the button,
 the closer in or farther out. Drag **Fit to Window** and the two become targets: hold it over **+**
 to step in, over **−** to step out, and drop it back on its button to return to where you started.

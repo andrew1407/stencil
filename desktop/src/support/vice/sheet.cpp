@@ -45,7 +45,7 @@ namespace stencil::support {
     // Every base token tokens.css re-points at one of the skin's own.
     static const std::pair<const char*, QColor ViceTokens::*> ALIASES[] = {
         {"--bg-coord-table", &ViceTokens::coordTable}, {"--bg-coord-even", &ViceTokens::coordEven},
-        {"--accent-2", &ViceTokens::deep}, {"--dust-ink", &ViceTokens::ink}, {"--dust-accent", &ViceTokens::pink},
+        {"--accent-2", &ViceTokens::deep}, {"--dust-ink", &ViceTokens::ink}, {"--dust-accent", &ViceTokens::pink}, {"--drag-accent", &ViceTokens::pink},
         {"--dust-accent-alt", &ViceTokens::sky}, {"--bg-page", &ViceTokens::black}, {"--bg-container", &ViceTokens::black},
         {"--bg-controls", &ViceTokens::night}, {"--bg-coord-hover", &ViceTokens::green}, {"--bg-coord-th", &ViceTokens::black},
         {"--bg-tooltip", &ViceTokens::night}, {"--bg-tt-th", &ViceTokens::black}, {"--bg-tt-td", &ViceTokens::night},

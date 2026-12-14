@@ -1,7 +1,7 @@
 // The Lines tab's row edits: the line chip picks the line's colour through the Selected Line bar's
 // path (preview, then one undo step) and its double-click resets it to the toolbar's; the point chip
 // and a typed size edit that row's own line, the selection kept; a colour dragged onto a chip lands
-// as its pick (browser ui/panel/lines/events.js + lines/swatchPicker.js).
+// as its pick, and the value drags start here (browser ui/panel/lines/events.js + lines/swatchPicker.js).
 #include "WindowAssembly.hpp"
 #include "MainWindow.hpp"
 #include "CanvasWidget.hpp"
@@ -10,6 +10,7 @@
 #include "modalReveal.hpp"
 #include "colorDrag.hpp"
 #include <QTableWidget>
+#include <optional>
 
 namespace stencil::gui {
 
@@ -58,24 +59,39 @@ namespace stencil::gui {
                      [this](int idx, const QString& name) { w.canvas->setLineName(idx, name); });
     QObject::connect(w.selPanel, &SelectionPanel::lineHiddenToggled, &w,
                      [this](int idx, bool hidden) { w.canvas->setLineHidden(idx, hidden); });
-    // A row's chip is a colour-drag swatch: its line's or its points' own colour, which a drop sets
-    // as a pick does.
+    // A row's chip is a colour-drag swatch: its line's or its points' own colour, which a drop sets as a pick
+    // does, previewed in the chip and on the canvas; dragged onto the canvas, every line takes it.
     QTableWidget* table = w.selPanel->linesTable();
-    support::installColorDragCells(table, [this, lineAt, shown, table](int row, int column) {
+    const auto pointCell = [table](int row, int column) -> std::optional<bool> {
       const QWidget* cell = table->cellWidget(row, column);
-      const bool point = cell && cell->findChild<QWidget*>(QStringLiteral("linesPointSwatch"));
-      if (!cell || (!point && !cell->findChild<QWidget*>(QStringLiteral("linesSwatch")))) return support::ColorSwatch{};
-      const auto read = [lineAt, shown, row, point] {
+      if (cell && cell->findChild<QWidget*>(QStringLiteral("linesPointSwatch"))) return true;
+      if (cell && cell->findChild<QWidget*>(QStringLiteral("linesSwatch"))) return false;
+      return std::nullopt;
+    };
+    const auto readOf = [lineAt, shown](int row, bool point) {
+      return [lineAt, shown, row, point] {
         const core::Line* line = lineAt(row);
         return line ? shown(point ? core::pointColorOr(*line) : line->color) : QColor();
       };
-      return support::ColorSwatch{read, [this, lineAt, row, point](const QColor& c) {
-                                    if (!lineAt(row)) return;
-                                    if (point) { w.canvas->setSelectedLinePointColor(cssName(c), false, row); return; }
-                                    w.canvas->selectLineByIndex(row);
-                                    w.canvas->setSelectedLineColor(cssName(c));
-                                  }, /*alpha=*/true};
+    };
+    support::installColorDragCells(table, [this, lineAt, pointCell, readOf](int row, int column) {
+      const std::optional<bool> point = pointCell(row, column);
+      if (!point) return support::ColorSwatch{};
+      support::ColorSwatch s{readOf(row, *point), [this, lineAt, row, point = *point](const QColor& c) {
+                               if (!lineAt(row)) return;
+                               if (point) { w.canvas->setSelectedLinePointColor(cssName(c), false, row); return; }
+                               w.canvas->selectLineByIndex(row);
+                               w.canvas->setSelectedLineColor(cssName(c));
+                             }, /*alpha=*/true};
+      w.parts.toolbarBuilder.previewRowColor(s, row, *point);
+      return s;
+    }, [this, pointCell, readOf](int row, int column) {
+      const std::optional<bool> point = pointCell(row, column);
+      return point ? w.parts.toolbarBuilder.linesColorArea(*point, readOf(row, *point)) : support::ColorArea{};
     });
+    w.parts.toolbarBuilder.wireValueDrags();
+    w.parts.toolbarBuilder.wireColorDrops();
+    w.parts.toolbarBuilder.wireSelectDrags();
   }
 
 }  // namespace stencil::gui

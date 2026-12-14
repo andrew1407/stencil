@@ -25,6 +25,7 @@ namespace stencil::gui {
     QAction* blankColorAction = nullptr;
     bool editing = false;   // the field is in edit mode
     bool hover = false;     // the cursor is over the field / ✎ / 🎨 group
+    bool colorDrag = false;   // a colour drag is live: 🎨 stands shown as its target (browser html.color-dragging)
 
     // ✓/✗ only in edit mode, ✎/🎨 only out of it; the pair keeps its slots when not hovered
     // (browser `visibility: hidden`).

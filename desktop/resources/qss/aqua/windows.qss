@@ -36,7 +36,7 @@
       QPushButton#pairRemoveGuest { padding: 3px 8px; border-radius: 9px; min-width: 15px; max-width: 15px; min-height: 15px; max-height: 15px; }
       /* The rows in the field's own 13px, never the app list's page-sized 16px (browser css/aqua/menus.css). */
       QListView#searchComboList, QLabel#searchComboNoMatch { font-size: %AQ_FONT_PX%px; }
-      QListView#searchComboList::item { color: %AQ_INK%; padding: 3px 12px; border-radius: 0; }
+      QListView#searchComboList::item { color: %AQ_INK%; padding: 3px 12px; border-radius: %ROW_RADIUS%; }
       /* The current value's ✓ sits in this margin (support/aqua/AquaCheckDelegate.hpp); a swatch list has none. */
       QListView#searchComboList[aquaCheck="true"]::item { padding-left: 24px; }
       QListView#searchComboList::item:hover, QListView#searchComboList::item:selected {

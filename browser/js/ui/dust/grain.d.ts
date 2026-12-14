@@ -19,4 +19,6 @@ export declare const edgeJitter: (style: ParticleStyle, k: number, points?: numb
 export declare const edgeDipOf: (style: ParticleStyle) => number;
 export declare const edgeReachOf: (style: ParticleStyle) => number;
 export declare const edgeBaseOf: (style: ParticleStyle) => number;
-export declare const paletteCss: (stops?: number) => string[];
+/** The dust's accent pair as CSS: --dust-accent, --dust-accent-2, each falling back to the app's. */
+export declare const DUST_PAIR: readonly [string, string];
+export declare const paletteCss: (stops?: number, pair?: readonly [string, string]) => string[];

@@ -8,10 +8,14 @@ namespace stencil::core {
   constexpr double ZOOM_MAX = 32.0;   // 3200% — headroom to magnify small images/pixels
   constexpr double ZOOM_STEP = 0.1;
   constexpr double ZOOM_STEP_FAST = 0.3;
-  // One − / + press or zoom key, a double press or Shift, and one tick of a held press, on every surface.
-  constexpr double ZOOM_PRESS_STEP = 0.25;
-  constexpr double ZOOM_PRESS_STEP_BIG = 1.0;
+  // One tick of a fit drag resting on − or +, on every surface.
   constexpr double ZOOM_HOLD_STEP = 0.05;
+  // The − / + buttons and the zoom keys: a tap multiplies the zoom by ZOOM_CLICK_FACTOR (or divides), a
+  // hold by ZOOM_HOLD_RATE per second from the press on; _BIG with Shift. Browser ui/bindings/viewport/holdZoom.js.
+  constexpr double ZOOM_CLICK_FACTOR = 1.2;
+  constexpr double ZOOM_HOLD_RATE = 2.0;
+  constexpr double ZOOM_CLICK_FACTOR_BIG = 2.0;
+  constexpr double ZOOM_HOLD_RATE_BIG = 4.0;
 
   double clampScale(double scale);
   // `step` scale units as given up to 100%, times the scale above it: a step reads alike at 940% and 94%.

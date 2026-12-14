@@ -44,7 +44,7 @@ int main(int argc, char** argv) {
   check(hexa(colorToApply(wellHalfRed, wellGreen)) == "#80ff0000", "both carrying alpha, the RGBA crosses");
   check(hexa(colorToApply(rgbRed, wellGreen)) == "#40ff0000", "an RGB source keeps the target's alpha");
   check(hexa(colorToApply(wellHalfRed, rgbGreen)) == "#ffff0000", "an RGB target takes the RGB alone");
-  check(!colorToApply(rgbRed, rgbRed).isValid(), "a target already showing it takes nothing");
+  check(hexa(colorToApply(rgbRed, rgbRed)) == "#ffff0000", "a target already showing it is still one: its drop changes nothing");
   check(!colorToApply(ColorSwatch{[] { return QColor(0, 0, 0, 0); }, {}, true}, wellGreen).isValid(),
         "alpha 0 shows no colour to hand over");
   check(colorToApply(rgbRed, ColorSwatch{[] { return QColor(255, 0, 0, 0); }, {}, true}).isValid(),

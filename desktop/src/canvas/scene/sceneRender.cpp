@@ -95,6 +95,37 @@ namespace stencil::gui {
     return copy;
   }
 
+  // The step is restored on the copy exactly as an undo or redo restores it here; this history stays as it is.
+  std::shared_ptr<CanvasScene> CanvasScene::previewCopy(int step) const {
+    std::optional<core::EditorMemento> at;
+    if (step != 0) {
+      core::EditorHistory peek = history;
+      at = step < 0 ? peek.undo() : peek.redo();
+      if (!at) return nullptr;
+    }
+    std::shared_ptr<CanvasScene> copy = renderCopy();
+    copy->pageFit = pageFit;
+    copy->pageWidthCm = pageWidthCm;
+    copy->pageHeightCm = pageHeightCm;
+    copy->defColor = defColor;
+    copy->defPointColor = defPointColor;
+    copy->defThickness = defThickness;
+    copy->defPointSize = defPointSize;
+    copy->defStyle = defStyle;
+    if (at) copy->restoreMemento(std::move(*at));
+    return copy;
+  }
+
+  void CanvasScene::paintPreview(QPainter& p, double scale) const {
+    if (image.isNull()) return;
+    if (filterDirty) const_cast<CanvasScene*>(this)->rebuildFilteredImage();
+    shownPremul.draw(p, QRectF(0, 0, image.width() * scale, image.height() * scale),
+                     filteredImage.isNull() ? image : filteredImage);
+    for (int i = 0; i < static_cast<int>(lines.size()); ++i)
+      drawLineScaled(p, lines[i], i, scale, /*highlight=*/false, /*live=*/nullptr);
+    drawLineScaled(p, currentLine, -1, scale, /*highlight=*/false, /*live=*/nullptr);
+  }
+
   QString CanvasScene::imageBaseName() const {
     if (imagePath.isEmpty()) return QStringLiteral("image");
     return QFileInfo(imagePath).completeBaseName();

@@ -6,6 +6,8 @@
 
 #include <QCheckBox>
 #include <QLabel>
+#include <QPointer>
+#include <QTimer>
 #include <QToolButton>
 
 // MainWindow's toolbar assembly: the third row and the style/formula wiring.
@@ -19,6 +21,32 @@ namespace stencil::gui {
       l->setObjectName(QStringLiteral("zoomPctLabel"));
       return l;
     }
+
+    // The zoom field stands as tall as the Thickness field in every skin, re-read on a skin swap (browser #zoom-input
+    // takes the shared input face, user report): a combo's own height runs a few px short of a spin box's.
+    class ZoomFieldHeight : public QObject {
+     public:
+      ZoomFieldHeight(QWidget* field, QWidget* like) : QObject(field), field(field), like(like) {
+        like->installEventFilter(this);
+        field->installEventFilter(this);   // a sheet's min-height lands on its own polish: fitted after it
+        fit();
+      }
+
+     protected:
+      bool eventFilter(QObject* obj, QEvent* ev) override {
+        const QEvent::Type t = ev->type();
+        if (t == QEvent::StyleChange || t == QEvent::FontChange || t == QEvent::Polish || (obj == like && t == QEvent::Resize))
+          QTimer::singleShot(0, this, [this] { fit(); });
+        return QObject::eventFilter(obj, ev);
+      }
+
+     private:
+      void fit() {
+        if (like) field->setFixedHeight(like->isVisible() ? like->height() : like->sizeHint().height());
+      }
+      QWidget* field;
+      QPointer<QWidget> like;
+    };
   }  // namespace
 
   void ToolbarBuilder::buildPageFormulaToolbar() {
@@ -35,6 +63,7 @@ namespace stencil::gui {
     // actions the View menu and Alt+↑/↓ drive.
     addWrapped(row,
         makeToolSection("Zoom", { hooks.acts->zoomOut, hooks.acts->zoomIn }, { hooks.zoom(), zoomPctLabel(&w) }, { hooks.tools->zoomFitBtn }));
+    if (hooks.tools->lineThickness) new ZoomFieldHeight(hooks.zoom(), hooks.tools->lineThickness);
     addWrappedSeparator(row);
     // Built before the section so they can go inside it, or they centre on the toolbar's full
     // height and lose the row's baseline.

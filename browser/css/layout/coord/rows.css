@@ -72,7 +72,20 @@
     outline: none;
 }
 .coord-px-input:focus, .lines-num-input:focus, .lines-name-input:focus { box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 35%, transparent); }
+/* Sized inside the cell's own line box (the 6px outside cancels the 6px of height it adds), so the row
+   never grows; the tag and td lift it over shell.css's input[type] padding, 8px 12px at 14px. */
+td > input:is(.coord-px-input, .lines-num-input, .lines-name-input) {
+    height: calc(1lh + 6px);
+    margin: -3px 0;
+    padding: 0 3px;
+    font-size: inherit;
+    line-height: inherit;
+    border-width: 1px;
+    vertical-align: top;
+}
+td > input.coord-px-input { width: 0; min-width: 100%; box-sizing: border-box; }
 .lines-num-input { width: 100%; box-sizing: border-box; -moz-appearance: textfield; }
+td > input.lines-num-input { padding: 0 1px; }
 .lines-name-input { width: 100%; box-sizing: border-box; }
 .lines-num-input::-webkit-inner-spin-button,
 .lines-num-input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }

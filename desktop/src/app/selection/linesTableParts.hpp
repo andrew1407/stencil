@@ -38,6 +38,17 @@ namespace stencil::gui {
       this->rim = rim;
       update();
     }
+    // A dragged colour shown in place, the face along with the rim where it showed the stroke; invalid puts
+    // the row's own colours back.
+    void showColor(const QColor& c) {
+      if (!c.isValid()) {
+        if (std::exchange(kept, false)) setColors(keptFace, keptRim);
+        return;
+      }
+      if (!std::exchange(kept, true)) keptFace = face, keptRim = rim;
+      if (round) return setColors(c, keptRim);
+      setColors(keptFace == keptRim ? c : keptFace, c);
+    }
 
    protected:
     void paintEvent(QPaintEvent*) override {
@@ -56,6 +67,8 @@ namespace stencil::gui {
     bool round;
     QColor face;
     QColor rim;
+    bool kept = false;   // showColor holds the row's own colours below
+    QColor keptFace, keptRim;
   };
 
   // A row's eye (browser .lines-eye): the eye glyph, muted while its line shows and in the accent,
@@ -169,7 +182,6 @@ namespace stencil::gui {
       auto* spin = new ExprSpinBox(parent);
       spin->setRange(thick ? limits.thickMin : limits.pointMin, thick ? limits.thickMax : limits.pointMax);
       spin->setButtonSymbols(QAbstractSpinBox::NoButtons);
-      spin->setFrame(false);
       return spin;
     }
 

@@ -10,4 +10,9 @@ export declare const wireTriggerMenu: (trigger: HTMLElement, opts: {
   openFull: (api: { menu: HTMLUListElement; openPopover: () => void; close: () => void }) => void;
   scrollbar?: boolean;
   eagerClick?: boolean;
-}) => { menu: HTMLUListElement; close: () => void };
+}) => {
+  menu: HTMLUListElement;
+  close: () => void;
+  /** Opens the same list with its top-left corner on `point` (viewport px), grown out of it. */
+  openAt: (point: { x: number; y: number }) => void;
+};

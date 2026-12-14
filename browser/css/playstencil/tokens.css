@@ -53,6 +53,7 @@
     --dust-ink:         var(--ps-ink);
     --dust-accent:      var(--ps-ink);
     --dust-accent-alt:  var(--ps-hi);
+    --drag-accent:      var(--ps-ink);    /* a drag lit white, as the chosen thing: the ground is the accent's own hue */
     --bg-page:          var(--ps-mid);
     --bg-container:     transparent;
     --bg-controls:      transparent;

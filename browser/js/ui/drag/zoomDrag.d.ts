@@ -1,6 +1,7 @@
 import type { IconDragHandle, IconDragHooks } from './iconDrag.js';
 import type { HoldZoom } from '../bindings/viewport/holdZoom.js';
 import type { ZoomPan } from '../../core/zoom/pan.js';
+import type { DragPreview } from '../../core/app/dragPreview.js';
 
 /** k in z0·e^(±k·d): 300 px of drag spans ×8 or ÷8. */
 export declare const ZOOM_DRAG_K: number;
@@ -38,6 +39,9 @@ export declare function fitDragHooks(opts: {
   zp: ZoomPan;
   zoomIn: Element | null;
   zoomOut: Element | null;
+  /** The canvas frame, resolved as the drag starts: over it the fit previews. */
+  frame?(): Element | null;
+  preview?: DragPreview | null;
   stepper?: FitStepper;
 }): Required<IconDragHooks>;
 
@@ -46,5 +50,6 @@ export declare function wireZoomDrag(
 ): IconDragHandle | null;
 
 export declare function wireFitDrag(
-  btn: HTMLElement | null, zp: ZoomPan, buttons: { zoomIn: Element | null; zoomOut: Element | null },
+  btn: HTMLElement | null, zp: ZoomPan,
+  buttons: { zoomIn: Element | null; zoomOut: Element | null; frame?(): Element | null; preview?: DragPreview | null },
 ): IconDragHandle | null;

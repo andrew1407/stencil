@@ -23,6 +23,9 @@
 #project-color-btn, #project-name-copy-btn { visibility: hidden; }
 .project-name-field.name-hover #project-color-btn,
 .project-name-field.name-hover #project-name-copy-btn { visibility: visible; }
+/* A dragged colour (js/ui/drag/colorDrag.js) shows the project colour as a drop target: a drop paints the name. */
+/* `!important` over the id-level hover-only rules above (#project-color-btn). */
+html.color-dragging .color-drag-reveal { visibility: visible !important; }
 /* ✎ and 🎨: the toolbar's own filled squares (user decision; desktop twin:
    QToolButton[nameAffordance="true"]). */
 .name-edit-btn {

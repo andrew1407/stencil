@@ -8,7 +8,6 @@ import { flipSelectedLine, rotateSelectedLineQuarter } from '../../../core/draw/
 import { removePoint, removeSelectedLines } from '../../../core/line/editOps.js';
 import { canvasMouseMove } from '../../../core/pointer/hoverController.js';
 import { confirmCloseProject } from '../../projects/closeProject.js';
-import { ZOOM_PRESS_STEP, ZOOM_PRESS_STEP_BIG } from '../../../core/zoom/pan.js';
 import { WINDOWS } from '../../../console/api/windowsApi.js';
 import { gateOff } from '../../control/state.js';
 import { dropSelectionOnEscape } from './escapeFirst.js';
@@ -16,7 +15,7 @@ import { revealAwayChat } from '../../fullscreen/zones.js';
 // Every hotkey id the editor answers to, as one table of actions — plus the two sets
 // the dispatcher consults: which are edits (inert while comparing) and which act on
 // the selection. The keydown loop above is the only caller.
-export function hotkeyActions(app) {
+export function hotkeyActions(app, zoomKeys = null) {
   const clickIfActive = id => {
     const el = document.getElementById(id);
     if (!el || gateOff(app, id, el.disabled)) return;
@@ -67,10 +66,10 @@ export function hotkeyActions(app) {
     toggleControls: () => { const b = document.getElementById('toggle-controls');   if (b) b.click(); },
     togglePointsList: () => { const b = document.getElementById('toggle-coord-panel'); if (b) b.click(); },
     fullscreen: () => app.toggleFullscreen?.('screen'), fullscreenWindow: () => app.toggleFullscreen?.('window'),
-    zoomIn: () => app.zoomPan.stepZoom(+1, ZOOM_PRESS_STEP),
-    zoomOut: () => app.zoomPan.stepZoom(-1, ZOOM_PRESS_STEP),
-    zoomInBig: () => app.zoomPan.stepZoom(+1, ZOOM_PRESS_STEP_BIG),
-    zoomOutBig: () => app.zoomPan.stepZoom(-1, ZOOM_PRESS_STEP_BIG),
+    zoomIn: (e) => zoomKeys?.key(e, +1),
+    zoomOut: (e) => zoomKeys?.key(e, -1),
+    zoomInBig: (e) => zoomKeys?.key(e, +1, true),
+    zoomOutBig: (e) => zoomKeys?.key(e, -1, true),
     // With a line selected Alt+R arms the line-rotate chord (Alt+R+←/→, wireArrowPan), so it must
     // not also spin the image. Alt+Shift+R is unaffected by the chord.
     rotateImageLeft: () => { if (app.image && selectedIndices(app).length === 0) app.imageModel.rotateImage(-1); },

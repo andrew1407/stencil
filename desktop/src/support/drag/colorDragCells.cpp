@@ -11,6 +11,13 @@ namespace stencil::support {
   using namespace colorDragParts;
 
   namespace {
+    std::function<ColorArea(const Spot&)> cellArea(QWidget* port) {
+      return [port](const Spot& s) {
+        const Cells cells = tables().value(port);
+        return cells.areaAt && s.row >= 0 ? cells.areaAt(s.row, s.column) : ColorArea{};
+      };
+    }
+
     // A button in a cell takes the presses the viewport never sees: each drags its own cell.
     class CellChips : public QObject {
      public:
@@ -22,7 +29,7 @@ namespace stencil::support {
           installIconDrag(b, colorHooks([view = table.data(), port = table->viewport(), b] {
             const QModelIndex idx = view->indexAt(b->mapTo(port, b->rect().center()));
             return cellSpot(tables().value(port), idx.row(), idx.column());
-          }, b));
+          }, b, cellArea(table->viewport())));
       }
 
      protected:
@@ -37,13 +44,14 @@ namespace stencil::support {
     };
   }  // namespace
 
-  void installColorDragCells(QTableWidget* table, std::function<ColorSwatch(int row, int column)> at) {
+  void installColorDragCells(QTableWidget* table, std::function<ColorSwatch(int row, int column)> at,
+                             std::function<ColorArea(int row, int column)> areaAt) {
     if (!table) return;
     QWidget* port = table->viewport();
-    tables().insert(port, Cells{table, std::move(at)});
+    tables().insert(port, Cells{table, std::move(at), std::move(areaAt)});
     QObject::connect(port, &QObject::destroyed, [port] { tables().remove(port); });
     auto pressed = std::make_shared<std::optional<Spot>>();
-    IconDragHooks h = colorHooks([pressed] { return *pressed; }, port);
+    IconDragHooks h = colorHooks([pressed] { return *pressed; }, port, cellArea(port));
     h.grab = [table, port, pressed](const QPoint& global) {
       const QModelIndex idx = table->indexAt(port->mapFromGlobal(global));
       *pressed = cellSpot(tables().value(port), idx.row(), idx.column());

@@ -8,6 +8,7 @@
 #include "../skin/skinFont.hpp"
 #include "../skinPrefs.hpp"
 #include "../tip/SnappyTooltipStyle.hpp"
+#include <cstring>
 
 namespace stencil::support {
 
@@ -20,7 +21,11 @@ namespace stencil::support {
       QSize attachRemoveSize() const override { return QSize(18, 16); }
       QMargins chatHeaderPad() const override { return QMargins(8, 3, 4, 3); }   // chat.css .chat-header 3px 4px 3px 8px
       std::optional<stencil::gui::Palette> palette(bool dark) const override { return webcorePalette(dark); }
-      QColor token(const char*, bool) const override { return QColor(); }   // its sheet restyles each token's users itself
+      // Its sheet restyles each token's users itself; a drag glows in the chosen colour (--wc-focus), not the navy.
+      QColor token(const char* css, bool dark) const override {
+        if (std::strcmp(css, "--drag-accent")) return QColor();
+        return skinAccent().isValid() ? skinAccent() : webcoreToken("--wc-focus", dark);
+      }
       QColor ink(Ink which, bool dark) const override { return which == Ink::HOT_ROW_WORDS ? webcoreToken("--wc-on-select", dark) : QColor(); }
       // menus.css .is-danger: Remove in the menu's ink; hovered, the navy bar every row takes.
       DangerRowLook dangerRowLook() const override {

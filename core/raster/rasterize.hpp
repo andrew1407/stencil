@@ -9,11 +9,17 @@
 // geometry, no glyphs; "transparent" or unparseable colours are skipped.
 namespace stencil::core {
 
-  // One dash cycle in px along the path, whatever the thickness (canvas setLineDash). Twin:
+  // One dash cycle in px along the path at up to DASH_UNIT_THICKNESS (canvas setLineDash). Twin:
   // STROKE_DASH in common/config/constants.json, drift-tested in rasterize.test.cpp.
+  inline constexpr double DASH_UNIT_THICKNESS = 2.0;
   struct DashPattern {
     double on;
     double off;
+    // Scaled by max(1, thickness / unit) so round caps never close the gaps (render.js dashFor).
+    constexpr DashPattern scaledFor(double thickness) const {
+      const double k = thickness > DASH_UNIT_THICKNESS ? thickness / DASH_UNIT_THICKNESS : 1.0;
+      return {on * k, off * k};
+    }
   };
   inline constexpr DashPattern DASHED{10.0, 5.0};
   inline constexpr DashPattern DOTTED{2.0, 5.0};

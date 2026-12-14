@@ -1,10 +1,10 @@
 // Dragging a colour swatch onto another (js/ui/drag/colorDrag.js): the chip and the glow while it is
 // live, a drop handing the colour over through the target's own change path, and the drops that do
-// nothing — the source itself, a non-swatch, a swatch that already shows the colour.
+// nothing — the source itself, a non-swatch, a swatch that already shows the colour (lit like any other).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { installMenuDom } from '../../helpers/menuDom.js';
-import { colorDragHooks, wireColorDrag } from '../../../js/ui/drag/colorDrag.js';
+import { colorDragHooks, wireColorDrag, DRAGGING_CLASS } from '../../../js/ui/drag/colorDrag.js';
 import { TARGET_CLASS, TARGET_OVER_CLASS } from '../../../js/ui/drag/iconDrag.js';
 
 const rig = (t) => {
@@ -28,16 +28,20 @@ const rig = (t) => {
 const glow = (el) => (el.classList.contains(TARGET_OVER_CLASS) ? 'over' : el.classList.contains(TARGET_CLASS) ? 'on' : '');
 
 test('a drag lifts a chip of the colour and lights every other swatch, the hovered one brighter', (t) => {
-  const { $, chips, chipFor } = rig(t);
+  const { $, chips, chipFor, changes } = rig(t);
   const h = colorDragHooks($('line-color'), { chipFor });
   assert.equal(h.start({ x: 10, y: 20 }), true);
   assert.equal(chips[0].color, '#ff0000');
   assert.deepEqual(chips[0].at, [10, 20]);
-  assert.deepEqual([glow($('line-color')), glow($('sel-color')), glow($('point-color'))], ['', 'on', 'on']);
+  assert.deepEqual([glow($('line-color')), glow($('sel-color')), glow($('point-color'))], ['', 'on', 'on'], 'a swatch already that colour lights too');
   h.move({ x: 40, y: 50, target: $('sel-color') });
   assert.equal(glow($('sel-color')), 'over');
   h.move({ x: 60, y: 50, target: $('plain') });
   assert.equal(glow($('sel-color')), 'on', 'leaving a target dims it back');
+  h.move({ x: 70, y: 50, target: $('point-color') });
+  assert.equal(glow($('point-color')), 'over');
+  assert.equal($('point-color').value, '#ff0000', 'hovering the colour it already shows changes nothing');
+  assert.deepEqual(changes, []);
   h.cancel();
   assert.equal(chips[0].gone, true);
   assert.deepEqual([glow($('sel-color')), glow($('point-color'))], ['', '']);
@@ -92,4 +96,17 @@ test('a swatch is wired as a drag source on its first press, once; other presses
   press($('sel-color'));
   press($('sel-color'));
   assert.equal($('sel-color').listeners('pointerdown').length, 1);
+});
+
+test('while a colour rides the pointer the page shows its hover-only swatches (the project colour), and after', (t) => {
+  const { doc, $, chipFor } = rig(t);
+  const root = doc.documentElement;
+  const h = colorDragHooks($('line-color'), { chipFor });
+  h.start({ x: 0, y: 0 });
+  assert.equal(root.classList.contains(DRAGGING_CLASS), true, 'shown for the drag');
+  h.cancel();
+  assert.equal(root.classList.contains(DRAGGING_CLASS), false, 'a cancel hides them again');
+  h.start({ x: 0, y: 0 });
+  h.drop({ x: 5, y: 5, target: $('sel-color') });
+  assert.equal(root.classList.contains(DRAGGING_CLASS), false, 'and so does a drop');
 });

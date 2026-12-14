@@ -99,6 +99,7 @@ namespace stencil::gui {
       if (key == "particles" || key == "neon" || key == "transition" || key == "none") s.drawingAnimations = key;
     }
     s.multiWindow = o.value("multiWindow").toBool(s.multiWindow);
+    s.hoverPreview = o.value("hoverPreview").toBool(s.hoverPreview);
     s.fsEdgeReveal = o.value("fsEdgeReveal").toBool(s.fsEdgeReveal);
     s.toolbarLayout = o.value("toolbarLayout").toString(s.toolbarLayout);
     s.motionMode = o.value("motionMode").toString(s.motionMode);
@@ -168,6 +169,7 @@ namespace stencil::gui {
     o["holdDrawDelay"] = s.holdDrawDelay;
     o["drawingAnimations"] = s.drawingAnimations;
     o["multiWindow"] = s.multiWindow;
+    o["hoverPreview"] = s.hoverPreview;
     o["fsEdgeReveal"] = s.fsEdgeReveal;
     o["toolbarLayout"] = s.toolbarLayout;
     o["motionMode"] = s.motionMode;

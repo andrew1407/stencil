@@ -68,7 +68,7 @@ namespace stencil::gui {
     for (const auto& [w, v] : std::initializer_list<std::pair<QWidget*, QVariant>>{
              {theme, look.theme}, {accent, look.accent},
              {style, d.defaultStyle}, {drawAnim, look.drawing},
-             {multiWindow, d.multiWindow},
+             {multiWindow, d.multiWindow}, {hoverPreview, d.hoverPreview},
              {motionMode, look.motionMode},
              {notifyChannel, QString(DEF_NOTIFY_CHANNEL)}, {thickness, d.defaultThickness},
              {pointSize, d.defaultPointSize}, {holdDelay, d.holdDrawDelay}})

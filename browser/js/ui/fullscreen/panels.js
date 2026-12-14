@@ -153,7 +153,8 @@ export const makeFsPanel = ({ panel, dock, inMs, dust, before = () => {}, after 
   return { show, hide, pause, keep: pause, adopt, settle, forget, isShown: () => shown, el: panel, ms: inMs, setFlight: (fn) => { flight = fn; } };
 };
 
-// A list or a popover the strip opened is still up (control/dropdownMenu.js portals, modal/shell.js popovers).
+// A list or a popover the strip or the list opened is still up (control/dropdownMenu.js portals, modal/shell.js
+// popovers). Desktop twin: FullscreenMode::fsHoverTick, held while a popup is up.
 const stripOpened = (strip) => [...document.querySelectorAll?.('body > .dd-portal') ?? []]
   .some((m) => !m.hidden && strip.contains?.(m.__ddTrigger)) || anyPopoverOpen();
 
@@ -163,7 +164,7 @@ export const createFsPanels = ({ fsControlsPanel, fsPointsPanel, dust = panelDus
     before: (revealing) => { placeSelectionOverlay(fsControlsPanel, revealing); if (!revealing) aimListsUp(fsControlsPanel); },
     after: () => setTimeout(syncFsTriggers, motionMs(SELECTION_TOP_MS)),   // …again once the overlay has landed
   });
-  const points = makeFsPanel({ panel: fsPointsPanel, dock: 'right', inMs: POINTS_DUST_IN_MS, dust });
+  const points = makeFsPanel({ panel: fsPointsPanel, dock: 'right', inMs: POINTS_DUST_IN_MS, dust, holds: () => stripOpened(fsPointsPanel) });
   const reset = () => { controls.settle(); points.settle(); syncFsTriggers(); };
   // The overlay under the revealed strip keeps the strip up as the strip itself does: the band spans neither (triggers.js).
   const fsSel = document.getElementById?.('fs-selection-panel');

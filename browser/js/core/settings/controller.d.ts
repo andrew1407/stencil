@@ -17,8 +17,8 @@ export declare class SettingsController {
   filterSteps: FilterSteps;
   /** Registry-driven setter (registry.js SETTINGS); throws on an unknown key. */
   set(key: string, value: unknown, opts?: SetOptions): void;
-  /** Live-apply a setting's VISUAL effect without committing it (dropdown hover preview). */
-  preview(key: string, value: unknown): void;
+  /** Live-apply a setting's VISUAL effect without committing it (dropdown hover preview); `shown` mirrors it on its controls. */
+  preview(key: string, value: unknown, opts?: { shown?: boolean }): void;
   setColor(v: string, opts?: SetOptions): void;
   setPointColor(v: string, opts?: SetOptions): void;
   setThickness(n: number | string, opts?: SetOptions): void;
@@ -50,6 +50,6 @@ export declare class SettingsController {
   setFormula(axis: 'x' | 'y', expr: string | null | undefined): void;
   setTooltipOption(key: TooltipOptionKey, on: boolean): void;
   /** App-wide motion preference (ui/motion/motionPrefs.js); throws on an unknown key or mode. */
-  setMotion(key: 'mode' | 'drawing' | 'multiWindow' | 'speed', value: unknown): MotionPrefs;
+  setMotion(key: 'mode' | 'drawing' | 'multiWindow' | 'hoverPreview' | 'speed', value: unknown): MotionPrefs;
   setVisualColor(key: VisualColorKey, value: string, opts?: { persist?: boolean }): void;
 }

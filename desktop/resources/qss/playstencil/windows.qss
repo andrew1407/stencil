@@ -35,8 +35,8 @@
         background: %PS_MENU%; color: %PS_INK%; border: 1px solid %PS_RULE_HI%; selection-background-color: %PS_LIT_FLAT%; selection-color: %PS_INK%;
       }
       QListView#searchComboList::item { border: 0; }
-      QListView#searchComboList::item:hover { background: %PS_ROW_HOT%; color: %PS_INK%; border-radius: 6px; }
-      QListView#searchComboList::item:selected { background: %PS_LIT%; color: %PS_INK%; border-radius: 6px; }
+      QListView#searchComboList::item:hover { background: %PS_ROW_HOT%; color: %PS_INK%; border-radius: %ROW_RADIUS%; }
+      QListView#searchComboList::item:selected { background: %PS_LIT%; color: %PS_INK%; border-radius: %ROW_RADIUS%; }
       QToolTip, QFrame#stencilAppTooltip { background: %PS_MENU%; color: %PS_INK%; border: 1px solid %PS_RULE_HI%; border-radius: 8px; }
       QLabel#stencilAppTooltipBody { color: %PS_INK%; font-family: %PS_FACE%; }
       QStatusBar { background: %PS_DEEP%; color: %PS_INK%; border-top: 1px solid %PS_RULE%; }

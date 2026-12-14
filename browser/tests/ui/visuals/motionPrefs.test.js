@@ -29,14 +29,14 @@ test('the defaults are "everything moves, made of particles"', () => {
   assert.deepEqual(MOTION_MODES, ['particles', 'water', 'fire', 'neon', 'slide', 'transition', 'none']);
   assert.deepEqual(PARTICLE_MODES, ['particles', 'water', 'fire']);
   assert.equal(DEFAULT_MOTION_MODE, 'particles');
-  assert.deepEqual(motionPrefs(), { mode: 'particles', drawing: 'particles', multiWindow: false, speed: 0.37, consoleSpeed: 0.27 });
+  assert.deepEqual(motionPrefs(), { mode: 'particles', drawing: 'particles', multiWindow: false, hoverPreview: true, speed: 0.37, consoleSpeed: 0.27 });
   // The dropdown offers every mode, in this order, and nothing else.
   assert.deepEqual(MOTION_MODE_LABELS.map(([k]) => k), MOTION_MODES);
 });
 
 // Water and fire are particles too: the same gate, a different style on the grains.
 test('water and fire fly particles like dust, each wearing its own style', () => {
-  setMotionPrefs({ mode: 'particles', drawing: 'particles', multiWindow: false, speed: 0.37, consoleSpeed: 0.27 });
+  setMotionPrefs({ mode: 'particles', drawing: 'particles', multiWindow: false, hoverPreview: true, speed: 0.37, consoleSpeed: 0.27 });
   assert.equal(particleStyle(), 'dust');
   setMotionPrefs({ mode: 'water' });
   assert.equal(dustEnabled(), true, 'water: the clouds still fly');
@@ -46,7 +46,7 @@ test('water and fire fly particles like dust, each wearing its own style', () =>
   setMotionPrefs({ mode: 'fire' });
   assert.equal(dustEnabled(), true);
   assert.equal(particleStyle(), 'fire');
-  assert.deepEqual(reloadMotionPrefs(), { mode: 'fire', drawing: 'particles', multiWindow: false, speed: 0.37, consoleSpeed: 0.27 }, 'persists like any mode');
+  assert.deepEqual(reloadMotionPrefs(), { mode: 'fire', drawing: 'particles', multiWindow: false, hoverPreview: true, speed: 0.37, consoleSpeed: 0.27 }, 'persists like any mode');
   setMotionPrefs({ mode: 'slide' });
   assert.equal(particleStyle(), null, 'no particles, no style');
   setMotionPrefs({ mode: 'particles' });
@@ -61,9 +61,9 @@ test('an unknown, missing or junk mode reads as the default — never as "off"',
   assert.equal(normalizeMotionMode('sparkles'), 'particles');
   assert.equal(normalizeMotionMode(undefined), 'particles');
   store.set(MOTION_STORAGE_KEY, '{ not json');
-  assert.deepEqual(reloadMotionPrefs(), { mode: 'particles', drawing: 'particles', multiWindow: false, speed: 0.37, consoleSpeed: 0.27 });
+  assert.deepEqual(reloadMotionPrefs(), { mode: 'particles', drawing: 'particles', multiWindow: false, hoverPreview: true, speed: 0.37, consoleSpeed: 0.27 });
   store.set(MOTION_STORAGE_KEY, JSON.stringify({ mode: 'nope', drawing: 0 }));
-  assert.deepEqual(reloadMotionPrefs(), { mode: 'particles', drawing: 'none', multiWindow: false, speed: 0.37, consoleSpeed: 0.27 });
+  assert.deepEqual(reloadMotionPrefs(), { mode: 'particles', drawing: 'none', multiWindow: false, hoverPreview: true, speed: 0.37, consoleSpeed: 0.27 });
   store.delete(MOTION_STORAGE_KEY);
   reloadMotionPrefs();
 });
@@ -72,20 +72,20 @@ test('a change persists, restamps <html data-motion> and announces itself', () =
   events.length = 0;
   setMotionPrefs({ mode: 'slide' });
   assert.equal(motionMode(), 'slide');
-  assert.deepEqual(JSON.parse(store.get(MOTION_STORAGE_KEY)), { mode: 'slide', drawing: 'particles', multiWindow: false, speed: 0.37, consoleSpeed: 0.27 });
+  assert.deepEqual(JSON.parse(store.get(MOTION_STORAGE_KEY)), { mode: 'slide', drawing: 'particles', multiWindow: false, hoverPreview: true, speed: 0.37, consoleSpeed: 0.27 });
   assert.equal(doc.documentElement.attrs.get('data-motion'), 'slide');
   assert.equal(events.at(-1).type, MOTION_EVENT);
-  assert.deepEqual(events.at(-1).detail, { mode: 'slide', drawing: 'particles', multiWindow: false, speed: 0.37, consoleSpeed: 0.27 });
+  assert.deepEqual(events.at(-1).detail, { mode: 'slide', drawing: 'particles', multiWindow: false, hoverPreview: true, speed: 0.37, consoleSpeed: 0.27 });
   // A patch touches only what it names.
   setMotionPrefs({ drawing: 'none' });
-  assert.deepEqual(motionPrefs(), { mode: 'slide', drawing: 'none', multiWindow: false, speed: 0.37, consoleSpeed: 0.27 });
+  assert.deepEqual(motionPrefs(), { mode: 'slide', drawing: 'none', multiWindow: false, hoverPreview: true, speed: 0.37, consoleSpeed: 0.27 });
   // …and a fresh load reads back exactly what was written.
-  assert.deepEqual(reloadMotionPrefs(), { mode: 'slide', drawing: 'none', multiWindow: false, speed: 0.37, consoleSpeed: 0.27 });
+  assert.deepEqual(reloadMotionPrefs(), { mode: 'slide', drawing: 'none', multiWindow: false, hoverPreview: true, speed: 0.37, consoleSpeed: 0.27 });
 });
 
 // The truth table every helper in the app leans on.
 test('particles / slide / none each answer the two gates differently', () => {
-  setMotionPrefs({ mode: 'particles', drawing: 'particles', multiWindow: false, speed: 0.37, consoleSpeed: 0.27 });
+  setMotionPrefs({ mode: 'particles', drawing: 'particles', multiWindow: false, hoverPreview: true, speed: 0.37, consoleSpeed: 0.27 });
   assert.equal(motionReduced(), false);
   assert.equal(dustEnabled(), true, 'particles: dust flies');
   assert.equal(drawMotionEnabled(), true);
@@ -102,7 +102,7 @@ test('particles / slide / none each answer the two gates differently', () => {
 });
 
 test('the drawing switch is independent of the interface mode', () => {
-  setMotionPrefs({ mode: 'particles', drawing: 'none', multiWindow: false, speed: 0.37, consoleSpeed: 0.27 });
+  setMotionPrefs({ mode: 'particles', drawing: 'none', multiWindow: false, hoverPreview: true, speed: 0.37, consoleSpeed: 0.27 });
   assert.equal(drawingAnimations(), 'none');
   assert.equal(drawMotionEnabled(), false, 'the canvas is still');
   assert.equal(dustEnabled(), true, 'while the windows still form out of dust');
@@ -110,7 +110,7 @@ test('the drawing switch is independent of the interface mode', () => {
 
 // The OS preference is never overridden by ours: reduce means reduce, whatever is stored.
 test('prefers-reduced-motion wins over any stored mode', () => {
-  setMotionPrefs({ mode: 'particles', drawing: 'particles', multiWindow: false, speed: 0.37, consoleSpeed: 0.27 });
+  setMotionPrefs({ mode: 'particles', drawing: 'particles', multiWindow: false, hoverPreview: true, speed: 0.37, consoleSpeed: 0.27 });
   reduced = true;
   assert.equal(motionReduced(), true);
   assert.equal(dustEnabled(), false);
@@ -123,9 +123,9 @@ test('prefers-reduced-motion wins over any stored mode', () => {
 // store never does, and the user's next choice lifts it whole.
 test('a session override is read everywhere, written nowhere, and lifted by the next choice', () => {
   const { setMotionOverride, motionOverridden } = prefs;
-  setMotionPrefs({ mode: 'water', drawing: 'particles', multiWindow: false, speed: 0.37, consoleSpeed: 0.27 });
+  setMotionPrefs({ mode: 'water', drawing: 'particles', multiWindow: false, hoverPreview: true, speed: 0.37, consoleSpeed: 0.27 });
   const stored = store.get(MOTION_STORAGE_KEY);
-  setMotionOverride({ mode: 'none', drawing: 'none', multiWindow: false, speed: 0.37, consoleSpeed: 0.27 });
+  setMotionOverride({ mode: 'none', drawing: 'none', multiWindow: false, hoverPreview: true, speed: 0.37, consoleSpeed: 0.27 });
   assert.equal(motionOverridden(), true);
   assert.equal(motionReduced(), true);
   assert.equal(drawMotionEnabled(), false);
@@ -138,8 +138,8 @@ test('a session override is read everywhere, written nowhere, and lifted by the 
   setMotionOverride({ mode: 'none' });
   setMotionPrefs({ drawing: 'none' });
   assert.equal(motionMode(), 'water', 'a choice of any switch lifts the whole override');
-  assert.deepEqual(JSON.parse(store.get(MOTION_STORAGE_KEY)), { mode: 'water', drawing: 'none', multiWindow: false, speed: 0.37, consoleSpeed: 0.27 });
-  setMotionPrefs({ mode: 'particles', drawing: 'particles', multiWindow: false, speed: 0.37, consoleSpeed: 0.27 });
+  assert.deepEqual(JSON.parse(store.get(MOTION_STORAGE_KEY)), { mode: 'water', drawing: 'none', multiWindow: false, hoverPreview: true, speed: 0.37, consoleSpeed: 0.27 });
+  setMotionPrefs({ mode: 'particles', drawing: 'particles', multiWindow: false, hoverPreview: true, speed: 0.37, consoleSpeed: 0.27 });
 });
 
 // The dim and blur behind a window belong to one-at-a-time windows: Multiple windows alone decides them.
@@ -155,7 +155,7 @@ test('the backdrop follows Multiple windows, and an old stored backdrop flag is 
 });
 
 test('a stored console speed is the user\'s, 0.5 included', () => {
-  store.set(MOTION_STORAGE_KEY, JSON.stringify({ mode: 'particles', drawing: 'particles', multiWindow: false, speed: 0.37, consoleSpeed: 0.5 }));
+  store.set(MOTION_STORAGE_KEY, JSON.stringify({ mode: 'particles', drawing: 'particles', multiWindow: false, hoverPreview: true, speed: 0.37, consoleSpeed: 0.5 }));
   assert.equal(reloadMotionPrefs().consoleSpeed, 0.5);
   store.set(MOTION_STORAGE_KEY, JSON.stringify({ consoleSpeed: 0.8 }));
   assert.equal(reloadMotionPrefs().consoleSpeed, 0.8);

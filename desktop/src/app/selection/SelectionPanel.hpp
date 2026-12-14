@@ -60,6 +60,14 @@ namespace stencil::gui {
     QWidget* lineSwatchCell(int index);
     QWidget* pointSwatchCell(int index);
     QTableWidget* linesTable() const { return lines; }
+    // The Lines table's thickness (`point` false) or point-size column, and the zone over its "Line" or "Point"
+    // title, placed on it as it is asked for (what a value drag's glow lights there).
+    static int lineSizeColumn(bool point);
+    QWidget* lineHeadZone(bool point);
+    // A value drag hovering a row shows it in place: a colour in its chip, a size in its cell; an invalid
+    // colour or a negative size puts the row's own back.
+    void previewLineSwatch(int row, bool point, const QColor& c);
+    void previewLineSize(int row, bool point, int value);
     // The panel's height with `rows` rows on the open tab, `hint` hugging the rows it has (fixed-height each); -1
     // with no table shown.
     int heightForRows(int rows, int hint) const;
@@ -158,6 +166,7 @@ namespace stencil::gui {
     std::vector<std::pair<core::Line, size_t>> builtRows;
     qint64 builtPalette = -1;
     QColor builtStroke;   // the default stroke the built rows' chips fell back to
+    QWidget* headZones[2] = {nullptr, nullptr};   // lineHeadZone's, over "Line" and "Point"
     int eyeFlipRow = -1;   // the row whose eye was just clicked: its next build plays the toggle once
     // The rows holding widgets now; a long table drops those scrolled well out of view.
     std::set<int> pointRowsMade;

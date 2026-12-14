@@ -440,7 +440,8 @@ classDiagram
   a frame's tube over its own paint and each tube's outer light in its parent, from cached 9-slices
   (`support/retrowave/glow.cpp`), keeping per host the children it lights until a widget is added, removed or
   restyled; the editor's ground (`support/retrowave/ground.cpp`) paints the sky and the browser's controls box round
-  the header bar and the toolbar together; the tab strip's retrowave face is `support/retrowave/tabs/`; its lamps
+  the header bar and the toolbar together; a menu's and a selector list's rows glow by state over their own paint, the
+  row's ink read off its style and cached with its light (`support/retrowave/rows/`); the tab strip's retrowave face is `support/retrowave/tabs/`; its lamps
   flicker one tube at a time on the frame clock and sleep while every window is hidden or the motion is still. The
   editor's insets a skin re-spaces (the page's 20px, the controls' panel, the image line) come and go with the skin
   and fullscreen (`support/skin/skinMetrics.hpp`). A dialog's light past its own edge is painted by its backdrop
@@ -537,10 +538,18 @@ classDiagram
 - **Drags on the chrome.** The header mark (`app/logo/LogoDrag`), the theme switch (`ThemeLens`,
   `app/theme/`) and the toolbar icons (`ToolbarBuilder::buildIconDrags`, `app/drag/`) are control
   drags. A drop applies through the same appliers and actions a click uses, so an edit is one undo
-  step; a drop elsewhere, or Escape, applies nothing. The logo drag previews the clean view, gives
+  step; a drop elsewhere, or Escape, applies nothing. Over the canvas an image-changing icon previews its
+  edit (`app/drag/ToolbarBuilderPreviews.cpp`): rotate, flip, clear, undo, redo and the Points / Lines boxes
+  hand `CanvasWidget::previewEdit` an edited `CanvasScene::previewCopy`, painted in the scene's place, so no
+  step, `changed()`, save or push sees it; fit eases the view to fit and `EditorView::glideToAnchor` back; a
+  selector's row dragged out of its open list (`support/drag/listItemDrag`) previews through the list's own
+  `setPreview` and picks on the drop, its ghost the row's own opaque face; a closed value selector lifts its
+  value as a chip (`SearchComboBox::setLiftable`, its list opening on the click), and a row or a lifted value
+  lands on the canvas or a selector of its kind (`app/drag/ToolbarBuilderSelects.cpp` over `selectSpots`). `Settings.hoverPreview` (`support::hoverPreview`) gates only the rested hover. The logo drag previews the clean view, gives
   a line it lands on the toolbar's style (`LogoLineAims`) and resets a control to its default; the
   theme lens shows a photograph from `ThemePainter::otherThemeShot` and switches nothing; a dialog
-  icon dropped away opens its dialog in a `support::DialogLanding`; zoom follows
+  icon dropped away opens its dialog in a `support::DialogLanding`, and Copy image, Download, Share and Make a copy open the
+  list their own gesture opens with its top-left on the drop (`support::revealMenu` from there); zoom follows
   `zoomFollow.hpp`.
 - **Packaging.** `cmake/StencilDeploy.cmake` drives CPack over Qt's deploy: the installed rpath
   points at the bundled Qt, the macOS bundle is thinned and re-sealed (`packaging/thin.cmake`), the
@@ -587,12 +596,29 @@ classDiagram
 - **Control drag.** `installIconDrag` (`support/drag/iconDrag`), a pure `IconDragMachine` under a
   source event filter — past the press slop the source reads as released and a ghost follows; drop
   and cancel run on the next turn, so a hook may open a modal; no tooltip shows while a drag is
-  live; the ghost's rim shines in the accent (`support/drag/dragOverlays`); a source hidden mid-drag
+  live; the ghost and each lit target (`support/drag/dragOverlays`, `support/drag/dropGlow`) wear the
+  motion mode's look as they are made — a clear ring, the logo stage's cloud thrown as shards out of the outline,
+  a burst round a still ghost and a plume behind a moving one (`support/dust/dragDust` over
+  `support/logo/logoStageCloud`), or neon light — on the one frame clock, still without motion, in the skin's drag
+  colours (`skinDragInk`, its `--drag-accent` / `--drag-shard`) over a skin's own ring, a lit target's shards on a
+  window-wide `ShardLayer` as the ghost's, so no margin clips their reach; the ghost is the control
+  as the skin paints it in place, and a value or colour chip wears the ghost's look (`wearGhostLook`); a cell or header section lights what its viewport shows of it; a source hidden mid-drag
   still drops, one destroyed mid-drag ends the drag without a drop or a cancel, and `afterIconDrag`
   holds fullscreen's reveal until the drop.
 - **Colour drag.** `installColorDrag`, `installColorDragCells` (`support/drag/colorDrag`) — a
   control drag carrying an RGBA; the target applies it through its own pick path; the colour chip
-  and the targets' glows leave with a source destroyed mid-drag.
+  and the targets' glows leave with a source destroyed mid-drag. A source's `ColorArea` is one more target:
+  the line and point chips light the canvas while there are lines to edit, preview every line wearing it on a
+  `previewCopy`, and a drop there is one `commitLines(…, restyled)` step. A target already holding the value
+  is kept: it lights like any other, shows no preview, and its drop emits no change, selects no line, takes no
+  step and saves nothing — a swatch, a field or cell at the number, a selector holding it, a row on the canvas. A swatch that changes
+  the picture (a Lines row's chip, Blank, the tint, the selected-line bar's wells) previews the colour in place
+  and on the canvas while hovered (`ColorSwatch::preview`); a `ColorZone` (the Lines table's titles) takes any colour.
+- **Value drag.** `installSizeDrag`, `installSizeDragCells` (`support/drag/sizeDrag`) — a thickness or point
+  size from the toolbar's or the bar's fields or a Lines row's number cell, onto the spots its owners answer at the
+  start (`addSizeSpots`, `app/drag/ToolbarBuilderValueDrags.cpp`): the other fields, the row cells and titles
+  (each its own kind, clamped to `lineLimits`), the canvas (the source's kind). Colour and value drags share
+  `support/drag/dropSpots`: spots lit at the start, the one hovered previews, leaving undoes it exactly.
 - **Press-drag pick.** `SearchComboBox::dragPick` (`support/menu/SearchComboPopup.cpp`) — the list
   opens on the press and a release on a row picks it; a plain click keeps it open.
 - **Drag release menu.** `ProjectDragMenu` (`dialogs/projects/list/`) — a held project row shows its

@@ -6,6 +6,8 @@ import { cssColorParts, cssWithAlpha } from '../../utils.js';
 import { normalizeHex } from '../../core/settings/accents.js';
 import { applyLineChange, selectLineFromList } from '../../core/line/selection.js';
 import { pointColorOf } from '../../core/line/render.js';
+import { createDragPreview, PREVIEW } from '../../core/app/dragPreview.js';
+import { fieldPreview } from './value/swatchPreviews.js';
 import constants from '../../../../common/config/constants.json' with { type: 'json' };
 
 const FIELD = 'input[type="color"]';
@@ -31,14 +33,20 @@ export const liftableColor = (value) => {
 };
 
 /** What `target` takes from `source`: its RGBA when both carry alpha, else its RGB over the target's own
- *  alpha; null when the source shows none or the target already shows it (alpha 0 shows none). */
+ *  alpha; null when the source shows none. */
 export const colorToApply = (source, target) => {
   const s = liftableColor(source.read());
   if (!s) return null;
   const t = parseSwatchColor(target.read());
   const alpha = source.alpha && target.alpha ? s.alpha : (target.alpha ? (t?.alpha ?? 1) : 1);
-  if (t && t.alpha > 0 && t.hex === s.hex && byteOf(t.alpha) === byteOf(alpha)) return null;
   return cssWithAlpha(s.hex, alpha);
+};
+
+/** True when `target` already shows `color` (alpha 0 shows none), so a drop of it changes nothing. */
+export const showsColor = (target, color) => {
+  const t = parseSwatchColor(target.read());
+  const c = parseSwatchColor(color);
+  return !!t && !!c && t.alpha > 0 && t.hex === c.hex && byteOf(t.alpha) === byteOf(c.alpha);
 };
 
 const alphaBoxOf = (field) => field.closest?.('.control-group')?.querySelector?.('.alpha-input') ?? null;
@@ -55,6 +63,7 @@ const fieldSwatch = (field, el = field) => {
     alpha: !!box,
     read: () => (box ? cssWithAlpha(field.value, boxAlpha(box)) : field.value),
     enabled: () => !field.disabled,
+    hover: (color) => fieldPreview(rowsApp, field, color),
     apply: (color) => {
       const { hex, alpha } = cssColorParts(color);
       if (box) box.value = String(byteOf(alpha));
@@ -62,6 +71,14 @@ const fieldSwatch = (field, el = field) => {
       for (const type of ['input', 'change']) field.dispatchEvent(new Event(type, { bubbles: true }));
     },
   };
+};
+
+// The row swatch wearing `color` while a drag hovers it: a locked area's stroke is its rim alone.
+const faceRow = (app, idx, prop, el, color) => () => {
+  const { background, borderColor } = el.style;
+  if (prop === 'pointColor' || !app.lines[idx]?.locked) el.style.background = color;
+  if (prop === 'color') el.style.borderColor = color;
+  return () => Object.assign(el.style, { background, borderColor });
 };
 
 // A row's colour lands as its swatch's pick does: the stroke swatch selects its line first, and a
@@ -75,6 +92,7 @@ const rowSwatch = (app, el) => {
     alpha: true,
     read: () => (line() ? (prop === 'pointColor' ? pointColorOf(line()) : line()[prop]) || STROKE : null),
     enabled: () => !!line() && !app.compareReadOnly(),
+    hover: (color) => ({ preview: createDragPreview(app, PREVIEW.lineValue(idx, prop, color)), face: faceRow(app, idx, prop, el, color) }),
     apply: (color) => {
       if (prop === 'color') selectLineFromList(app, idx);
       if (applyLineChange(app, idx, prop, color, { commit: true }) && idx === app.selectedLineIdx)
@@ -89,9 +107,10 @@ const registered = new Map();
 /** The app the Lines-tab row swatches read and write. */
 export const bindSwatchApp = (app) => { rowsApp = app; };
 
-/** `el` reads and applies its colour itself: `{ read, apply, alpha?, enabled? }`. */
-export const registerColorSwatch = (el, { read, apply, alpha = false, enabled = () => true }) => {
-  if (el) registered.set(el, { el, read, apply, alpha, enabled });
+/** `el` reads and applies its colour itself: `{ read, apply, alpha?, enabled?, hover? }`; `hover(color)`
+ *  → `{ preview?, face? }` shows a colour that changes the picture while a drag is over it. */
+export const registerColorSwatch = (el, { read, apply, alpha = false, enabled = () => true, hover = () => null }) => {
+  if (el) registered.set(el, { el, read, apply, alpha, enabled, hover });
 };
 
 /** The swatch `node` belongs to, or null. A hidden picker field is never one. */
@@ -106,7 +125,9 @@ export const swatchOf = (node) => {
   return row?.closest?.('.lines-row') ? rowSwatch(rowsApp, row) : null;
 };
 
-const shown = (el) => el.isConnected !== false && (el.getClientRects?.().length ?? 0) > 0;
+// Laid out and seen: a swatch kept hidden until its row is hovered (the project colour) takes no drop (user report).
+const shown = (el) => el.isConnected !== false && (el.getClientRects?.().length ?? 0) > 0
+  && el.checkVisibility?.({ visibilityProperty: true }) !== false;
 
 /** Every swatch on the page that could take a drop now: laid out and enabled. */
 export const liveSwatches = (doc = document) => {

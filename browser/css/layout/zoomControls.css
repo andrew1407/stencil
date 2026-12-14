@@ -48,18 +48,15 @@
     color: var(--text-main);
 }
 .zoom-menu-item:hover, .zoom-menu-item.active { background: var(--accent); color: var(--on-accent); }
+/* Only its width, centring and weight: the field's face, height and border are every input's (shell.css), so
+   it stands as tall as its neighbours and a skin's field look reaches it (user report). */
 #zoom-input {
     min-width: 52px;
     width: 62px;
     text-align: center;
     font-weight: bold;
-    font-size: 13px;
-    /* background-COLOR — the id-specificity shorthand would kill the hover sweep below. */
-    background-color: var(--input-bg);
-    color: var(--input-text);
-    border: 1px solid var(--border-main);
-    border-radius: 4px;
-    padding: 4px;
+    padding-left: 4px;
+    padding-right: 4px;
     -moz-appearance: textfield;
 }
 #zoom-input::-webkit-inner-spin-button,

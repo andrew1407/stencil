@@ -36,7 +36,7 @@
         background: %CR_MENU%; color: %CR_INK%; border: 1px solid %CR_FRAME%; selection-background-color: %CR_GOLD_DEEP%; selection-color: %CR_GOLD_INK%;
       }
       QListView#searchComboList::item { border: 0; }
-      QListView#searchComboList::item:hover { background: %CR_ROW_HOT%; color: %CR_GOLD_INK%; border-radius: 0; }   /* windows.css: square */
+      QListView#searchComboList::item:hover { background: %CR_ROW_HOT%; color: %CR_GOLD_INK%; border-radius: %ROW_RADIUS%; }   /* windows.css: square */
       QListView#searchComboList::item:selected { background: %CR_BAR%; color: %CR_GOLD_INK%; }
       QToolTip, QFrame#stencilAppTooltip { background: %CR_MENU%; color: %CR_INK%; border: 1px solid %CR_FRAME%; border-radius: 2px; }
       QLabel#stencilAppTooltipBody { color: %CR_INK%; font-family: %CR_FACE%; }

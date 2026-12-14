@@ -80,8 +80,7 @@ export function wireToolbarButtons(app) {
       : 'Incognito off', 'info');
   });
   document.getElementById('clear-all-lines').addEventListener('click', () => app.clearAllLines());
-  // Zoom buttons: single click = small step, double-click = large step,
-  // hold = continuous zoom (kicks in after a short delay)
+  // Zoom buttons: a click steps by ZOOM_CLICK_FACTOR, a hold zooms on from the press until the release.
   const holds = {
     in: setupHoldZoom(app.zoomPan, document.getElementById('zoom-in'), +1),
     out: setupHoldZoom(app.zoomPan, document.getElementById('zoom-out'), -1),

@@ -190,16 +190,22 @@ namespace stencil::support {
       bool counted = false;   // this drag holds anyIconDragActive() until it settles
     };
 
+    // A source may carry one filter per part it drags from (a table's swatch cells and its number cells): the live one first.
     IconDragFilter* filterOf(const QWidget* source) {
-      return source ? dynamic_cast<IconDragFilter*>(
-                          source->findChild<QObject*>(QLatin1String(FILTER_NAME), Qt::FindDirectChildrenOnly))
-                    : nullptr;
+      if (!source) return nullptr;
+      IconDragFilter* first = nullptr;
+      for (QObject* o : source->findChildren<QObject*>(QLatin1String(FILTER_NAME), Qt::FindDirectChildrenOnly))
+        if (auto* f = dynamic_cast<IconDragFilter*>(o)) {
+          if (f->active()) return f;
+          if (!first) first = f;
+        }
+      return first;
     }
 
   }  // namespace
 
   void installIconDrag(QWidget* source, IconDragHooks hooks) {
-    if (!source || filterOf(source)) return;
+    if (!source || (filterOf(source) && !hooks.grab)) return;
     source->installEventFilter(new IconDragFilter(source, std::move(hooks)));
   }
 

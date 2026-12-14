@@ -18,6 +18,8 @@ const MOTION_PARTICLES = 'particles';
 // Off by default: one window at a time, dimming and blurring what it covers; on, windows stay open
 // side by side over a sharp page.
 export const DEFAULT_MULTI_WINDOW = false;
+// On by default: resting on an open selector list's row previews it; off, only a pick (or a row dragged onto the canvas) does.
+export const DEFAULT_HOVER_PREVIEW = true;
 const MOTION_WATER = 'water';
 const MOTION_FIRE = 'fire';
 const MOTION_SLIDE = 'slide';
@@ -82,7 +84,7 @@ export const clampConsoleSpeed = (v) => clampSpeed(CONSOLE_SPEED, v);
 
 const defaultMotionPrefs = () => ({
   mode: DEFAULT_MOTION_MODE, drawing: DEFAULT_DRAWING_ANIMATIONS,
-  multiWindow: DEFAULT_MULTI_WINDOW, speed: DEFAULT_MOTION_SPEED, consoleSpeed: DEFAULT_CONSOLE_SPEED,
+  multiWindow: DEFAULT_MULTI_WINDOW, hoverPreview: DEFAULT_HOVER_PREVIEW, speed: DEFAULT_MOTION_SPEED, consoleSpeed: DEFAULT_CONSOLE_SPEED,
 });
 
 // A switch stored as text reads as the word says (QVariant::toBool, the desktop's reading): "false" is off.
@@ -93,6 +95,7 @@ const mergePatch = (base, patch = {}) => {
   if (patch.mode !== undefined) next.mode = normalizeMotionMode(patch.mode);
   if (patch.drawing !== undefined) next.drawing = normalizeDrawingStyle(patch.drawing);
   if (patch.multiWindow !== undefined) next.multiWindow = asSwitch(patch.multiWindow);
+  if (patch.hoverPreview !== undefined) next.hoverPreview = asSwitch(patch.hoverPreview);
   if (patch.speed !== undefined) next.speed = clampMotionSpeed(patch.speed);
   if (patch.consoleSpeed !== undefined) next.consoleSpeed = clampConsoleSpeed(patch.consoleSpeed);
   return next;
@@ -123,6 +126,8 @@ export const neonMotion = () => effective().mode === MOTION_NEON;
 export const drawingAnimations = () => effective().drawing;
 // Many windows at once, none dimming or blocking the app. Desktop twin: support/motionPrefs.hpp multiWindow().
 export const multiWindow = () => effective().multiWindow;
+// Desktop twin: support/motionPrefs.hpp hoverPreview().
+export const hoverPreview = () => effective().hoverPreview;
 export const motionOverridden = () => override !== null;
 export const motionSpeed = () => effective().speed;
 export const consoleSpeed = () => effective().consoleSpeed;

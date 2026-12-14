@@ -6,6 +6,7 @@
 #include "../aqua/still.hpp"
 #include "../theme/theme.hpp"
 #include "../sheets/artCache.hpp"
+#include "../sheets/rowRadius.hpp"
 #include "../sheets/skinSelectors.hpp"
 
 #include <QColor>
@@ -73,6 +74,7 @@ namespace stencil::support {
     auto tpl = read.constFind(QLatin1String(sheet));
     if (tpl == read.constEnd()) tpl = read.insert(QLatin1String(sheet), stencil::gui::readStylesheet(QLatin1String(sheet)));
     values.insert(skinSelectorTokens());
+    values.insert(QStringLiteral("%ROW_RADIUS%"), rowRadiusCss(skinNamed(QLatin1String(sheet)).value_or(Skin::DEFAULT)));
     return stencil::gui::fillStylesheetTokens(*tpl, values);
   }
 

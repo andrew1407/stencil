@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { installMenuDom } from '../../helpers/menuDom.js';
 import {
-  colorToApply, parseSwatchColor, swatchOf, liveSwatches, registerColorSwatch, bindSwatchApp, ROW_SWATCHES,
+  colorToApply, showsColor, parseSwatchColor, swatchOf, liveSwatches, registerColorSwatch, bindSwatchApp, ROW_SWATCHES,
 } from '../../../js/ui/drag/colorDragSwatches.js';
 
 const fake = (color, alpha) => ({ read: () => color, alpha });
@@ -19,11 +19,13 @@ test('both carrying alpha, the target takes the full RGBA; otherwise the RGB ove
   assert.equal(colorToApply(fake('#f00', false), fake('#00ff00', false)), '#ff0000');
 });
 
-test('nothing to apply when the target already shows it or the source has no colour', () => {
-  assert.equal(colorToApply(fake('#ff0000', false), fake('#FF0000', false)), null);
-  assert.equal(colorToApply(fake('#ff000080', true), fake('#ff000080', true)), null);
-  assert.equal(colorToApply(fake('#ff0000', false), fake('#ff000080', true)), null, 'the target keeps its alpha');
-  assert.notEqual(colorToApply(fake('#ff0000', true), fake('#ff000080', true)), null);
+test('a target already showing the colour still takes it, as one it shows; nothing when the source has no colour', () => {
+  const same = [[fake('#ff0000', false), fake('#FF0000', false)], [fake('#ff000080', true), fake('#ff000080', true)],
+    [fake('#ff0000', false), fake('#ff000080', true)]];
+  for (const [from, to] of same) assert.equal(showsColor(to, colorToApply(from, to)), true, 'its drop changes nothing');
+  assert.equal(colorToApply(fake('#ff0000', false), fake('#ff000080', true)), '#ff000080', 'the target keeps its alpha');
+  assert.equal(showsColor(fake('#ff000080', true), colorToApply(fake('#ff0000', true), fake('#ff000080', true))), false);
+  assert.equal(showsColor(fake('#ff000000', true), '#ff000000'), false, 'alpha 0 shows nothing');
   assert.equal(colorToApply(fake('transparent', true), fake('#00ff00', true)), null);
   assert.equal(colorToApply(fake('#ff000000', true), fake('#00ff00', true)), null, 'alpha 0 shows no colour to hand over');
   assert.equal(colorToApply(fake('#ff0000', false), fake('#ff000000', true)), '#ff000000',
@@ -122,9 +124,11 @@ test('a Lines-tab row swatch reads its line and lands as its pick: the stroke se
 
 test('the live swatches are the shown, enabled ones, each once', (t) => {
   const doc = page(`<input type="color" id="a" value="#000000"><input type="color" id="b" disabled>
-    <input type="color" id="c" style="display:none"><label class="vs-color" id="w"><input type="color" id="d"></label>`);
+    <input type="color" id="c" style="display:none"><label class="vs-color" id="w"><input type="color" id="d"></label>
+    <input type="color" id="e" value="#000000">`);
   t.after(() => doc.restore());
   doc.getElementById('c').style.display = 'none';
+  doc.getElementById('e').checkVisibility = () => false;   // laid out but visibility:hidden (the project colour, unhovered)
   const ids = liveSwatches(doc).map((s) => s.el.id).filter((id) => id !== 'blank-color-btn');
   assert.deepEqual(ids.sort(), ['a', 'w']);
 });

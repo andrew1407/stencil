@@ -10,9 +10,9 @@ namespace stencil::support::lineLimits {
   // A build without the qrc; tests/support/control/lineLimits holds these equal to the table.
   struct Table {
     int thickMin = 1;   // px, a stroke's width
-    int thickMax = 20;
+    int thickMax = 1000;
     int pointMin = 1;   // px, a vertex dot's size
-    int pointMax = 30;
+    int pointMax = 1000;
   };
 
   inline const Table& table() {

@@ -119,6 +119,7 @@ namespace stencil::gui {
     rows.push_back({[=] { return result().drawingAnimations == look.drawing; }, [=] { pick(drawAnim, look.drawing); }});
     rows.push_back({[=] { return result().motionMode == look.motionMode; }, [=] { pick(motionMode, look.motionMode); }});
     rows.push_back({[=] { return multiWindow->isChecked() == d.multiWindow; }, [=] { multiWindow->setChecked(d.multiWindow); }});
+    rows.push_back({[=] { return hoverPreview->isChecked() == d.hoverPreview; }, [=] { hoverPreview->setChecked(d.hoverPreview); }});
     rows.push_back({[=] { return near(motionSpeedSpin->value(), d.motionSpeed); }, [=] { setMotionSpeedRow(d.motionSpeed); }});
     rows.push_back({[=] { return near(consoleSpeedSpin->value(), d.consoleSpeed); },
                     [=] { setSpeedPair(consoleSpeedSpin, consoleSpeed, d.consoleSpeed); }});
@@ -165,6 +166,7 @@ namespace stencil::gui {
     // force, and a skin's stillness must not persist through an unrelated edit.
     s.drawingAnimations = motionTouched ? drawAnim->currentData().toString() : heldDrawAnim;
     s.multiWindow = multiWindow->isChecked();
+    s.hoverPreview = hoverPreview->isChecked();
     s.motionMode = motionTouched ? motionMode->currentData().toString() : heldMotionMode;
     s.motionSpeed = support::clampMotionSpeed(motionSpeedSpin->value());
     s.consoleSpeed = support::clampConsoleSpeed(consoleSpeedSpin->value());
