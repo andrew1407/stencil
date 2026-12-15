@@ -30,6 +30,7 @@ node usecases/capture-runner/cliTerminal.mjs         # the CLI's and pystencil's
 node usecases/capture-runner/desktop.mjs             # builds+runs the Qt binary, offscreen
 node usecases/capture-runner/vscodeExtension.mjs     # one VS Code launch per theme; ~1 min
 node usecases/capture-runner/bot.mjs                 # see below
+node usecases/capture-runner/browser/banner.mjs      # the main README's themes banner
 python3 usecases/capture-runner/main.py              # all of the above but the bot
 ```
 
@@ -70,6 +71,10 @@ and the terminal. No video codec sits between the app and the GIF. Pages get a d
 screencast paints no cursor; the Qt capture paints its own into each frame. Identical frames
 merge, and every GIF opens on `gif.firstMs` of its first picture and rests `gif.lastMs` on its
 last (`config/shared.json`), so a reader always has time to see the result.
+
+A terminal pairing clip films its browser peer too (`handoff/filmedPeer.mjs`) and sets the two side by
+side on the wall clock both were stamped with, the browser cut where the terminal's clip ends. A hosting
+console names itself after this machine, so the frames and the browser page show `Studio` in its place.
 
 The extension's side-panel clips film the panel and the demo site at once and set them side by
 side. A tab behind another streams its whole window with the emulated viewport in its top-left
@@ -156,5 +161,8 @@ it) or `--server <url>` with `STENCIL_DOCS_BOT_SERVER_TOKEN` in the env.
   extension cannot read), the Stencil entry from the worker's own menu table
   (`browser-extension/src/lib/menu/contextMenu.js`, `visibleMenu`), so a renamed or moved item
   changes the shot on the next run.
+- Chrome draws its colour picker natively as well, so the browser's top menu colour clip draws one in the
+  page in Chrome's layout (`browser/toolbarLook/picker.mjs`): the real mouse drags its hue bar and field,
+  and each move lands on the page's colour input as Chrome's own picker lands it.
 - Keep a capture in step with its app: a moved control or a renamed id is fixed here, never
   by editing an image.

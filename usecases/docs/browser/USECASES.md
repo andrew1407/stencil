@@ -107,13 +107,6 @@ number to type a new one — Enter keeps it, Escape leaves it as it was — and 
 to pick the points' colour; double-click it to reset them to the toolbar's point colour. None of
 these changes which line is selected.
 
-Drag one colour swatch onto another to copy its colour across — the toolbar's line or point
-colour onto a row in the **Lines** tab, the selection bar's onto the toolbar's, and so on. While you
-drag, a swatch of the colour rides beside the pointer and every swatch that can take it glows; the
-one you let go on changes, through the same path a pick would.
-
-![the toolbar's line colour dragged onto a line's swatch](img/drag-color.gif)
-
 On a phone, fold the controls with **Controls** and drag one finger across the picture to move
 around it — a quick tap still selects, and a press held still starts a line.
 
@@ -192,6 +185,34 @@ picture.
 
 ![the script editor beside the canvas menu](img/context-menu-script.png)
 
+## Drag a value where you want it
+
+Any value on the toolbar, in the **Lines** tab or on the selection bar can be dragged to where it
+should go. Every spot that can take it lights up, the one under the pointer shows the result before
+you let go, and letting go there applies it, an edit as one step you can undo; let go anywhere else,
+or press Escape, and nothing changes.
+
+Drag a colour swatch onto another swatch to copy the colour across, or onto the picture to give
+every line that colour.
+
+![Line 1's yellow dragged onto Line 2's swatch, then the toolbar's pink dragged over the picture, every line taking it](img/drag-color.gif)
+
+A selector's value travels too: drag the closed **Line style** and its value lifts as a chip you can
+drop on the selection bar's **Style**, or open the list and drag one of its rows onto the picture.
+
+![the closed Line style dropped on the selected line's Style, then Dotted dragged out of the open list onto the picture](img/drag-select.gif)
+
+Drag the **Points** or **Lines** check onto the picture to see it switched, and let go there to
+switch it.
+
+![Points dragged onto the picture and let go, hiding the points, then Lines held over the picture and taken back](img/drag-check.gif)
+
+Numbers work the same way: drag a thickness or point size from the toolbar or a **Lines** row onto
+another row's number, onto the picture, or onto the table's **Line** or **Point** title to give it
+to every line.
+
+![Line 2's thickness dragged onto Line 1's, then the toolbar's thickness dragged over the picture onto the Line title](img/drag-number.gif)
+
 ## Drag a toolbar icon
 
 With a mouse or pen, an icon dragged off the toolbar carries its action to wherever you let go.
@@ -252,6 +273,26 @@ section. **Save** puts the toolbar in the new shape and keeps it; **Cancel** dro
 ![the top menu editor: the toolbar's sections and icons on one board](img/toolbar-look-modal.png)
 
 ![the chat and console icons dragged into a new section, renamed Talk & tools and saved, and the toolbar taking the new section](img/toolbar-look-edit.gif)
+
+Drag a section by its free corner to move it, and an icon onto another to take its place, in its own
+section or any other:
+
+![the Draw section dragged up beside Image, Redo dragged before Undo and Show lines over into Line, then saved: the toolbar in the new order](img/toolbar-look-reorder.gif)
+
+The palette beside a section's title colours it, tried on the title as you pick; the round arrow
+beside it, or a double-click on the palette, gives the title the theme's colour back:
+
+![the Image title turned orange, the Line title pink and back to the theme's colour, the Edit title green, and the toolbar's captions in those colours](img/toolbar-look-color.gif)
+
+Click icons and sections to leave them out; a double-click on a section brings back everything in
+it:
+
+![three Image icons and the Description and Formula sections left out, the Image section brought back whole by a double-click, one icon left out again, and the toolbar without them](img/toolbar-look-hide.gif)
+
+A section whose last icon is dragged away goes from the board, and from the toolbar once saved.
+**Reset All** brings every section back:
+
+![the Zoom and Formula icons dragged into View and Page, their sections gone from the toolbar; then Reset All, confirmed, and the toolbar back as it came](img/toolbar-look-remove.gif)
 
 With **Multiple windows** on, windows like Projects or Visuals open side by side and stay open:
 nothing behind them dims, and a click outside closes none of them.
@@ -403,12 +444,12 @@ on the others' screens by themselves.
 
 **Pairing** (`Ctrl+Alt+P`) connects two Stencils directly. **Start hosting** shares the open
 project, or the ones you tick. Another tab of this browser is invited with one click on
-**Invite**; anyone else gets the code **Copy invite code** makes, pastes it under **Join**, and
-sends back the answer code their Stencil gives them, which you paste into **Let in**. Both
+**Invite**; anyone else gets the code **New invite** makes and copies, pastes it under **Join**,
+and sends back the answer code their Stencil gives them, which you paste and **Let in**. Both
 windows show the same eight-digit code, and from then on each person's changes appear on the
 other's screen, as on a server. **Disconnect** ends it, and each side keeps the project as its own.
 
-![the Pairing window hosting one guest, with the code both sides show](img/pair-modal.png)
+![two browsers pairing: the host on the left makes an invite, the guest on the right pastes it under Join and sends its answer back, the host lets it in, both show the same code and the host's picture opens on the guest](img/pair-connect.gif)
 
 **Tabs in this browser** lists the other tabs of this browser, under a header that counts them. Pick
 **Viewer** or **Editor** beside a tab and press **Invite**: that tab asks whether to join, and while it

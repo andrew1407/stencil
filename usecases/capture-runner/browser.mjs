@@ -14,11 +14,13 @@ import { makeStillSteps } from './browser/stillSteps.mjs';
 import { makeHandoffSteps } from './browser/handoffSteps.mjs';
 import { makeEditSteps } from './browser/editSteps.mjs';
 import { makeWindowSteps } from './browser/windowSteps.mjs';
+import { makeToolbarLookClips } from './browser/toolbarLook/clips.mjs';
 import { makeDragSteps } from './browser/dragSteps.mjs';
 import { makeServerSteps } from './browser/serverSteps.mjs';
-import { makePairSteps } from './browser/pairSteps.mjs';
+import { makePairSteps } from './browser/pair/steps.mjs';
 import { makeClipSteps } from './browser/clipSteps.mjs';
-import { makeGestureSteps } from './browser/gestureSteps.mjs';
+import { makeGestureSteps } from './browser/gesture/steps.mjs';
+import { makeValueDragSteps } from './browser/gesture/valueDrags.mjs';
 import { makePhoneSteps } from './browser/phoneSteps.mjs';
 import { makeVideoSteps } from './browser/videoSteps.mjs';
 import { samplePicture, sampleVideo } from './lib/sampleMedia.mjs';
@@ -45,6 +47,7 @@ const ctx = await runner.play(makeStillSteps({ config, runner, pages, stub, olla
 await runner.play(makeHandoffSteps({ config, runner, pages }), ctx);
 await runner.play(makeEditSteps({ config, runner, pages }), ctx);
 await runner.play(makeWindowSteps({ config, runner, pages, browser, stub, clipFile: clip.file }), ctx);
+await runner.play(makeToolbarLookClips({ config, runner, pages, browser }), ctx);
 await closePass(ctx);
 
 // Its own page: a clip left in the shared one would sit under every later shot.
@@ -71,6 +74,7 @@ await runner.play(makeClipSteps({
 
 console.log('browser gestures');
 await runner.play(makeGestureSteps({ config, runner, browser, pages }));
+await runner.play(makeValueDragSteps({ config, runner, browser, pages }));
 
 console.log('browser phone');
 await runner.play(makePhoneSteps({ config, runner, browser, pages }));

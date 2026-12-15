@@ -156,7 +156,7 @@ try {
     if (fs.existsSync(file)) quantizePng(file);
     if (!GESTURES.names.includes(name) || !fs.existsSync(path.join(FRAMES, name))) continue;
     framesToGif(path.join(FRAMES, name), path.join(runner.out, `${name}.gif`),
-      { ...config.gifLook, inFps: GESTURES.inFps, fps: GESTURES.fps });
+      { ...config.gifLook, inFps: GESTURES.inFps, fps: GESTURES.fps, ...(GESTURES.widths?.[name] ? { width: GESTURES.widths[name] } : {}) });
     console.log(`  ${name}.gif`);
   }
 

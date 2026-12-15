@@ -103,11 +103,16 @@ class Strip {
     QCoreApplication::processEvents();
     QImage shot = grabLive(win).toImage();
     QPainter p(&shot);
-    if (QWidget* dlg = QApplication::activeModalWidget(); dlg && dlg->isVisible())
-      p.drawPixmap(dlg->geometry().topLeft() - win->geometry().topLeft(), dlg->grab());
-    // A tooltip is a window of its own, which the window's grab leaves out.
+    // A modal opened over another (a picker over its dialog) is drawn over the one under it.
+    QWidget* dlg = QApplication::activeModalWidget();
     for (QWidget* top : QApplication::topLevelWidgets())
-      if (top != win && top->isVisible() && top->windowType() == Qt::ToolTip)
+      if (top != win && top != dlg && top->isVisible() && top->isModal())
+        p.drawPixmap(top->geometry().topLeft() - win->geometry().topLeft(), top->grab());
+    if (dlg && dlg->isVisible())
+      p.drawPixmap(dlg->geometry().topLeft() - win->geometry().topLeft(), dlg->grab());
+    // A tooltip or an open list is a window of its own, which the window's grab leaves out.
+    for (QWidget* top : QApplication::topLevelWidgets())
+      if (top != win && top->isVisible() && (top->windowType() == Qt::ToolTip || top->windowType() == Qt::Popup))
         p.drawPixmap(top->geometry().topLeft() - win->geometry().topLeft(), top->grab());
     const QPointF tip = win->mapFromGlobal(at);
     if (ring > 0) drawPress(p, tip, 1.0 - double(ring--) / RING_FRAMES);

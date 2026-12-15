@@ -9,7 +9,7 @@
 [![CLI packages](https://github.com/andrew1407/stencil/actions/workflows/cli-packages.yml/badge.svg)](https://github.com/andrew1407/stencil/actions/workflows/cli-packages.yml)
 [![GitHub Pages](https://github.com/andrew1407/stencil/actions/workflows/pages.yml/badge.svg)](https://github.com/andrew1407/stencil/actions/workflows/pages.yml)
 
-[![Stencil 1.1.0](https://img.shields.io/badge/stencil-1.1.0-7c3aed?logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI%2BPHJlY3QgeD0iMiIgeT0iMiIgd2lkdGg9IjYwIiBoZWlnaHQ9IjYwIiByeD0iMTMiIGZpbGw9IiMyYjJmM2EiLz48cmVjdCB4PSIyLjc1IiB5PSIyLjc1IiB3aWR0aD0iNTguNSIgaGVpZ2h0PSI1OC41IiByeD0iMTIuMjUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzdjM2FlZCIgc3Ryb2tlLXdpZHRoPSIxLjUiLz48cmVjdCB4PSIxMiIgeT0iMTIiIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgcng9IjQiIGZpbGw9IiMzYTNmNGIiLz48cG9seWxpbmUgcG9pbnRzPSI0NCwyMCAzMiwxNiAyMCwyNCAzMiwzMiA0NCw0MCAzMiw0OCAyMCw0NCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjRkZGRjAwIiBzdHJva2Utd2lkdGg9IjMuNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8%2BPGcgZmlsbD0iI0ZGRkYwMCIgc3Ryb2tlPSIjMDAwMDAwIiBzdHJva2Utd2lkdGg9IjEuMjUiPjxjaXJjbGUgY3g9IjQ0IiBjeT0iMjAiIHI9IjIuNiIvPjxjaXJjbGUgY3g9IjMyIiBjeT0iMTYiIHI9IjIuNiIvPjxjaXJjbGUgY3g9IjIwIiBjeT0iMjQiIHI9IjIuNiIvPjxjaXJjbGUgY3g9IjMyIiBjeT0iMzIiIHI9IjIuNiIvPjxjaXJjbGUgY3g9IjQ0IiBjeT0iNDAiIHI9IjIuNiIvPjxjaXJjbGUgY3g9IjMyIiBjeT0iNDgiIHI9IjIuNiIvPjxjaXJjbGUgY3g9IjIwIiBjeT0iNDQiIHI9IjIuNiIvPjwvZz48L3N2Zz4%3D)](CHANGELOG.md)
+[![Stencil 1.1.0](https://img.shields.io/badge/stencil-1.1.0-7c3aed?logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI%2BPGRlZnM%2BPG1hc2sgaWQ9Im0iPjxyZWN0IHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgZmlsbD0iI2ZmZiIvPjxwb2x5bGluZSBwb2ludHM9IjQ0LDIwIDMyLDE2IDIwLDI0IDMyLDMyIDQ0LDQwIDMyLDQ4IDIwLDQ0IiBmaWxsPSJub25lIiBzdHJva2U9IiMwMDAiIHN0cm9rZS13aWR0aD0iNC41IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48ZyBmaWxsPSIjMDAwIj48Y2lyY2xlIGN4PSI0NCIgY3k9IjIwIiByPSI0Ii8%2BPGNpcmNsZSBjeD0iMzIiIGN5PSIxNiIgcj0iNCIvPjxjaXJjbGUgY3g9IjIwIiBjeT0iMjQiIHI9IjQiLz48Y2lyY2xlIGN4PSIzMiIgY3k9IjMyIiByPSI0Ii8%2BPGNpcmNsZSBjeD0iNDQiIGN5PSI0MCIgcj0iNCIvPjxjaXJjbGUgY3g9IjMyIiBjeT0iNDgiIHI9IjQiLz48Y2lyY2xlIGN4PSIyMCIgY3k9IjQ0IiByPSI0Ii8%2BPC9nPjwvbWFzaz48L2RlZnM%2BPHJlY3QgeD0iMyIgeT0iMyIgd2lkdGg9IjU4IiBoZWlnaHQ9IjU4IiByeD0iMTMiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSI0Ii8%2BPHJlY3QgeD0iMTAiIHk9IjEwIiB3aWR0aD0iNDQiIGhlaWdodD0iNDQiIHJ4PSI1IiBmaWxsPSIjZmZmIiBtYXNrPSJ1cmwoI20pIi8%2BPC9zdmc%2BCg%3D%3D&logoColor=white)](CHANGELOG.md)
 [![Core version](https://img.shields.io/badge/core-1.1.0-f34b7d?logo=cplusplus&logoColor=white)](core/CHANGELOG.md)
 [![Browser version](https://img.shields.io/badge/browser-1.1.0-f1e05a?logo=javascript&logoColor=black)](browser/CHANGELOG.md)
 [![Desktop version](https://img.shields.io/badge/desktop-1.1.0-41cd52?logo=qt&logoColor=white)](desktop/CHANGELOG.md)
@@ -21,9 +21,7 @@
 [![Collaboration server version](https://img.shields.io/badge/server-1.1.0-00add8?logo=go&logoColor=white)](server/CHANGELOG.md)
 [![Telegram bot version](https://img.shields.io/badge/bot-1.1.0-512bd4?logo=dotnet&logoColor=white)](bot/CHANGELOG.md)
 
-An image annotation / drawing tool: load an image, draw polylines and rectangles over
-it, edit points numerically, convert pixel coordinates to page (cm) coordinates with
-optional `f(x,y)` formula transforms, and save your work.
+![the word STENCIL over the browser editor with the Stencil logo open, one letter per theme: the default dark face, webcore, destiny, retrowave, aqua, playstencil and feelstencil](usecases/docs/browser/img/app-themes.png)
 
 **Browser** — draw over any picture, no install
 

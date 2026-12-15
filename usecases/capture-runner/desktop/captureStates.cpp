@@ -115,10 +115,13 @@ void MainWindowGuiTest::windowStates(const QString& theme, const ShotSet& shots)
 
   accentShot(win, shots);
   gestureShots(win, shots);
+  valueDragShots(win, shots);
   fullscreenEdgesShot(win, shots);
+  topMenuShots(win, shots);
   editingShots(win, shots);
   pairShots(win, shots);
   pairWindowsShot(WINDOW, shots);
+  pairConnectShot(shots);
   // Last: once a server is connected, every Projects list carries its projects.
   serverShots(win, shots);
 }

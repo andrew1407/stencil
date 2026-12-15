@@ -1,6 +1,6 @@
 // The chrome gestures, filmed step by step for the GIFs desktop.mjs assembles: a toolbar icon carried
 // out to open its window where it drops, the header mark dropped for the clean view, the theme
-// lens, one colour swatch dropped on another, and the fullscreen toolbar at the top edge. Driven as
+// lens and the fullscreen toolbar at the top edge; the value drags are drag/values.cpp. Driven as
 // tests/app/drag/iconDragGui.hpp drives the suites, so the real drag machines run.
 #include "captureStrip.hpp"
 
@@ -131,27 +131,6 @@ void MainWindowGuiTest::gestureShots(MainWindow& win, const ShotSet& shots) {
       strip.frame(DWELL);
       std::printf("  theme-lens/ (frames)\n");
     }
-  }
-
-  if (shots.has("drag-color")) {
-    dress();
-    win.applyImageFilter(QStringLiteral("custom"));
-    win.applyTintColor(QColor("#7c3aed"));
-    pumpFor(200);
-    clearToasts(&win);
-    QWidget* from = win.tools.lineColorBtn;
-    QWidget* onto = win.tools.filterColorBtn;
-    if (QApplication::widgetAt(iconCentre(onto)) != onto)
-      std::printf("  drag-color: the tint swatch is not under its own centre\n");
-    Strip strip(&win, QStringLiteral("drag-color"));
-    strip.frame(DWELL / 2);
-    carry(strip, from, iconCentre(onto));
-    strip.frame(DWELL);
-    release(strip, from, iconCentre(onto));
-    pumpFor(200);
-    clearToasts(&win);
-    strip.frame(DWELL * 2);
-    std::printf("  drag-color/ (frames)\n");
   }
 
   if (shots.has("fullscreen-strip")) {

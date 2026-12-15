@@ -200,10 +200,11 @@ class MainWindowGuiTest {
   static void videoShots(stencil::gui::MainWindow& win, const ShotSet& shots);
   static void pairShots(stencil::gui::MainWindow& win, const ShotSet& shots);
   static void pairGuestShots(stencil::gui::MainWindow& host, stencil::gui::MainWindow& guest, const ShotSet& shots);
-  static void pairWindowsShot(const QSize& size, const ShotSet& shots);   // two windows of its own (pairing/windows.cpp)
+  // Two windows of their own each: one listed under another's Pairing window, and two pairing by codes.
+  static void pairWindowsShot(const QSize& size, const ShotSet& shots), pairConnectShot(const ShotSet& shots);
   static void accentShot(stencil::gui::MainWindow& win, const ShotSet& shots);
-  // The file-drop overlay mid-drag: the save/incognito split, and the one layout zone.
-  static void dropShots(stencil::gui::MainWindow& win, const ShotSet& shots);
+  // The file-drop overlay mid-drag (the save/incognito split, the one layout zone), and values dragged (drag/values.cpp).
+  static void dropShots(stencil::gui::MainWindow& win, const ShotSet& shots), valueDragShots(stencil::gui::MainWindow& win, const ShotSet& shots);
   // The Make a copy flyouts and dialog, and the swatch picker.
   static void copyScriptShots(stencil::gui::MainWindow& win, const ShotSet& shots);
   // A collaboration server: the Servers dialog connected, and its projects in the Projects list.
@@ -212,10 +213,9 @@ class MainWindowGuiTest {
   static void toolbarShots(stencil::gui::MainWindow& win, const ShotSet& shots);
   // The Open Image dialog on its URL tab with Stencil's icon previewed, then the icon opened whole.
   static void openImageUrlShot(stencil::gui::MainWindow& win, const ShotSet& shots);
-  // The chrome drags as frame strips: icon to window, mark to clean view, theme lens, colour swatch; and fullscreen's
-  // edges bringing the panel, an unpinned chat and the tool rows in (fullscreen/edges.cpp).
+  // The chrome drags as frame strips (icon to window, mark to clean view, theme lens), fullscreen's edges, the top menu editor.
   static void gestureShots(stencil::gui::MainWindow& win, const ShotSet& shots);
-  static void fullscreenEdgesShot(stencil::gui::MainWindow& win, const ShotSet& shots);
+  static void fullscreenEdgesShot(stencil::gui::MainWindow& win, const ShotSet& shots), topMenuShots(stencil::gui::MainWindow& win, const ShotSet& shots);
   // The standard edits as frame strips: lines clicked in, picked and hovered; a rectangle and an area.
   static void editingShots(stencil::gui::MainWindow& win, const ShotSet& shots);
   // edit-draw's strip over the Siamese editingShots opened: two lines, a pick, a point's and a line's tooltip.

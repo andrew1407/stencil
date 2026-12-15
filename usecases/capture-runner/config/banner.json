@@ -1,0 +1,27 @@
+{
+  "out": "browser",
+  "name": "app-themes",
+  "viewport": {
+    "width": 1400,
+    "height": 820
+  },
+  "dpr": 1.5,
+  "settleMs": 1500,
+  "blurPx": 1.2,
+  "letters": "STENCIL",
+  "themes": [
+    { "show": "", "scheme": "dark" },
+    { "show": "webcore", "scheme": "light" },
+    { "show": "lookOfDestiny", "scheme": "dark" },
+    { "show": "retrowave", "scheme": "dark" },
+    { "show": "someFruitCompany", "scheme": "light" },
+    { "show": "playStencil", "scheme": "light" },
+    { "show": "feelStencil", "scheme": "light" }
+  ],
+  "logo": {
+    "shown": 170,
+    "ground": "#1d2029",
+    "points": [[44, 20], [32, 16], [20, 24], [32, 32], [44, 40], [32, 48], [20, 44]],
+    "line": { "color": "#ffff00", "thickness": 5, "pointSize": 7, "style": "solid" }
+  }
+}

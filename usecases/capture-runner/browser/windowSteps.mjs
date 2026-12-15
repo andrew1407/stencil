@@ -6,37 +6,12 @@ import fs from 'node:fs';
 import { recordGif } from '../lib/shot/shots.mjs';
 import { chatOnlyPlan } from '../lib/llmStub.mjs';
 import { settle, waitForAnimations, waitForStable } from '../lib/waits.mjs';
-
-const item = (page, id) => page.locator(`#tl-board .tl-item[data-item="${id}"]`);
-const section = (page, id) => page.locator(`#tl-board .tl-section[data-section="${id}"]`);
+import { makeBoard, item, section } from './toolbarLook/board.mjs';
 
 export function makeWindowSteps({ config, runner, pages, browser, stub, clipFile }) {
-  const { shared, fresh, loadPicture, openModal, closeModal, settleModalAnimations } = pages;
+  const { shared, fresh, loadPicture, openModal, closeModal } = pages;
   const loadMs = config.get('timeouts.loadMs');
-
-  // Visuals stays open under the editor, which its Edit… opens.
-  const openEditor = async (page) => {
-    await page.locator('#visuals-btn').click();
-    await settleModalAnimations(page, 'visuals-modal-overlay');
-    await page.locator('#vs-toolbar-look').click();
-    await settleModalAnimations(page, 'toolbar-look-modal-overlay');
-    await section(page, 'image').waitFor();
-  };
-  // A real pointer drag onto `to`'s middle, re-aimed as the board's live gap reflows it; `look` paces it.
-  const drag = async (page, from, to, look) => {
-    const a = await from.boundingBox();
-    const [ax, ay] = [a.x + a.width / 2, a.y + a.height / 2];
-    await page.mouse.move(ax, ay, { steps: look.moveSteps });
-    await page.mouse.down();
-    await page.mouse.move(ax + 12, ay + 12, { steps: 3 });
-    for (let i = 0; i < 3; i += 1) {
-      const b = await to.boundingBox();
-      await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: i ? 3 : look.moveSteps });
-    }
-    await settle(look.stepMs);
-    await page.mouse.up();
-    await settle(look.stepMs);
-  };
+  const { openEditor, drag } = makeBoard({ config, pages });
   const base64 = (file) => fs.readFileSync(file).toString('base64');
 
   return [

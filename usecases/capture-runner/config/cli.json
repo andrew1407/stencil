@@ -441,9 +441,10 @@
       },
       {
         "name": "term-pair",
-        "rows": 32,
-        "cols": 104,
-        "peer": "host",
+        "rows": 34,
+        "cols": 92,
+        "peer": "uiHost",
+        "beside": "left",
         "steps": [
           {
             "line": "stencil --console-full-screen out/console.png",
@@ -476,6 +477,61 @@
           },
           {
             "line": "/status"
+          },
+          {
+            "cut": true
+          }
+        ]
+      },
+      {
+        "name": "term-pair-host",
+        "rows": 34,
+        "cols": 92,
+        "peer": "uiGuest",
+        "beside": "right",
+        "steps": [
+          {
+            "line": "stencil --console-full-screen out/console.png",
+            "until": "Console mode",
+            "timeout": 20
+          },
+          {
+            "line": "/upload cat.png",
+            "until": "\\(Y/n\\)"
+          },
+          {
+            "keys": "y",
+            "until": "image:\\s+cat\\.png"
+          },
+          {
+            "clip": "term-pair-host"
+          },
+          {
+            "line": "/pair invite edit",
+            "until": "STENCIL-OFFER-1:[\\S\\n]+?\\n━",
+            "give": "(?P<hostInvite>STENCIL-OFFER-1:[\\S\\n]+?)\\n━"
+          },
+          {
+            "await": "hostAnswer",
+            "keys": "/pair accept "
+          },
+          {
+            "line": "{hostAnswer}",
+            "typeDelayMs": 0,
+            "until": "joined as",
+            "timeout": 40
+          },
+          {
+            "await": "guestDrawn",
+            "pauseMs": 2500
+          },
+          {
+            "line": "/script @use line #facc15 4px solid ; @line (300, 250) (330, 70) (420, 175)",
+            "pauseMs": 2500
+          },
+          {
+            "line": "/status",
+            "pauseMs": 1500
           },
           {
             "cut": true
@@ -614,6 +670,11 @@
         ]
       }
     ],
+    "pairGif": {
+      "width": 1600,
+      "colors": 256,
+      "stats": "full"
+    },
     "peer": {
       "name": "Siamese cat",
       "line": {
@@ -643,7 +704,15 @@
         "thickness": 3,
         "style": "dashed"
       },
-      "ask": "Here is the cat: turn the picture a quarter to the left"
+      "ask": "Here is the cat: turn the picture a quarter to the left",
+      "ui": {
+        "viewport": {
+          "width": 780,
+          "height": 660
+        },
+        "stepMs": 450,
+        "holdMs": 1500
+      }
     },
     "mediaPort": 8205
   }

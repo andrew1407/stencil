@@ -105,11 +105,34 @@ these changes which line is selected.
 
 ![picking a line's colour from the Lines tab](img/lines-swatch-picker.png)
 
-Drag one colour swatch onto another to copy the colour. While you drag, every swatch that can
-take the colour glows, and the one you drop on uses it as if you had picked it yourself. Below,
-the line colour is dropped on the tint swatch, and the tinted picture takes it.
+## Drag a value
 
-![the line colour dragged onto the tint swatch](img/drag-color.gif)
+A colour, a number or a choice can be carried from its control to wherever it should go. While you
+drag, every place that can take it glows; hovering one shows the result, on the canvas too, and
+moving away puts it back. Only the drop changes anything, an edit as one undo step, and Escape cancels.
+
+Drag a colour swatch onto the picture and every line takes it; onto a row of the **Lines** tab and
+only that line does; onto the **Line** or **Point** title and every line's colour, or every
+point's, changes. A swatch also drops on another swatch, such as the tint's.
+
+![the toolbar's line colour carried over the picture, previewing every line, and dropped on one row; then a row's colour dropped on the Point title](img/drag-color.gif)
+
+A list lends its value the same way. Drag the closed **Line style** and its value comes along as a
+chip; drop it on the picture to give every line that style. Or open the list and drag a row out of
+it onto the picture, or onto another list of the same kind.
+
+![the closed Line style carried onto the picture as a chip, then a row dragged out of its open list onto the picture](img/drag-select.gif)
+
+Drag **Points** or **Lines** onto the picture to see it switched while you hover, and drop to
+switch it.
+
+![the Points box dragged over the picture, the points showing as it hovers and staying once dropped](img/drag-check.gif)
+
+A thickness or a point size travels too: drag a number from a **Lines** row onto another row's
+number, onto a title for every line, or onto the picture. A number from the toolbar's fields does
+the same.
+
+![one line's thickness dragged onto the other's row, then the toolbar's thickness dropped on the picture, thinning every line](img/drag-number.gif)
 
 ## Filter, crop, flip and rotate
 
@@ -226,6 +249,27 @@ new section. Double-click a section to bring back everything in it. **Save** app
 layout, and **Reset All** returns to the one the app ships with.
 
 ![the top menu editor: every toolbar section as a card of its icons](img/top-menu-editor.png)
+
+Drag an icon onto **+** and it starts a section of its own; the pencil names it:
+
+![the chat and console icons dragged into a new section, renamed Talk & tools and saved, and the toolbar taking the new section](img/top-menu-new.gif)
+
+Drag a section by its free corner to move it, and an icon onto another to take its place, in its own
+section or any other:
+
+![the Draw section dragged beside Image, Redo dragged before Undo and Show lines over into Line, then saved: the toolbar in the new order](img/top-menu-reorder.gif)
+
+The palette beside a section's title opens the colour picker, and the title takes each colour as
+you pick it; the round arrow beside the palette gives it the theme's colour back:
+
+![the Image title turned orange and the Edit title green through the colour picker, the Line title pink and back again, and the toolbar's captions in those colours](img/top-menu-color.gif)
+
+![three Image icons and the Description and Formula sections left out, the Image section brought back whole by a double-click, one icon left out again, and the toolbar without them](img/top-menu-hide.gif)
+
+A section whose last icon is dragged away goes from the board, and from the toolbar once saved.
+**Reset All** asks first, then brings every section back:
+
+![the Zoom and Formula icons dragged into View and Page, their sections gone from the toolbar; then Reset All, confirmed, and the toolbar back as it came](img/top-menu-remove.gif)
 
 With **Multiple windows** on, dialogs like Settings or Projects open side by side and stay open:
 nothing behind them dims, and a click outside closes none of them.
@@ -375,7 +419,7 @@ goes into the invite's card before **Let in**. Both sides show the same eight-di
 joins as a **Viewer** unless you pick **Editor** for it, and **Guests follow my editor** opens what
 you open on every guest.
 
-![the Pairing window hosting one guest, its connection, access and code in its row](img/pair-dialog.png)
+![two windows pairing: the host starts hosting and makes an invite, the guest pastes it under Join, the host pastes the answer and lets it in, both show the same code and the host's picture opens on the guest](img/pair-connect.gif)
 
 Another Stencil window on the same machine needs no code: unfold **Other Stencil windows** on the
 **Host** tab, pick **Viewer** or **Editor** beside the window and press **Invite**. That window asks

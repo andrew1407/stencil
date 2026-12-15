@@ -1,12 +1,13 @@
-// The pairing shots under usecases/docs/browser/img: two browsers paired with no server — the host's
-// Pairing window with its guest and the code both sides show, another tab of the same browser waiting to be
+// The pairing shots under usecases/docs/browser/img: two browsers paired with no server — the two
+// connecting through their Pairing windows (connect.mjs), another tab of the same browser waiting to be
 // invited, a viewer guest's locked editor, the host's assistant answering in the guest's chat (the cat
 // attached to the guest's message), and the two editing one picture at once.
-import { recordPairGif } from '../lib/shot/shots.mjs';
-import { applyAppTheme } from '../lib/theme/page.mjs';
-import { waitForAnimations } from '../lib/waits.mjs';
-import { freezeMotion } from './pageTools.mjs';
-import { editBothWays } from './serverSteps.mjs';
+import { recordPairGif } from '../../lib/shot/shots.mjs';
+import { applyAppTheme } from '../../lib/theme/page.mjs';
+import { waitForAnimations } from '../../lib/waits.mjs';
+import { freezeMotion } from '../pageTools.mjs';
+import { editBothWays } from '../serverSteps.mjs';
+import { pairConnectStep } from './connect.mjs';
 
 export function makePairSteps({ config, runner, pages, browser, stub }) {
   const { fresh, openModal, closeModal, gotoApp, loadPicture, seedLlm, send } = pages;
@@ -57,28 +58,7 @@ export function makePairSteps({ config, runner, pages, browser, stub }) {
   };
 
   return Object.freeze([
-    { name: 'pair-modal', run: async (ctx, theme) => {
-      const host = await fresh(theme);
-      let guest;
-      try {
-        guest = await fresh(theme);
-        await loadPicture(host);
-        await pairUp(host, guest);
-        await openModal(host, 'pair', 'pair-modal-overlay');
-        // The guest under its Connected guests fold, opened if the window kept it shut.
-        await host.locator('#pair-guests-head').waitFor({ timeout: loadMs });
-        const fold = host.locator('#pair-guests-fold');
-        if (await fold.getAttribute('aria-expanded') !== 'true') await fold.click();
-        await host.locator('#pair-guests .pair-guest-row').first().waitFor({ timeout: loadMs });
-        await waitForAnimations(host, '#pair-modal-overlay');
-        await runner.shot(host, 'pair-modal');
-        await closeModal(host, 'pair-modal-overlay');
-      } finally {
-        await host.evaluate(() => window.stencil.pair.leave()).catch(() => {});
-        await host.close();
-        await guest?.close();
-      }
-    } },
+    pairConnectStep({ config, browser, runner, pages, themed }),
     // The host's own other tab under Tabs in this browser, unfolded (every opening starts shut), its Invite ready.
     { name: 'pair-tabs', run: async (ctx, theme) => {
       const { context, host } = await sameBrowser(theme);

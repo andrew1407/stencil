@@ -30,7 +30,6 @@
     "projects-dropzones",
     "connect-dialog",
     "projects-server",
-    "pair-dialog",
     "pair-viewer",
     "pair-chat",
     "pair-windows",
@@ -77,10 +76,22 @@
       "drag-logo-clean",
       "theme-lens",
       "drag-color",
+      "drag-select",
+      "drag-check",
+      "drag-number",
       "fullscreen-strip",
       "fullscreen-edges",
-      "pair-coedit"
+      "top-menu-new",
+      "top-menu-reorder",
+      "top-menu-color",
+      "top-menu-hide",
+      "top-menu-remove",
+      "pair-coedit",
+      "pair-connect"
     ],
+    "widths": {
+      "pair-connect": 1400
+    },
     "inFps": 10,
     "fps": 10
   },

@@ -94,10 +94,15 @@ takes `--page-fit <fit>` and `--page-anchor <anchor>`, and a script `@page-fit <
 `/pair join <code>` pastes the invite code another Stencil made — the browser app, the desktop
 app or another console — and prints the answer code to send back, with the eight-digit code both
 sides show. Once let in, the console follows the host's open picture, and edits go both ways: a
-`/script` line lands on the host, and the host's own drawing is pulled in. `/pair invite` and
-`/pair accept <answer>` host the open picture instead.
+`/script` line lands on the host, and the host's own drawing is pulled in.
 
-![the console joining a browser host by codes, its line reaching the host and the host's line pulled back](img/term-pair.gif)
+![a browser hosting on the left and the console joining on the right: the browser's invite pasted into /pair join, the answer pasted back, the console's line landing on the browser and the browser's line pulled into the console](img/term-pair.gif)
+
+`/pair invite` hosts the open picture instead and prints an invite code for the guest — `/pair
+invite edit` lets it edit — and `/pair accept <answer>` lets in the guest whose answer code you
+paste. From then on the guest's drawing is pulled in here, and a `/script` line reaches the guest.
+
+![the console hosting on the left and a browser joining on the right: the console's invite pasted under Join, the browser's answer accepted, the browser's line pulled into the console and the console's line landing on the browser](img/term-pair-host.gif)
 
 A host's invite makes a viewer unless it says otherwise. A viewer's console follows the host's picture
 but changes nothing on it: `/rotate`, `/script` and every other edit say you joined as a viewer.

@@ -170,6 +170,37 @@
       "restAt": [0.5, 0.75],
       "holdMs": 1800
     },
+    "toolbar-look-reorder": {
+      "leadMs": 600,
+      "stepMs": 450,
+      "moveSteps": 14,
+      "restAt": [0.5, 0.75],
+      "holdMs": 1800
+    },
+    "toolbar-look-color": {
+      "leadMs": 600,
+      "stepMs": 450,
+      "moveSteps": 14,
+      "restAt": [0.5, 0.75],
+      "holdMs": 1800,
+      "image": ["#fbbf24", "#f97316"],
+      "line": ["#f472b6"],
+      "edit": ["#4ade80"]
+    },
+    "toolbar-look-hide": {
+      "leadMs": 600,
+      "stepMs": 450,
+      "moveSteps": 14,
+      "restAt": [0.5, 0.75],
+      "holdMs": 1800
+    },
+    "toolbar-look-remove": {
+      "leadMs": 600,
+      "stepMs": 450,
+      "moveSteps": 14,
+      "restAt": [0.5, 0.75],
+      "holdMs": 1800
+    },
     "touch-pan": {
       "size": {
         "width": 390,
@@ -279,17 +310,45 @@
       ]
     },
     "drag-color": {
-      "steps": 20,
+      "steps": 18,
       "stepMs": 40,
-      "pauseMs": 500,
+      "pauseMs": 700,
       "leadMs": 600,
-      "holdMs": 1200,
-      "crop": {
-        "x": 560,
-        "y": 110,
-        "width": 720,
-        "height": 520
-      }
+      "holdMs": 1400,
+      "betweenMs": 700,
+      "canvasAt": [0.27, 0.4],
+      "lineColor": "#f472b6"
+    },
+    "drag-select": {
+      "steps": 18,
+      "stepMs": 40,
+      "pauseMs": 700,
+      "leadMs": 600,
+      "holdMs": 1400,
+      "betweenMs": 700,
+      "canvasAt": [0.27, 0.4],
+      "lineStyle": "dashed",
+      "rowText": "Dotted"
+    },
+    "drag-check": {
+      "steps": 18,
+      "stepMs": 40,
+      "pauseMs": 700,
+      "leadMs": 600,
+      "holdMs": 1400,
+      "betweenMs": 700,
+      "canvasAt": [0.27, 0.4]
+    },
+    "drag-number": {
+      "steps": 18,
+      "stepMs": 40,
+      "pauseMs": 700,
+      "leadMs": 600,
+      "holdMs": 1400,
+      "betweenMs": 700,
+      "canvasAt": [0.27, 0.4],
+      "thickness": 8,
+      "rowThickness": 10
     },
     "draw-shapes": {
       "leadMs": 500,
@@ -310,6 +369,18 @@
         ["#2563eb", 90],
         ["#f59e0b", 110]
       ]
+    },
+    "pair-connect": {
+      "size": {
+        "width": 900,
+        "height": 760
+      },
+      "width": 1280,
+      "colors": 96,
+      "leadMs": 500,
+      "stepMs": 350,
+      "pauseMs": 900,
+      "holdMs": 1600
     },
     "coedit": {
       "size": {

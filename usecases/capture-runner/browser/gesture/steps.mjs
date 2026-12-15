@@ -1,62 +1,12 @@
-// The pointer-gesture clips under usecases/docs/browser/img: a toolbar icon, the logo, the theme
-// switch and a colour swatch dragged with the real mouse, so the app's own gesture machines run
+// The pointer-gesture clips under usecases/docs/browser/img: a toolbar icon, the logo and the theme
+// switch dragged with the real mouse, so the app's own gesture machines run
 // (js/ui/drag/), and fullscreen's side edges bringing their panels in. The pointer is drawn over
 // each frame (lib/shot/pointer.mjs), a closed hand on the ghost, chip or lens while the app drags it.
-import { recordGif } from '../lib/shot/shots.mjs';
-import { settle, waitForAnimations } from '../lib/waits.mjs';
-
-const centre = (box) => ({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
+import { settle, waitForAnimations } from '../../lib/waits.mjs';
+import { makeGestureKit } from './kit.mjs';
 
 export function makeGestureSteps({ config, runner, browser, pages }) {
-  const clips = config.get('clips');
-
-  // A press on `from`, a glide through each point of `path`, a release; `look.stepMs` paces it.
-  const drag = async (page, from, path, look) => {
-    await page.mouse.move(from.x, from.y);
-    await page.mouse.down();
-    let at = from;
-    for (const to of path) {
-      for (let i = 1; i <= look.steps; i += 1) {
-        await page.mouse.move(at.x + ((to.x - at.x) * i) / look.steps, at.y + ((to.y - at.y) * i) / look.steps);
-        await settle(look.stepMs);
-      }
-      at = to;
-      await settle(look.pauseMs ?? 0);
-    }
-    await page.mouse.up();
-  };
-  // Off the controls, so no tooltip is up before a press or after a drop.
-  const rest = async (page) => page.mouse.move(...Object.values(inView(page, [0.5, 0.97])));
-  const at = async (page, selector) => centre(await page.locator(selector).first().boundingBox());
-  const inView = (page, [fx, fy]) => {
-    const v = page.viewportSize();
-    return { x: Math.round(v.width * fx), y: Math.round(v.height * fy) };
-  };
-  // The cat at its full frame with the shots' ear and jaw lines on it.
-  const setup = async (page, look) => {
-    await page.emulateMedia({ colorScheme: look.theme });
-    await pages.gotoApp(page);
-    await pages.loadPicture(page);
-    await page.evaluate((lines) => window.stencil.setLines(lines, { history: false }), config.get('canvas.lines'));
-    if (look.filter) await page.evaluate((f) => { window.stencil.filter = f; }, look.filter);
-    await page.evaluate(() => window.stencil.zoomFit());
-    await rest(page);
-    await waitForAnimations(page);
-    await settle(look.leadMs);
-  };
-  // `prep` readies the page off camera, after the setup.
-  const clip = (name, drive, prep) => ({
-    name,
-    run: () => recordGif(browser, runner.out, name, async (page, mark) => {
-      const look = { ...clips[name], theme: runner.themeOf(name) };
-      await setup(page, look);
-      await prep?.(page, look);
-      await mark();
-      await drive(page, look);
-      await rest(page);
-      await settle(look.holdMs);
-    }, { ...config.gifLook, ...clips[name] }),
-  });
+  const { drag, inView, at, clip } = makeGestureKit({ config, runner, browser, pages });
 
   return Object.freeze([
     clip('drag-icon-window', async (page, look) => {
@@ -75,12 +25,6 @@ export function makeGestureSteps({ config, runner, browser, pages }) {
     }),
     clip('theme-lens', async (page, look) => {
       await drag(page, await at(page, '#theme-toggle'), look.path.map((p) => inView(page, p)), look);
-    }),
-    clip('drag-color', async (page, look) => {
-      await page.locator('#coord-tab-lines').click();
-      const row = page.locator('#lines-list .lines-row .lines-swatch').first();
-      await row.waitFor();
-      await drag(page, await at(page, '#line-color'), [centre(await row.boundingBox())], look);
     }),
     // Fullscreen with the chat docked left and unpinned: the left edge brings the chat in, the right edge
     // the points list, each leaving once the pointer is back on the canvas.

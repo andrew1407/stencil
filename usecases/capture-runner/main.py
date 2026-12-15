@@ -18,6 +18,7 @@ REPO = HERE.parents[1]
 # themselves, so they run one after another, after the headless ones.
 RUNNERS = (
     "browser.mjs",
+    "browser/banner.mjs",
     "cli_listings.py",
     "cliRender.mjs",
     "cliTerminal.mjs",

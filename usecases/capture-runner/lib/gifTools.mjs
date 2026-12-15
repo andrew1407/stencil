@@ -9,9 +9,10 @@ import path from 'node:path';
 const FRAME = /^frame-\d+\.png$/;
 
 // `cropPx` ({ x, y, width, height } in frame pixels) keeps only the region the clip is about.
-const filterChain = (fps, width, { colors = 128, scale = 'lanczos', cropPx = null } = {}) =>
+// `stats` 'full' builds the palette from whole frames, where thin colour would lose out to what moves.
+const filterChain = (fps, width, { colors = 128, scale = 'lanczos', cropPx = null, stats = 'diff' } = {}) =>
   `fps=${fps},${cropPx ? `crop=${cropPx.width}:${cropPx.height}:${cropPx.x}:${cropPx.y},` : ''}`
-  + `scale=${width}:-1:flags=${scale},split[a][b];[a]palettegen=stats_mode=diff:max_colors=${colors}[p];`
+  + `scale=${width}:-1:flags=${scale},split[a][b];[a]palettegen=stats_mode=${stats}:max_colors=${colors}[p];`
   + '[b][p]paletteuse=dither=none:diff_mode=rectangle';
 
 const runFfmpeg = (args) =>
@@ -78,9 +79,10 @@ export const castToGif = (cast, dst, look = {}) => timelineToGif(castTimeline(ca
 
 // Two screencasts filmed at once → one GIF, side by side on a shared clock: `left` and `right`
 // each hold their last frame until the later one ends, then both rest `lastMs` more; `cropPx`
-// trims each side before they meet, or each its own when it is a [left, right] pair.
-export function pairToGif(left, right, dst, { fps = 10, width = 800, gap = 8, cropPx = null, lastMs = 1800, ...look } = {}) {
-  const side = (c) => (c ? `,crop=${c.width}:${c.height}:${c.x}:${c.y}` : '');
+// trims each side before they meet, or each its own when it is a [left, right] pair; `height` (px)
+// scales both to one height, for two sides filmed at different sizes.
+export function pairToGif(left, right, dst, { fps = 10, width = 800, gap = 8, cropPx = null, height = 0, lastMs = 1800, ...look } = {}) {
+  const side = (c) => (c ? `,crop=${c.width}:${c.height}:${c.x}:${c.y}` : '') + (height ? `,scale=-2:${height}:flags=lanczos` : '');
   const [leftCrop, rightCrop] = Array.isArray(cropPx) ? cropPx : [cropPx, cropPx];
   const from = Math.max(left.frames[0].at, right.frames[0].at);
   const end = Math.max(left.end, right.end) + lastMs / 1000;
