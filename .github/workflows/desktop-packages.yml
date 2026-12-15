@@ -79,10 +79,11 @@ jobs:
           modules: qtimageformats qtmultimedia  # qtmultimedia backs the --src video-frame grab
           cache: true
 
-      # Qt 6.12.1's libQt6Multimedia links libva.so.2, which the arm64 runner image does not carry.
+      # Qt 6.12.1's libQt6Multimedia links libva.so.2 and libva-drm.so.2, which neither runner image
+      # carries whole. Like the X libraries they are the system's (they load its VA driver), never bundled.
       - name: Install libva (Linux)
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libva2
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libva2 libva-drm2
 
       # The app is ~320 translation units (262 desktop + the core) and Qt is the only
       # thing cached between runs, so every push recompiled all of it. The cache is
@@ -153,7 +154,7 @@ jobs:
         run: |
           sudo apt-get install -y --no-install-recommends xvfb xauth libxcb-cursor0 libxkbcommon-x11-0 \
             libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 \
-            libxcb-shape0 libxcb-xinerama0 libxcb-xkb1 libegl1 libgl1
+            libxcb-shape0 libxcb-xinerama0 libxcb-xkb1 libegl1 libgl1 libva2 libva-drm2
           desktop/packaging/smoke.sh desktop/build/dist/stencil-*.tar.xz
 
       - name: Smoke-test the package (macOS)
