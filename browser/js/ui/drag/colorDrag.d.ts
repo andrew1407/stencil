@@ -3,6 +3,7 @@ import type { IconDragHooks } from './iconDrag.js';
 import type { ColorSwatch } from './colorDragSwatches.js';
 import type { LookKind } from '../../core/line/restyle.js';
 import type { ValueTarget } from './value/session.js';
+import type { CanvasDropOptions } from './canvasDrop.js';
 
 export declare const CHIP_CLASS: string;
 /** On <html> while a colour is dragged: swatches kept hidden until hovered (the project colour) show as targets. */
@@ -15,8 +16,7 @@ export declare const CHIP_OFFSET_PX: number;
 export declare const CANVAS_SWATCHES: Readonly<Record<string, LookKind>>;
 
 /** The canvas as `el`'s target, when it is a line or point swatch (toolbar, Lines row, selected-line bar). */
-export declare const swatchCanvas: (app: DrawingApp, el: Element) =>
-  Required<Pick<IconDragHooks, 'start' | 'move' | 'drop' | 'cancel'>> | null;
+export declare const swatchCanvas: (app: DrawingApp, el: Element) => CanvasDropOptions | null;
 
 export interface ColorChip {
   move(x: number, y: number): void;
@@ -27,7 +27,7 @@ export interface ColorChip {
 export declare const colorDragHooks: (el: Element, seams?: {
   chipFor?(color: string): ColorChip;
   targets?(): ColorSwatch[];
-  canvas?: Required<Pick<IconDragHooks, 'start' | 'move' | 'drop' | 'cancel'>> | null;
+  canvas?: CanvasDropOptions | null;
   extra?(color: string): ValueTarget[];
 }) => Required<Pick<IconDragHooks, 'start' | 'move' | 'drop' | 'cancel'>>;
 

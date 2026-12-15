@@ -2,7 +2,6 @@
 // the closed selector itself (a chip of its current label does), onto the canvas or another selector of its
 // kind (value/selectTargets.js). A click still opens the list. Desktop twin: desktop/src/support/menu/SearchCombo.cpp.
 import { wireIconDrag } from '../iconDrag.js';
-import { canvasDropHooks } from '../canvasDrop.js';
 import { valueDragHooks, createValueChip } from './session.js';
 import { selectKindOf, selectTargets, selectCanvasDrop, optionLabel } from './selectTargets.js';
 
@@ -16,7 +15,7 @@ export const selectRowHooks = (app, sel, li, v, { canvas = null, calm = null, do
       return { chip: null, value: { kind, v, own: sel, pick: () => li.click() } };
     },
     targets: (d) => selectTargets(app, d, doc),
-    canvas: (d) => (canvas ? canvasDropHooks(canvas) : selectCanvasDrop(app, d, doc)),
+    canvas: (d) => canvas ?? selectCanvasDrop(app, d, doc),
   });
 };
 

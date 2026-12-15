@@ -26,7 +26,7 @@ export declare function canvasDropHooks(opts: CanvasDropOptions): Required<IconD
 /** The canvas frame every canvas drop lights, or null. */
 export declare const canvasFrame: (app: DrawingApp) => Element | null;
 /** The canvas as a look's target: every line takes `lookOf()`'s `kind`, re-read as the drag starts. */
-export declare function restyleDrop(app: DrawingApp, kind: LookKind, lookOf?: () => Look): Required<IconDragHooks>;
+export declare function restyleDrop(app: DrawingApp, kind: LookKind, lookOf?: () => Look): CanvasDropOptions;
 
 /** Wires `btn` so a drop on the canvas runs `act`; null without a control. */
 export declare function wireCanvasDrop(btn: HTMLElement | null, opts: CanvasDropOptions): IconDragHandle | null;

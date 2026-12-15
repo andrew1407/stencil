@@ -34,15 +34,21 @@ export const laidOut = (el) => !!el && el.isConnected !== false && (el.getClient
 /** A target already holding the value: lit like any other, it shows no change and its drop changes nothing. */
 export const keptTarget = (el) => ({ el, apply: () => {} });
 
+// The canvas as one more target, last, so a field laid over it wins: its frame resolved as the drag starts.
+const canvasTarget = (opts, p) => {
+  if (!opts || opts.start?.(p) === false) return null;
+  const el = opts.frame();
+  return el ? { el, apply: (at) => opts.act(at), preview: opts.preview ?? null, keep: !!opts.keep } : null;
+};
+
 // `lift(p)` → { chip, value, release? } or null, `release()` run as the drag ends; `targets(value)` → the lit
-// `{ el, apply(), preview?, face? }` (`face()` shows the value, returns its undo); `canvas(value)` → canvasDropHooks.
+// `{ el, apply(), preview?, face? }` (`face()` shows the value, returns its undo); `canvas(value)` → canvas-drop options.
 export const valueDragHooks = ({ lift, targets, canvas = () => null }) => {
   let chip = null;
   let release = null;
   let lit = [];
   let over = null;
   let unface = null;
-  let onCanvas = null;
   let atNode = null;
   let atHit = null;
   const leave = () => {
@@ -55,8 +61,6 @@ export const valueDragHooks = ({ lift, targets, canvas = () => null }) => {
   };
   const end = () => {
     leave();
-    onCanvas?.cancel();
-    onCanvas = null;
     release?.();
     release = null;
     chip?.destroy();
@@ -80,19 +84,18 @@ export const valueDragHooks = ({ lift, targets, canvas = () => null }) => {
       chip = got.chip;
       release = got.release ?? null;
       chip?.move(p.x, p.y);
-      lit = targets(got.value).filter(Boolean);
+      lit = [...targets(got.value), canvasTarget(canvas(got.value), p)].filter(Boolean);
       atNode = atHit = null;
       for (const t of lit) markDropTarget(t.el, true);
-      const c = canvas(got.value);
-      onCanvas = c && c.start(p) !== false ? c : null;
       return true;
     },
     move: (p) => {
       chip?.move(p.x, p.y);
       const t = targetAt(p.target);
-      if (t !== over) leave();
-      onCanvas?.move(p);
-      if (!t || t === over) return;
+      if (t && t === over && t.preview && !t.preview.shown) t.preview.show();   // a change from outside ended it
+      if (t === over) return;
+      leave();
+      if (!t) return;
       over = t;
       markDropTarget(t.el, true, true);
       unface = t.face?.() ?? null;
@@ -100,13 +103,11 @@ export const valueDragHooks = ({ lift, targets, canvas = () => null }) => {
     },
     drop: (p) => {
       const t = targetAt(p.target);
-      onCanvas?.drop(p);
-      onCanvas = null;
       if (t && t === over) { unface?.(); unface = null; over = null; }
       end();
       if (!t) return;
-      if (t.preview) t.preview.commit(() => t.apply());
-      else t.apply();
+      if (t.preview) t.preview.commit(() => t.apply(p), { keep: !!t.keep });
+      else t.apply(p);
     },
     cancel: end,
   };

@@ -42,16 +42,16 @@ export const canvasDropHooks = ({ frame, act, preview = null, keep = false, star
   };
 };
 
-/** The canvas as a look's target: every line takes `lookOf()`'s `kind` (re-read as the drag starts), lit while a
- *  line can take it, even one already wearing it. */
+/** The canvas as a look's target (canvas-drop options): every line takes `lookOf()`'s `kind` (re-read as the drag
+ *  starts), lit while a line can take it, even one already wearing it. */
 export const restyleDrop = (app, kind, lookOf = () => app) => {
   let look = lookOf();
-  return canvasDropHooks({
+  return {
     start: () => { look = lookOf(); },
     frame: () => (canTakeLook(app, kind, look) ? canvasFrame(app) : null),
     act: () => restyleLines(app, kind, look),
     preview: createDragPreview(app, (a) => PREVIEW.restyle(kind, look)(a)),
-  });
+  };
 };
 
 export const wireCanvasDrop = (btn, opts) =>

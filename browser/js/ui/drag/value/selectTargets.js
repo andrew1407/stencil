@@ -4,7 +4,7 @@
 // restyles every line, a filter or mode repaints the picture. Desktop twin: desktop/src/app/drag/selectSpots.{hpp,cpp}.
 import { createDragPreview, PREVIEW } from '../../../core/app/dragPreview.js';
 import { canEdit } from '../../../core/app/viewerLock.js';
-import { canvasDropHooks, canvasFrame, restyleDrop } from '../canvasDrop.js';
+import { canvasFrame, restyleDrop } from '../canvasDrop.js';
 import { keptTarget, laidOut } from './session.js';
 
 /** Each value selector's id and the kind of value it holds. */
@@ -50,7 +50,7 @@ export const selectTargets = (app, { kind, v, source = null, own = null, pick = 
     return [target(sel, face, v, { pick: sel === own ? pick : null, preview: show && createDragPreview(app, show) })];
   });
 
-/** The canvas as a lifted selector value's target, lit whether or not the drop changes anything. */
+/** The canvas as a lifted selector value's target (canvas-drop options), lit whether or not the drop changes anything. */
 export const selectCanvasDrop = (app, { kind, v }, doc = document) => {
   if (kind === 'style') {
     const look = { style: v };
@@ -58,9 +58,9 @@ export const selectCanvasDrop = (app, { kind, v }, doc = document) => {
   }
   const id = Object.keys(SELECT_KINDS).find((k) => SELECT_KINDS[k] === kind);
   const sel = id ? doc.getElementById(id) : null;
-  return canvasDropHooks({
+  return {
     frame: () => (sel ? canvasFrame(app) : null),
     act: () => setAndChange(sel, v),
     preview: createDragPreview(app, PREVIEW.setting(kind, v)),
-  });
+  };
 };

@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import { rig, ln, glow, snap, sizes } from '../../../helpers/valueDragRig.js';
 import { numberDragHooks, wireNumberDrag } from '../../../../js/ui/drag/value/numberDrag.js';
 import { numberSourceOf } from '../../../../js/ui/drag/value/numberTargets.js';
+import { endDragPreview } from '../../../../js/core/app/dragPreview.js';
 import constants from '../../../../../common/config/constants.json' with { type: 'json' };
 
 const { thickMax, pointMax } = constants.LIMITS;
@@ -168,6 +169,21 @@ test('a row cell left straight for the canvas in one move takes its preview back
   assert.equal(snap(r.app), before, 'the cell\'s preview does not leak into the lines');
   h.cancel();
   assert.equal(r.steps(), 0);
+});
+
+test('a preview a change from outside took back shows again at the next move, on the canvas and a cell', (t) => {
+  const r = rig(t, [ln(2, 4), ln(3, 5)], { thickness: 6 });
+  const h = hooks(r, r.$('line-thickness'));
+  h.start(at(null));
+  for (const [el, want] of [[r.$('vp'), [6, 6]], [r.cell(1, 'thickness'), [2, 6]]]) {
+    h.move(at(el));
+    endDragPreview(r.app);
+    assert.deepEqual(sizes(r.app, 'thickness'), [2, 3], 'taken back');
+    h.move(at(el));
+    assert.deepEqual(sizes(r.app, 'thickness'), want, 'shown again');
+  }
+  h.cancel();
+  assert.deepEqual(sizes(r.app, 'thickness'), [2, 3]);
 });
 
 test('a read-only comparison lights no line target; the toolbar default still takes it', (t) => {
