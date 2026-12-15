@@ -76,6 +76,7 @@ export const createDragPreview = (app, preview) => {
     get shown() { return saved !== null; },
     show() {
       if (saved) return;
+      app.endDragPreview?.();   // one preview on screen: another's snapshot would capture this one's state
       hold(app);
       saved = take(app);
       app.endDragPreview = hide;

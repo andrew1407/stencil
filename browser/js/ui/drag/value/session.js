@@ -85,11 +85,10 @@ export const valueDragHooks = ({ lift, targets, canvas = () => null }) => {
     },
     move: (p) => {
       chip?.move(p.x, p.y);
-      onCanvas?.move(p);
       const t = targetAt(p.target);
-      if (t === over) return;
-      leave();
-      if (!t) return;
+      if (t !== over) leave();
+      onCanvas?.move(p);
+      if (!t || t === over) return;
       over = t;
       markDropTarget(t.el, true, true);
       unface = t.face?.() ?? null;

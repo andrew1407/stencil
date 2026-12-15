@@ -155,6 +155,21 @@ test('Escape, a drop elsewhere or on the source change nothing', (t) => {
   assert.equal(r.chip.gone, true);
 });
 
+test('a row cell left straight for the canvas in one move takes its preview back first', (t) => {
+  const r = rig(t, [ln(2, 4), ln(3, 5)], { thickness: 6 });
+  const before = snap(r.app);
+  const h = hooks(r, r.$('line-thickness'));
+  h.start(at(null));
+  h.move(at(r.cell(1, 'thickness')));
+  h.move(at(r.$('vp')));
+  assert.deepEqual(sizes(r.app, 'thickness'), [6, 6]);
+  assert.equal(r.app.previewHeld, true, 'saves stay held under the canvas preview');
+  h.move(at(r.$('elsewhere')));
+  assert.equal(snap(r.app), before, 'the cell\'s preview does not leak into the lines');
+  h.cancel();
+  assert.equal(r.steps(), 0);
+});
+
 test('a read-only comparison lights no line target; the toolbar default still takes it', (t) => {
   const r = rig(t, [ln(2, 4), ln(3, 5)], { thickness: 9, readOnly: true });
   const h = hooks(r, r.$('line-thickness'));

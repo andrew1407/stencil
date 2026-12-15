@@ -162,3 +162,20 @@ test('a change from outside ends the preview first; lines replaced behind it are
   p.hide();
   assert.equal(app.lines, theirs);
 });
+
+test('a second preview shown ends the first, so neither snapshot holds the other\'s state', () => {
+  const app = fakeApp();
+  const before = JSON.stringify(app.lines);
+  const first = createDragPreview(app, PREVIEW.clearLines());
+  const second = createDragPreview(app, PREVIEW.turn(1));
+  first.show();
+  second.show();
+  assert.equal(first.shown, false);
+  assert.equal(app.previewHeld, true, 'saves stay held while the second is up');
+  first.hide();
+  assert.equal(app.lines.length, 1, 'the first, already ended, puts nothing back');
+  second.hide();
+  assert.equal(JSON.stringify(app.lines), before);
+  assert.equal(app.rotationQuarters, 0);
+  assert.equal(app.previewHeld, false);
+});
