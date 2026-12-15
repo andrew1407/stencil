@@ -21,13 +21,11 @@ test {
     _ = @import("tests/pair/routes_fixtures_test.zig");
     _ = @import("tests/pair/hello_fixtures_test.zig");
     _ = @import("tests/pair/tunnel_streams_test.zig");
-    _ = @import("tests/pair/session_test.zig");
     _ = @import("tests/pair/chat_session_test.zig");
     _ = @import("tests/pair/chat_pictures_test.zig");
     _ = @import("tests/pair/rtc_session_test.zig");
     _ = @import("tests/pair/rtc_channels_test.zig");
     _ = @import("tests/pair/turn_relay_test.zig");
-    _ = @import("tests/pair/address_guard_test.zig");
     _ = @import("tests/pair/endpoint_test.zig");
     _ = @import("tests/pair/inbox_test.zig");
     _ = @import("tests/pair/endpoint_lanes_test.zig");
@@ -37,17 +35,9 @@ test {
     _ = @import("tests/pair/guests_test.zig");
     _ = @import("tests/pair/secrets_test.zig");
     _ = @import("tests/config/pair_drift_test.zig");
-    _ = @import("tests/console/pair_commands_test.zig");
-    _ = @import("tests/console/pair_share_test.zig");
-    _ = @import("tests/console/pair_guest_test.zig");
-    _ = @import("tests/console/pair_viewer_test.zig");
-    _ = @import("tests/console/pair_arrival_test.zig");
-    _ = @import("tests/console/pair_turn_test.zig");
-    _ = @import("tests/console/pair_chat_pictures_test.zig");
     _ = @import("tests/console/server_crop_test.zig");
     _ = @import("tests/imageHeader/sniff_fixtures_test.zig");
     _ = @import("tests/scrape/one_test.zig");
-    _ = @import("tests/console/session_oom_test.zig");
     _ = @import("tests/help_flags_test.zig");
     _ = @import("tests/console/repl_text_test.zig");
     _ = @import("tests/console/projects_table_test.zig");
@@ -104,7 +94,6 @@ test {
     _ = @import("tests/console/tui_pins_projects_test.zig");
     _ = @import("tests/llm/anthropic_wire_fixtures_test.zig");
     _ = @import("tests/test_floor_test.zig");
-    _ = @import("tests/pin_writer_test.zig");
     _ = @import("tests/test_registration_test.zig");
     _ = @import("tests/spawn_lint_test.zig");
     // The console's terminal (termios, pipes, signals) is POSIX-only, and so is every suite that
@@ -113,6 +102,17 @@ test {
         _ = @import("tests/media/layout_line_check_test.zig");
         _ = @import("tests/net/pin_test.zig");
         _ = @import("tests/console/console_test.zig");
+        _ = @import("tests/pin_writer_test.zig");
+        _ = @import("tests/console/session_oom_test.zig");
+        _ = @import("tests/console/pair_viewer_test.zig");
+        _ = @import("tests/pair/address_guard_test.zig");
+        _ = @import("tests/console/pair_commands_test.zig");
+        _ = @import("tests/console/pair_guest_test.zig");
+        _ = @import("tests/console/pair_arrival_test.zig");
+        _ = @import("tests/console/pair_share_test.zig");
+        _ = @import("tests/pair/session_test.zig");
+        _ = @import("tests/console/pair_turn_test.zig");
+        _ = @import("tests/console/pair_chat_pictures_test.zig");
         _ = @import("tests/console/tui_pins_test.zig");
         _ = @import("tests/console/fx_skins_test.zig");
         _ = @import("tests/console/fx_effects_test.zig");
