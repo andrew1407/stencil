@@ -112,9 +112,7 @@ test {
     _ = @import("tests/console/tui_pins_projects_test.zig");
     _ = @import("tests/llm/anthropic_wire_fixtures_test.zig");
     _ = @import("tests/test_floor_test.zig");
-    if (builtin.os.tag != .windows) {
-        _ = @import("tests/pin_writer_test.zig");
-    }
+    _ = @import("tests/pin_writer_test.zig");
     _ = @import("tests/test_registration_test.zig");
     _ = @import("tests/spawn_lint_test.zig");
     // The console's terminal (termios, pipes, signals) is POSIX-only, and so is every suite that
