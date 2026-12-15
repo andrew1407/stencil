@@ -24,7 +24,8 @@
       QToolButton[nameAffordance="true"]:disabled, QToolButton[chatAccent="true"]:disabled, QPushButton:disabled,
       QPushButton[accentCta="true"]:disabled, QPushButton[successCta="true"]:disabled, QPushButton#dangerButton:disabled,
       QPushButton[dangerCta="true"]:disabled, QComboBox:!editable:disabled, QToolBar#mainToolbar QToolButton:disabled,
-      QToolBar#mainToolbar QToolButton[toolFill="danger"]:disabled, QPushButton#pointDelBtn:disabled {
+      QToolBar#mainToolbar QToolButton[toolFill="danger"]:disabled, QToolBar#mainToolbar QToolButton[zoomFit="true"]:disabled,
+      QPushButton#pointDelBtn:disabled {
         color: %FL_DEAD_INK%; background: %FL_DEAD_BG%; border: 1px solid transparent;
       }
       /* settings.css's id rule outranks the skin's on a washed-out Settings key: its --ui-outline rim and 4px corners stay. */

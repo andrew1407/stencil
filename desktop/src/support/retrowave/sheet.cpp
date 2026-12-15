@@ -20,6 +20,8 @@ namespace stencil::support {
         {"%RW_BAR%", skinRgba(rwAlpha(t.night, 0.85))},
         // tiles.css: a field's tube at rest (30% + 40% lit), a dead control's (the muted at 55%).
         {"%RW_FIELD_EDGE%", skinRgba(rwAlpha(t.a, 0.7))}, {"%RW_DEAD%", skinRgba(rwAlpha(t.muted, 0.55))}, {"%RW_SEP%", skinRgba(rwAlpha(t.a, 0.7))},
+        // A dead field at the browser's opacity .75 (tiles.css :disabled): its words, and its tube at the muted's 38.5%.
+        {"%RW_DEAD_WORDS%", skinRgba(rwAlpha(t.ink, 0.75))}, {"%RW_DEAD_EDGE%", skinRgba(rwAlpha(t.muted, 0.385 * 0.75))},
         {"%RW_HINT%", rwMix(t.a, 0.10, t.night).name()},   // backdrop.css .drop-hint: a tenth of the neon on the night
         {"%RW_TAB_ON%", rwMix(t.a, 0.26, t.tile).name()}, {"%RW_TILE_HOT%", rwMix(t.a, 0.18, t.tile).name()},   // tiles.css .coord-tab.active: 26% of the neon on the tile
         // glow.css menu rows: the accent at 20%; windows.css: a header's line at 55%, the overlay's veil the night at 55%.

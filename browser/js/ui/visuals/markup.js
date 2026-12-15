@@ -83,7 +83,7 @@ export const visualsModalInner = () => `
                 <div class="vs-row"><label>Point focus ring</label><label class="vs-ctrl vs-color"><input type="color" id="vs-focus-ring"><span class="vs-hex"></span></label></div>
                 <div class="vs-section">Top menu</div>
                 <div class="vs-row"><label for="vs-toolbar-look" data-title="Reorder, rename, leave out or regroup the sections and icons of the top menu">Top menu look</label>
-                    <span class="vs-ctrl vs-ctrl-end"><button type="button" id="vs-toolbar-look" class="btn-icon-text">${icon('pencil', { size: 14 })}<span>Edit…</span></button></span></div>
+                    <span class="vs-ctrl vs-ctrl-end"><button type="button" id="vs-toolbar-look" class="btn-icon-text" data-hk-title="openToolbarLook" data-title="Edit the top menu look">${icon('pencil', { size: 14 })}<span>Edit…</span></button></span></div>
             </div>
             <div class="settings-footer">
                 <span class="footer-hint">Changes apply live and are saved automatically.</span>

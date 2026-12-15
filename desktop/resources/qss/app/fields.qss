@@ -88,5 +88,7 @@
       QComboBox#zoomCombo { font-weight: bold; }   /* its size is every field's (browser #zoom-input) */
       QComboBox#zoomCombo::drop-down { width: 0px; margin: 0px; border: 0px; }
       QComboBox#zoomCombo::down-arrow { image: none; width: 0px; }
+      /* browser #zoom-input:disabled: only its keys grey out, the field keeps its face. */
+      QComboBox#zoomCombo:disabled, QComboBox#zoomCombo QLineEdit:disabled { color: %INPUT_TEXT%; background: %INPUT_BG%; border-color: %UI_OUTLINE%; }
       QLabel#zoomPctLabel { color: %MUTED%; font-weight: bold; font-size: 13px; background: transparent; }
       QLabel#pageDimLabel { color: %MUTED%; font-size: 12px; background: transparent; }   /* pageSections.js W, ×, H */

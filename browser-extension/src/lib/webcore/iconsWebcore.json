@@ -1607,6 +1607,24 @@
       ".iirii..........",
       "..iii...........",
       "................"
+    ],
+    "top-menu": [
+      "................",
+      ".kkkkkkkkkkkkkk.",
+      ".knnnnnnnnnnnnk.",
+      ".knwwnnwwnnwwnk.",
+      ".knnnnnnnnnnnnk.",
+      ".kkkkkkkkkkkkkk.",
+      ".kwwwwwwwwwwwsk.",
+      ".kwggggggggwwsk.",
+      ".kwwwwwwwwwwwsk.",
+      ".kwggggggwwwwsk.",
+      ".kwwwwwwwwwwwsk.",
+      ".kwggggggggwwsk.",
+      ".kwwwwwwwwwwwsk.",
+      ".ksssssssssssgk.",
+      ".kkkkkkkkkkkkkk.",
+      "................"
     ]
   }
 }

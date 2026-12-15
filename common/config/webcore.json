@@ -85,7 +85,7 @@
     }
   },
   "strings": {
-    "off": "Webcore off — your own look is back",
+    "off": "Secret is deactivated",
     "project": "webcore",
     "imageName": "webcore.png"
   }

@@ -37,7 +37,7 @@ namespace {
                             {"#64748b", "#9dc0f1", "#4373b8"}, {"#0ea5e9", "#4ccaff", "#008acd"}};
   // node: sha256 over every glyph of browser icons.js viceIconArt, sorted by name, its sheen stops' var() fallbacks
   // written out (Qt's SVG reads no var()), its minted id spelled `vc` and each width at 12 digits (JS's 6.800000000000001).
-  constexpr char ART_SHA[] = "47d3bb807bfb7bcd00bbf3f7a6851b81d8b5fa4023ddd4b77359a2db4ccf3caf";
+  constexpr char ART_SHA[] = "687e93b7fafedc6b55e5eb1d21fdf13985dd6e315c163d46a24fbd2d85fb0f76";
 
   QStringList lineArtNames() {
     QFile f(QStringLiteral(":/config/icons.json"));
@@ -76,7 +76,7 @@ int main(int argc, char** argv) {
   {
     const ViceConfig& c = viceConfig();
     check(c.sceneVersion == 3 && c.width == 720 && c.height == 1018 && c.sea.name() == "#7ac3f2", "the picture's version, size and sea");
-    check(c.projectName == "vice" && c.imageName == "vice.png" && c.offToast.startsWith("Vice off"), "the strings");
+    check(c.projectName == "vice" && c.imageName == "vice.png" && c.offToast == "Secret is deactivated", "the strings");
     const SkinLook& look = skinLook(Skin::VICE);
     check(look.motionMode == "neon" && look.drawing == QString("neon") && look.accent == "pink" && look.theme == "dark",
           "the word stores Pink, Neon motion, Neon drawing and the dark face");
@@ -105,7 +105,7 @@ int main(int argc, char** argv) {
     for (const QString& n : names) all += (n + ':' + viceIconArt(n, QStringLiteral("vc")) + '\n').toUtf8();
     const QByteArray sha = QCryptographicHash::hash(all, QCryptographicHash::Sha256).toHex();
     if (sha != ART_SHA) std::printf("       %s\n", sha.constData());
-    check(names.size() == 86 && sha == ART_SHA, "every card is composed part for part as browser icons.js composes it");
+    check(names.size() == 87 && sha == ART_SHA, "every card is composed part for part as browser icons.js composes it");
     QStringList bare;
     for (const QString& n : lineArtNames()) if (!hasViceIcon(n)) bare << n;
     check(bare.isEmpty(), qPrintable("every line-art glyph has a card: " + bare.join(' ')));

@@ -181,19 +181,19 @@ namespace stencil::support {
   }
 
   // windows.css titles (4px and 14px of the neon; by day a 1px edge and 6px at 35%), tiles.css section labels (2px at
-  // 80% and 10px at 85% of how lit, none by day), the settings sections' --rw-text-glow (6px of the haze).
+  // 80% and 10px at 85% of how lit, in their own colour if any, none by day), --rw-text-glow (6px of the haze).
   void paintTextGlow(QPainter& p, const QWidget* w, const QPoint& at, const RetrowaveTokens& t, double on) {
     const auto* label = qobject_cast<const QLabel*>(w);
     if (!label) return;
     const QString n = label->objectName();
-    const bool day = t.glowBase < 1;
     const double k = rwGlowK(t, on);
     QVector<RwShadow> layers;
     if (n == QLatin1String("modalTitle") || n == QLatin1String("chatHeaderTitle"))   // windows.css .chat-title-text too
-      layers = day ? QVector<RwShadow>{{1, t.a}, {6, rwAlpha(t.a, 0.35)}} : QVector<RwShadow>{{4, rwAlpha(t.a, on)}, {14 * k, rwAlpha(t.a, on)}};
-    else if ((n == QLatin1String("sectionLabel") || n == QLatin1String("tlSectionTitle")) && !day)
-      layers = {{2, rwAlpha(t.a, std::min(1.0, 0.8 * on))}, {10 * k, rwAlpha(t.a, std::min(1.0, 0.85 * on))}};
-    else if (n == QLatin1String("modalSection") || n == QLatin1String("statusHint")) layers = {{6, t.haze}};   // --rw-text-glow
+      layers = t.glowBase < 1 ? QVector<RwShadow>{{1, t.a}, {6, rwAlpha(t.a, 0.35)}} : QVector<RwShadow>{{4, rwAlpha(t.a, on)}, {14 * k, rwAlpha(t.a, on)}};
+    else if ((n == QLatin1String("sectionLabel") || n == QLatin1String("tlSectionTitle")) && t.glowBase >= 1) {
+      const QColor own(label->property("sectionColor").toString()), lit = own.isValid() ? own : t.a;
+      layers = {{2, rwAlpha(lit, std::min(1.0, 0.8 * on))}, {10 * k, rwAlpha(lit, std::min(1.0, 0.85 * on))}};
+    } else if (n == QLatin1String("modalSection") || n == QLatin1String("statusHint")) layers = {{6, t.haze}};   // --rw-text-glow
     if (layers.isEmpty()) return;
     const qreal dpr = std::max<qreal>(1, p.device() ? p.device()->devicePixelRatio() : 1);
     int pad = 0;

@@ -15,6 +15,10 @@
 #project-name-input:read-only { cursor: default; }
 #project-name-input:not(:read-only) { border-color: var(--border-main); background: var(--bg-info); cursor: text; }
 #project-name-input:not(:read-only):focus { outline: none; border-color: var(--accent, #7c3aed); }
+/* Every name editor wears the lines table's 2px ring (coord/rows.css), not the 3px one that made it read bigger. */
+#project-name-input:not(:read-only):focus, .project-rename-wrap input.project-name-edit:focus, .tl-sec-head .tl-rename-input:focus {
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 35%, transparent);
+}
 #project-name-input:disabled { color: var(--text-muted); cursor: default; }
 /* .name-hover, not :hover: the flip plays markIn/markOut dust, which needs a JS hand on the switch. */
 .name-edit-pencil { visibility: hidden; }
@@ -44,11 +48,11 @@ html.color-dragging .color-drag-reveal { visibility: visible !important; }
    Desktop twin: QToolButton#projectsRenameBtn / the toolbar's affordanceIcon. */
 /* One size for all four, so edit mode never resizes the row (user decision). */
 .name-edit-accept, .name-edit-cancel { color: var(--on-accent); }
-/* Fills the name column, desktop parity (projectsDialog beginInlineRename). */
-.project-rename-wrap { display: flex; align-items: center; gap: 4px; width: 100%; min-width: 0; }
-/* Sized to the row's name line: at 28px the row grew over its "Created …" line (user report). */
-.project-rename-wrap .name-edit-btn { width: 24px; height: 24px; border-radius: 5px; }
-.project-rename-wrap .name-edit-btn .ic { width: 13px; height: 13px; }
+/* Fills the name column, desktop parity (projectsDialog beginInlineRename). Exactly the name's 22px line
+   (projects/rows.css), the 7px left its rim and pad, so the words and the lines below never move (user report). */
+.project-rename-wrap { display: flex; align-items: center; gap: 4px; width: calc(100% + 7px); min-width: 0; height: 22px; margin-left: -7px; }
+.project-rename-wrap .name-edit-btn { width: 22px; height: 22px; border-radius: 4px; }
+.project-rename-wrap .name-edit-btn .ic { width: 12px; height: 12px; }
 #toggle-controls {
     background: transparent;
     border: 1px solid var(--border-main) !important;

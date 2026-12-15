@@ -18,8 +18,8 @@ namespace stencil::gui {
     bool known = false;
     const FaceSpec painted = detail::paintedFace(btn, &known);
     if (!known) return;
-    btn->setIcon(themedIcon(painted.glyph, painted.glyphColor,
-                            std::max(1, painted.iconSize)));
+    const int size = std::max(1, painted.iconSize);   // its dead ink too: the copied action icon is the menu's
+    btn->setIcon(detail::withGap(themedIcon(painted.glyph, painted.glyphColor, size), size, 0, painted.deadColor));
     if (!painted.label.isNull()) btn->setText(painted.label);
   }
 

@@ -53,6 +53,8 @@ namespace stencil::gui {
              {hooks.ctxMenu->ttPageCheck, d.tooltipShowPage}, {hooks.ctxMenu->ttScreenCheck, d.tooltipShowScreen},
              {hooks.ctxMenu->ttCoordsCheck, d.tooltipShowCoords}, {hooks.ctxMenu->allowFormulas, d.allowFormulas}})
       support::setResetDefault(o, v);
+    support::setResetDefault(hooks.ctxMenu->thickSpin, int(d.defaultThickness));
+    support::setResetDefault(hooks.ctxMenu->pointSpin, int(d.defaultPointSize));
   }
 
   void CanvasContextMenu::buildContextStyleActions() {

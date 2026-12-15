@@ -32,7 +32,7 @@ namespace stencil::gui {
   ToolbarLookDialog::ToolbarLookDialog(const QString& json, QWidget* parent)
       : QDialog(parent), saved(support::parseToolbarLayout(json)) {
     setWindowTitle(tr("Top menu look"));
-    ModalChrome chrome = installModalChrome(this, "layers", tr("Top menu look"));
+    ModalChrome chrome = installModalChrome(this, "top-menu", tr("Top menu look"));
     ModalScrollBody body = makeModalScrollBody(chrome);
     auto* hint = new QLabel(tr("Drag sections and icons to reorder them, or an icon into another section. "
                                "Click one to leave it out of the menu; click again to bring it back. "
@@ -102,7 +102,7 @@ namespace stencil::gui {
   void ToolbarLookDialog::askReset() {
     ConfirmSpec spec;
     spec.title = tr("Reset the top menu look");
-    spec.message = tr("Put every section and icon of the top menu back where it started, with its first name, and show them all?");
+    spec.message = tr("Put every section and icon of the top menu back where it started, with its first name and color, and show them all?");
     spec.confirmLabel = tr("Reset");
     spec.confirmIcon = QStringLiteral("rotate-ccw");
     spec.danger = true;

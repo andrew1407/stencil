@@ -7,7 +7,7 @@
 #include "../retrowave/tokens.hpp"
 
 #include <QLinearGradient>
-#include <QPixmap>
+#include <QImage>
 #include <QRadialGradient>
 
 #include <cmath>
@@ -36,12 +36,12 @@ namespace stencil::support {
       return *sea;
     }
 
-    const QPixmap& fogTile() {
-      static const QPixmap fog = QPixmap::fromImage(hazeTile({FOG_TILE, 0.005, 3, 11, {0.78, 0.93, 0.91}, 0.75, -0.22}));
+    const QImage& fogTile() {
+      static const QImage fog = hazeTile({FOG_TILE, 0.005, 3, 11, {0.78, 0.93, 0.91}, 0.75, -0.22});
       return fog;
     }
 
-    void tiled(QPainter& p, const QRect& clip, const QPixmap& tile, const QPointF& origin, double opacity) {
+    void tiled(QPainter& p, const QRect& clip, const QImage& tile, const QPointF& origin, double opacity) {
       QBrush brush(tile);
       brush.setTransform(QTransform::fromTranslate(origin.x(), origin.y()));
       p.save();
@@ -71,8 +71,8 @@ namespace stencil::support {
     return {at[i] + (at[i + 1] - at[i]) * k, -tile * u};
   }
 
-  const QPixmap& creedMoteSheet(const QColor& color, int side) {
-    static QPixmap kept[2];
+  const QImage& creedMoteSheet(const QColor& color, int side) {
+    static QImage kept[2];
     static QRgb colors[2] = {0, 0};
     const int slot = side == creedConfig().drift.tile ? 0 : 1;
     if (!kept[slot].isNull() && colors[slot] == color.rgba()) return kept[slot];
@@ -89,7 +89,7 @@ namespace stencil::support {
       }
     }
     rwBlur(img, spec.blur, false);
-    kept[slot] = QPixmap::fromImage(side == spec.tile ? img : img.scaled(side, side, Qt::IgnoreAspectRatio, Qt::SmoothTransformation));
+    kept[slot] = side == spec.tile ? img : img.scaled(side, side, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
     colors[slot] = color.rgba();
     return kept[slot];
   }
@@ -106,7 +106,12 @@ namespace stencil::support {
     for (const auto& [at, c] : stops) body.setColorAt(at, c);
     p.fillRect(box, body);
     const qreal dpr = p.device() ? p.device()->devicePixelRatioF() : 1;
-    p.drawImage(area.topLeft(), seaFor(t).frame(ms / 1000.0, area.size(), dpr));
+    CreedSea& sea = seaFor(t);
+    const QImage& layer = sea.frame(ms / 1000.0, area.size(), dpr);
+    // Only the band the motes lie in is stretched to the device: the clear rest cost the stretch half its time.
+    const QRectF part = sea.litRect().adjusted(-2, -2, 2, 2) & QRectF(box.translated(-area.topLeft()));
+    const qreal s = layer.devicePixelRatio();
+    if (!part.isEmpty()) p.drawImage(part.translated(area.topLeft()), layer, QRectF(part.topLeft() * s, part.size() * s));
     const double fogDrift = ms > 0 ? std::fmod(double(ms), FOG_MS) / FOG_MS * FOG_TILE : 0;
     tiled(p, box, fogTile(), QPointF(area.left() - FOG_TILE + fogDrift, area.top() - 0.1 * area.height()), 0.5);
     const double w = area.width(), h = area.height();

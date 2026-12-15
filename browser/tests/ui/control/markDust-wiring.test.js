@@ -104,6 +104,14 @@ test('a select exchanges its chosen word, but only on a real change', () => {
   first.select.value = 'a';
   first.trigger.dispatch('click', { preventDefault() {} });
   assert.equal(dust.clouds().length, layers, 'a re-sync on open, or a no-op set, flies nothing');
+  const shut = pick();
+  dust.frame();
+  const wrap = shut.select.parentNode;
+  wrap.closest = (sel) => (sel === '.app-modal-overlay:not(.modal-open)' ? {} : null);
+  const before = dust.clouds().length;
+  shut.select.value = 'b';
+  assert.equal(shut.cur.textContent, 'B', 'a select in a shut window still takes its word');
+  assert.equal(dust.clouds().length, before, 'unseen, with no flight: its flight read the layout mid-flood');
   // Off-browser there is no first frame to wait for: every set is a real one.
   const raf = globalThis.requestAnimationFrame;
   delete globalThis.requestAnimationFrame;

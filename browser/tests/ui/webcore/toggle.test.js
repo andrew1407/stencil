@@ -188,7 +188,7 @@ test('the typed word reaches it through the trigger, with the gold notice each w
   reloadMotionPrefs();
   const app = makeApp();
   assert.equal(await activateShow('webcore', app), true);
-  assert.equal(toasts.at(-1).msg, 'Secret activated');
+  assert.equal(toasts.at(-1).msg, 'Secret is activated');
   assert.equal(toasts.at(-1).opts.shine, true);
   assert.equal(await activateShow('webcore', app), false);
   assert.equal(toasts.at(-1).msg, WEBCORE.strings.off);

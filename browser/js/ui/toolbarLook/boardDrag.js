@@ -99,7 +99,7 @@ export const wireBoardDrag = (root, { get, commit }) => {
   };
 
   const onDown = (e) => {
-    if (e.button !== 0 || e.target.closest('.tl-rename, input')) return;
+    if (e.button !== 0 || e.target.closest('.tl-head-btn, .tl-edit-chip, input')) return;
     // An item drags itself; anywhere else on a section — its caption, its gaps, its wrapped rows — drags the section.
     const item = e.target.closest('.tl-item');
     const source = item || e.target.closest('.tl-section');

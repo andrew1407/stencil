@@ -34,6 +34,7 @@
       QLineEdit#projectNameField { font-family: "Arial Black", "Arial Bold", Impact, sans-serif; text-transform: lowercase; }
       /* The zoom read-out is the HUD's clock: sky digits in the slate field every input is. */
       QComboBox#zoomCombo { color: %VC_SKY%; font-family: "Arial Black", "Arial Bold", Impact, sans-serif; }
+      QComboBox#zoomCombo:disabled, QComboBox#zoomCombo QLineEdit:disabled { color: %VC_DEAD_INK%; background: %VC_DEAD%; }   /* tiles.css :disabled */
       QLabel#zoomPctLabel { color: %VC_MUTED%; font-family: Arial, sans-serif; font-weight: bold; font-size: 13px; }
       /* The points panel is a speckled trapezoid card (painted); its parts stand on it. */
       QWidget#selPanelTitle, QFrame#selPanelCard, QWidget#selPanelBody { background: transparent; border: 0; border-radius: 0; }

@@ -402,6 +402,12 @@
    "@keyframes ds-forge-back|to": {
     "clip-path": "inset(-20% -20% -20% -20%)"
    },
+   "@keyframes ds-forge-down|from": {
+    "clip-path": "inset(-20% -20% 100% -20%)"
+   },
+   "@keyframes ds-forge-down|to": {
+    "clip-path": "inset(-20% -20% -20% -20%)"
+   },
    "@keyframes ds-forge-pop|0%": {
     "transform": "scale(0.3)",
     "opacity": "0"
@@ -3098,6 +3104,9 @@
    "|#project-name-input:not(:read-only):focus": {
     "outline": "none",
     "border-color": "var(--accent, #7c3aed)"
+   },
+   "|#project-name-input:not(:read-only):focus, .project-rename-wrap input.project-name-edit:focus, .tl-sec-head .tl-rename-input:focus": {
+    "box-shadow": "0 0 0 2px color-mix(in srgb, var(--accent) 35%, transparent)"
    },
    "|#project-name-input:read-only": {
     "cursor": "default"
@@ -7330,6 +7339,18 @@
    "|.ic-terminal .ic-prompt": {
     "transform": "translateX(calc(var(--ic-on) * 1.4px))"
    },
+   "|.ic-top-menu .ic-menu-key": {
+    "--ic-ms": "0.32s",
+    "--ic-play": "icmDotPulse",
+    "transform-box": "fill-box",
+    "transform-origin": "center"
+   },
+   "|.ic-top-menu .ic-menu-key:nth-of-type(2)": {
+    "--ic-delay": "0.055s"
+   },
+   "|.ic-top-menu .ic-menu-key:nth-of-type(3)": {
+    "--ic-delay": "0.11s"
+   },
    "|.ic-trash .ic-lid": {
     "--ic-ms": "0.24s",
     "transform-origin": "5px 6px",
@@ -8810,6 +8831,7 @@
    "|.project-name": {
     "font-weight": "600",
     "font-size": "14px",
+    "line-height": "22px",
     "color": "var(--project-name-fg, #80868f)",
     "text-shadow": "var(--project-name-shadow, 0 1px 2px rgba(0,0,0,0.55))",
     "white-space": "nowrap",
@@ -8859,22 +8881,24 @@
     "display": "flex",
     "align-items": "center",
     "gap": "4px",
-    "width": "100%",
-    "min-width": "0"
+    "width": "calc(100% + 7px)",
+    "min-width": "0",
+    "height": "22px",
+    "margin-left": "-7px"
    },
    "|.project-rename-wrap .name-edit-btn": {
-    "width": "24px",
-    "height": "24px",
-    "border-radius": "5px"
+    "width": "22px",
+    "height": "22px",
+    "border-radius": "4px"
    },
    "|.project-rename-wrap .name-edit-btn .ic": {
-    "width": "13px",
-    "height": "13px"
+    "width": "12px",
+    "height": "12px"
    },
    "|.project-rename-wrap input.project-name-edit": {
     "padding": "1px 6px",
-    "height": "24px",
-    "font-size": "13px",
+    "height": "22px",
+    "font-size": "14px",
     "line-height": "1"
    },
    "|.project-row": {
@@ -9577,6 +9601,15 @@
     "background": "var(--accent)",
     "color": "var(--on-accent)"
    },
+   "|.tl-color-input": {
+    "position": "absolute",
+    "width": "1px",
+    "height": "1px",
+    "opacity": "0",
+    "border": "0",
+    "padding": "0",
+    "pointer-events": "none"
+   },
    "|.tl-dragging-item .tl-new svg": {
     "animation": "tlPlusBeat 1.8s ease-in-out infinite"
    },
@@ -9714,15 +9747,16 @@
    "|.tl-placeholder-section": {
     "border-radius": "6px"
    },
-   "|.tl-rename-input": {
-    "font-size": "12px",
-    "padding": "2px 6px",
-    "width": "150px"
+   "|.tl-rename-input.tl-invalid, .tl-rename-input.tl-invalid:focus": {
+    "border-color": "var(--danger)",
+    "outline-color": "var(--danger)"
    },
-   "|.tl-rename.name-edit-btn": {
-    "width": "24px",
-    "height": "24px",
-    "flex": "none"
+   "|.tl-rename-wrap": {
+    "display": "flex",
+    "align-items": "center",
+    "gap": "4px",
+    "flex": "1 1 0",
+    "min-width": "0"
    },
    "|.tl-save:not(:disabled)": {
     "background": "var(--accent)",
@@ -9732,6 +9766,23 @@
     "display": "flex",
     "align-items": "center",
     "gap": "4px"
+   },
+   "|.tl-sec-head .name-edit-btn": {
+    "width": "24px",
+    "height": "24px",
+    "flex": "none"
+   },
+   "|.tl-sec-head .tl-rename-input": {
+    "flex": "1 1 0",
+    "width": "0",
+    "min-width": "0",
+    "height": "24px",
+    "box-sizing": "border-box",
+    "padding": "0 3px",
+    "font-size": "12px"
+   },
+   "|.tl-sec-head.tl-renaming .tl-head-btn": {
+    "display": "none !important"
    },
    "|.tl-sec-title": {
     "background": "transparent",
@@ -9762,11 +9813,11 @@
     "opacity": "0.55",
     "border-style": "dashed"
    },
+   "|.tl-section.tl-off .tl-head-btn": {
+    "pointer-events": "none"
+   },
    "|.tl-section.tl-off .tl-item": {
     "cursor": "grab"
-   },
-   "|.tl-section.tl-off .tl-rename": {
-    "pointer-events": "none"
    },
    "|.tl-section.tl-off .tl-sec-title": {
     "text-decoration": "line-through"
@@ -11244,6 +11295,10 @@
     "background": "var(--aq-desktop)",
     "color": "var(--aq-ink)"
    },
+   "|:root[data-skin=\"aqua\"]:not([data-theme=\"dark\"]) :is(.tl-caption, .ctrl-section-row > label)": {
+    "color": "#7b7b7b !important",
+    "text-shadow": "0 1px rgba(255, 255, 255, 0.95)"
+   },
    "|:root[data-skin=\"aqua\"][data-motion=\"transition\"] :is(.app-modal-overlay.modal-closing:not(.modal-popover) .app-modal, #settings-modal-overlay.modal-closing:not(.modal-popover) #settings-modal)": {
     "animation": "aquaSheetOut 0.26s cubic-bezier(0.45, 0.05, 0.6, 0.9) both",
     "transform-origin": "50% 0"
@@ -11290,6 +11345,9 @@
    },
    "|:root[data-skin=\"aqua\"][data-theme=\"dark\"] :is(.btn-icon-text, .pill-toggle)": {
     "box-shadow": "var(--aq-tile-ring)"
+   },
+   "|:root[data-skin=\"aqua\"][data-theme=\"dark\"] :is(.tl-caption, .ctrl-section-row > label)": {
+    "color": "#c8ccd2 !important"
    },
    "|:root[data-skin=\"aqua\"][data-theme=\"dark\"] :is(button.danger, button.danger:hover:not(:disabled))": {
     "color": "var(--aq-ink)"
@@ -11999,9 +12057,6 @@
     "color": "var(--cr-dim) !important",
     "filter": "none"
    },
-   "|:root[data-skin=\"creed\"] :is(button, .btn-icon-text, .pill-toggle, .idle-create-btn, .coord-tab, .oi-tab, .accent-dd-trigger) > span": {
-    "text-box": "trim-both cap alphabetic"
-   },
    "|:root[data-skin=\"creed\"] :is(button, select, input, textarea, .btn-icon):disabled": {
     "background": "var(--disabled-bg) !important",
     "color": "var(--cr-dim) !important",
@@ -12029,6 +12084,9 @@
     "background": "var(--cr-bar) !important",
     "color": "var(--cr-gold-ink) !important",
     "border": "1.5px solid var(--cr-rim-hot) !important"
+   },
+   "|:root[data-skin=\"creed\"] :is(button:not(.idle-create-btn), .btn-icon-text, .pill-toggle, .coord-tab, .oi-tab, .accent-dd-trigger) > span": {
+    "text-box": "trim-both cap alphabetic"
    },
    "|:root[data-skin=\"creed\"] :is(input, textarea)::placeholder": {
     "color": "var(--cr-dim)"
@@ -12421,9 +12479,6 @@
     "--ic-play": "ds-peer-swing",
     "transform-origin": "12px 12px"
    },
-   "|:root[data-skin=\"destiny\"] .ic-undo .ic-shaft": {
-    "--ic-play": "ds-forge-back"
-   },
    "|:root[data-skin=\"destiny\"] .icon-drop-target": {
     "--drop-glow": "0 0 0 1px var(--ds-glow), 0 0 10px color-mix(in srgb, var(--ds-glow) 45%, transparent)",
     "box-shadow": "var(--drop-glow) !important"
@@ -12671,8 +12726,14 @@
     "color": "var(--ds-bar-ink) !important",
     "border-radius": "0"
    },
-   "|:root[data-skin=\"destiny\"] :is(.ic-plus .ic-stroke, .ic-plus-circle .ic-stroke, .ic-redo .ic-shaft, .ic-check .ic-tick, .ic-x .ic-stroke, .ic-rect .ic-box, .ic-line .ic-stroke, .ic-compare .ic-box, .ic-compare .ic-stroke, .ic-file-text .ic-textline, .ic-message .ic-outline, .ic-function .ic-curve, .ic-function .ic-bar, .ic-image .ic-ridge, .ic-description .ic-text, .draw-mode-icon .ic-stroke, .draw-mode-icon .ic-box)": {
+   "|:root[data-skin=\"destiny\"] :is(.ic-plus .ic-stroke, .ic-plus-circle .ic-stroke, .ic-redo .ic-shaft, .ic-check .ic-tick, .ic-x .ic-stroke, .ic-rect .ic-box, .ic-line .ic-stroke, .ic-compare .ic-box, .ic-message .ic-outline, .ic-function .ic-bar, .ic-description .ic-text, .draw-mode-icon .ic-stroke, .draw-mode-icon .ic-box)": {
     "--ic-play": "ds-forge"
+   },
+   "|:root[data-skin=\"destiny\"] :is(.ic-plus, .ic-plus-circle) .ic-stroke:nth-of-type(1)": {
+    "--ic-play": "ds-forge-down"
+   },
+   "|:root[data-skin=\"destiny\"] :is(.ic-undo .ic-shaft, .ic-image .ic-ridge, .ic-compare .ic-stroke, .ic-file-text .ic-textline, .ic-function .ic-curve, .ic-x .ic-stroke:nth-of-type(1))": {
+    "--ic-play": "ds-forge-back"
    },
    "|:root[data-skin=\"destiny\"] :is(.ic-undo, .ic-redo) .ic-head": {
     "--ic-play": "ds-forge-pop",
@@ -14250,9 +14311,6 @@
     "color": "var(--ps-dim) !important",
     "filter": "none"
    },
-   "|:root[data-skin=\"playstencil\"] :is(button, .btn-icon-text, .pill-toggle, .idle-create-btn, .coord-tab, .oi-tab, .accent-dd-trigger) > span": {
-    "text-box": "trim-both cap alphabetic"
-   },
    "|:root[data-skin=\"playstencil\"] :is(button, select, input, textarea, .btn-icon):disabled": {
     "background": "var(--disabled-bg) !important",
     "color": "var(--ps-dim) !important",
@@ -14275,6 +14333,9 @@
    },
    "|:root[data-skin=\"playstencil\"] :is(button.primary, button[type=\"submit\"]):hover:not(:disabled)": {
     "filter": "brightness(1.1)"
+   },
+   "|:root[data-skin=\"playstencil\"] :is(button:not(.idle-create-btn), .btn-icon-text, .pill-toggle, .coord-tab, .oi-tab, .accent-dd-trigger) > span": {
+    "text-box": "trim-both cap alphabetic"
    },
    "|:root[data-skin=\"playstencil\"] :is(input, textarea)::placeholder": {
     "color": "var(--ps-dim)"
@@ -14792,7 +14853,7 @@
    },
    "|:root[data-skin=\"retrowave\"] :is(.controls .ctrl-section-label, .tl-sec-title)": {
     "color": "color-mix(in srgb, var(--rw-c) calc(55% + 45% * var(--rw-on)), transparent)",
-    "text-shadow": "0 0 2px color-mix(in srgb, var(--rw-c) calc(80% * var(--rw-on)), transparent), 0 0 calc(10px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--rw-c) calc(85% * var(--rw-on)), transparent)",
+    "text-shadow": "0 0 2px color-mix(in srgb, var(--section-ink, var(--rw-c)) calc(80% * var(--rw-on)), transparent), 0 0 calc(10px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--section-ink, var(--rw-c)) calc(85% * var(--rw-on)), transparent)",
     "letter-spacing": "0.08em"
    },
    "|:root[data-skin=\"retrowave\"] :is(.controls-wrapper, .canvas-viewport, .coordinates-panel, .coord-status, .drop-hint)": {
@@ -17873,6 +17934,7 @@
    "|#project-name-input:read-only",
    "|#project-name-input:not(:read-only)",
    "|#project-name-input:not(:read-only):focus",
+   "|#project-name-input:not(:read-only):focus, .project-rename-wrap input.project-name-edit:focus, .tl-sec-head .tl-rename-input:focus",
    "|#project-name-input:disabled",
    "|.name-edit-pencil",
    "|.project-name-field.name-hover .name-edit-pencil",
@@ -18204,8 +18266,12 @@
    "|.tl-sec-head",
    "|.tl-sec-title",
    "|.tl-section:hover .tl-sec-title",
-   "|.tl-rename.name-edit-btn",
-   "|.tl-rename-input",
+   "|.tl-sec-head .name-edit-btn",
+   "|.tl-sec-head.tl-renaming .tl-head-btn",
+   "|.tl-rename-wrap",
+   "|.tl-sec-head .tl-rename-input",
+   "|.tl-rename-input.tl-invalid, .tl-rename-input.tl-invalid:focus",
+   "|.tl-color-input",
    "|.tl-items",
    "|.tl-item",
    "|.tl-captioned, .tl-look-check, .tl-look-color, .tl-look-number",
@@ -18229,7 +18295,7 @@
    "|.tl-off :is(.tl-select, .tl-number, .tl-check, .tl-swatch)",
    "|.tl-item.tl-off",
    "|.tl-section.tl-off .tl-item",
-   "|.tl-section.tl-off .tl-rename",
+   "|.tl-section.tl-off .tl-head-btn",
    "|.tl-board .tl-item.tl-off:hover:not(:disabled), .tl-board .tl-off .tl-item:hover:not(:disabled)",
    "|.tl-board .tl-item.tl-off::after, .tl-board .tl-off .tl-item::after",
    "|.tl-section.tl-off",
@@ -19394,6 +19460,9 @@
    "|.ic-palette .ic-dot",
    "|.ic-palette .ic-dot:nth-of-type(2)",
    "|.ic-palette .ic-dot:nth-of-type(3)",
+   "|.ic-top-menu .ic-menu-key",
+   "|.ic-top-menu .ic-menu-key:nth-of-type(2)",
+   "|.ic-top-menu .ic-menu-key:nth-of-type(3)",
    "|.ic-description .ic-text",
    "|.ic-description .ic-text:nth-of-type(2)",
    "|.ic-description .ic-text:nth-of-type(3)",
@@ -20216,6 +20285,8 @@
    "|:root[data-skin=\"aqua\"] .ctrl-section + .ctrl-section::before, :root[data-skin=\"aqua\"] .info-divider, :root[data-skin=\"aqua\"] .sel-sep",
    "|:root[data-skin=\"aqua\"] :is(.ctrl-section-label, .tl-sec-title, .selection-label, label)",
    "|:root[data-skin=\"aqua\"] :is(.ctrl-section-label, .tl-sec-title)",
+   "|:root[data-skin=\"aqua\"]:not([data-theme=\"dark\"]) :is(.tl-caption, .ctrl-section-row > label)",
+   "|:root[data-skin=\"aqua\"][data-theme=\"dark\"] :is(.tl-caption, .ctrl-section-row > label)",
    "|:root[data-skin=\"aqua\"] :is(.btn-icon, .btn-icon-text, .zoom-controls button, #theme-toggle, #zoom-fit, #settings-btn, #visuals-btn, #info-btn, #chat-btn, #voice-chat-btn, #fullscreen-toggle, #incognito-toggle) > svg.ic[width=\"16\"]",
    "|:root[data-skin=\"aqua\"] .ic",
    "|:root[data-skin=\"aqua\"] :is(.ic, .draw-mode-icon) *",
@@ -20778,14 +20849,17 @@
    "|:root[data-skin=\"destiny\"] .ic-peers .ic-arrow",
    "@keyframes ds-peer-swing|0%, 100%",
    "@keyframes ds-peer-swing|45%",
-   "|:root[data-skin=\"destiny\"] :is(.ic-plus .ic-stroke, .ic-plus-circle .ic-stroke, .ic-redo .ic-shaft, .ic-check .ic-tick, .ic-x .ic-stroke, .ic-rect .ic-box, .ic-line .ic-stroke, .ic-compare .ic-box, .ic-compare .ic-stroke, .ic-file-text .ic-textline, .ic-message .ic-outline, .ic-function .ic-curve, .ic-function .ic-bar, .ic-image .ic-ridge, .ic-description .ic-text, .draw-mode-icon .ic-stroke, .draw-mode-icon .ic-box)",
-   "|:root[data-skin=\"destiny\"] .ic-undo .ic-shaft",
+   "|:root[data-skin=\"destiny\"] :is(.ic-plus .ic-stroke, .ic-plus-circle .ic-stroke, .ic-redo .ic-shaft, .ic-check .ic-tick, .ic-x .ic-stroke, .ic-rect .ic-box, .ic-line .ic-stroke, .ic-compare .ic-box, .ic-message .ic-outline, .ic-function .ic-bar, .ic-description .ic-text, .draw-mode-icon .ic-stroke, .draw-mode-icon .ic-box)",
+   "|:root[data-skin=\"destiny\"] :is(.ic-undo .ic-shaft, .ic-image .ic-ridge, .ic-compare .ic-stroke, .ic-file-text .ic-textline, .ic-function .ic-curve, .ic-x .ic-stroke:nth-of-type(1))",
+   "|:root[data-skin=\"destiny\"] :is(.ic-plus, .ic-plus-circle) .ic-stroke:nth-of-type(1)",
    "|:root[data-skin=\"destiny\"] :is(.ic-undo, .ic-redo) .ic-head",
    "|:root[data-skin=\"destiny\"] .ic-eraser .ic-baseline",
    "@keyframes ds-forge|from",
    "@keyframes ds-forge|to",
    "@keyframes ds-forge-back|from",
    "@keyframes ds-forge-back|to",
+   "@keyframes ds-forge-down|from",
+   "@keyframes ds-forge-down|to",
    "@keyframes ds-forge-pop|0%",
    "@keyframes ds-forge-pop|70%",
    "@keyframes ds-forge-pop|100%",
@@ -20903,7 +20977,7 @@
    "|:root[data-skin=\"creed\"] :is(#settings-btn, #visuals-btn, #info-btn, #fullscreen-toggle, #incognito-toggle, #theme-toggle, #toggle-controls, #toggle-coord-panel, #zoom-fit, #chat-btn, #voice-chat-btn, #pair-rtc-btn):not(:disabled):not(.active):hover, :root[data-skin=\"creed\"] :is(button, select, .btn-icon, .btn-icon-text, .pill-toggle, .idle-create-btn, .coord-tab, .accent-dd-trigger):hover:not(:disabled):not(.active, .on, [aria-selected=\"true\"]):not(:where(.pair-fold, .project-menu-item, .chat-row-menu-item, .chat-more-item, .zoom-menu-item, .vs-color, .oi-color, .accent-swatch, #blank-color-btn, .app-modal-close, #settings-close, .kw-chip-x, .oi-tab))",
    "|:root[data-skin=\"creed\"] :is(button, .btn-icon, .btn-icon-text):hover:not(:disabled):not(.active, .on, .primary, .danger) .ic",
    "|:root[data-skin=\"creed\"] #zoom-fit:not(:disabled):not(:hover)",
-   "|:root[data-skin=\"creed\"] :is(button, .btn-icon-text, .pill-toggle, .idle-create-btn, .coord-tab, .oi-tab, .accent-dd-trigger) > span",
+   "|:root[data-skin=\"creed\"] :is(button:not(.idle-create-btn), .btn-icon-text, .pill-toggle, .coord-tab, .oi-tab, .accent-dd-trigger) > span",
    "|:root[data-skin=\"creed\"] :is(#crop-orientation, #open-image-crop-orientation)",
    "|:root[data-skin=\"creed\"] button:hover:not(:disabled)",
    "|:root[data-skin=\"creed\"] :is(button.active, #draw-toggle.active, #chat-btn.active, #incognito-toggle.active, #voice-chat-btn.active, .pill-toggle.on, .coord-tab.active, .coord-tab[aria-selected=\"true\"], .chat-hbtn.chat-dock-btn-active)",
@@ -21066,7 +21140,7 @@
    "|:root[data-skin=\"playstencil\"] :is(#settings-btn, #visuals-btn, #info-btn, #fullscreen-toggle, #incognito-toggle, #theme-toggle, #toggle-controls, #toggle-coord-panel, #zoom-fit, #chat-btn, #voice-chat-btn, #pair-rtc-btn):not(:disabled):not(.active):hover, :root[data-skin=\"playstencil\"] :is(button, select, .btn-icon, .btn-icon-text, .pill-toggle, .idle-create-btn, .coord-tab, .accent-dd-trigger):hover:not(:disabled):not(.active, .on, [aria-selected=\"true\"]):not(:where(.pair-fold, .project-menu-item, .chat-row-menu-item, .chat-more-item, .zoom-menu-item, .vs-color, .oi-color, .accent-swatch, #blank-color-btn, .app-modal-close, #settings-close, .kw-chip-x, .oi-tab))",
    "|:root[data-skin=\"playstencil\"] :is(button, .btn-icon, .btn-icon-text):hover:not(:disabled) .ic",
    "|:root[data-skin=\"playstencil\"] #zoom-fit:not(:disabled):not(:hover)",
-   "|:root[data-skin=\"playstencil\"] :is(button, .btn-icon-text, .pill-toggle, .idle-create-btn, .coord-tab, .oi-tab, .accent-dd-trigger) > span",
+   "|:root[data-skin=\"playstencil\"] :is(button:not(.idle-create-btn), .btn-icon-text, .pill-toggle, .coord-tab, .oi-tab, .accent-dd-trigger) > span",
    "|:root[data-skin=\"playstencil\"] :is(#crop-orientation, #open-image-crop-orientation)",
    "|:root[data-skin=\"playstencil\"] button:hover:not(:disabled)",
    "|:root[data-skin=\"playstencil\"] :is(button.active, #draw-toggle.active, #chat-btn.active, #incognito-toggle.active, #voice-chat-btn.active, .pill-toggle.on, .coord-tab.active, .coord-tab[aria-selected=\"true\"], .chat-hbtn.chat-dock-btn-active, button.primary, button[type=\"submit\"]):not(:disabled)",

@@ -186,6 +186,9 @@ namespace stencil::gui {
     w.selectedLineBar = new SelectedLineBar(&w);
     w.selectedLineBar->setLineColorDefault([this] { return QColor(w.settings.defaultColor); });
     w.selectedLineBar->setPointColorDefault([this] { return w.parts.styleControls.effectiveDefaultPointColor(); });
+    // Its sizes, as its colours, go back to what a new line would take: the toolbar's (browser defaults.js).
+    support::setResetHook(w.selectedLineBar->thicknessField(), [this] { w.selectedLineBar->thicknessField()->setValue(w.tools.lineThickness->value()); });
+    support::setResetHook(w.selectedLineBar->pointSizeField(), [this] { w.selectedLineBar->pointSizeField()->setValue(w.tools.pointSize->value()); });
     w.selectedLineDock = new QDockWidget(&w);
     w.selectedLineDock->setObjectName("selectedLineDock");
     w.selectedLineDock->setFeatures(QDockWidget::NoDockWidgetFeatures);

@@ -49,3 +49,5 @@
       QToolButton#chatRetry { padding: 0; }
       /* tiles.css: the worded draw keys light under the pointer as every slot does (Qt reaches them only by name here). */
       QToolBar#mainToolbar QToolButton#drawFaceBtn:hover { color: #ffffff; background: %DS_HOT%; border: 1px solid %DS_RULE_HI%; }
+      /* …and lie dead as every slot does: the name outranks the dead list's attributes. */
+      QToolBar#mainToolbar QToolButton#drawFaceBtn:disabled { color: %DS_DIM%; background: %DS_TILE2%; border: 1px solid %DS_DEAD_EDGE%; }

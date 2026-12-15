@@ -7,6 +7,7 @@
 #include "../../support/uiTimings.hpp"
 
 #include <QApplication>
+#include <QDialog>
 #include <QKeyEvent>
 #include <QMouseEvent>
 #include <QTimer>
@@ -18,11 +19,12 @@ namespace stencil::gui {
   namespace {
     constexpr int WAY_MS = 30, WAY_TRIES = 40;   // a closing modal or fullscreen gets 1.2s to clear
 
-    // The window's own keys: its body, or the modal dialog it has open.
+    // The bare window's own keys: a dialog up, as a window or a popover inside it, keeps its keys (browser typedWords.js).
     bool isHostKeyTarget(QWidget* host, QWidget* first) {
-      QWidget* top = first->window();
-      return top == host || (top == QApplication::activeModalWidget() && top->parentWidget() &&
-                             top->parentWidget()->window() == host);
+      if (first->window() != host || QApplication::activeModalWidget()) return false;
+      for (QWidget* w = first; w; w = w->parentWidget())
+        if (qobject_cast<QDialog*>(w)) return false;
+      return true;
     }
 
     struct SkinWord { support::Skin skin; QString offToast; };

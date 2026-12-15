@@ -36,13 +36,13 @@ namespace stencil::support {
       const QColor dim = playStencilTokensNow().dim;
       const QPixmap dead = psDocPixmap(reinked(doc, dim), size, dpr, gap, {});
       QPixmap faded(dead.size());
+      faded.setDevicePixelRatio(dead.devicePixelRatio());   // before the paint: a 2x glyph drawn at 1x lands half size
       faded.fill(Qt::transparent);
       {
         QPainter p(&faded);
         p.setOpacity(dim.alphaF());
         p.drawPixmap(0, 0, dead);
       }
-      faded.setDevicePixelRatio(dpr);
       return faded;
     }
 

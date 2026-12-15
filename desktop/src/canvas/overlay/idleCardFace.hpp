@@ -43,6 +43,14 @@ namespace stencil::gui {
       c.setAlphaF(s.color.alphaF() * k);
       support::paintCssShadow(p, box, {s.at * k, s.blur * k, s.spread * k, c, s.radius});
     }
+    // A face's own light, faded in by `k`.
+    inline void paintLight(QPainter& p, const QRectF& box, const std::function<void(QPainter&, const QRectF&)>& light, double k) {
+      if (!light || k <= 0.0) return;
+      p.save();
+      p.setOpacity(p.opacity() * k);
+      light(p, box);
+      p.restore();
+    }
   }  // namespace idleface
 
   // The hover's face, built only while the pointer is on the card: at rest the rest face is all that is drawn.
@@ -75,9 +83,18 @@ namespace stencil::gui {
       p.fillPath(body, hot.fill);
       p.setOpacity(1.0);
     }
-    p.setPen(QPen(idleface::lerpColor(rest.rim, hot.rim, t), 1));
+    const qreal rimPx = rest.rimPx + (hot.rimPx - rest.rimPx) * t;
+    p.setPen(QPen(idleface::lerpColor(rest.rim, hot.rim, t), rimPx));
     p.setBrush(Qt::NoBrush);
-    p.drawPath(body);
+    if (rimPx == 1) {
+      p.drawPath(body);
+    } else {   // a wider tube keeps its outer edge on the box
+      QPainterPath rim;
+      rim.addRoundedRect(box.adjusted(rimPx / 2, rimPx / 2, -rimPx / 2, -rimPx / 2), radius, radius);
+      p.drawPath(rim);
+    }
+    idleface::paintLight(p, box, rest.light, 1.0 - t);
+    idleface::paintLight(p, box, hot.light, t);
     const QRectF icon(box.center().x() - iconPx / 2.0, box.top() + padY, iconPx, iconPx);
     if (iconPx > 0) {
       const double grow = 1.0 + 0.12 * t;
@@ -89,10 +106,11 @@ namespace stencil::gui {
       if (!hot.glyph.isNull() && t > 0.0) { p.setOpacity(t); p.drawImage(at, hot.glyph); }   // over the rest one, never dimmed
       p.restore();
     }
+    const QRectF words(box.left(), iconPx > 0 ? icon.bottom() + gap : box.top() + padY, box.width(), fm.height());
+    if (const auto& glow = t < 0.5 ? rest.wordsGlow : hot.wordsGlow) glow(p, words, label, font);
     p.setFont(font);
     p.setPen(idleface::lerpColor(rest.ink, hot.ink, t));
-    p.drawText(QRectF(box.left(), iconPx > 0 ? icon.bottom() + gap : box.top() + padY, box.width(), fm.height()),
-               Qt::AlignCenter, label);
+    p.drawText(words, Qt::AlignCenter, label);
     if (sweep >= 0) {   // layout/shimmer.css ui-shimmer: a 115deg band of white at 55% crossing from -135% to 135%
       const double w = box.width(), x = box.left() - 1.35 * w + sweep * 2.7 * w;
       QLinearGradient band(x, box.top(), x + w * 0.9, box.bottom());

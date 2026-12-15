@@ -101,7 +101,7 @@ namespace stencil::gui {
   }  // namespace
 
   QIcon iconFromMarkup(const QString& inner, const QColor& color, int size,
-                       qreal dprIn, bool withDisabled, int gap) {
+                       qreal dprIn, bool withDisabled, int gap, const QColor& deadInk) {
     if (inner.isEmpty() || size <= 0) return QIcon();
     gap = std::max(0, gap);
     const QString hex = color.name();
@@ -136,10 +136,12 @@ namespace stencil::gui {
     art.setDevicePixelRatio(1.0);
     const int devPx = qMax(1, qRound(dpr));
     // Line art in the muted ink; a baked glyph in its skin's own dead art where it has one.
-    if (const QString dead = baked ? support::skinLook().deadIconSvg(inner) : svgDoc(inner, mutedInk().name()); !dead.isEmpty()) {
+    const QColor dim = deadInk.isValid() ? deadInk : mutedInk();
+    if (const QString dead = baked ? support::skinLook().deadIconSvg(inner) : svgDoc(inner, dim.name()); !dead.isEmpty()) {
       QSvgRenderer own(dead.toUtf8());
       QPainter dp(&off);
       dp.setRenderHint(QPainter::Antialiasing, true);
+      if (!baked) dp.setOpacity(dim.alphaF());
       own.render(&dp, glyphBox);
     } else if (baked && support::skinTraits().isDisabledIconGreyed) {   // greyed 85% and faded, as the browser's grayscale(0.85) opacity(0.45)
       QImage grey = art.toImage().convertToFormat(QImage::Format_ARGB32);
@@ -179,7 +181,7 @@ namespace stencil::gui {
   }
 
   QIcon themedIcon(const QString& name, const QColor& color, int size,
-                   qreal dprIn, int gap) {
+                   qreal dprIn, int gap, const QColor& deadInk) {
     const QString inner = activeMarkup(name);
     if (inner.isEmpty()) return QIcon();
 
@@ -189,12 +191,12 @@ namespace stencil::gui {
     const QString key = name + '|' + color.name() + '|' + QString::number(size)
                         + '@' + QString::number(dpr)
                         + (gap > 0 ? "|g" + QString::number(gap) : QString())
-                        + '/' + mutedInk().name()    // …the disabled glyph's ink moves with the theme
+                        + '/' + QString::number((deadInk.isValid() ? deadInk : mutedInk()).rgba(), 16)   // …the disabled glyph's ink moves with the theme
                         + '#' + QString::number(support::skinFace()) + support::skinLook().iconKey();   // …and a skin swaps the art
     if (const QIcon* hit = cache.find(key)) return *hit;
 
     QIcon icon;
-    if (!support::skinLook().addIconStates(&icon, name, size, dpr, gap)) icon = iconFromMarkup(inner, color, size, dpr, true, gap);
+    if (!support::skinLook().addIconStates(&icon, name, size, dpr, gap)) icon = iconFromMarkup(inner, color, size, dpr, true, gap, deadInk);
     cache.insert(key, icon);
     // A QIcon copy keeps its cacheKey (iconMotion.hpp's hover lookup).
     requestIndex().insert(icon.cacheKey(), IconRequest{name, color, size, dpr, gap});

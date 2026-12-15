@@ -4,6 +4,7 @@
 // over its own paint and redrawn on the one frame clock while shown and motion runs; the toolbar box and the points panel
 // are faint white glass in a thin white rule on their host, under the children; the words wear their text-shadow (words.hpp).
 #include "../vsync/GroundBeat.hpp"
+#include "../vsync/SkyLayer.hpp"
 
 #include <QObject>
 #include <QSet>
@@ -38,6 +39,7 @@ namespace stencil::support {
     QSet<QObject*> inside;   // the widgets whose own paint is running under ours
     FocusRings* rings = nullptr;   // the keyboard's outline, a layer a window
     qint64 lastBeat = -1, priorBeat = -1;   // the wave frame the grounds last repainted for, and the one before it
+    SkyLayer sky;   // the wave's sky, painted off the GUI thread a beat ahead of its repaint
     GroundBeat grounds;
   };
 

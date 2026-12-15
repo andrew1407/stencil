@@ -208,8 +208,13 @@ namespace stencil::support::genie {
       if (f < 1) addTracers(sc, origin, {sc.tubeA.back(), sc.tubeB.front()}, look, 1 - ease((f - 0.85) / 0.15));
     }
     light::warmFlares({look.colors[0], look.colors[1], look.colors[2], look.colors[3]});
-    light::Frame frame(win.united(icon).adjusted(-NEON_PAD_PX, -NEON_PAD_PX, NEON_PAD_PX, NEON_PAD_PX), buffers);
-    frame.paint([&](Light& light) { replay(light, sc, look, rim); });
+    const QRectF area = win.united(icon).adjusted(-NEON_PAD_PX, -NEON_PAD_PX, NEON_PAD_PX, NEON_PAD_PX);
+    light::Frame frame(area, buffers);
+    if (buffers.stamp != p || buffers.stampArea != area) {
+      frame.paint([&](Light& light) { replay(light, sc, look, rim); });
+      buffers.stamp = p;
+      buffers.stampArea = area;
+    }
     frame.finish(painter);
   }
 

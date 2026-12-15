@@ -6,6 +6,7 @@
 #include "../motionPrefs.hpp"
 
 #include <QEvent>
+#include <QHash>
 #include <QMainWindow>
 #include <QRegion>
 #include <QVector>
@@ -56,6 +57,9 @@ namespace stencil::support {
     // The look in force moves its ground: its frames hold a beat from the look's apply to its removal, before any ground
     // paints. A theme wipe then shows the new look live through its hole, never a still photograph of it.
     static bool isInForce() { return !beats().empty() && !motionReduced(); }
+    // A theme wipe over a window shows the sky only through its hole (window coords): the rest is its photograph.
+    static void reveal(const QWidget* window, const QRegion& hole) { reveals()[window] = hole; }
+    static void unveil(const QWidget* window) { reveals().remove(window); }
     int count() const { return int(grounds.size()); }
     bool isMoving() const { return ticker->isActive(); }
 
@@ -63,6 +67,10 @@ namespace stencil::support {
     static constexpr int GROUNDS_KEPT = 8;
     static std::vector<GroundBeat*>& beats() {   // every live one, for isInForce
       static std::vector<GroundBeat*> all;
+      return all;
+    }
+    static QHash<const QWidget*, QRegion>& reveals() {
+      static QHash<const QWidget*, QRegion> all;
       return all;
     }
 
@@ -101,7 +109,9 @@ namespace stencil::support {
       if (!hooks.isDue()) return;
       for (const QPointer<QWidget>& g : grounds) {
         if (g->window()->isMinimized()) continue;
-        const QRegion dirty = hooks.dirtyOf(g);
+        QRegion dirty = hooks.dirtyOf(g);
+        const auto veiled = reveals().constFind(g->window());
+        if (veiled != reveals().cend()) dirty &= veiled->translated(g->mapFrom(g->window(), QPoint(0, 0)));
         if (!dirty.isEmpty()) g->update(dirty);
       }
     }

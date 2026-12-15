@@ -121,3 +121,34 @@ test('two taps on a selector inside the double-tap window reset it; slow taps an
     assert.equal(style.value, 'dashed', 'a mouse double is the browser\'s dblclick, not ours');
   } finally { globalThis.performance.now = had; [globalThis.Element, globalThis.HTMLInputElement] = hadDom; }
 });
+
+// Thickness and point size: a double-click in the field resets it, as a selector's does; a selected line's own
+// sizes go back to the toolbar's, as its colours do. Two touch taps only place the caret.
+test('a double-click resets a number field with a default; two touch taps on it do not', () => {
+  const listeners = {};
+  installDblReset({ addEventListener: (type, fn) => (listeners[type] ??= []).push(fn) });
+  const hadDom = [globalThis.Element, globalThis.HTMLInputElement];
+  class Input extends FakeControl { closest() { return null; } }
+  globalThis.Element = EventTarget;
+  globalThis.HTMLInputElement = Input;
+  try {
+    const toolbar = new Input({ id: 'line-thickness', type: 'number', value: '2' });
+    const doc = { getElementById: (id) => (id === 'line-thickness' ? toolbar : null) };
+    const thick = new Input({ id: 'line-thickness', type: 'number', value: '9', ownerDocument: doc });
+    const seen = changes(thick);
+    const dbl = (target) => listeners.dblclick.forEach((fn) => fn({ target, stopPropagation() {} }));
+    dbl(thick);
+    assert.equal(thick.value, String(defaultOf(thick)));
+    assert.equal(seen.length, 1, 'through its own change path');
+    toolbar.value = '7';
+    // As the page has it: a text field that takes an expression (ui/control/numericInput.js).
+    const own = new Input({ id: 'sel-thickness', type: 'text', value: '12', dataset: { numericEnhanced: '1' }, ownerDocument: doc });
+    dbl(own);
+    assert.equal(own.value, '7', "a selected line's thickness takes the toolbar's");
+    own.value = '12';
+    const tap = { target: own, detail: 1, pointerType: 'touch', stopPropagation() {}, preventDefault() {} };
+    listeners.click.forEach((fn) => fn(tap));
+    listeners.click.forEach((fn) => fn(tap));
+    assert.equal(own.value, '12', 'two taps place the caret');
+  } finally { [globalThis.Element, globalThis.HTMLInputElement] = hadDom; }
+});

@@ -24,6 +24,11 @@ namespace stencil::support {
     return QString("font-size:%1pt;font-weight:900;font-family:%2;text-transform:lowercase;").arg(pt).arg(QLatin1String(VC_HEAD_FONT));
   }
 
+  QString sectionCaptionSheet(double pt, bool heavy, int weight, const QString& color) {
+    const QString sheet = heavy ? viceSectionLabelSheet(pt) : sectionLabelSheet(pt, weight);
+    return color.isEmpty() ? sheet : sheet + QStringLiteral("color:%1;").arg(color);
+  }
+
   QString logoButtonSheet() {
     return QString("QToolButton{border:none;background:transparent;padding:2px;}");
   }
@@ -52,7 +57,7 @@ namespace stencil::support {
 
   QString projectNameEditingSheet(const QString& fg, const QColor& accent) {
     return QString("QLineEdit{color:%1;font-weight:600;border:1px solid %2;border-radius:6px;"
-                   "background:palette(base);padding:2px 6px;}"
+                   "background:palette(base);padding:3px 8px;}"   // the resting box's own: editing moves no word
                    "QLineEdit:focus{border:1px solid %2;}")
         .arg(fg, accent.name(QColor::HexArgb));
   }

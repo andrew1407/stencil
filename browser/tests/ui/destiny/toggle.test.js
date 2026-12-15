@@ -38,7 +38,7 @@ test('the word toasts each way and takes the page from another skin; the hold ne
   assert.equal(await activateShow('lookOfDestiny', app), true);
   assert.equal(viceActive(), false, 'one skin at a time');
   assert.equal(destinyActive(), true);
-  assert.equal(toasts.at(-1), 'Secret activated');
+  assert.equal(toasts.at(-1), 'Secret is activated');
   assert.equal(heldShow(app), 'lookOfDestiny', 'crimson, Fire, Particles-drawn and dark: the hold turns it off');
   setMotionPrefs({ drawing: 'neon' });
   assert.equal(heldShow(app), 'firework', 'another line drawing is the firework');

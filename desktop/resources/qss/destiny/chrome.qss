@@ -24,6 +24,7 @@
       QLabel#dropHintLabel { color: %DS_LABEL%; font-family: %DS_HEAD%; letter-spacing: 1px; }
       QLineEdit#projectNameField { color: %DS_INK%; font-family: %DS_HEAD%; border-radius: 0; }
       QComboBox#zoomCombo { color: %DS_LABEL%; font-family: %DS_HEAD%; background: %DS_WELL%; border: 1px solid %DS_RULE%; border-radius: 0; }
+      QComboBox#zoomCombo:disabled, QComboBox#zoomCombo QLineEdit:disabled { color: %DS_DIM%; background: %DS_WELL%; }   /* tiles.css :disabled: the well keeps, its words go dim */
       /* The points panel's fill, rule and ticks are painted round its title and card; its parts stand on it. */
       QWidget#selPanelTitle, QFrame#selPanelCard, QWidget#selPanelBody { background: transparent; border: 0; border-radius: 0; }
       QTabBar#selectionTabBar::tab {

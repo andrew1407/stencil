@@ -97,6 +97,7 @@ list(APPEND STENCIL_GUI_SOURCES
   src/dialogs/toolbarLook/ToolbarLookBoard.cpp
   src/dialogs/toolbarLook/ToolbarLookBoardDrag.cpp
   src/dialogs/toolbarLook/ToolbarLookBoardFaces.cpp
+  src/dialogs/toolbarLook/ToolbarLookBoardHead.cpp
   src/dialogs/toolbarLook/ToolbarLookBoardMotion.cpp
   src/dialogs/toolbarLook/ToolbarLookBoardPlus.cpp
   src/dialogs/toolbarLook/ToolbarLookBoardSlot.cpp

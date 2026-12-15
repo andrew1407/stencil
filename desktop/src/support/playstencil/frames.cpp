@@ -63,6 +63,15 @@ namespace stencil::support {
            isBareGlyph(w);
   }
 
+  namespace {
+    // The look a kept sky was painted in: what paintPlayStencilSky reads of the tokens.
+    quint64 skyKey(const PsTokens& t) {
+      quint64 k = quint64(t.dark) << 1 | quint64(t.light);
+      for (const QColor& c : {t.hi, t.mid, t.lo, t.deep, t.wave}) k = k * 1000003u ^ c.rgba();
+      return k;
+    }
+  }  // namespace
+
   PlayStencilFrames::PlayStencilFrames(QObject* parent)
       : QObject(parent),
         grounds(this, {[this] { return isBeatDue(); }, [this](QWidget* g) { return waveReach(g); }, [this] { lastBeat = -1; }}) {
@@ -79,6 +88,7 @@ namespace stencil::support {
   }
 
   PlayStencilFrames::~PlayStencilFrames() {
+    sky.settle();
     delete rings;
     releasePlayStencilWave();
   }
@@ -120,7 +130,9 @@ namespace stencil::support {
     QPainter p(w);
     const PsTokens& t = playStencilTokensNow();
     if (isGround(w) || isSkyShell(w)) {
-      paintPlayStencilSky(p, skyArea(w), e->rect(), t, lastBeat >= 0 ? lastBeat : waveMs(), w->devicePixelRatioF());   // the beat on screen: no seam
+      const qint64 ms = lastBeat >= 0 ? lastBeat : waveMs();   // the beat on screen: no seam
+      sky.paintOn(p, w, skyArea(w), skyKey(t), ms, e->rect(),
+                  [&] { paintPlayStencilSky(p, skyArea(w), e->rect(), t, ms, w->devicePixelRatioF()); });
       if (isGround(w)) paintPlayStencilGlass(p, wrapperBox(w), t);
       if (!motionReduced()) grounds.track(w);
     } else {
@@ -129,13 +141,25 @@ namespace stencil::support {
     return true;
   }
 
-  // The wave flows on its own frame, beside every other motion.
+  // The wave's own frame: the worker paints the next sky on the tick after a repaint, off its way, and the grounds repaint as its beat comes.
   bool PlayStencilFrames::isBeatDue() {
+    const auto step = [this](qint64 beat) {
+      priorBeat = lastBeat < 0 ? beat : lastBeat;
+      lastBeat = beat;
+      return true;
+    };
+    const auto ask = [this](qint64 beat) {   // the worker's image carries the window's ratio
+      const PsTokens t = playStencilTokensNow();
+      sky.renderAhead(skyKey(t), beat, [t](QPainter& p, const QRect& area, qint64 ms) {
+        paintPlayStencilSky(p, area, area, t, ms, p.device()->devicePixelRatioF());
+      });
+    };
     const qint64 beat = waveMs();
-    if (beat == lastBeat) return false;
-    priorBeat = lastBeat < 0 ? beat : lastBeat;
-    lastBeat = beat;
-    return true;
+    if (const qint64 landed = sky.takeLanded(beat, beat - 2 * WAVE_FRAME_MS); landed >= 0) return step(landed);
+    if (beat == lastBeat) return ask(lastBeat + WAVE_FRAME_MS), false;
+    if (!sky.hasWindow() || beat == 0) return step(beat);
+    ask(beat);
+    return false;
   }
 
   // Only the band the wave stood on and the one it stands on now.

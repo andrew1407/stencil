@@ -173,16 +173,19 @@ textarea:not(.script-input)):focus, :root[data-skin="destiny"] :is(.script-edito
    both nodes swell, the exchange going both ways. */
 :root[data-skin="destiny"] .ic-peers .ic-arrow { --ic-play: ds-peer-swing; transform-origin: 12px 12px; }
 @keyframes ds-peer-swing { 0%, 100% { transform: rotate(0deg); } 45% { transform: rotate(24deg); } }
-/* Every hook the line-art draws with a dash is forged instead: the part wiped into view along its run (undo from its
-   far end towards its head, redo the other way), on the line-art's own timing; the eraser's rule rubbed out and back. */
+/* Every hook the line-art draws with a dash is forged instead: the part wiped into view along its run, from where the
+   line-art's stroke starts (common/config/icons.json), on its own timing; the eraser's rule rubbed out and back. */
 :root[data-skin="destiny"] :is(.ic-plus .ic-stroke, .ic-plus-circle .ic-stroke, .ic-redo .ic-shaft, .ic-check .ic-tick,
-.ic-x .ic-stroke, .ic-rect .ic-box, .ic-line .ic-stroke, .ic-compare .ic-box, .ic-compare .ic-stroke, .ic-file-text .ic-textline,
-.ic-message .ic-outline, .ic-function .ic-curve, .ic-function .ic-bar, .ic-image .ic-ridge, .ic-description .ic-text,
-.draw-mode-icon .ic-stroke, .draw-mode-icon .ic-box) { --ic-play: ds-forge; }
-:root[data-skin="destiny"] .ic-undo .ic-shaft { --ic-play: ds-forge-back; }
+.ic-x .ic-stroke, .ic-rect .ic-box, .ic-line .ic-stroke, .ic-compare .ic-box, .ic-message .ic-outline, .ic-function .ic-bar,
+.ic-description .ic-text, .draw-mode-icon .ic-stroke, .draw-mode-icon .ic-box) { --ic-play: ds-forge; }
+/* Run right to left: the mountains, the slash, the text rows, the ƒ's curve and the cross's first stroke (user report). */
+:root[data-skin="destiny"] :is(.ic-undo .ic-shaft, .ic-image .ic-ridge, .ic-compare .ic-stroke, .ic-file-text .ic-textline,
+.ic-function .ic-curve, .ic-x .ic-stroke:nth-of-type(1)) { --ic-play: ds-forge-back; }
+:root[data-skin="destiny"] :is(.ic-plus, .ic-plus-circle) .ic-stroke:nth-of-type(1) { --ic-play: ds-forge-down; }
 :root[data-skin="destiny"] :is(.ic-undo, .ic-redo) .ic-head { --ic-play: ds-forge-pop; transform-box: fill-box; transform-origin: center; }
 :root[data-skin="destiny"] .ic-eraser .ic-baseline { --ic-play: ds-rub; }
 @keyframes ds-forge      { from { clip-path: inset(-20% 100% -20% -20%); } to { clip-path: inset(-20% -20% -20% -20%); } }
 @keyframes ds-forge-back { from { clip-path: inset(-20% -20% -20% 100%); } to { clip-path: inset(-20% -20% -20% -20%); } }
+@keyframes ds-forge-down { from { clip-path: inset(-20% -20% 100% -20%); } to { clip-path: inset(-20% -20% -20% -20%); } }
 @keyframes ds-forge-pop  { 0% { transform: scale(0.3); opacity: 0; } 70% { transform: scale(1.15); opacity: 1; } 100% { transform: scale(1); } }
 @keyframes ds-rub        { 0%, 100% { clip-path: inset(-20% -20% -20% -20%); } 50% { clip-path: inset(-20% -20% -20% 100%); } }

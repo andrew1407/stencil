@@ -93,7 +93,7 @@ int main(int argc, char** argv) {
     QWidget shineHost;
     shineHost.resize(400, 200);
     shineHost.show();
-    auto* pill = new QLabel(QStringLiteral("Secret activated"), &shineHost);
+    auto* pill = new QLabel(QStringLiteral("Secret is activated"), &shineHost);
     pill->setObjectName(QStringLiteral("toast"));
     pill->setGeometry(6, 160, 140, 28);
     pill->show();

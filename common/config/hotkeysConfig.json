@@ -330,6 +330,11 @@
     "default": "Alt+V"
   },
   {
+    "id": "openToolbarLook",
+    "label": "Top Menu Look",
+    "default": "Alt+Shift+C"
+  },
+  {
     "id": "contextMenu",
     "label": "Open Canvas Context Menu",
     "default": "Shift+F10"

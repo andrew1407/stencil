@@ -90,7 +90,8 @@ namespace stencil::support {
       if (seenSections.contains(id)) continue;
       seenSections.insert(id);
       const ToolbarSectionDef* canon = canonSection(id);
-      ToolbarLayoutSection sec{id, cleanTitle(s.title, canon ? canon->title : toolbarCanon().newSectionTitle), s.hidden, {}};
+      ToolbarLayoutSection sec{id, cleanTitle(s.title, canon ? canon->title : toolbarCanon().newSectionTitle), s.hidden, {},
+                               normalizeSectionColor(s.color)};
       for (const ToolbarLayoutItem& it : s.items) {
         if (!toolbarItemDef(it.id) || !known.contains(it.id) || seenItems.contains(it.id)) continue;
         seenItems.insert(it.id);
@@ -103,7 +104,7 @@ namespace stencil::support {
         if (!known.contains(it.id) || seenItems.contains(it.id)) continue;
         auto sec = std::find_if(out.sections.begin(), out.sections.end(), [&](const auto& s) { return s.id == home.id; });
         if (sec == out.sections.end()) {
-          out.sections.push_back({home.id, home.title, false, {}});
+          out.sections.push_back({home.id, home.title, false, {}, {}});
           sec = out.sections.end() - 1;
         }
         sec->items.push_back({it.id, false});
@@ -117,6 +118,15 @@ namespace stencil::support {
       kept.sections.push_back(s);
     }
     return kept;
+  }
+
+  QString normalizeSectionColor(const QString& color) {
+    static const QRegularExpression hex(QStringLiteral("^#?([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$"));
+    const QRegularExpressionMatch m = hex.match(color.trimmed());
+    if (!m.hasMatch()) return {};
+    QString h = m.captured(1).toLower();
+    if (h.size() == 3) h = QString(h[0]).repeated(2) + QString(h[1]).repeated(2) + QString(h[2]).repeated(2);
+    return QLatin1Char('#') + h;
   }
 
   ToolbarLayout defaultToolbarLayout(const QSet<QString>& known) { return normalizeToolbarLayout({}, known); }
@@ -135,7 +145,8 @@ namespace stencil::support {
       const QJsonValue sv = saved.at(i);
       if (!sv.isObject()) continue;
       const QJsonObject so = sv.toObject();
-      ToolbarLayoutSection s{so.value("id").toString(), so.value("title").toString(), so.value("hidden").toBool(), {}};
+      ToolbarLayoutSection s{so.value("id").toString(), so.value("title").toString(), so.value("hidden").toBool(), {},
+                             so.value("color").toString()};
       for (const QJsonValue& iv : so.value("items").toArray())
         s.items.push_back(iv.isString() ? ToolbarLayoutItem{iv.toString(), false}
                                         : ToolbarLayoutItem{iv.toObject().value("id").toString(), iv.toObject().value("hidden").toBool()});
@@ -151,7 +162,9 @@ namespace stencil::support {
     for (const ToolbarLayoutSection& s : next.sections) {
       QJsonArray items;
       for (const ToolbarLayoutItem& it : s.items) items.append(QJsonObject{{"id", it.id}, {"hidden", it.hidden}});
-      sections.append(QJsonObject{{"id", s.id}, {"title", s.title}, {"hidden", s.hidden}, {"items", items}});
+      QJsonObject so{{"id", s.id}, {"title", s.title}, {"hidden", s.hidden}, {"items", items}};
+      if (!s.color.isEmpty()) so.insert("color", s.color);   // the default is stored as no key
+      sections.append(so);
     }
     return QString::fromUtf8(QJsonDocument(QJsonObject{{"sections", sections}}).toJson(QJsonDocument::Compact));
   }

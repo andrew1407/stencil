@@ -17,15 +17,16 @@
 
 namespace stencil::gui {
 
-  // Colour comes from the theme sheet (QLabel#sectionLabel) so it re-themes on a swap. 9.5px as
-  // points (QSS px is whole); QSS has no letter-spacing, so the font carries the 0.8px.
+  // Colour from the theme sheet (QLabel#sectionLabel), re-themed on a swap, unless the section has its own `sectionColor`.
+  // 9.5px as points (QSS px is whole); QSS has no letter-spacing, so the font carries the 0.8px.
   void styleSectionCaption(QLabel* label) {
     const QString title = label->property("sectionTitle").toString();
     const support::SkinLookStrategy::CaptionLook look = support::skinLook().captionLook();
     label->setTextFormat(Qt::PlainText);   // a section the user named is shown as typed, never as markup
     label->setText(look.upper ? title.toUpper() : title);   // a heavy face lowers its case in the sheet, at display
     const double pt = look.px * 72.0 / label->logicalDpiY();
-    label->setStyleSheet(stencil::support::solidSheet(look.heavy ? support::viceSectionLabelSheet(pt) : support::sectionLabelSheet(pt, look.weight)));
+    const QString own = label->property("sectionColor").toString();
+    label->setStyleSheet(stencil::support::solidSheet(support::sectionCaptionSheet(pt, look.heavy, look.weight, own)));
     QFont caps = label->font();
     caps.setLetterSpacing(QFont::AbsoluteSpacing, look.spacing);
     caps.setCapitalization(look.lower ? QFont::AllLowercase : QFont::MixedCase);

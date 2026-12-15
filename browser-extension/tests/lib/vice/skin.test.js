@@ -37,7 +37,7 @@ test('a glyph is a weapon card with a sheen of its own; a name the table lacks g
   assert.equal(viceIconArt('no-such-glyph'), '');
   assert.equal(hasViceIcon('gear'), true);
   assert.match(viceFavicon('#123456'), /stroke="#123456"/, 'the S wears the accent');
-  assert.match(OFF_TOAST, /^Vice off/);
+  assert.equal(OFF_TOAST, 'Secret is deactivated');
 });
 
 test('installSkins: a page disposed before its skin\'s painters land is never painted', async () => {

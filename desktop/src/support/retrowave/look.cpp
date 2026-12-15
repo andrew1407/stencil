@@ -9,12 +9,17 @@
 #include "../skin/framedLook.hpp"
 #include "../skin/skinAppliers.hpp"
 #include "../skinPrefs.hpp"
+#include "../icon/iconMotion.hpp"
 #include "../icon/iconSet.hpp"
 
+#include <QHash>
 #include <QPainter>
+#include <QPainterPath>
+#include <QSvgRenderer>
 
 #include <algorithm>
 #include <cmath>
+#include <tuple>
 
 namespace stencil::support {
 
@@ -86,6 +91,57 @@ namespace stencil::support {
         return stencil::gui::themedIcon("lightbulb", QColor(0xff, 0xd9, 0x3d), 14).pixmap(QSize(14, 14), dpr);
       }
       QColor chipNeon(const QColor& accent, bool dark) const override { return retrowaveTokens(accent, dark).a; }
+      // tiles.css + glow.css .idle-create-btn: a tile in its 1.5px tube, glyph and words lit in the neon; hot, the tube
+      // burns (a 1px ring, 12px and 30px of light, a deeper inner haze) over a face tinted 18% with it.
+      std::optional<IdleFace> idleFace(bool hot, int iconPx, qreal dpr, double glyphMs) const override {
+        const RetrowaveTokens& t = retrowaveTokensNow();
+        const double k = t.glowBase;
+        IdleFace face{hot ? rwMix(t.a, 0.18, t.tile) : t.tile, t.a, t.a, 8, idleGlyph(t.a, iconPx, dpr, glyphMs), {}, {}, 1.5};
+        const QVector<RwShadow> light = hot ? QVector<RwShadow>{{12 * k, t.a}, {30 * k, rwAlpha(t.a, 0.5)}, {12, rwAlpha(t.a, 0.35), true}}
+                                            : QVector<RwShadow>{{8 * k, rwAlpha(t.a, 0.75)}, {9 * k, rwAlpha(t.a, 0.3), true}};
+        face.light = [light, hot, a = t.a](QPainter& p, const QRectF& box) {
+          paintShadows(p, box.toAlignedRect(), 8, light);
+          if (!hot) return;
+          p.setRenderHint(QPainter::Antialiasing);
+          p.setPen(QPen(a, 1));
+          p.setBrush(Qt::NoBrush);
+          p.drawRoundedRect(box.adjusted(-0.5, -0.5, 0.5, 0.5), 8.5, 8.5);   // 0 0 0 1px: the ring outside the tube
+        };
+        face.wordsGlow = [glow = rwAlpha(t.a, 0.65), k, dpr](QPainter& p, const QRectF& words, const QString& label, const QFont& font) {
+          const int pad = rwReach(6 * k);
+          const QSize size = words.size().toSize();
+          const QPixmap halo = rwInkGlow(qHashMulti(size_t(0), label, font.pixelSize(), font.family()), size, pad, dpr, {{6 * k, glow}},
+                                         [&](QPainter& q, const QColor& c) {
+                                           q.setFont(font);
+                                           q.setPen(c);
+                                           q.drawText(QRectF(QPointF(pad, pad), QSizeF(size)), Qt::AlignCenter, label);
+                                         }, false);
+          p.drawPixmap(words.topLeft() - QPointF(pad, pad), halo);
+        };
+        return face;
+      }
+
+     private:
+      // The neon `image` glyph (icons.cpp) in the accent, posed `glyphMs` into its hover motion (< 0 its rest).
+      static QImage idleGlyph(const QColor& ink, int iconPx, qreal dpr, double glyphMs) {
+        if (iconPx <= 0) return QImage();
+        const QString name = QStringLiteral("image");
+        const stencil::gui::IconMotionSpec* spec = glyphMs >= 0 ? stencil::gui::iconMotionFor(name) : nullptr;
+        static QImage rest;   // the card repaints under the moving scene every frame: its resting glyph is drawn once
+        static std::tuple<QRgb, int, qreal> restKey;
+        const std::tuple<QRgb, int, qreal> key{ink.rgba(), iconPx, dpr};
+        if (!spec && !rest.isNull() && restKey == key) return rest;
+        const QString inner = spec ? stencil::gui::iconMotionMarkup(name, *spec, glyphMs) : stencil::gui::iconMarkup(name);
+        QImage glyph(QSize(iconPx, iconPx) * dpr, QImage::Format_ARGB32_Premultiplied);
+        glyph.fill(Qt::transparent);
+        QPainter p(&glyph);
+        p.setRenderHint(QPainter::Antialiasing);
+        QSvgRenderer(stencil::gui::iconSvgDocument(inner, ink).toUtf8()).render(&p, QRectF(glyph.rect()));
+        p.end();
+        glyph.setDevicePixelRatio(dpr);
+        if (!spec) rest = glyph, restKey = key;
+        return glyph;
+      }
     };
 
     const SkinLookStrategy& retrowaveLook() {

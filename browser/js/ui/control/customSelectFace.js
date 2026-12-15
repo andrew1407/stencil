@@ -129,5 +129,8 @@ export function buildSelectFace(selectEl) {
 
   refitOnSkin(wrap, () => { fitted = null; fitToWidestOption(); });
 
-  return { wrap, trigger, menu, cur, curIcon, syncDisabled, fitToWidestOption };
+  // A box not laid out yet is fitted by its observer when it is: measuring it on each set forced a style pass.
+  const fitUnlessWaiting = () => { if (!unlaid) fitToWidestOption(); };
+
+  return { wrap, trigger, menu, cur, curIcon, syncDisabled, fitToWidestOption: fitUnlessWaiting };
 }

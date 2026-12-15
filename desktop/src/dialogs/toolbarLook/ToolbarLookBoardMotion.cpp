@@ -78,7 +78,8 @@ namespace stencil::gui {
       const support::ToolbarLayoutSection* sec = sectionData(secId);
       if (!sec || !frame->isVisibleTo(this)) continue;
       frame->setProperty("off", sec->hidden);
-      if (QWidget* pencil = frame->findChild<QWidget*>("tlRename")) pencil->setAttribute(Qt::WA_TransparentForMouseEvents, sec->hidden);
+      for (QWidget* chip : frame->findChildren<QWidget*>())
+        if (chip->property("tlHead").toBool()) chip->setAttribute(Qt::WA_TransparentForMouseEvents, sec->hidden);
       frame->style()->unpolish(frame);
       frame->style()->polish(frame);
       if (auto* title = frame->findChild<QLabel*>("tlSectionTitle")) {

@@ -34,7 +34,7 @@ namespace {
   constexpr char BURST_SHA[] = "3e08244cf07dbaa257ab22258c57956b5e7f8123c9f8745ba25273eef8736598";
   constexpr char SWIRL_SHA[] = "67a2ba57efed020acb35e799748eb14c6923de60b7594fe6c57c6862e2808e45";
   // Every emblem's path data in order, names sorted: `name:d|d|…` a line each.
-  constexpr char RUNES_SHA[] = "0cccf08700a3c118f2e89e99bd3eadb5e4b4bceae62aec970398eeafdd320de1";
+  constexpr char RUNES_SHA[] = "0eac4f671484da2c364a4688faa5c57ae0664af6be9b4da63b4084dc4965ddb8";
   constexpr char LOGO_SHA[] = "8ca3b538627ada62cd1fdfbe91b2ddc102447f50be5d4965f2dd1c87c12cd0ca";
 
   QByteArray sha(const QString& s) { return QCryptographicHash::hash(s.toUtf8(), QCryptographicHash::Sha256).toHex(); }
@@ -63,7 +63,7 @@ int main(int argc, char** argv) {
   {
     const DestinyConfig& c = destinyConfig();
     check(c.sceneVersion == 5 && c.image.width == 1024 && c.image.height == 768, "the picture's version and size");
-    check(c.projectName == "Look of Destiny" && c.offToast.startsWith("Destiny off"), "the strings");
+    check(c.projectName == "Look of Destiny" && c.offToast == "Secret is deactivated", "the strings");
     const SkinLook& look = skinLook(Skin::DESTINY);
     check(look.motionMode == "fire" && look.drawing == QString("particles") && look.accent == "crimson" && look.theme == "dark",
           "the word stores Crimson, Fire motion, Particles drawing and the dark face");
@@ -117,7 +117,7 @@ int main(int argc, char** argv) {
     all.chop(1);
     const QByteArray got = sha(all);
     if (got != RUNES_SHA) std::printf("       %s\n", got.constData());
-    check(names.size() == 83 && got == RUNES_SHA, "every emblem's paths as browser runes/ draw them");
+    check(names.size() == 84 && got == RUNES_SHA, "every emblem's paths as browser runes/ draw them");
     QStringList bare;
     for (const QString& n : QStringList{"pencil", "gear", "trash", "chevron-down", "draw-mode-line", "code"})
       if (!destinyIconSvg(n).contains("url(#ds)")) bare << n;

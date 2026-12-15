@@ -100,7 +100,10 @@ namespace stencil::gui {
       const QPoint origin = wipeOrigin(themeFlipped);
       // Its open dialogs too; an accent alone pours from the top; the wake takes the palette being erased, read first.
       const Palette old = themePalette(hooks.painted->dark, hooks.painted->accent);
+      // Photographed in the face being left: a skin's moving sky paints from the face in force, not the sheet.
+      support::setSkinDark(hooks.painted->dark);
       wipes = ThemeSwapOverlay::captureWindows(&w, origin, old.accent, old.textKey, hooks.painted->dark, !themeFlipped);
+      support::setSkinDark(dark);
       hooks.painted->wipe = wipe = wipes.value(0);
     }
     // The global re-polish depends only on (dark, accent); keyed off paletteMoved, not `swapping`:

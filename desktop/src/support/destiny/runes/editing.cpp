@@ -90,8 +90,8 @@ namespace stencil::support::runes {
                    part(all({plate(1.6, 16.8, 8.4, 6.4, 1.4), plate(3.2, 14.6, 5.2, 2.4, 0.5)}), {}, plate(2.5, 18.8, 6.6, 3.6, 0.8),
                         {{{3.6, 15.3}, {8, 15.3}}})};
     t["check"] = {part(all({blade({3, 12}, {9, 18}, 3.4, 0.35, 0), blade({9, 18}, {21, 5}, 3.6, 0, 0.35), diamond(9, 17.4, 2.3)}), "ic-tick")};
-    t["x"] = {part(blade({4.5, 4.5}, {19.5, 19.5}, 3.2, 0.16, 0.16), "ic-stroke"),
-              part(blade({19.5, 4.5}, {4.5, 19.5}, 3.2, 0.16, 0.16), "ic-stroke")};
+    t["x"] = {part(blade({19.5, 4.5}, {4.5, 19.5}, 3.2, 0.16, 0.16), "ic-stroke"),   // the line-art's order: slash first
+              part(blade({4.5, 4.5}, {19.5, 19.5}, 3.2, 0.16, 0.16), "ic-stroke")};
     t["crop"] = {part(all({blade({6, 1}, {6, 18}, 2.6, 0.25, 0), blade({6, 18}, {23, 18}, 2.6, 0, 0.25), diamond(6, 18, 1.9)}), "ic-crop-bl"),
                  part(all({blade({1, 6}, {18, 6}, 2.6, 0.25, 0), blade({18, 6}, {18, 23}, 2.6, 0, 0.25), diamond(18, 6, 1.9)}), "ic-crop-tr")};
     t["rotate-ccw"] = {part(arcArrow(12, 12.5, 8, 2.8, 160, -130, 6, 7.5))};

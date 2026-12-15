@@ -3,6 +3,16 @@ import { INK_FLOOR, inkAlpha } from './ink.js';
 import { tileNoise } from './tiles.js';
 import { TUNE } from '../tune.js';
 const blankPaint = (c) => !c || c === 'transparent' || /,\s*0\s*\)$/.test(c);
+const COLOR_FN = /\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\([^()]*\)/g;
+// What a box paints: its colour, else the middle stop of a gradient it is painted with (destiny's, aqua's slots, whose
+// colour is transparent: read as blank, they flew their glyph alone; user report). '' = it paints nothing.
+const paintOf = (cs) => {
+  if (!blankPaint(cs?.backgroundColor)) return cs.backgroundColor;
+  const img = cs?.backgroundImage ?? '';
+  if (!img.includes('gradient(')) return '';
+  const stops = (img.match(COLOR_FN) ?? []).filter((c) => !blankPaint(c));
+  return stops.length ? stops[Math.floor((stops.length - 1) / 2)] : '';
+};
 
 export const MOTE_INK = TUNE.MOTE_INK;
 export const MOTE_RIM_INK = TUNE.MOTE_RIM_INK;
@@ -14,7 +24,7 @@ const surfacePaint = (el, inkOverride = null) => {
   const own = get ? get(el) : null;
   let bg = '';
   for (let node = el; get && node && node.nodeType === 1 && !bg; node = node.parentElement)
-    if (!blankPaint(get(node).backgroundColor)) bg = get(node).backgroundColor;
+    bg = paintOf(get(node));
   bg = bg || 'var(--bg-container)';
   const ink = inkOverride || (own && !blankPaint(own.color) ? own.color : 'var(--text-main)');
   const grain = (pct) => `color-mix(in srgb, ${bg} ${pct}%, ${ink})`;
@@ -64,16 +74,17 @@ export const groupPainter = (el) => {
   const parts = [];
   for (const child of el.querySelectorAll('*')) {
     const cs = get(child);
-    if (blankPaint(cs.backgroundColor) || !child.getBoundingClientRect) continue;
+    const fill = paintOf(cs);
+    if (!fill || !child.getBoundingClientRect) continue;
     const r = child.getBoundingClientRect();
     if (r.width < 2 || r.height < 2) continue;
     const edge = cs.borderTopStyle !== 'none' && parseFloat(cs.borderTopWidth) > 0 && !blankPaint(cs.borderTopColor)
-      ? cs.borderTopColor : cs.backgroundColor;
+      ? cs.borderTopColor : fill;
     parts.push({ l: r.left - root.left, t: r.top - root.top, r: r.right - root.left, b: r.bottom - root.top,
-                 paint: speckPainter(el, { fill: cs.backgroundColor, edge }) });
+                 paint: speckPainter(el, { fill, edge }) });
   }
 // Nothing in it paints, its own box included: the incognito badge and its like.
-  if (!parts.length) return blankPaint(get(el).backgroundColor) ? inkPainter(el, base) : base;
+  if (!parts.length) return paintOf(get(el)) ? base : inkPainter(el, base);
   return (g) => {
     const x = (g.cx + 0.5) * g.cellW;
     const y = (g.cy + 0.5) * g.cellH;

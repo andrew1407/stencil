@@ -349,6 +349,7 @@ list(APPEND STENCIL_GUI_SOURCES
   src/support/icon/motionIcons.cpp
   src/support/icon/pageFit/pageFitIcons.cpp
   src/support/control/UnderlineTabBar.cpp
+  src/support/control/dblReset.cpp
   src/support/aqua/UnderlineTabBarAqua.cpp
   src/support/webcore/UnderlineTabBarWebcore.cpp
   src/support/retrowave/tabs/UnderlineTabBarRetrowave.cpp

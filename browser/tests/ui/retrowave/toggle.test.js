@@ -52,7 +52,7 @@ test('the word toasts each way and takes the page from another skin; the hold ne
   assert.equal(await activateShow('retrowave', app), true);
   assert.equal(aquaActive(), false, 'one skin at a time');
   assert.equal(retrowaveActive(), true);
-  assert.equal(toasts.at(-1), 'Secret activated');
+  assert.equal(toasts.at(-1), 'Secret is activated');
   assert.equal(heldShow(app), 'retrowave', 'violet, Neon, Neon-drawn and dark: the hold turns it off');
   setMotionPrefs({ drawing: 'particles' });
   assert.equal(heldShow(app), 'neonOn', 'another line drawing is the neon show');

@@ -8,6 +8,7 @@
       QLineEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus, QComboBox:editable:focus, QPlainTextEdit:focus,
       QTextEdit:focus { border: 1px solid %RW_A%; }
       QLineEdit:disabled, QSpinBox:disabled, QDoubleSpinBox:disabled { color: %RW_DEAD%; background: transparent; }
+      QComboBox#zoomCombo:disabled, QComboBox#zoomCombo QLineEdit:disabled { color: %RW_DEAD_WORDS%; background: %RW_DEEP%; border-color: %RW_DEAD_EDGE%; }   /* #zoom-input:disabled, faded .75 */
       /* A modal's search is a field like any (tiles.css #info-search): the plain theme's 2px accent ring stays out. */
       QLineEdit#modalSearch, QLineEdit#modalSearch:hover:enabled, QLineEdit#modalSearch:focus {
         background: %RW_DEEP%; border: 1px solid %RW_FIELD_EDGE%; border-radius: 7px; padding: 8px 10px;

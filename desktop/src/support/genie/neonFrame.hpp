@@ -9,6 +9,7 @@
 #include <QImage>
 #include <QPainter>
 #include <QRegion>
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstring>
@@ -34,6 +35,11 @@ namespace stencil::support::genie::light {
   struct Buffers {
     struct Layer { QImage image; std::array<bool, BANDS> lit{}; };
     Layer layers[2];
+    // The moment and area the buffers hold: a repaint of the same moment (a widget under it updating) lays them
+    // over again rather than lighting them anew.
+    double stamp = -1;
+    QRectF stampArea;
+    std::vector<quint32> columns;   // litColumns' scratch, kept so a frame allocates none
   };
 
   class Frame {
@@ -70,10 +76,16 @@ namespace stencil::support::genie::light {
           if (!layer(k).lit[size_t(b)]) continue;
           int e = b;
           while (e + 1 < BANDS && layer(k).lit[size_t(e + 1)]) ++e;
-          window.save();
-          window.setClipRect(bandRect(k, b).united(bandRect(k, e)).toAlignedRect(), Qt::IntersectClip);
-          window.drawImage(whole, layer(k).image);
-          window.restore();
+          // Only the columns holding light: the rim lights every band at both window edges, and the dark width between
+          // them, stretched too, cost a theme swap most of its frame at 2x.
+          const QRectF rows = bandRect(k, b).united(bandRect(k, e));
+          for (const auto& [x0, x1] : litColumns(k, rowOf(k, b), rowOf(k, e + 1))) {
+            window.save();
+            window.setClipRect(QRectF(area.left() + x0 / scales[k], rows.top(), (x1 - x0) / scales[k], rows.height()).toAlignedRect(),
+                               Qt::IntersectClip);
+            window.drawImage(whole, layer(k).image);
+            window.restore();
+          }
           b = e;
         }
       }
@@ -82,6 +94,28 @@ namespace stencil::support::genie::light {
 
    private:
     using Layer = Buffers::Layer;
+    // The column runs of rows [r0, r1) holding any light, padded a pixel and joined across gaps under GAP (buffer px).
+    std::vector<std::pair<int, int>> litColumns(int k, int r0, int r1) const {
+      const QImage& img = layer(k).image;
+      const int w = img.width();
+      std::vector<quint32>& any = buffers.columns;
+      any.assign(size_t(w), 0);
+      for (int y = r0; y < r1; ++y) {
+        const quint32* row = reinterpret_cast<const quint32*>(img.constScanLine(y));
+        for (int x = 0; x < w; ++x) any[size_t(x)] |= row[x];
+      }
+      constexpr int GAP = 24;
+      std::vector<std::pair<int, int>> runs;
+      for (int x = 0; x < w; ++x) {
+        if (!any[size_t(x)]) continue;
+        const int from = std::max(0, x - 1);
+        while (x + 1 < w && any[size_t(x + 1)]) ++x;
+        const int to = std::min(w, x + 2);
+        if (!runs.empty() && from - runs.back().second <= GAP) runs.back().second = to;
+        else runs.emplace_back(from, to);
+      }
+      return runs;
+    }
     Layer& layer(int k) const { return buffers.layers[k]; }
 
     void ready(int k) {

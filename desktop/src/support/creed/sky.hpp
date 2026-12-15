@@ -6,7 +6,7 @@
 #include "inks.hpp"
 
 #include <QPainter>
-#include <QPixmap>
+#include <QImage>
 #include <QRect>
 
 namespace stencil::support {
@@ -16,7 +16,7 @@ namespace stencil::support {
   // A rising sheet's offset at `ms`: one tile up a loop, swaying `sway` px a quarter out (keyframes 0, ±sway, 0, ∓sway).
   QPointF creedRise(qint64 ms, double loopMs, double tile, double sway);
   // The sheet's tile (common/config/creed.json motes.drift) in `color`, its discs blurred: cached per colour and side.
-  const QPixmap& creedMoteSheet(const QColor& color, int side);
+  const QImage& creedMoteSheet(const QColor& color, int side);
   // The sea layers the sky keeps (one per colour set): a test that the cache stays bounded counts them.
   int creedSeaCount();
   // The sea layer and its sprites let go, as the skin leaves.

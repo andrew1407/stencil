@@ -23,6 +23,7 @@
       QLabel#imageSizeInfo, QLabel#dropHintLabel { color: %FL_MUTED%; font-family: %FL_FACE%; }
       QLineEdit#projectNameField { color: %FL_INK%; font-family: %FL_FACE%; font-weight: 300; border-radius: 0; }
       QComboBox#zoomCombo { color: %FL_INK%; font-family: %FL_FACE%; background: %FL_WELL%; border: 1px solid %FL_RULE_HI%; border-radius: 0; }
+      QComboBox#zoomCombo:disabled, QComboBox#zoomCombo QLineEdit:disabled { color: %FL_DEAD_INK%; background: %FL_DEAD_BG%; }   /* tiles.css :disabled: a dead tile, its rim kept */
       /* The points panel's sheet and rule are painted round its title and card; its parts stand on it. */
       QWidget#selPanelTitle, QFrame#selPanelCard, QWidget#selPanelBody { background: transparent; border: 0; border-radius: 0; }
       QTabBar#selectionTabBar::tab {

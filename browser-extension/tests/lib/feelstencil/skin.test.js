@@ -43,7 +43,7 @@ test('the tile is the pick and its ink turns dark where white cannot be read; th
   assert.equal(tileInk('#ffffff'), ON_ACCENT_DARK);
   assert.match(feelStencilFavicon('#16a34a'), /stroke="#16a34a"/);
   assert.match(feelStencilFavicon('#ffffff'), new RegExp(`stroke="${ON_ACCENT_DARK}"`));
-  assert.match(OFF_TOAST, /^FeelStencil off/);
+  assert.equal(OFF_TOAST, 'Secret is deactivated');
 });
 
 test('a glyph is a flat pictogram; a dozen are solid', () => {

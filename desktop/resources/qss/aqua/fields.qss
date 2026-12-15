@@ -91,6 +91,7 @@
         background: %AQ_WINDOW%; color: %AQ_INK%; border: 1px solid %AQ_EDGE%; border-top-color: %AQ_TILE_EDGE%;
         border-radius: 0px; padding: 1px 4px;
       }
+      QComboBox#zoomCombo:disabled, QComboBox#zoomCombo QLineEdit:disabled { background: %AQ_DEAD_FILL%; color: %AQ_INK%; }   /* chrome.css :disabled: the flat sunken well */
       QLabel#zoomPctLabel { color: %AQ_MUTED%; }
       /* The code editor's text is a layer inside its frame, never a field of its own (browser textarea:not(.script-input)):
          a field's rim on it drew a second border inside the frame on focus (user report). */

@@ -6,6 +6,7 @@
 // the tile's ink and shadow (onTile.hpp).
 #include "onTile.hpp"
 #include "../vsync/GroundBeat.hpp"
+#include "../vsync/SkyLayer.hpp"
 
 #include <QHash>
 #include <QObject>
@@ -47,6 +48,7 @@ namespace stencil::support {
     QPointer<QAction> hushed;   // the hovered row's action while its glyph is swapped for a paint
     QHash<QWidget*, QPointer<FeelStencilLift>> liftLayers;   // one a window; a closed window takes its layer along
     qint64 lastBeat = -1;   // the light's frame the grounds last repainted for
+    SkyLayer sky;   // the light's sky, painted off the GUI thread a beat ahead of its repaint
     GroundBeat grounds;
     FeelStencilTileGlyphs glyphs;   // given back as the filter goes
   };

@@ -40,6 +40,7 @@
       QComboBox#zoomCombo { font-weight: normal; }   /* browser webcore/fields.css: the plain field's weight */
       QComboBox#zoomCombo::drop-down { width: 0; margin: 0; border: 0; }
       QComboBox#zoomCombo::down-arrow { image: none; width: 0; }
+      QComboBox#zoomCombo:disabled, QComboBox#zoomCombo QLineEdit:disabled { background: %WC_WINDOW%; color: %WC_INK%; }   /* fields.css #zoom-input: a dead zoom keeps its well */
       QLabel#zoomPctLabel { color: %WC_MUTED%; }
       /* No steppers: the browser's number fields are plain text boxes that take arrow keys and
          expressions (control/numericInput.js), and the skin shows them as such. */

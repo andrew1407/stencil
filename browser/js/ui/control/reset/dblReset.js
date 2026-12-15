@@ -1,4 +1,4 @@
-// Double-click a selector, a checkbox or a colour field and it goes back to its default, applied
+// Double-click a selector, a checkbox, a colour or a number field and it goes back to its default, applied
 // as a pick (desktop twin: support/control/dblReset.hpp). The default is the DEFAULTS table, else
 // `data-default`, else the markup's own `selected` / `checked`, else the first option.
 
@@ -14,6 +14,8 @@ const MIRROR_SELECTOR = Object.keys(MIRRORS).map((id) => `#${id}`).join(', ');
 // Rows whose double-click opens something of their own keep it.
 const SKIP = '.project-row, .connect-row, .lines-row, .coordinates-table, [data-no-reset]';
 
+// A number field, also once numericInput.js made it a text field that takes an expression (data-numeric-enhanced).
+const isNumberField = (el) => el.type === 'number' || el.dataset?.numericEnhanced !== undefined;
 // A colour field has no markup default worth returning to, so only a stated one opts it in.
 const hasStatedDefault = (el) => !!DEFAULTS[el.id] || el.dataset.default !== undefined;
 
@@ -25,7 +27,7 @@ const rowControl = (title) => {
   return el.tagName === 'SELECT' || el.type === 'checkbox' || hasStatedDefault(el) ? el : null;
 };
 
-/** The control a double-click on `target` resets: a select behind its custom trigger, a checkbox, a colour field with a stated default, or a mirrored menu row. */
+/** The control a double-click on `target` resets: a select behind its custom trigger, a checkbox, a colour or number field with a stated default, or a mirrored menu row. */
 export const resetTarget = (target) => {
   if (!(target instanceof Element) || target.closest(SKIP)) return null;
   const title = target.closest(ROW_TITLE);
@@ -38,6 +40,7 @@ export const resetTarget = (target) => {
   if (select) return select;
   if (target instanceof HTMLInputElement && target.type === 'checkbox') return target;
   if (target instanceof HTMLInputElement && target.type === 'color' && hasStatedDefault(target)) return target;
+  if (target instanceof HTMLInputElement && isNumberField(target) && DEFAULTS[target.id]) return target;
   const label = target.closest('label, .pill-toggle');
   const box = label?.querySelector('input[type="checkbox"]');
   return box ?? null;
@@ -168,7 +171,8 @@ const doubleTaps = (root) => {
   root.addEventListener('click', (e) => {
     if (e.detail === 0 || !(e.pointerType === 'touch' || (e.pointerType === undefined && isTouchLike()))) return;
     const el = resetTarget(e.target);
-    if (!el || (el instanceof HTMLInputElement && el.type === 'color')) { last = null; return; }
+    // A number field's two taps place its caret for the soft keyboard: only a mouse's double-click resets it.
+    if (!el || (el instanceof HTMLInputElement && (el.type === 'color' || isNumberField(el)))) { last = null; return; }
     const at = performance.now();
     const again = last?.el === el && at - last.at <= doubleTapMs;
     last = again ? null : { el, at };

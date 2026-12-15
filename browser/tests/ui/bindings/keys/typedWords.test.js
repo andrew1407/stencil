@@ -123,3 +123,17 @@ test('another show\'s word typed during a show switches to it; its own word chan
   assert.equal(toasts.length, 2);
   closeLogoStage();
 });
+
+test('a word typed while a window is up opens nothing: the window keeps its keys', async () => {
+  const { modalShells } = await import('../../../../js/ui/modal/registry.js');
+  const shell = { isOpen: () => true, isPopover: () => false, contains: () => false, stacked: false, raisedAt: 0 };
+  modalShells.add(shell);
+  try {
+    wireTypedWords({ accent: 'violet', customAccent: null }, doc);
+    type('neonon');
+    assert.equal(logoStageOpen(), false, 'no show over an open window');
+  } finally { modalShells.delete(shell); }
+  type('neonon');
+  assert.equal(logoStageOpen(), true, 'closed, the word works again');
+  closeLogoStage();
+});

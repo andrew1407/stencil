@@ -45,7 +45,7 @@ test('a glyph is a silver emblem with a sheen of its own; a name the table lacks
   assert.equal(hasDestinyIcon('sidebar'), true, 'the extension-only side panel glyph has an emblem of its own');
   assert.match(destinyIconArt('sidebar'), /class="ds-rune"/);
   assert.match(destinyFavicon('#123456'), /stop-color="#123456"/, 'the orb wears the accent');
-  assert.match(OFF_TOAST, /^Destiny off/);
+  assert.equal(OFF_TOAST, 'Secret is deactivated');
 });
 
 test('installSkins: the emblems and the orb go on once its painters land, an off puts every one back with its own paint', async () => {

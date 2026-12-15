@@ -65,37 +65,7 @@ namespace stencil::gui {
     auto* col = new QVBoxLayout(frame);
     col->setContentsMargins(8, 6, 8, 8);   // inside the ring and its margin: browser padding 6px 8px 8px
     col->setSpacing(6);
-    auto* header = new QWidget(frame);
-    header->installEventFilter(this);
-    auto* head = new QHBoxLayout(header);
-    head->setContentsMargins(0, 0, 0, 0);
-    head->setSpacing(4);
-    // The menu's own caption (browser .tl-sec-title): sized to its words, no hover of its own, struck through when left out.
-    // In the menu's own caption type (styleSectionCaption, browser .ctrl-section-label under a skin).
-    const support::SkinLookStrategy::CaptionLook look = support::skinLook().captionLook();
-    auto* title = new QLabel(look.upper ? sec.title.toUpper() : sec.title, header);
-    title->setObjectName("tlSectionTitle");
-    title->setTextFormat(Qt::PlainText);
-    title->setAttribute(Qt::WA_TransparentForMouseEvents);
-    const double pt = look.px * 72.0 / title->logicalDpiY();
-    title->setStyleSheet(stencil::support::solidSheet(look.heavy ? support::viceSectionLabelSheet(pt) : support::sectionLabelSheet(pt, look.weight)));
-    QFont caps = title->font();
-    caps.setLetterSpacing(QFont::AbsoluteSpacing, look.spacing);
-    caps.setCapitalization(look.lower ? QFont::AllLowercase : QFont::MixedCase);
-    caps.setStrikeOut(sec.hidden);
-    title->setFont(caps);
-    auto* pencil = new QToolButton(header);
-    pencil->setObjectName("tlRename");
-    // The menu's own rename square (QToolButton[nameAffordance]): the accent fill, its ink on it.
-    pencil->setIcon(themedIcon("pencil", onAccentInk(palette().color(QPalette::Highlight)), 14));
-    pencil->setToolTip(tr("Rename section"));
-    pencil->setAccessibleName(tr("Rename %1").arg(sec.title));
-    connect(pencil, &QToolButton::clicked, this, [this, id = sec.id, header] { rename(id, header); });
-    pencil->setAttribute(Qt::WA_TransparentForMouseEvents, sec.hidden);   // left out, it is not renamed: the click is the section's
-    head->addWidget(title);
-    head->addWidget(pencil);
-    head->addStretch(1);
-    col->addWidget(header);
+    col->addWidget(buildHead(sec, frame));
     // Items flow: a long section takes the board's width and wraps under its one caption.
     auto* items = new QWidget(frame);
     items->setObjectName("tlItems");
@@ -152,36 +122,6 @@ namespace stencil::gui {
     layout = next;
     restyle(id);
     emit changed(layout);
-  }
-
-  // The caption becomes a field: Enter or leaving it keeps the name, Escape puts the old one back.
-  void ToolbarLookBoard::rename(const QString& sectionId, QWidget* header) {
-    const support::ToolbarLayoutSection* sec = sectionData(sectionId);
-    if (!sec || sec->hidden) return;   // a left-out section is not renamed
-    auto* field = new QLineEdit(sec->title, header);
-    field->setObjectName("tlRenameField");
-    field->setMaxLength(support::toolbarCanon().titleMaxLength);
-    field->setAccessibleName(tr("Section name"));
-    auto* head = static_cast<QHBoxLayout*>(header->layout());
-    if (QLayoutItem* first = head->itemAt(0); first && first->widget()) first->widget()->hide();
-    head->insertWidget(0, field);
-    field->installEventFilter(this);
-    field->setFocus();
-    field->selectAll();
-    // A press anywhere else in the window ends it, the name kept: focus does not leave for a press on a plain widget.
-    renaming = field;
-    qApp->installEventFilter(this);
-    connect(field, &QObject::destroyed, this, [this] { qApp->removeEventFilter(this); });
-    connect(field, &QLineEdit::editingFinished, this, [this, sectionId, field] {
-      if (field->property("tlCancelled").toBool()) return;
-      field->setProperty("tlCancelled", true);   // editingFinished fires again as focus leaves
-      const QString t = field->text().simplified();
-      support::ToolbarLayout next = layout;
-      for (auto& s : next.sections)
-        if (s.id == sectionId && !t.isEmpty()) s.title = t;
-      if (next == layout) QTimer::singleShot(0, this, [this] { render(); });
-      else commit(next);
-    });
   }
 
   void ToolbarLookBoard::changeEvent(QEvent* e) {

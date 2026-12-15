@@ -139,7 +139,8 @@ export function enhanceSelect(selectEl, { search = false, icons = null, preview 
   const sync = () => {
     fitToWidestOption();
     const label = labelOf(selectEl.value);
-    const changed = settled && shown !== null && label !== shown;
+    // A select in a shut window swaps unseen: its flight read the layout, a style pass inside a theme's flood.
+    const changed = settled && shown !== null && label !== shown && !wrap.closest?.('.app-modal-overlay:not(.modal-open)');
     if (!changed) cur.textContent = label;
     else markSwap(cur, () => { cur.textContent = label; });
     shown = label;

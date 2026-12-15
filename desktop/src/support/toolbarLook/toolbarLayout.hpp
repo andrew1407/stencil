@@ -35,8 +35,9 @@ namespace stencil::support {
     QString id, title;
     bool hidden = false;
     QVector<ToolbarLayoutItem> items;
+    QString color;   // the title's #rrggbb; empty = the theme's own
     bool operator==(const ToolbarLayoutSection& o) const {
-      return id == o.id && title == o.title && hidden == o.hidden && items == o.items;
+      return id == o.id && title == o.title && hidden == o.hidden && items == o.items && color == o.color;
     }
   };
   struct ToolbarLayout {
@@ -63,5 +64,9 @@ namespace stencil::support {
   // A new section at the end holding `itemId`, titled the first free "New Section", "New Section 1", ….
   ToolbarLayout newToolbarSection(const ToolbarLayout& layout, const QString& itemId);
   QString nextSectionTitle(const QSet<QString>& taken);
+  // `sectionId`'s title painted `color`; empty or unreadable is the theme's own again.
+  ToolbarLayout colorToolbarSection(const ToolbarLayout& layout, const QString& sectionId, const QString& color);
+  // `#rgb` or `#rrggbb` as lowercase #rrggbb, else empty (browser accents.js normalizeHex).
+  QString normalizeSectionColor(const QString& color);
 
 }  // namespace stencil::support

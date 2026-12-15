@@ -140,7 +140,8 @@ namespace stencil::gui {
 
   // A press anywhere else in the window ends an open rename, the new name kept (editingFinished on focus out).
   bool ToolbarLookBoard::endRenameAway(QWidget* w, QEvent* event) {
-    if (!renaming || event->type() != QEvent::MouseButtonPress || w->window() != window() || w == renaming || renaming->isAncestorOf(w))
+    if (!renaming || event->type() != QEvent::MouseButtonPress || w->window() != window() || w == renaming || renaming->isAncestorOf(w)
+        || w->property("tlRenameChip").toBool())   // its own ✓/✗ answer it
       return false;
     renaming->clearFocus();
     renaming = nullptr;
@@ -179,7 +180,7 @@ namespace stencil::gui {
   // an icon never sees the second press, so it does not toggle again.
   bool ToolbarLookBoard::showWholeOnDouble(QWidget* w, QEvent* event) {
     if (event->type() != QEvent::MouseButtonDblClick || static_cast<QMouseEvent*>(event)->button() != Qt::LeftButton || ghost
-        || qobject_cast<QLineEdit*>(w))   // in the name field a double click picks a word
+        || qobject_cast<QLineEdit*>(w) || w->property("tlHead").toBool())   // a word in the field; a palette's double resets
       return false;
     QWidget* sec = w;
     while (sec && sec->objectName() != QLatin1String("tlSection")) sec = sec->parentWidget();

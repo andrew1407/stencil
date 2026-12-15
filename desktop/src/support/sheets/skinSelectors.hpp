@@ -46,7 +46,7 @@ namespace stencil::support {
           "      QToolButton[drawToggle=\"idle\"]:disabled, QToolButton[drawToggle=\"on\"]:disabled, QToolButton[toolGhostBox=\"true\"]:disabled,\n"
           "      QToolButton[nameAffordance=\"true\"]:disabled, QToolButton[chatAccent=\"true\"]:disabled, QPushButton:disabled,\n"
           "      QPushButton[accentCta=\"true\"]:disabled, QPushButton[successCta=\"true\"]:disabled, QPushButton#dangerButton:disabled,\n"
-          "      QPushButton[dangerCta=\"true\"]:disabled, QComboBox:!editable:disabled"},
+          "      QPushButton[dangerCta=\"true\"]:disabled, QComboBox:!editable:disabled, QToolButton#drawFaceBtn:disabled"},
         {"%LIST_FIELDS_FOCUS%",
           "QLineEdit#keywordsInput:focus, QPlainTextEdit#chatMenuInput:focus, QLineEdit#projectsRenameEdit:focus,\n"
           "      QLineEdit#searchComboSearch:focus"},
@@ -71,7 +71,7 @@ namespace stencil::support {
         {"%NEON_DEAD%",
           "QToolButton:disabled, QPushButton:disabled, QPushButton[accentCta=\"true\"]:disabled, QPushButton[successCta=\"true\"]:disabled,\n"
           "      QPushButton#dangerButton:disabled, QPushButton[dangerCta=\"true\"]:disabled, QToolButton[toolFill=\"accent\"]:disabled,\n"
-          "      QToolButton[toolFill=\"danger\"]:disabled, QToolButton[drawToggle=\"idle\"]:disabled"}};
+          "      QToolButton[toolFill=\"danger\"]:disabled, QToolButton[drawToggle=\"idle\"]:disabled, QToolButton#drawFaceBtn:disabled"}};
     return lists;
   }
 

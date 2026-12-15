@@ -38,7 +38,7 @@ test('the word toasts each way and takes the page from another skin; the hold ne
   assert.equal(await activateShow('stencilCreed', app), true);
   assert.equal(destinyActive(), false, 'one skin at a time');
   assert.equal(creedActive(), true);
-  assert.equal(toasts.at(-1), 'Secret activated');
+  assert.equal(toasts.at(-1), 'Secret is activated');
   assert.equal(heldShow(app), 'stencilCreed', 'blue, Water, Particles-drawn and light: the hold turns it off');
   setMotionPrefs({ drawing: 'neon' });
   assert.equal(heldShow(app), 'waterShow', 'another line drawing is the water show');

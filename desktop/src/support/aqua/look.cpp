@@ -19,6 +19,7 @@ namespace stencil::support {
       QColor token(const char* css, bool dark) const override { return aquaToken(css, dark); }
       QColor ink(Ink which, bool dark) const override { return which == Ink::HOT_ROW_WORDS ? aquaToken("--aq-on-select", dark) : QColor(); }
       QString iconSvg(const QString& name) const override { return aquaIconSvg(name); }
+      bool ownsDeadGlyphs() const override { return true; }   // tiles.css: grayscale(.85) opacity(.45)
       QImage iconImage(const QString& name, bool dark, int scale) const override { return aquaIconImage(name, dark, scale); }
       QString stylesheet(bool dark, const QString& accentKey) const override { return buildAquaStylesheet(dark, accentKey); }
       std::optional<LogoArt> logoArt(const QColor& accent, bool dark) const override { return LogoArt{aquaLogoArt(accent, dark), QColor()}; }

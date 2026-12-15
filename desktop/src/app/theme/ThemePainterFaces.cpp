@@ -77,6 +77,11 @@ namespace stencil::gui {
     return ink;
   }
 
+  // A dead key's glyph in its words' ink (the sheet's :disabled colour), as the browser's currentColor draws it.
+  static QColor deadInk(const QAbstractButton* btn) {
+    return support::skinLook().ownsDeadGlyphs() ? QColor() : btn->palette().color(QPalette::Disabled, QPalette::ButtonText);
+  }
+
   // Start ▶ / Stop ■: the functional half lands at once, the face and accent state cross over
   // through the shared swap. Browser: #draw-toggle / .active.
   void ThemePainter::syncDrawToggleFace(bool drawing, bool animate) {
@@ -97,6 +102,7 @@ namespace stencil::gui {
     if (!drawing) face.glyphColor = key.isValid() ? key : pal.textMain;
     else face.glyphColor = support::skinTraits().hasGlassToggles ? support::skinGlass().onGel : pal.onAccent;
     face.textColor = tileWord(hooks.tools->startDrawBtn, drawing).value_or(face.glyphColor);
+    face.deadColor = deadInk(hooks.tools->startDrawBtn);
     // The fill flip hides at the swap's pivot; it sets the state, so a superseded swap can be
     // dropped.
     // The new word is centred at the pivot too, while no label shows, so the text never jumps.
@@ -124,6 +130,7 @@ namespace stencil::gui {
     const Palette pal = themePalette(paintingDark(), hooks.settings->accentColor);
     face.glyphColor = support::skinTraits().hasGlassToggles ? pal.textMain : pal.onAccent;
     face.textColor = tileWord(hooks.tools->drawModeBtn, false).value_or(face.glyphColor);
+    face.deadColor = deadInk(hooks.tools->drawModeBtn);
     setTipBase(hooks.tools->drawModeBtn, rect ? "Drawing mode: Rectangle (click to switch to Line)"
                                   : "Drawing mode: Line (click to switch to Rectangle)");
     const bool flipped =

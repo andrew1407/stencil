@@ -2,10 +2,10 @@
    neon tube of the accent, its glyph lit in the same light (js/ui/retrowave/icons.js draws in currentColor), each one now
    and then flickering (js/ui/retrowave/lamps.js). Danger stays red; swatches keep their own colour. */
 :root[data-skin="retrowave"] :is(.controls .ctrl-section-label, .tl-sec-title) {
-    /* Lit as a window's headings are: a hot core and a wide haze. */
+    /* Lit as a window's headings are: a hot core and a wide haze, in the section's own colour when it has one. */
     color: color-mix(in srgb, var(--rw-c) calc(55% + 45% * var(--rw-on)), transparent);
-    text-shadow: 0 0 2px color-mix(in srgb, var(--rw-c) calc(80% * var(--rw-on)), transparent),
-                 0 0 calc(10px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--rw-c) calc(85% * var(--rw-on)), transparent);
+    text-shadow: 0 0 2px color-mix(in srgb, var(--section-ink, var(--rw-c)) calc(80% * var(--rw-on)), transparent),
+                 0 0 calc(10px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--section-ink, var(--rw-c)) calc(85% * var(--rw-on)), transparent);
     letter-spacing: 0.08em;
 }
 

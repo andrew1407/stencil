@@ -32,7 +32,7 @@ test('the ground is the pick, a near-white pale; the mark inks grey on it; the o
   assert.equal(isPale('#2563eb'), false);
   assert.match(playStencilFavicon('#2563eb'), /fill="#2563eb"/);
   assert.match(playStencilFavicon('#ffffff'), new RegExp(PALE_INK));
-  assert.match(OFF_TOAST, /^PlayStencil off/);
+  assert.equal(OFF_TOAST, 'Secret is deactivated');
 });
 
 test('a frame is a function of time alone: the same strand and sparkle twice, every sparkle on the window', () => {

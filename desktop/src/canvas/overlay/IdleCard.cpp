@@ -152,7 +152,8 @@ namespace stencil::gui {
     QFont cardFont = p.font();
     cardFont.setPixelSize(13);
     const qreal dpr = p.device() ? p.device()->devicePixelRatioF() : 1.0;
-    const auto face = support::skinLook().idleFace(false, ICON_PX, dpr, -1);
+    // Both faces pose the glyph alike: a rest one at rest under the hover's fade showed its whole ridge (user report).
+    const auto face = support::skinLook().idleFace(false, ICON_PX, dpr, glyphMs);
     if (face && !face->families.isEmpty()) cardFont.setFamilies(face->families);
     const QFontMetricsF fm(cardFont);
     const qreal textH = fm.height();

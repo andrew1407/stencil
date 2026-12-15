@@ -60,7 +60,7 @@ int main(int argc, char** argv) {
   std::printf("the table and the picture:\n");
   {
     const PlayStencilConfig& c = playStencilConfig();
-    check(c.width == 1024 && c.height == 768 && c.projectName.contains("Stencil") && c.offToast.startsWith("PlayStencil off"),
+    check(c.width == 1024 && c.height == 768 && c.projectName.contains("Stencil") && c.offToast == "Secret is deactivated",
           "the picture's size and the strings");
     const SkinLook& look = skinLook(Skin::PLAYSTENCIL);
     check(look.motionMode == "transition" && look.drawing == QString("transition") && look.accent == "blue" && look.theme == "light",

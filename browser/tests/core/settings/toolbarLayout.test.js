@@ -98,3 +98,18 @@ test('the default is stored as no key; a custom one round-trips and is heard', (
   store.set(L.TOOLBAR_LAYOUT_KEY, '{not json');
   assert.ok(L.isDefaultToolbarLayout(L.loadToolbarLayout()), 'a broken key reads as the default');
 });
+
+test('a section title colour is kept only as #rrggbb, stored as no key when it is the default', () => {
+  const read = L.normalizeToolbarLayout({ sections: [
+    { id: 'image', title: 'Image', color: '#F0A', items: ['saveImage'] },
+    { id: 'edit', title: 'Edit', color: 'red', items: ['undo'] },
+  ] });
+  assert.equal(sec(read, 'image').color, '#ff00aa');
+  assert.ok(!('color' in sec(read, 'edit')), 'unreadable: the theme\'s own');
+  const painted = L.colorToolbarSection(L.defaultToolbarLayout(), 'image', '#123456');
+  assert.equal(sec(painted, 'image').color, '#123456');
+  assert.ok(!L.isDefaultToolbarLayout(painted));
+  const cleared = L.colorToolbarSection(painted, 'image', '');
+  assert.ok(!('color' in sec(cleared, 'image')));
+  assert.ok(L.sameToolbarLayout(cleared, L.defaultToolbarLayout()), 'cleared is the default again');
+});

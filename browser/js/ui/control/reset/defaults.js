@@ -49,9 +49,12 @@ export const DEFAULTS = Object.freeze({
   'vs-line-color': editor('color'), 'vs-fill': editor('defaultFillColor'), 'vs-sel-glow': editor('selGlowColor'),
   'vs-hover-ring': editor('hoverRingColor'), 'vs-focus-ring': editor('focusRingColor'),
   'blank-image-color': () => '#ffffff',
-  // Reached by a logo drop only: a double-click in a field selects its text.
   'line-thickness': editor('thickness'), 'point-size': editor('pointSize'),
   'ctx-thickness': editor('thickness'), 'ctx-point-size': editor('pointSize'),
+  // A line's own sizes, as its colours, go back to what a new line would take: the toolbar's.
+  'sel-thickness': fieldOr('line-thickness', 'thickness'), 'fs-sel-thickness': fieldOr('line-thickness', 'thickness'),
+  'sel-point-size': fieldOr('point-size', 'pointSize'), 'fs-sel-point-size': fieldOr('point-size', 'pointSize'),
+  // Reached by a logo drop only: a double-click in a text field selects its text.
   'formula-x': editor('formulaX'), 'formula-y': editor('formulaY'),
   'ctx-formula-x': editor('formulaX'), 'ctx-formula-y': editor('formulaY'),
 });

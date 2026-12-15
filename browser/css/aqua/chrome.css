@@ -43,6 +43,9 @@
 :root[data-skin="aqua"] :is(.ctrl-section-label, .tl-sec-title, .selection-label, label) { color: var(--aq-ink); }
 /* A group's caption is small bold type, as the era's panes set them: no capitals, no tracking. */
 :root[data-skin="aqua"] :is(.ctrl-section-label, .tl-sec-title) { text-transform: none; letter-spacing: 0; font-size: 11px; }
+/* A capsule's caption: a shade lighter on the light gel, engraved by a white line under it; near-ink on graphite. */
+:root[data-skin="aqua"]:not([data-theme="dark"]) :is(.tl-caption, .ctrl-section-row > label) { color: #7b7b7b !important; text-shadow: 0 1px rgba(255, 255, 255, 0.95); }
+:root[data-skin="aqua"][data-theme="dark"] :is(.tl-caption, .ctrl-section-row > label) { color: #c8ccd2 !important; }
 /* The glossy art wants a little room: a toolbar glyph is drawn at 20px, not the line-art's 16. */
 :root[data-skin="aqua"] :is(.btn-icon, .btn-icon-text, .zoom-controls button, #theme-toggle, #zoom-fit, #settings-btn,
 #visuals-btn, #info-btn, #chat-btn, #voice-chat-btn, #fullscreen-toggle, #incognito-toggle) > svg.ic[width="16"] { width: 20px; height: 20px; }

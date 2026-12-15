@@ -175,3 +175,12 @@ test('a painted box of its own also keeps it, so a separator is untouched', () =
   assert.equal(made.length, 1);
   doc.restore();
 });
+
+test('a box painted by a gradient alone is a box, so the whole slot flies, not just its words (destiny, user report)', () => {
+  const { doc } = rig(TEXT_BAND);
+  const slot = badge({ __cs: cs({ backgroundImage: 'radial-gradient(circle at 50% 42%, rgb(200, 40, 60) 0%, rgb(90, 10, 20) 58%, rgb(20, 0, 5) 100%)' }) });
+  assert.equal(flyBadge(slot).length, CELLS, 'every cell of the slot flies');
+  const clear = badge({ __cs: cs({ backgroundImage: 'linear-gradient(rgba(0, 0, 0, 0), rgba(0, 0, 0, 0))' }) });
+  assert.equal(flyBadge(clear).length, INKED, 'a gradient of nothing paints nothing: still line-art');
+  doc.restore();
+});

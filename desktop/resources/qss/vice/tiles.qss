@@ -58,11 +58,11 @@
       QToolButton#tlItem[look="ghost"], QToolButton#tlItem[look="plain"], QToolButton#tlItem[look="color"], QToolButton#tlItem[look="number"],
       QToolButton#tlItem[look="check"], QToolButton#tlItem[captioned="true"], QToolButton#tlItem[look="accent"]:hover,
       QToolButton#tlItem[look="danger"]:hover, QToolButton#tlItem[look="field"]:hover, QToolButton#tlItem[look="ghost"]:hover,
-      QToolButton#tlItem[look="plain"]:hover, QToolButton#tlRename, QToolButton#tlRename:hover {
+      QToolButton#tlItem[look="plain"]:hover, QToolButton[tlHead="true"], QToolButton[tlHead="true"]:hover {
         background: transparent; border: 2px solid transparent; border-radius: 9px; min-height: 30px;
       }
       QToolButton#tlItem[look="select"][captioned="false"] { background: transparent; border: 2px solid transparent; border-radius: 9px; padding: 0; }
-      QToolButton#tlRename { min-width: 20px; max-width: 20px; min-height: 20px; max-height: 20px; }
+      QToolButton[tlHead="true"] { min-width: 20px; max-width: 20px; min-height: 20px; max-height: 20px; }
       QToolButton#tlItem QLabel, QToolButton#tlItem[look="accent"] QLabel, QToolButton#tlItem[look="danger"] QLabel,
       QToolButton#tlItem QFrame#tlSelect QLabel {
         color: %VC_INK%; font-family: Verdana, "DejaVu Sans", Geneva, sans-serif; font-weight: bold; font-size: 14px; text-transform: lowercase;

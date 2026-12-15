@@ -41,7 +41,7 @@
     filter: drop-shadow(0 0 4px var(--ps-halo));
 }
 :root[data-skin="playstencil"] #zoom-fit:not(:disabled):not(:hover) { box-shadow: var(--ps-rim); }
-:root[data-skin="playstencil"] :is(button, .btn-icon-text, .pill-toggle, .idle-create-btn, .coord-tab, .oi-tab, .accent-dd-trigger) > span {
+:root[data-skin="playstencil"] :is(button:not(.idle-create-btn), .btn-icon-text, .pill-toggle, .coord-tab, .oi-tab, .accent-dd-trigger) > span {
     text-box: trim-both cap alphabetic;
 }
 :root[data-skin="playstencil"] :is(#crop-orientation, #open-image-crop-orientation) { justify-content: center; }

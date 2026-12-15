@@ -51,6 +51,16 @@ int main(int argc, char** argv) {
     }
     check(moving > 40 && faded.isEmpty(),
           qPrintable(QStringLiteral("skin %1: every moving glyph keeps its ink in frame: %2").arg(int(skin)).arg(faded.join(' '))));
+    if (skin == Skin::DESTINY) {   // tiles.css ds-forge-back: the ridge rises from its right end, as the line-art draws it
+      const stencil::gui::IconMotionSpec* spec = stencil::gui::iconMotionFor(QStringLiteral("image"));
+      const auto shot = [](const QString& doc) { return stencil::gui::iconFromMarkup(doc, Qt::white, 48, 1.0).pixmap(QSize(48, 48), 1.0).toImage(); };
+      const QImage rest = shot(stencil::gui::iconMarkup(QStringLiteral("image")));
+      const QImage early = shot(stencil::gui::iconMotionMarkup(QStringLiteral("image"), *spec, 100));
+      int left = 0, right = 0;   // the ridge band's ink not yet forged, by half (the sun above it drops in apart)
+      for (int y = 24; y < 43; ++y)
+        for (int x = 6; x < 42; ++x) (x < 24 ? left : right) += qAlpha(rest.pixel(x, y)) > 40 && qAlpha(early.pixel(x, y)) <= 40;
+      check(left > 4 * right, qPrintable(QStringLiteral("the destiny ridge is forged from the right: %1 unforged left, %2 right").arg(left).arg(right)));
+    }
     if (skin == Skin::DESTINY) {   // tiles.css :disabled .ic: a dead emblem moves in pewter, not a white relief under a grey one
       const stencil::gui::IconMotionSpec* spec = stencil::gui::iconMotionFor(QStringLiteral("gear"));
       const QImage dead = stencil::gui::iconFromMarkup(stencil::gui::iconMotionMarkup(QStringLiteral("gear"), *spec, spec->totalMs * 0.5),

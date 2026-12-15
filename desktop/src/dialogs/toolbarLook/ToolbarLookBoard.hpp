@@ -38,6 +38,7 @@ namespace stencil::gui {
     void toggleItem(const QString& id);
     void toggleSection(const QString& id);
     void showWhole(const QString& sectionId);   // the section and everything in it shown (a double click)
+    void recolor(const QString& sectionId, const QString& color);   // the title's colour; empty = the theme's (ToolbarLookBoardHead.cpp)
 
     // Left out, faded as the browser's .tl-off: a section to 55%, an icon a little less so, to 70%.
     static constexpr double SECTION_OFF_OPACITY = 0.55;
@@ -63,7 +64,9 @@ namespace stencil::gui {
     QWidget* buildPlus();   // the ＋ tile (ToolbarLookBoardPlus.cpp)
     void setPlusState(bool hot, bool idle);
     QWidget* buildItem(const support::ToolbarLayoutSection& sec, const support::ToolbarLayoutItem& it);
+    QWidget* buildHead(const support::ToolbarLayoutSection& sec, QWidget* frame);   // caption, pencil, palette, reset
     void rename(const QString& sectionId, QWidget* header);
+    void pickColor(const QString& sectionId, QWidget* chip);
     // The parts' events, in eventFilter's order (ToolbarLookBoardDrag.cpp): true when one is taken.
     bool endRenameAway(QWidget* w, QEvent* event);
     bool cancelRename(QWidget* w, QEvent* event);

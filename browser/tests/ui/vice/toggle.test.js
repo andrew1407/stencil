@@ -39,7 +39,7 @@ test('the word toasts each way and takes the page from another skin; the hold ne
   assert.equal(await activateShow('beWiseNovice', app), true);
   assert.equal(retrowaveActive(), false, 'one skin at a time');
   assert.equal(viceActive(), true);
-  assert.equal(toasts.at(-1), 'Secret activated');
+  assert.equal(toasts.at(-1), 'Secret is activated');
   assert.equal(heldShow(app), 'beWiseNovice', 'pink, Neon, Neon-drawn and dark: the hold turns it off');
   setMotionPrefs({ drawing: 'particles' });
   assert.equal(heldShow(app), 'pinkVibe', 'another line drawing is the pink show');

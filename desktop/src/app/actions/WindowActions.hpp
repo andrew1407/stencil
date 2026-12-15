@@ -41,6 +41,7 @@ namespace stencil::gui {
     QAction* fullscreenWindow = nullptr;   // the kind that keeps the window
     QAction* accent = nullptr;
     QAction* settings = nullptr;
+    QAction* toolbarLook = nullptr;   // the top menu's own editor (openToolbarLook)
     QAction* projects = nullptr;
     QAction* connect = nullptr;
     QAction* pair = nullptr;

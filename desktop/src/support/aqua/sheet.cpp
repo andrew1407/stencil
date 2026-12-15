@@ -105,6 +105,8 @@ namespace stencil::support {
     }
     // Browser windows.css: the band is the edge at 22% over the window, today's at 45%; a dead word the ink at 60% over the glass.
     values.insert(QStringLiteral("%AQ_BAND%"), mix(tok("--aq-edge"), 0.22, tok("--aq-window")));
+    // A capsule's caption, lighter than the muted words on both gels (browser chrome.css .tl-caption).
+    values.insert(QStringLiteral("%AQ_CAPTION%"), dark ? QStringLiteral("#c8ccd2") : QStringLiteral("#7b7b7b"));
     values.insert(QStringLiteral("%AQ_DISABLED%"), mix(tok("--aq-ink"), 0.6, tok("--aq-glass-bottom")));
     values.insert(QStringLiteral("%AQ_BAND_TODAY%"), mix(tok("--aq-edge"), 0.45, tok("--aq-window")));
     // Browser aqua fields.css halos: a field's --aq-focus at 60%, the keywords well's accent (--aq-select) at 25%.

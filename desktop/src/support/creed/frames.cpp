@@ -61,6 +61,12 @@ namespace stencil::support {
       p.end();
       return rings.insert(key, pm).value();
     }
+    // The look a kept sea was painted in: the colours paintCreedSky reads.
+    quint64 skyKey(const CreedTokens& t) {
+      quint64 k = 0;
+      for (const QColor& c : {t.abyss, t.deep, t.sea, t.seaHi, t.mote, t.moteNear, t.moteFar}) k = k * 1000003u ^ c.rgba();
+      return k;
+    }
     constexpr char CAPS[] = "crCaps";   // set where the skin put a title in spaced capitals, to give its case back
     constexpr int CAPS_SPACING_PCT = 118;
     constexpr qint64 MIN_FRAME_MS = 30;   // the sea's full repaint at most ~33 times a second
@@ -88,15 +94,11 @@ namespace stencil::support {
   }  // namespace
 
   CreedFrames::CreedFrames(QObject* parent)
-      : QObject(parent), grounds(this, {[this] {
-                                          const qint64 now = FramePulse::now();
-                                          if (lastMs >= 0 && now - lastMs < MIN_FRAME_MS) return false;
-                                          lastMs = now;
-                                          return true;
-                                        },
+      : QObject(parent), grounds(this, {[this] { return isBeatDue(); },
                                         [](QWidget* g) { return isSkyShell(g) ? shellGaps(g, g->rect()) : QRegion(g->rect()); }}) {}
 
   CreedFrames::~CreedFrames() {
+    sky.settle();
     releaseCreedSea();
     dropCapsTitles(CAPS, CAPS_SPACING_PCT);
   }
@@ -109,7 +111,7 @@ namespace stencil::support {
         if (isGround(w) || isSkyShell(w) || isPointsPanel(w)) return paintOver(w, static_cast<QPaintEvent*>(e));
         if (isLens(w)) return paintRing(w, static_cast<QPaintEvent*>(e));
         if (auto* b = qobject_cast<QPushButton*>(w); b && paintLitButton(b)) return true;
-        if (isInsetTile(w) && !isRoundKey(w)) return paintBevel(w, static_cast<QPaintEvent*>(e));
+        if (isInsetTile(w) && !isRoundKey(w) && w->isEnabled()) return paintBevel(w, static_cast<QPaintEvent*>(e));
         return false;
       case QEvent::Polish: case QEvent::Show: case QEvent::FontChange:
         if (isCapsTitle(w)) setCapsTitle(w, true, CAPS, CAPS_SPACING_PCT);
@@ -121,7 +123,8 @@ namespace stencil::support {
     }
   }
 
-  // tokens.css --cr-bevel: inside the 2px rim a warm 1px light along the cap's top, a dark one along its foot.
+  // tokens.css --cr-bevel: inside the 2px rim a warm 1px light along the cap's top, a dark one along its foot; a dead
+  // tile has none (tiles.css :disabled box-shadow none).
   bool CreedFrames::paintBevel(QWidget* w, QPaintEvent* e) {
     paintOwnFirst(inside, w, e);
     const QRectF r = QRectF(w->rect()).adjusted(2, 2, -2, -2);
@@ -146,13 +149,31 @@ namespace stencil::support {
     const CreedTokens& t = creedTokensNow();
     if (isGround(w) || isSkyShell(w)) {
       const bool still = motionReduced();
-      paintCreedSky(p, skyArea(w), e->rect(), t, still ? 0 : lastMs >= 0 ? lastMs : FramePulse::now());   // the beat on screen: the sea's kept frame
+      const qint64 ms = still ? 0 : lastMs >= 0 ? lastMs : FramePulse::now();   // the beat on screen: the sea's kept frame
+      sky.paintOn(p, w, skyArea(w), skyKey(t), ms, e->rect(), [&] { paintCreedSky(p, skyArea(w), e->rect(), t, ms); });
       if (isGround(w)) paintGlass(p, wrapperBox(w), t);
       if (!still) grounds.track(w);
     } else {
       paintGlass(p, frameBoxOf(w), t);
     }
     return true;
+  }
+
+  // The worker paints the next sea on the tick after a repaint, off its way, and the grounds repaint as its moment comes.
+  bool CreedFrames::isBeatDue() {
+    const qint64 now = FramePulse::now();
+    const auto ask = [this](qint64 ms) {
+      const CreedTokens t = creedTokensNow();
+      sky.renderAhead(skyKey(t), ms, [t](QPainter& p, const QRect& area, qint64 at) { paintCreedSky(p, area, area, t, at); });
+    };
+    if (const qint64 landed = sky.takeLanded(now, now - 2 * MIN_FRAME_MS); landed >= 0) {
+      lastMs = landed;
+      return true;
+    }
+    if (lastMs >= 0 && now - lastMs < MIN_FRAME_MS) return ask(lastMs + MIN_FRAME_MS), false;
+    if (!sky.hasWindow()) return lastMs = now, true;
+    ask(now);
+    return false;
   }
 
 }  // namespace stencil::support

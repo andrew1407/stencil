@@ -45,7 +45,8 @@
 /* Alt doubles the glance, and its caps with it. */
 .project-thumb-zoom-xl img { max-width: 50vw; max-height: 40vh; }
 .project-info { flex: 1; min-width: 0; position: relative; }
-.project-name { font-weight: 600; font-size: 14px; color: var(--project-name-fg, #80868f); text-shadow: var(--project-name-shadow, 0 1px 2px rgba(0,0,0,0.55)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* A 22px line, the rename editor's own height (layout/topbar.css .project-rename-wrap): renaming takes its place and nothing moves. */
+.project-name { font-weight: 600; font-size: 14px; line-height: 22px; color: var(--project-name-fg, #80868f); text-shadow: var(--project-name-shadow, 0 1px 2px rgba(0,0,0,0.55)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* One baseline and gap for the date, expiry and server badge. */
 .project-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; display: flex; align-items: center; flex-wrap: wrap; gap: 2px 8px; }
 .project-desc { font-size: 12px; color: var(--text-muted); margin-top: 2px; opacity: 0.85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

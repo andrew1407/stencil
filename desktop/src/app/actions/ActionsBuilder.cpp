@@ -137,6 +137,7 @@ namespace stencil::gui {
     hooks.acts->fullscreen = newAction("Full Screen", hooks.keys->value("fullscreen", "Alt+F"));
     hooks.acts->settings = newAction("Visuals && Settings…", hooks.keys->value("openVisuals", "Alt+V"));
     hooks.setActionTip(hooks.acts->settings, "Default visuals & highlight styles");   // the browser #visuals-btn title
+    hooks.acts->toolbarLook = newAction("Top Menu Look…", hooks.keys->value("openToolbarLook", "Alt+Shift+C"));
   }
 
   // Projects, servers, the assistant, the session and quitting.

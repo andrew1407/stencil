@@ -1445,7 +1445,7 @@
         "font-size": "16px",
         "font-family": "Arial, sans-serif",
         "padding": "4px 6px",
-        "width": "320.7px",
+        "width": "326.7px",
         "height": "61px",
         "flex-direction": "column",
         "justify-content": "flex-start"
@@ -1464,7 +1464,7 @@
         "font-family": "Arial, sans-serif",
         "padding": "0px 4px 4px",
         "margin": "0px 0px 4px",
-        "width": "308.7px",
+        "width": "314.7px",
         "height": "15px",
         "opacity": "0.85"
       },
@@ -1481,7 +1481,7 @@
         "font-size": "16px",
         "font-family": "Arial, sans-serif",
         "gap": "8px",
-        "width": "308.7px",
+        "width": "314.7px",
         "height": "34px",
         "align-items": "center"
       }
@@ -1549,7 +1549,7 @@
         "font-size": "14px",
         "font-family": "Arial",
         "padding": "8px 12px",
-        "width": "54px",
+        "width": "60px",
         "height": "34px",
         "overflow": "clip"
       }
@@ -1651,7 +1651,7 @@
         "font-size": "16px",
         "font-family": "Arial, sans-serif",
         "padding": "4px 6px",
-        "width": "188px",
+        "width": "194px",
         "height": "63px",
         "flex-direction": "column",
         "justify-content": "flex-start"
@@ -1670,7 +1670,7 @@
         "font-family": "Arial, sans-serif",
         "padding": "0px 4px 4px",
         "margin": "0px 0px 4px",
-        "width": "176px",
+        "width": "182px",
         "height": "15px",
         "opacity": "0.85"
       },
@@ -1687,7 +1687,7 @@
         "font-size": "16px",
         "font-family": "Arial, sans-serif",
         "gap": "8px",
-        "width": "176px",
+        "width": "182px",
         "height": "36px",
         "align-items": "center"
       }
@@ -1755,7 +1755,7 @@
         "font-size": "14px",
         "font-family": "Arial",
         "padding": "8px 12px",
-        "width": "54px",
+        "width": "60px",
         "height": "34px",
         "overflow": "clip"
       }
@@ -2371,7 +2371,7 @@
         "font-size": "14px",
         "font-family": "Arial, sans-serif",
         "width": "62px",
-        "height": "25px"
+        "height": "34px"
       }
     },
     {
@@ -2382,15 +2382,15 @@
         "display": "block",
         "color": "rgb(0, 0, 0)",
         "background-color": "rgb(255, 255, 255)",
-        "border-color": "rgb(221, 221, 221)",
+        "border-color": "color(srgb 0 0 0 / 0.25)",
         "border-width": "1px",
         "border-radius": "4px",
-        "font-size": "13px",
+        "font-size": "14px",
         "font-weight": "700",
         "font-family": "Arial",
-        "padding": "4px",
+        "padding": "8px 4px",
         "width": "62px",
-        "height": "25px",
+        "height": "34px",
         "text-align": "center",
         "overflow": "clip"
       }

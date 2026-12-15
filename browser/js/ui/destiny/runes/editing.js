@@ -60,9 +60,9 @@ export const EDITING_RUNES = Object.freeze({
       { i: plate(2.5, 18.8, 6.6, 3.6, 0.8), k: [[[3.6, 15.3], [8, 15.3]]] }),
   ],
   check: [part(all(blade([3, 12], [9, 18], 3.4, 0.35, 0), blade([9, 18], [21, 5], 3.6, 0, 0.35), diamond(9, 17.4, 2.3)), { cls: 'ic-tick' })],
-  x: [
-    part(blade([4.5, 4.5], [19.5, 19.5], 3.2, 0.16, 0.16), { cls: 'ic-stroke' }),
+  x: [   // the line-art's order: the slash first, then the backslash (icons.json x)
     part(blade([19.5, 4.5], [4.5, 19.5], 3.2, 0.16, 0.16), { cls: 'ic-stroke' }),
+    part(blade([4.5, 4.5], [19.5, 19.5], 3.2, 0.16, 0.16), { cls: 'ic-stroke' }),
   ],
   crop: [
     part(all(blade([6, 1], [6, 18], 2.6, 0.25, 0), blade([6, 18], [23, 18], 2.6, 0, 0.25), diamond(6, 18, 1.9)), { cls: 'ic-crop-bl' }),

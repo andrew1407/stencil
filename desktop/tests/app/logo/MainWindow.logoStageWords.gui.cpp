@@ -73,28 +73,30 @@ class MainWindowGuiTest : public QObject {
     QVERIFY2(!stage->isOpen(), "Escape still ends it");
   }
 
-  // A word typed at an open modal, or in fullscreen, clears the way and opens its show.
-  void aTypedWordClosesTheModalAndLeavesFullscreen() {
+  // A word typed at an open modal opens nothing: the window keeps its keys (browser typedWords.js). In fullscreen,
+  // the bare window still hears it: it leaves fullscreen and opens its show.
+  void aTypedWordLeavesAModalAloneAndFullscreenOpens() {
     MainWindow win(nullptr, /*restoreLast=*/false);
     win.resize(900, 700);
     win.show();
     QVERIFY(QTest::qWaitForWindowExposed(&win));
     LogoStage* stage = stageOf(win);
-    QDialog dlg(&win);
-    auto* ok = new QPushButton(QStringLiteral("OK"), &dlg);
-    dlg.setModal(true);
-    dlg.show();
-    dlg.activateWindow();
-    QVERIFY(QTest::qWaitForWindowActive(&dlg));
-    ok->setFocus();
-    QTRY_COMPARE(QApplication::focusWidget(), static_cast<QWidget*>(ok));
-    QCOMPARE(QApplication::activeModalWidget(), static_cast<QWidget*>(&dlg));
-    QTest::keyClicks(ok, QStringLiteral("neonon"));
-    QTRY_VERIFY2(stage->isOpen(), "the word closes the modal and opens its show");
-    QVERIFY(!dlg.isVisible());
-    QCOMPARE(stage->showName(), QString("neonOn"));
-    stage->dismiss();
-    QTest::qWait(500);
+    {
+      QDialog dlg(&win);
+      auto* ok = new QPushButton(QStringLiteral("OK"), &dlg);
+      dlg.setModal(true);
+      dlg.show();
+      dlg.activateWindow();
+      QVERIFY(QTest::qWaitForWindowActive(&dlg));
+      ok->setFocus();
+      QTRY_COMPARE(QApplication::focusWidget(), static_cast<QWidget*>(ok));
+      QCOMPARE(QApplication::activeModalWidget(), static_cast<QWidget*>(&dlg));
+      QTest::keyClicks(ok, QStringLiteral("neonon"));
+      QTest::qWait(300);
+      QVERIFY2(!stage->isOpen(), "no show over an open window");
+      QVERIFY(dlg.isVisible());
+    }
+    QTest::qWait(300);
 
     win.parts.fullscreen.toggleFullscreen();
     QVERIFY(win.parts.fullscreen.state.active);

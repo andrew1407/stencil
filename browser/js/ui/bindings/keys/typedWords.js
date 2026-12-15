@@ -1,11 +1,12 @@
-// A word typed outside a field opens its logo show — over a running one too, since it captures
-// ahead of the stage's key swallow. Every key is the caret's while any field holds it. A letter
-// more than TYPE_GAP_MS after the last starts a new word: "neo" never joins a later "n".
+// A word typed outside a field and outside any window opens its logo show — over a running one too, since it
+// captures ahead of the stage's key swallow. A letter more than TYPE_GAP_MS after the last starts a new word:
+// "neo" never joins a later "n".
 import { isTypingTarget } from '../../../utils.js';
 import { TYPED_WORDS, SHOW_NAMES, TYPE_GAP_MS } from '../../logo/stageRules.js';
 import { activateShow } from '../../logo/stageTrigger.js';
 import { CLI_MODE } from '../../../console/shell/table.js';
 import { enterCliMode } from '../../cli/mode.js';
+import { anyWindowOpen, editorCovered } from '../../modal/registry.js';
 
 const LONGEST = TYPED_WORDS.reduce((n, w) => Math.max(n, w.length), 0);
 
@@ -32,8 +33,9 @@ export function wireTypedWords(app, doc = document) {
   let buffer = '';
   let last = 0;
   doc.addEventListener('keydown', (e) => {
-    if (e.ctrlKey || e.metaKey || e.altKey ||
-        isTypingTarget(e.target) || isTypingTarget(doc.activeElement)) { buffer = ''; return; }
+    // A window or the confirm ask up takes no secret word: its keys are its own.
+    if (e.ctrlKey || e.metaKey || e.altKey || isTypingTarget(e.target) || isTypingTarget(doc.activeElement) ||
+        anyWindowOpen() || editorCovered(e.target, doc)) { buffer = ''; return; }
     const letter = typedLetter(e);
     if (!letter) return;
     const now = typeof e.timeStamp === 'number' && e.timeStamp > 0 ? e.timeStamp : Date.now();

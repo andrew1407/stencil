@@ -1,4 +1,5 @@
 #include "ThemeSwapOverlay.hpp"
+#include "../vsync/GroundBeat.hpp"
 
 #include <QApplication>
 #include <QCursor>
@@ -18,6 +19,10 @@ namespace stencil::gui {
       return v > 0 ? v : fallback;
     }
   }  // namespace
+
+  ThemeSwapOverlay::~ThemeSwapOverlay() {
+    if (veiled) support::GroundBeat::unveil(veiled);
+  }
 
   int ThemeSwapOverlay::swapMs() {
     static const int ms = motionMs("THEME_SWAP_MS", 280);

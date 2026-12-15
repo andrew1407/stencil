@@ -29,6 +29,7 @@ namespace stencil::gui {
     hooks.keys->actions["fullscreen"] = hooks.acts->fullscreen;
     hooks.keys->actions["fullscreenWindow"] = hooks.acts->fullscreenWindow;
     hooks.keys->actions["openVisuals"] = hooks.acts->settings;
+    hooks.keys->actions["openToolbarLook"] = hooks.acts->toolbarLook;
     hooks.keys->actions["openHotkeys"] = hooks.acts->shortcuts;
     hooks.keys->actions["openAssistantSettings"] = hooks.acts->assistantSettings;
     hooks.keys->actions["contextMenu"] = hooks.acts->contextMenu;
@@ -148,6 +149,7 @@ namespace stencil::gui {
     for (const auto& [act, reason] : REASONS) setTipReason(hooks.acts->*act, reason);
 
     QObject::connect(hooks.acts->info, &QAction::triggered, &w, [this] { hooks.parts->dialogs.openInfo(); });
+    QObject::connect(hooks.acts->toolbarLook, &QAction::triggered, &w, [this] { hooks.parts->dialogs.openToolbarLook(); });
     QObject::connect(hooks.acts->incognito, &QAction::toggled, &w, [this](bool on) {
       hooks.projectHost->incognito = on;
       hooks.overlays->incognito->setActive(on);

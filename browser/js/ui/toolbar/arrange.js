@@ -111,7 +111,10 @@ const placeKind = (sel, isOff) => (isOff ? 'parked' : GATED.has(sel) ? 'gated' :
 
 // Fills one section's row; true when it holds anything to show.
 const fillSection = (root, sec, el, { slots, owned, withTail, riders, parking }) => {
-  el.querySelector('.ctrl-section-label').textContent = sec.title;
+  const label = el.querySelector('.ctrl-section-label');
+  label.textContent = sec.title;
+  label.style.color = sec.color ?? '';
+  if (sec.color) label.style.setProperty('--section-ink', sec.color); else label.style.removeProperty('--section-ink');
   const row = el.querySelector('.ctrl-section-row');
   const at = { parking, span: gatedSpanOf(root, sec.id, el), nodes: [], gated: [], emptyState: null };
   for (const item of sec.items) {

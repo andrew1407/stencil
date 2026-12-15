@@ -10,7 +10,7 @@ const LOCKED_TIP = ' · always shown: it opens this window';
 export const toolbarLookInner = () => `
         <div class="app-modal tl-modal">
             <div class="settings-header">
-                <h2>${icon('layers', { size: 18 })} Top menu look</h2>
+                <h2>${icon('top-menu', { size: 18 })} Top menu look</h2>
                 <button class="app-modal-close btn-icon-text" id="tl-close">${icon('x', { size: 14 })}<span>Close</span></button>
             </div>
             <div class="settings-body">
@@ -18,6 +18,7 @@ export const toolbarLookInner = () => `
                     Click one to leave it out of the menu; click again to bring it back.
                     Double-click a section to bring back everything in it.</p>
                 <div id="tl-board" class="tl-board"></div>
+                <input id="tl-color-input" type="color" tabindex="-1" aria-hidden="true" class="tl-color-input">
             </div>
             <div class="settings-footer">
                 <button id="tl-reset" class="btn-icon-text">${icon('rotate-ccw', { size: 14 })}<span>Reset All</span></button>
@@ -57,11 +58,16 @@ const itemHtml = (sec, it) => {
       data-item="${it.id}" data-title="${escapeHtml(tip)}" aria-pressed="${!it.hidden}">${faceOf(def)}</button>`;
 };
 
+// A section's own title colour ('' = the theme's), on its caption alone: the palette chip keeps its ink.
+const inked = (color) => (color ? ` style="color:${escapeHtml(color)};--section-ink:${escapeHtml(color)}"` : '');
+
 const sectionHtml = (sec) => `
     <div class="tl-section${sec.hidden ? ' tl-off' : ''}" data-section="${escapeHtml(sec.id)}">
         <div class="tl-sec-head">
-            <button type="button" class="tl-sec-title" aria-pressed="${!sec.hidden}">${escapeHtml(sec.title)}</button>
-            <button type="button" class="tl-rename name-edit-btn" data-title="Rename section" aria-label="Rename ${escapeHtml(sec.title)}">${icon('pencil', { size: 14 })}</button>
+            <button type="button" class="tl-sec-title" aria-pressed="${!sec.hidden}"${inked(sec.color)}>${escapeHtml(sec.title)}</button>
+            <button type="button" class="tl-rename tl-head-btn name-edit-btn" data-title="Rename section" aria-label="Rename ${escapeHtml(sec.title)}">${icon('pencil', { size: 14 })}</button>
+            <button type="button" class="tl-color tl-head-btn name-edit-btn" data-title="Title color — double-click for the default" aria-label="Color of ${escapeHtml(sec.title)}">${icon('palette', { size: 14 })}</button>
+            <button type="button" class="tl-color-reset tl-head-btn name-edit-btn" data-title="Default title color" aria-label="Default color for ${escapeHtml(sec.title)}"${sec.color ? '' : ' style="display:none"'}>${icon('rotate-ccw', { size: 14 })}</button>
         </div>
         <div class="tl-items">${sec.items.map((it) => itemHtml(sec, it)).join('')}</div>
     </div>`;

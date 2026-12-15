@@ -71,6 +71,7 @@ namespace stencil::support {
       QColor token(const char* css, bool dark) const override { return destinyToken(css, dark); }
       QString iconSvg(const QString& name) const override { return destinyIconSvg(name); }
       QImage iconImage(const QString& name, bool, int scale) const override { return destinyIconImage(name, scale); }
+      bool ownsDeadGlyphs() const override { return true; }   // tiles.css: an unlit slot's emblem is pewter
       DangerRowLook dangerRowLook() const override {   // windows.css .is-danger: the danger 55% into white; the emblem keeps its silver
         const QColor d = destinyTokensNow().danger;
         return {{}, {}, {}, QColor((d.red() * 55 + 255 * 45) / 100, (d.green() * 55 + 255 * 45) / 100, (d.blue() * 55 + 255 * 45) / 100), false};

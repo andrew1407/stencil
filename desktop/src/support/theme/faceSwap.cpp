@@ -1,4 +1,5 @@
 #include "faceSwap.hpp"
+#include "../skin/silhouette.hpp"
 #include "../sheets/solidBorders.hpp"
 
 namespace stencil::gui {
@@ -29,8 +30,9 @@ namespace stencil::gui {
   }
 
   // `gap` px of transparent air on the right (FaceSpec::gapPx).
-  QIcon detail::withGap(const QIcon& base, int size, int gap) {
-    if (base.isNull() || gap <= 0) return base;
+  // A `dead` ink paints the Disabled glyph as the resting one's shape in it.
+  QIcon detail::withGap(const QIcon& base, int size, int gap, const QColor& dead) {
+    if (base.isNull() || (gap <= 0 && !dead.isValid())) return base;
     const qreal dpr = qApp ? qApp->devicePixelRatio() : qreal(1);
     QIcon padded;   // every mode and state, so a skin's hover glyph survives the gap
     for (const QIcon::Mode mode : {QIcon::Normal, QIcon::Active, QIcon::Selected, QIcon::Disabled})
@@ -39,7 +41,9 @@ namespace stencil::gui {
         out.setDevicePixelRatio(dpr);
         out.fill(Qt::transparent);
         QPainter p(&out);
-        p.drawPixmap(QPointF(0, 0), base.pixmap(QSize(size, size), dpr, mode, state));
+        const bool deadInk = mode == QIcon::Disabled && dead.isValid();
+        const QPixmap glyph = base.pixmap(QSize(size, size), dpr, deadInk ? QIcon::Normal : mode, state);
+        p.drawPixmap(QPointF(0, 0), deadInk ? support::silhouetteOf(glyph, dead) : glyph);
         p.end();
         padded.addPixmap(out, mode, state);
       }
@@ -54,7 +58,7 @@ namespace stencil::gui {
                            ? themedIcon(f.glyph, f.glyphColor, size)
                            : rotatedIcon(f.glyph, f.glyphColor, size, fr.deg);
     if (base.isNull()) return base;
-    if (fr.alpha >= 0.999 && fr.scale >= 0.999) return withGap(base, size, f.gapPx);
+    if (fr.alpha >= 0.999 && fr.scale >= 0.999) return withGap(base, size, f.gapPx, f.deadColor);
     const qreal dpr = qApp ? qApp->devicePixelRatio() : qreal(1);
     const QPixmap src = base.pixmap(QSize(size, size), dpr);
     // A frame has one face, so the gap is painted in here: withGap's every mode and state cost 8 rasters a tick.
@@ -139,6 +143,7 @@ namespace stencil::gui {
     btn->setProperty(FACE_TEXT_COLOR_PROPERTY, f.textColor);
     btn->setProperty(FACE_ICON_SIZE_PROPERTY, f.iconSize);
     btn->setProperty(FACE_GAP_PROPERTY, f.gapPx);
+    btn->setProperty(FACE_DEAD_COLOR_PROPERTY, f.deadColor);
   }
 
   // `known` is false the first time, when there is no face to leave from.
@@ -151,6 +156,7 @@ namespace stencil::gui {
     f.textColor = btn->property(FACE_TEXT_COLOR_PROPERTY).value<QColor>();
     f.iconSize = btn->property(FACE_ICON_SIZE_PROPERTY).toInt();
     f.gapPx = btn->property(FACE_GAP_PROPERTY).toInt();
+    f.deadColor = btn->property(FACE_DEAD_COLOR_PROPERTY).value<QColor>();
     return f;
   }
 
@@ -162,7 +168,7 @@ namespace stencil::gui {
 
   void detail::settleFace(QAbstractButton* btn, const FaceSpec& f) {
     btn->setIcon(withGap(themedIcon(f.glyph, f.glyphColor, std::max(1, f.iconSize)),
-                         std::max(1, f.iconSize), f.gapPx));
+                         std::max(1, f.iconSize), f.gapPx, f.deadColor));
     if (!f.label.isNull()) btn->setText(f.label);
     clearLabelAlpha(btn);
     rememberFace(btn, f);

@@ -38,6 +38,15 @@ export const linkSkinSheets = (name, doc = globalThis.document) => {
   return Promise.all(loads).then(() => {});
 };
 
+// A skin's sheets go on with it and off with it: one left on still costs every style pass of the page the
+// matching of its rules, though they are scoped to a skin no longer worn. A sheet still loading stays on.
+export const enableSkinSheets = (name, on, doc = globalThis.document) => {
+  const hrefs = new Set(SKIN_SHEETS[name] ?? []);
+  for (const link of doc?.querySelectorAll?.('link[rel="stylesheet"]') ?? []) {
+    if (link.sheet && hrefs.has(link.getAttribute('href'))) link.sheet.disabled = !on;
+  }
+};
+
 const sessions = new Map();
 const pending = new Map();
 

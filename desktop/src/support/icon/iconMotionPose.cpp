@@ -2,6 +2,7 @@
 #include "iconSet.hpp"
 #include "../skin/SkinLookStrategy.hpp"
 
+#include <QSet>
 #include <QHash>
 #include <QRegularExpression>
 #include <QSvgRenderer>
@@ -94,9 +95,20 @@ namespace stencil::gui {
       return cache.insert(key, box).value();
     }
 
-    // Browser destiny/tiles.css ds-forge / ds-forge-back / ds-forge-pop / ds-rub: a draw-on part of a filled emblem is
-    // wiped into view along its run instead (a dash draws nothing on a fill), the undo/redo head pops, the eraser's rule rubs.
-    QString forgeAttrs(const QString& glyph, const IconMotionPart& part, double u, int n, QString& defs) {
+    enum class ForgeWay { RIGHT, LEFT, DOWN };
+    // Which way a forged part runs: from where the line-art's stroke starts (icons.json), as tiles.css picks
+    // ds-forge / ds-forge-back / ds-forge-down per part; `index` counts the hook's parts in markup order.
+    ForgeWay forgeWay(const QString& glyph, const QString& hook, int index) {
+      static const QSet<QString> back{"undo/ic-shaft", "image/ic-ridge", "compare/ic-stroke", "file-text/ic-textline", "function/ic-curve"};
+      if (back.contains(glyph + '/' + hook) || (glyph == QLatin1String("x") && index == 0)) return ForgeWay::LEFT;
+      if ((glyph == QLatin1String("plus") || glyph == QLatin1String("plus-circle")) && hook == QLatin1String("ic-stroke") && index == 0)
+        return ForgeWay::DOWN;
+      return ForgeWay::RIGHT;
+    }
+
+    // Browser destiny/tiles.css ds-forge* / ds-forge-pop / ds-rub: a draw-on part of a filled emblem is wiped into view
+    // along its run instead (a dash draws nothing on a fill), the undo/redo head pops, the eraser's rule rubs.
+    QString forgeAttrs(const QString& glyph, const IconMotionPart& part, double u, int n, int index, QString& defs) {
       if (u >= 1.0) return {};
       const QRectF b = hookBox(glyph, part.hook);
       if (b.width() <= 0 && b.height() <= 0) return {};
@@ -109,18 +121,21 @@ namespace stencil::gui {
             .arg(op).arg(c.x()).arg(c.y()).arg(sc).arg(-c.x()).arg(-c.y());
       }
       const double padX = std::max(2.5, b.width() * 0.2), x0 = b.left() - padX, x1 = b.right() + padX, w = x1 - x0;
-      double from = x0, to = x1;
+      double from = x0, to = x1, top = -4, bottom = 28;
       if (glyph == QLatin1String("eraser") && part.hook == QLatin1String("ic-baseline")) {
         if (u <= 0.0) return {};
         from = x0 + w * icm::ease(part.easing, u < 0.5 ? u / 0.5 : (1.0 - u) / 0.5);   // rubbed out from the left, then back
       } else {
         const double f = icm::ease(part.easing, u);
-        if (glyph == QLatin1String("undo") && part.hook == QLatin1String("ic-shaft")) from = x1 - w * f;   // from its far end
+        const ForgeWay way = forgeWay(glyph, part.hook, index);
+        const double padY = std::max(2.5, b.height() * 0.2);
+        if (way == ForgeWay::LEFT) from = x1 - w * f;
+        else if (way == ForgeWay::DOWN) top = b.top() - padY, bottom = top + (b.height() + 2 * padY) * f;
         else to = x0 + w * f;
       }
       // A mask, not a clip-path: QSvgRenderer ignores clip-path.
-      defs += QStringLiteral("<mask id=\"dsf%1\"><rect x=\"%2\" y=\"-4\" width=\"%3\" height=\"32\" fill=\"#ffffff\"/></mask>")
-                  .arg(n).arg(from).arg(std::max(0.0, to - from));
+      defs += QStringLiteral("<mask id=\"dsf%1\"><rect x=\"%2\" y=\"%4\" width=\"%3\" height=\"%5\" fill=\"#ffffff\"/></mask>")
+                  .arg(n).arg(from).arg(std::max(0.0, to - from)).arg(top).arg(std::max(0.0, bottom - top));
       return QStringLiteral(" mask=\"url(#dsf%1)\"").arg(n);
     }
   }  // namespace
@@ -151,7 +166,7 @@ namespace stencil::gui {
         if (forging && part.dashArray > 0) {
           const double local = elapsed - part.delayMs - double(part.staggerMs) * index;
           const double u = part.durationMs > 0 ? std::clamp(local / part.durationMs, 0.0, 1.0) : 1.0;
-          if (const QString f = forgeAttrs(glyph, part, u, int(edits.size()), defs); !f.isEmpty()) edits.push_back({t.insertAt, f});
+          if (const QString f = forgeAttrs(glyph, part, u, int(edits.size()), index, defs); !f.isEmpty()) edits.push_back({t.insertAt, f});
           ++index;
           continue;
         }

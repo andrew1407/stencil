@@ -177,10 +177,14 @@ QFrame#tlSection[dragging="true"][off="true"]:hover { border-style: dashed; }
 QFrame#tlSection[dragging="true"][target="true"] { border-color: %ACCENT%; }
 QLabel#tlSectionTitle { background: transparent; padding: 2px 4px; color: %SECTIONTITLE%; }
 QLabel#tlSectionTitle[lit="true"] { color: %TEXT%; }
-/* 24px in all, its 1px rim included (browser .tl-rename.name-edit-btn). */
-QToolButton#tlRename { background: %ACCENT%; border: 1px solid %ACCENT%; border-radius: 5px; padding: 0;
-                       min-width: 22px; max-width: 22px; min-height: 22px; max-height: 22px; }
-QToolButton#tlRename:hover { background: %ACCENT2%; border-color: %ACCENT2%; }
+/* A section head's chips, 24px in all, its 1px rim included (browser .tl-sec-head .name-edit-btn). */
+QToolButton[tlHead="true"] { background: %ACCENT%; border: 1px solid %ACCENT%; border-radius: 5px; padding: 0;
+                             min-width: 22px; max-width: 22px; min-height: 22px; max-height: 22px; }
+QToolButton[tlHead="true"]:hover:enabled { background: %ACCENT2%; border-color: %ACCENT2%; }
+QToolButton[tlHead="true"]:disabled { background: %DISABLED_BG%; border-color: %BORDER%; }
+/* The name field stands exactly where the caption and its chips stood: their 24px, rim included. */
+QLineEdit#tlRenameField { min-height: 22px; max-height: 22px; padding: 0 3px; }
+QLineEdit#tlRenameField[invalid="true"] { border: 1px solid %DANGER%; }
 QToolButton#tlItem QToolButton#tlGlyph, QToolButton#tlItem QToolButton#tlGlyph:hover { background: transparent; border: none; padding: 0; }
 QToolButton#tlItem { border: none; border-radius: 4px; min-width: 28px; min-height: 28px; padding: 0 6px; }
 QToolButton#tlItem[look="accent"] { background: %ACCENT%; color: %ON_ACCENT%; }

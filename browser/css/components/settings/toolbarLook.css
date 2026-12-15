@@ -29,9 +29,15 @@ stencil-visuals-modal .vs-row:has(+ .info-empty) { border-bottom: none; }
 }
 /* The caption has no hover of its own: the pointer passes to the section, which lights it wherever it is. */
 .tl-section:hover .tl-sec-title { color: var(--text-main); }
-/* The pencil is the menu's own rename square (.name-edit-btn), a little smaller beside a caption. */
-.tl-rename.name-edit-btn { width: 24px; height: 24px; flex: none; }
-.tl-rename-input { font-size: 12px; padding: 2px 6px; width: 150px; }
+/* The pencil, palette and reset are the menu's own name squares (.name-edit-btn), a little smaller beside a caption. */
+.tl-sec-head .name-edit-btn { width: 24px; height: 24px; flex: none; }
+/* Renaming, the head holds the field and its ✓/✗ alone (the projects' name editor). */
+.tl-sec-head.tl-renaming .tl-head-btn { display: none !important; }
+/* The field takes the caption's place in the 24px head and the section keeps its width (boardHead.js), so nothing moves. */
+.tl-rename-wrap { display: flex; align-items: center; gap: 4px; flex: 1 1 0; min-width: 0; }
+.tl-sec-head .tl-rename-input { flex: 1 1 0; width: 0; min-width: 0; height: 24px; box-sizing: border-box; padding: 0 3px; font-size: 12px; }
+.tl-rename-input.tl-invalid, .tl-rename-input.tl-invalid:focus { border-color: var(--danger); outline-color: var(--danger); }
+.tl-color-input { position: absolute; width: 1px; height: 1px; opacity: 0; border: 0; padding: 0; pointer-events: none; }
 .tl-items { display: flex; flex-wrap: wrap; gap: 6px; min-height: 34px; min-width: 42px; border-radius: 4px; }
 /* The menu's own box: an 18px glyph in a 34px button, 12px a side. */
 .tl-item {
@@ -79,8 +85,8 @@ stencil-visuals-modal .vs-row:has(+ .info-empty) { border-bottom: none; }
 .tl-item.tl-off { opacity: 0.7; }
 /* In a left-out section an icon is not its own: it grabs as the section does, and its click is the section's. */
 .tl-section.tl-off .tl-item { cursor: grab; }
-/* …and it is not renamed: its pencil's click is the section's too. */
-.tl-section.tl-off .tl-rename { pointer-events: none; }
+/* …and it is not renamed or recoloured: its head's clicks are the section's too. */
+.tl-section.tl-off .tl-head-btn { pointer-events: none; }
 /* Left out, it answers a hover as the menu's disabled controls do: no fill, lift, glow or sweep (the board scope outranks controls.css). */
 .tl-board .tl-item.tl-off:hover:not(:disabled), .tl-board .tl-off .tl-item:hover:not(:disabled) {
     background: var(--disabled-bg); transform: none; box-shadow: inset 0 0 0 1px var(--accent);

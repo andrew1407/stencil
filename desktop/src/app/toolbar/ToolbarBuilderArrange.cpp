@@ -133,6 +133,7 @@ namespace stencil::gui {
       }
       if (auto* label = section->findChild<QLabel*>("sectionLabel")) {
         label->setProperty("sectionTitle", sec.title);
+        label->setProperty("sectionColor", sec.color);
         styleSectionCaption(label);
       }
       QWidget* row = rowOf(section);

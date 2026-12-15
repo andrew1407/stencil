@@ -13,7 +13,7 @@ import { OFF_TOAST as FEELSTENCIL_OFF, feelStencilFavicon } from '../feelstencil
 // `favicon(hex, dark)`: the mark as an SVG document; `dark` is the page's face, which only a pixel mark reads.
 export const SESSION_SKINS = Object.freeze({
   // browser config/webcore.json strings.off, pinned by tests/options/secrets/secrets.test.js.
-  webcore: { favicon: (hex, dark) => pixelIconSvg('logo', { accent: hex, dark }, 16), offToast: 'Webcore off — your own look is back' },
+  webcore: { favicon: (hex, dark) => pixelIconSvg('logo', { accent: hex, dark }, 16), offToast: 'Secret is deactivated' },
   aqua: { favicon: (hex) => aquaFavicon(hex), offToast: AQUA.strings.off },
   retrowave: { favicon: (hex) => retrowaveFavicon(hex), offToast: RETROWAVE_OFF },
   vice: { favicon: (hex) => viceFavicon(hex), offToast: VICE_OFF },

@@ -498,7 +498,9 @@ classDiagram
   the display, the floor's breath on the solved `cubic-bezier(.42, 0, .58, 1)`; the filter takes the layers off with
   the skin. A moving sky's grounds (creed's sea, playstencil's wave, feelstencil's light) are one `GroundBeat`
   (`support/vsync/GroundBeat.hpp`): a ground joins as it paints its sky and is stepped on the frame clock while
-  shown, the skin saying when a beat is due and what of the ground it repaints.
+  shown, the skin saying when a beat is due and what of the ground it repaints. Each skin's `SkyLayer`
+  (`support/vsync/SkyLayer.hpp`) paints the next beat's whole sky on its own thread, and a ground lays that frame
+  where it fits (size, ratio, look and moment), painting the sky itself where none does.
 - **The console.** The Data section's first button, **Data ▸ Console…** and its chord open
   `ConsoleWindow` through `ConsoleHost::openConsole`: a `Qt::Tool` window on the modal shell,
   non-modal, revealed from its icon (`veilForReveal` before it maps, `revealWindow`,
@@ -633,8 +635,8 @@ classDiagram
 
 ## Concurrency
 
-Everything that touches a `QObject` runs on the GUI thread; the one other executor is Qt's global
-`QThreadPool`. Pool work goes through `support::runOnPool` (or `MediaLoader`'s own promise, or
+Everything that touches a `QObject` runs on the GUI thread; the other executors are Qt's global
+`QThreadPool` and a moving sky's own one-thread pool (`SkyLayer`). Pool work goes through `support::runOnPool` (or `MediaLoader`'s own promise, or
 `io/deferredWrite`): the job captures its inputs by value, touches no `QObject`, `QWidget` or
 `QPixmap`, and returns a value that a `QFutureWatcher` parented to `ctx` hands back on the GUI
 thread — never once `ctx` is gone. What runs there is picture decode, PNG encode, a
@@ -652,6 +654,7 @@ in-flight layout push and then for the co-edit result, each up to `RESULT_CLOSE_
 |---|---|---|---|---|
 | `support::runOnPool` jobs (decode, encode, render copies) | global pool | inputs captured by value; a `renderCopy` scene owned by the job | the watcher is a child of `ctx`; a decode checks `CanvasScene::pictureGeneration` on landing | `ctx` gone: the result is dropped; an overtaken decode answers false |
 | `CanvasWidget::refreshFilter` job | global pool | the picture (an implicitly shared copy), the mode and tint by value | one job at a time (`filterJobRunning`); the answer lands only while the picture's `cacheKey`, mode and tint still match and the filter is dirty | until it lands, the last filtered picture of the same size stands in, else the unfiltered one; a stale answer repaints, which starts the next job |
+| `SkyLayer` (a moving sky's next beat) | its own one-thread pool | the skin's tokens and the window size by value; the painter's own static caches | one render in flight; the landed frame behind a `QMutex`; a ground paints the sky itself only after `settle()` waits the render out | a frame whose look, size or ratio no longer fits is not laid, and one older than two beats is dropped; the skin's end waits for the render |
 | `support::forEachSlice` | GUI thread plus pool slices | the caller's buffers, disjoint row ranges | a `QSemaphore` the caller waits on | off the GUI thread or under `minPer` rows a slice: inline |
 | `io/deferredWrite` | GUI-thread timers, pool writes | the pending-job table (GUI only), the files | `writeGate` serialises writes, a per-path generation skips one a newer write overtook; `countGate` + a wait condition track in-flight jobs | a burst coalesces to one write; `flush()` blocks until the pool is quiet; each write is a `QSaveFile` rename, an owner-only one narrowed before its first byte |
 | `dragPasteboardMac` promise reader | an `NSOperationQueue` thread and the GUI thread | the offered promise, the landed path, `generation` | one `std::mutex` | a bounded wait, then the drop goes on; a file landing after `abandon()` bumped the generation is deleted |

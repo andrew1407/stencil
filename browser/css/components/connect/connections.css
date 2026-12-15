@@ -85,8 +85,8 @@
    desktop editors are compact (user report); scoped to the wrap so the weight is beyond doubt. */
 .project-rename-wrap input.project-name-edit {
     padding: 1px 6px;
-    height: 24px;
-    font-size: 13px;
+    height: 22px;
+    font-size: 14px;   /* the name's own type, so the words do not jump */
     line-height: 1;
 }
 .project-name-edit {

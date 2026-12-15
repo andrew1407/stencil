@@ -22,6 +22,7 @@
       QLabel#imageSizeInfo, QLabel#dropHintLabel { color: %PS_MUTED%; font-family: %PS_FACE%; }
       QLineEdit#projectNameField { color: %PS_INK%; font-family: %PS_FACE%; border-radius: 6px; }
       QComboBox#zoomCombo { color: %PS_INK%; font-family: %PS_FACE%; background: %PS_WELL%; border: 1px solid %PS_RULE%; border-radius: 6px; }
+      QComboBox#zoomCombo:disabled, QComboBox#zoomCombo QLineEdit:disabled { color: %PS_DIM%; background: %PS_DEAD_BG%; }   /* tiles.css :disabled */
       /* The points panel's glass and rule are painted round its title and card; its parts stand on it. */
       QWidget#selPanelTitle, QFrame#selPanelCard, QWidget#selPanelBody { background: transparent; border: 0; border-radius: 0; }
       QTabBar#selectionTabBar::tab {

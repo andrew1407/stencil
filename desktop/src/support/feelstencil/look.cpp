@@ -101,7 +101,8 @@ namespace stencil::support {
       // icons.js: flat currentColor art, so the caller's ink (the menu's, or the tile's) fills it.
       QString iconSvg(const QString& name) const override { return feelStencilIconArt(name, feelStencilTokensNow().tileLo.name()); }
       QIcon toolIcon(const QString& name, bool danger, int px, qreal dpr) const override {
-        return stencil::gui::themedIcon(name, danger ? QColor(Qt::white) : feelStencilTokensNow().onTile, px, dpr);
+        const FlTokens& t = feelStencilTokensNow();   // a dead tile's glyph in its words' --disabled-text, as currentColor
+        return stencil::gui::themedIcon(name, danger ? QColor(Qt::white) : t.onTile, px, dpr, 0, t.disabledText);
       }
       QString iconKey() const override { return QStringLiteral("feelstencil") + feelStencilTokensNow().tileLo.name(); }
       ConsoleLook consoleLook() const override { return {feelStencilTokensNow().tileBase, QColor("#f0f0f0"), QColor(240, 240, 240, 179), QColor("#262626")}; }

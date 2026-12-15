@@ -2203,6 +2203,33 @@
           }
         }
       ]
+    },
+    "top-menu": {
+      "action": "top menu look — the bar of keys this window arranges",
+      "mode": "settle",
+      "note": "the bar's keys pulse left to right, each in place, as the menu's keys being set in turn",
+      "parts": [
+        {
+          "hook": "ic-menu-key",
+          "durationMs": 320,
+          "stagger": 55,
+          "originSelf": true,
+          "keyframes": [
+            {
+              "at": 0,
+              "scale": 1
+            },
+            {
+              "at": 45,
+              "scale": 1.5
+            },
+            {
+              "at": 100,
+              "scale": 1
+            }
+          ]
+        }
+      ]
     }
   },
   "extras": {

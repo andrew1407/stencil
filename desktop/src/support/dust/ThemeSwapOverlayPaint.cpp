@@ -5,7 +5,8 @@
 #include "../vsync/FramePulse.hpp"
 #include "../vsync/GroundBeat.hpp"   // GroundBeat::isInForce
 #include "../vsync/OpaquePaint.hpp"
-#include "../vsync/PaintCost.hpp"
+
+#include <utility>
 
 namespace stencil::gui {
 
@@ -48,17 +49,28 @@ namespace stencil::gui {
     auto* tick = new support::FrameTicker(this, [this, total, scale] {
       timeMs = std::min(double(total), clock.nsecsElapsed() / 1e6 / scale);
       if (timeMs >= wipeMs() && !fresh.isNull()) { fresh = QPixmap(); setOpaque(false); }
-      // The WHOLE overlay repaints each frame: widgets UNDERNEATH repaint after the restyle and would
-      // surface through a ring-only repaint. A clipped pixmap blit is cheap; a per-frame PATH clip is not.
-      update();
+      if (fresh.isNull() && !dust && timeMs < wipeMs()) {
+        const QRegion hole = holeAt(timeMs / wipeMs(), origin.x() >= 0 ? origin : rect().center());
+        veiled = window();
+        support::GroundBeat::reveal(veiled, hole.translated(mapTo(veiled, QPoint(0, 0))));
+        // Neon's light spans the window, so it repaints whole; a sky ticking between its frames
+        // would repaint it again over the sky's rect, so the sky stays veiled to the hole too.
+        update(shape == Shape::NEON ? QRegion(rect()) : hole.xored(shownHole));
+        shownHole = hole;
+      } else {
+        if (veiled) support::GroundBeat::unveil(std::exchange(veiled, nullptr));
+        // The WHOLE overlay repaints each frame: widgets UNDERNEATH repaint after the restyle and would
+        // surface through a ring-only repaint. A clipped pixmap blit is cheap; a per-frame PATH clip is not.
+        update();
+      }
       if (timeMs >= total) deleteLater();
     });
-    // Neon repaints the whole window a frame: half rate once its paints outrun the frame (vsync/PaintCost.hpp).
+    // Neon repaints the whole window a frame, yet stays on every beat: held to half rate, each frame came a third
+    // beat late (paint plus its flush outran two), 25 ms apart against 16 at full rate.
     if (shape == Shape::NEON) {
       neonLook = std::make_shared<const support::genie::NeonLook>(
           support::genie::neonLook(support::particleAccent(), 10.0, support::isParticleDark()));
       neonBuffers = std::make_shared<support::genie::light::Buffers>();
-      new support::PaintCost(window(), this);
     }
     tick->start();
   }

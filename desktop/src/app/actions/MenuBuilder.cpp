@@ -134,6 +134,7 @@ namespace stencil::gui {
     view->addSeparator();
     view->addAction(hooks.acts->incognito);
     view->addAction(hooks.acts->settings);
+    view->addAction(hooks.acts->toolbarLook);
     support::revealMenuBarMenu(*view, *w.menuBar());
   }
 

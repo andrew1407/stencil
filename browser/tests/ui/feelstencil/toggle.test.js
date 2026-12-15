@@ -68,7 +68,7 @@ test('the word toasts each way and takes the page from another skin; the hold tu
   assert.equal(await activateShow('feelStencil', app), true);
   assert.equal(playStencilActive(), false, 'one skin at a time');
   assert.equal(feelStencilActive(), true);
-  assert.equal(toasts.at(-1), 'Secret activated');
+  assert.equal(toasts.at(-1), 'Secret is activated');
   assert.equal(heldShow(app), 'feelStencil', 'Grass, Transition both ways and light: the hold turns it off');
   setMotionPrefs({ drawing: 'neon' });
   assert.equal(heldShow(app), 'makeItSmall', 'another line drawing opens the plain green show');

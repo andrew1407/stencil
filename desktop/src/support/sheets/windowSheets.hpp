@@ -13,6 +13,8 @@ namespace stencil::support {
   // `pt` = the 9.5px section caption in points at the label's dpi.
   QString sectionLabelSheet(double pt, int weight = 700);
   QString viceSectionLabelSheet(double pt);
+  // Either caption above in a section's own `color` ('' = the theme sheet's): the top menu's and its editor's.
+  QString sectionCaptionSheet(double pt, bool heavy, int weight, const QString& color);
   QString logoButtonSheet();
   QString formulaErrorSheet();
   QString compareLabelSheet();

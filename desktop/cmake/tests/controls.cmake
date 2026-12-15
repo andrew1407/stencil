@@ -79,7 +79,7 @@ stencil_headless_test(stencil_selectorshimmer_headless
 
 # Double-click reset (support/control/dblReset.hpp).
 stencil_headless_test(stencil_dblreset_headless
-  SOURCES tests/support/control/dblReset.headless.cpp
+  SOURCES tests/support/control/dblReset.headless.cpp src/support/control/dblReset.cpp
   LIBS Qt6::Widgets)
 
 # Per-icon hover motion (support/icon/iconMotion.hpp): the table against the glyph canon, the semantic

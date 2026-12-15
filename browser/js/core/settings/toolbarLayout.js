@@ -1,6 +1,7 @@
 // The toolbar's arrangement (Visuals ▸ Top menu look): sections in order, each with its items, either of
 // them excluded. Canon: common/config/toolbarLayout.json. Desktop twin: model/toolbarLayout.{hpp,cpp}.
 import CANON from '../../../../common/config/toolbarLayout.json' with { type: 'json' };
+import { normalizeHex } from './accents.js';
 
 export const TOOLBAR_LAYOUT_KEY = 'drawingApp_toolbarLayout';
 export const TOOLBAR_CANON = CANON;
@@ -41,7 +42,8 @@ export const normalizeToolbarLayout = (saved, known = null) => {
       items.push({ id: itemId, hidden: !!it?.hidden && !isLockedItem(itemId) });
     }
     seenSections.add(id);
-    sections.push({ id, title: cleanTitle(s.title, canon?.title ?? CANON.newSectionTitle), hidden: !!s.hidden, items });
+    const color = normalizeHex(s.color);
+    sections.push({ id, title: cleanTitle(s.title, canon?.title ?? CANON.newSectionTitle), hidden: !!s.hidden, items, ...(color ? { color } : {}) });
   }
   for (const [itemId, home] of ITEM_HOME) {
     if (!isKnown(itemId) || seenItems.has(itemId)) continue;
@@ -60,6 +62,16 @@ export const normalizeToolbarLayout = (saved, known = null) => {
 export const sameToolbarLayout = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 export const isDefaultToolbarLayout = (layout, known = null) =>
   sameToolbarLayout(normalizeToolbarLayout(layout, known), defaultToolbarLayout(known));
+
+// The section's title painted `color` (#rrggbb); an empty or unreadable one is the theme's own, stored as no key.
+export const colorToolbarSection = (layout, sectionId, color) => ({
+  sections: layout.sections.map((s) => {
+    if (s.id !== sectionId) return s;
+    const { color: _was, ...rest } = s;
+    const hex = normalizeHex(color);
+    return hex ? { ...rest, color: hex } : rest;
+  }),
+});
 
 // "New Section", then "New Section 1", "New Section 2", … — the first not already taken.
 export const nextSectionTitle = (taken) => {

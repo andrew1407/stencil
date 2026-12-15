@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createStubDocument, createStubElement } from '../../helpers/dom.js';
-import { SKIN_SHEETS, SKIN_NAMES, linkSkinSheets, loadSkin, loadedSkin, loadedSkins } from '../../../js/ui/skin/load.js';
+import { SKIN_SHEETS, SKIN_NAMES, enableSkinSheets, linkSkinSheets, loadSkin, loadedSkin, loadedSkins } from '../../../js/ui/skin/load.js';
 
 // A document whose links carry `sheet`, as a real one's do, and report what they were given.
 const pageWith = (hrefs = []) => {
@@ -58,4 +58,17 @@ test('every skin loads its own session, once, and stays among the loaded', async
   assert.equal(loadedSkin('aqua'), a);
   assert.ok(loadedSkins().includes(a));
   assert.equal(await loadSkin('nosuch'), null);
+});
+
+test('a skin\'s sheets go off with it and on with it, and no other skin\'s or the page\'s own', () => {
+  const doc = pageWith(['css/theme.css', ...SKIN_SHEETS.creed, ...SKIN_SHEETS.aqua]);
+  const offOf = () => doc.head.children.filter((l) => l.sheet.disabled).map((l) => l.getAttribute('href'));
+  enableSkinSheets('creed', false, doc);
+  assert.deepEqual(offOf(), SKIN_SHEETS.creed, 'creed\'s, off: its rules cost every style pass while another is worn');
+  enableSkinSheets('creed', true, doc);
+  assert.deepEqual(offOf(), []);
+  const loading = pageWith(SKIN_SHEETS.creed);
+  loading.head.children[0].sheet = null;
+  enableSkinSheets('creed', false, loading);
+  assert.equal(loading.head.children[1].sheet.disabled, true, 'a sheet still loading is passed over, not thrown on');
 });

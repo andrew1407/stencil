@@ -90,6 +90,8 @@ namespace stencil::support::runes {
                   node(18, 5, 3.4, 1.2), node(6, 12, 3.4, 1.2), node(18, 19, 3.4, 1.2)};
     t["monitor"] = {part(frame(2, 3, 20, 14, 2, 2.2), "ic-screen"),
                     part(all({poly({{10, 17}, {14, 17}, {15, 20}, {9, 20}}), blade({6.5, 21.2}, {17.5, 21.2}, 1.8, 0.3, 0.3)}))};
+    t["top-menu"] = {part(all({frame(2, 2, 20, 20, 2, 2.5), bar({3, 9}, {21, 9}, 2)})), part(diamond(7.5, 5.6, 1.5), "ic-menu-key"),
+                     part(diamond(12, 5.6, 1.5), "ic-menu-key"), part(diamond(16.5, 5.6, 1.5), "ic-menu-key")};
     t["server"] = {part(frame(2, 2, 20, 8, 2, 2)), part(frame(2, 14, 20, 8, 2, 2)), part(diamond(6.2, 6, 1.5), "ic-led"),
                    part(diamond(6.2, 18, 1.5), "ic-led")};
     t["peers"] = {node(5.6, 5.6, 4.2, 1.7), node(18.4, 18.4, 4.2, 1.7), part(arcArrow(12, 12, 9, 2, 250, 335, 4.5, 5.5), "ic-arrow"),

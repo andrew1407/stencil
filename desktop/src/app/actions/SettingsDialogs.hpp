@@ -44,6 +44,7 @@ namespace stencil::gui {
     void openAssistantSettings();   // a named pair, NOT an overload: taken by address in connect()s
     void openAssistantSettingsFrom(QWidget* anchor, const QRect& anchorRect = QRect());
     void openInfo();
+    void openToolbarLook();   // out of the Controls toggle, the top menu it edits; Save applies and persists
     void openShortcuts();
     void openInTargets();   // the browser app URL and Telegram bot Open In… hands off to
     void applyHotkeyOverrides(const QHash<QString, QString>& overrides);

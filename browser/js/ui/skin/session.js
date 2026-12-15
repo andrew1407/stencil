@@ -8,6 +8,7 @@ import { watchShownAccent } from '../accent/shownAccent.js';
 import { whileIdleHeld } from '../control/state.js';
 import { settleSkinScene } from './scene.js';
 import { storeSkin } from './stored.js';
+import { enableSkinSheets } from './load.js';
 import { adoptLook } from './adopt.js';
 import { joinSwap, themeSwap, originOf } from '../motion/surface/themeSwapPlay.js';
 import { MOTION_EVENT, motionReduced } from '../motion/motionPrefs.js';
@@ -77,7 +78,7 @@ export const createSkinSession = (skin) => {
     for (const stop of unwatch) stop();
     unwatch = [];
     setFaviconArt(null);
-    skin.shed(app, doc);
+    skin.shed(app, doc); enableSkinSheets(skin.name, false, doc);
     if (store) giveBack?.();
     giveBack = null;
     paintFavicon(app);
@@ -93,7 +94,7 @@ export const createSkinSession = (skin) => {
     let painted = null;
     const look = () => ({ hex: painted, dark: isDark(doc) });
     await dress(app, doc, () => {
-      doc.documentElement.setAttribute(SKIN_ATTR, skin.name);
+      enableSkinSheets(skin.name, true, doc); doc.documentElement.setAttribute(SKIN_ATTR, skin.name);
       if (skin.still) doc.documentElement.setAttribute(STILL_ATTR, ''); else doc.documentElement.removeAttribute(STILL_ATTR);
       doc.documentElement.toggleAttribute(TILES_ATTR, !!skin.tiles);
       if (store) storeSkin(skin.name);

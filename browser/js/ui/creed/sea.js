@@ -77,11 +77,17 @@ export const startSea = (doc, canvas, table = FIELD) => {
   };
   const t0 = view.performance.now();
   const draw = (now) => paintSea(ctx, motes, sprites, (now - t0) / 1000, w, h, spec);
-  // Every mote is repainted a frame: at most one a display's 60 Hz step, however fast the display runs.
-  const frameMs = 16;
-  let painted = -frameMs;
+  // Every mote is repainted a frame: at most one a display's 60 Hz step, a 30 Hz one where a paint costs over 6 ms
+  // (a slow device), back under 3 ms. `cost` is the paint's running mean, ms.
+  let frameMs = 16, cost = 0, painted = -frameMs;
   const tick = (now) => {
-    if (now - painted >= frameMs) { painted = now; draw(now); }
+    if (now - painted >= frameMs) {
+      painted = now;
+      const t = view.performance.now();
+      draw(now);
+      cost += (view.performance.now() - t - cost) * 0.1;
+      frameMs = cost > 6 ? 33 : cost < 3 ? 16 : frameMs;
+    }
     frame = view.requestAnimationFrame(tick);
   };
   const still = motionReduced();

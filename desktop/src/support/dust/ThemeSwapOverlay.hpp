@@ -102,6 +102,8 @@ namespace stencil::gui {
     Shape wipeShape() const { return shape; }
     bool wakes() const { return dust; }
 
+    ~ThemeSwapOverlay() override;
+
    protected:
     void paintEvent(QPaintEvent*) override;
 
@@ -113,6 +115,10 @@ namespace stencil::gui {
     // The window in its NEW palette, taken as the wipe starts: the hole shows it, so the overlay is opaque and the
     // widgets under it skip a repaint a frame (~5 ms at 2x). Dropped when the wipe lands, the wake over the live window.
     QPixmap fresh;
+    // See-through over a moving sky: the hole last painted (repaints go to the strip it grew by) and whether the sky is
+    // held to it (GroundBeat::reveal), so the window under the photograph never repaints a frame.
+    QRegion shownHole;
+    const QWidget* veiled = nullptr;
     QPoint origin{-1, -1};   // host coords; -1 = fall back to the centre
     double full = 0.0;       // the radius that reaches the furthest corner (start())
     double timeMs = 0.0;     // the shared clock: wipe over [0, swapMs()], wake beyond it

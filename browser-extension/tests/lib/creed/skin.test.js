@@ -22,7 +22,7 @@ test('the hold opens creed on Aqua, Water and light; on the dark face it is the 
 
 test('the crest wears the accent; the off toast is the browser\'s', () => {
   assert.match(creedFavicon('#123456'), /#123456/);
-  assert.match(OFF_TOAST, /^Creed off/);
+  assert.equal(OFF_TOAST, 'Secret is deactivated');
 });
 
 // The fake page's body, able to take the sky in first and give it back.

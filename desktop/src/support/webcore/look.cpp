@@ -35,6 +35,7 @@ namespace stencil::support {
                 {}, {}, {}, false};
       }
       QString iconSvg(const QString& name) const override { return pixelIconSvg(name); }
+      bool ownsDeadGlyphs() const override { return true; }   // icons.css: the grey relief over a white cast
       QImage iconImage(const QString& name, bool dark, int scale) const override { return pixelIconImage(name, dark, scale); }
       QString stylesheet(bool dark, const QString& accentKey) const override { return buildWebcoreStylesheet(dark, accentKey); }
       std::optional<QString> chatSheet(ChatSheet which, const stencil::gui::Palette& pal) const override {

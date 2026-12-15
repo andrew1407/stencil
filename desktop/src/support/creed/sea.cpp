@@ -49,11 +49,19 @@ namespace stencil::support {
     const QSize px(int(std::round(size.width() * scale)), int(std::round(size.height() * scale)));
     // The shell's gaps and the ground both paint one frame: the second, and any child's repaint, reuse the first.
     if (layer.size() == px && layer.devicePixelRatio() == scale && t == layerT) return layer;
-    if (layer.size() != px) layer = QImage(px, QImage::Format_ARGB32_Premultiplied);
+    QPainter p;
+    if (layer.size() != px) {
+      layer = QImage(px, QImage::Format_ARGB32_Premultiplied);
+      layer.fill(Qt::transparent);
+      lit = QRectF();
+    }
     layer.setDevicePixelRatio(scale);
     layerT = t;
-    layer.fill(Qt::transparent);
-    QPainter p(&layer);
+    p.begin(&layer);
+    // Only the last frame's motes are cleared: the sea lies below the horizon, the rest of the layer stays clear.
+    p.setCompositionMode(QPainter::CompositionMode_Clear);
+    p.fillRect(lit.toAlignedRect(), Qt::transparent);
+    lit = QRectF();
     p.setCompositionMode(QPainter::CompositionMode_Plus);
     p.setRenderHint(QPainter::SmoothPixmapTransform);
     const double w = size.width(), h = size.height();
@@ -63,7 +71,9 @@ namespace stencil::support {
       const bool soft = at->r > spec.softPx;
       const double d = (soft ? 2 : 4) * std::max(at->r, 0.6);
       p.setOpacity(soft ? at->alpha * spec.softAlpha : at->alpha);
-      p.drawImage(QRectF(at->x - d / 2, at->y - d / 2, d, d), sprites[soft ? 1 : 0][spriteIndex(at->far, spec)]);
+      const QRectF disc(at->x - d / 2, at->y - d / 2, d, d);
+      p.drawImage(disc, sprites[soft ? 1 : 0][spriteIndex(at->far, spec)]);
+      lit |= disc.adjusted(-1, -1, 1, 1);
     }
     return layer;
   }

@@ -86,6 +86,10 @@ export const CHROME_RUNES = Object.freeze({
     ...[[18, 5], [6, 12], [18, 19]].map(([x, y]) => part(all(diamond(x, y, 3.4), holeDiamond(x, y, 1.2)), { cls: 'ic-node' })),
   ],
   monitor: [part(frame(2, 3, 20, 14, 2, 2.2), { cls: 'ic-screen' }), part(all(poly([10, 17], [14, 17], [15, 20], [9, 20]), blade([6.5, 21.2], [17.5, 21.2], 1.8, 0.3, 0.3)))],
+  'top-menu': [
+    part(all(frame(2, 2, 20, 20, 2, 2.5), bar([3, 9], [21, 9], 2))),
+    ...[7.5, 12, 16.5].map((x) => part(diamond(x, 5.6, 1.5), { cls: 'ic-menu-key' })),
+  ],
   server: [
     part(frame(2, 2, 20, 8, 2, 2)), part(frame(2, 14, 20, 8, 2, 2)),
     part(diamond(6.2, 6, 1.5), { cls: 'ic-led' }), part(diamond(6.2, 18, 1.5), { cls: 'ic-led' }),

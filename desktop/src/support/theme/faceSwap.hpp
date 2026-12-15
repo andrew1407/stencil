@@ -45,6 +45,7 @@ namespace stencil::gui {
   inline constexpr const char* FACE_TEXT_COLOR_PROPERTY = "stencilFaceTextColor";
   inline constexpr const char* FACE_ICON_SIZE_PROPERTY = "stencilFaceIconSize";
   inline constexpr const char* FACE_GAP_PROPERTY = "stencilFaceGap";
+  inline constexpr const char* FACE_DEAD_COLOR_PROPERTY = "stencilFaceDeadColor";
   inline constexpr const char* FACE_BASE_SHEET_PROPERTY = "stencilFaceBaseSheet";
   inline constexpr const char* FACE_LABEL_COLOR_PROPERTY = "stencilFaceLabelColor";
 
@@ -57,6 +58,7 @@ namespace stencil::gui {
     // Qt's text-beside-icon gap is a fixed 4px and QSS `spacing` does nothing for a
     // QToolButton, so the room has to be in the PIXMAP.
     int gapPx = 0;
+    QColor deadColor;     // a dead face's glyph, its words' ink as the browser's currentColor; invalid = the icon's own
   };
 
   struct FaceSwapFrame {
@@ -76,7 +78,7 @@ namespace stencil::gui {
 
   namespace detail {
 
-    QIcon withGap(const QIcon& base, int size, int gap);
+    QIcon withGap(const QIcon& base, int size, int gap, const QColor& dead = QColor());
 
     QIcon faceIcon(const FaceSpec& f, const FaceSwapFrame& fr);
 

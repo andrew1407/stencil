@@ -11,6 +11,7 @@
 #include "SettingsDialog.hpp"
 #include "keySeq.hpp"
 #include "InfoDialog.hpp"
+#include "ToolbarLookDialog.hpp"
 #include "Notifications.hpp"
 #include "ChatSessionController.hpp"
 #include "ShortcutsDialog.hpp"
@@ -59,6 +60,14 @@ namespace stencil::gui {
     InfoDialog dlg(hooks.window);
     QObject::connect(&dlg, &InfoDialog::toast, hooks.window, [this](const QString& text, bool fail) { fail ? hooks.notify()->error(text) : hooks.notify()->success(text); });
     hooks.execPopover(dlg, hooks.acts->info);   // the controls/shortcuts window grows out of its icon too
+  }
+
+  void SettingsDialogs::openToolbarLook() {
+    ToolbarLookDialog dlg(hooks.settings->toolbarLayout, hooks.window);
+    if (hooks.execPopover(dlg, hooks.acts->toolbars) != QDialog::Accepted) return;
+    Settings s = *hooks.settings;
+    s.toolbarLayout = dlg.result();
+    hooks.applySettings(s);
   }
 
   void SettingsDialogs::openShortcuts() {

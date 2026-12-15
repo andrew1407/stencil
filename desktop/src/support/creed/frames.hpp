@@ -5,6 +5,7 @@
 // repaint, beside any other motion); the toolbar box and the points panel are dark glass in a thin gold frame on their
 // host, under the children.
 #include "../vsync/GroundBeat.hpp"
+#include "../vsync/SkyLayer.hpp"
 
 #include <QObject>
 #include <QSet>
@@ -29,8 +30,10 @@ namespace stencil::support {
     bool paintOver(QWidget* w, QPaintEvent* e);
     bool paintBevel(QWidget* w, QPaintEvent* e);   // a tile's --cr-bevel over its own paint
     bool paintRing(QWidget* w, QPaintEvent* e);    // a lens's ring, one stroke over its own paint
+    bool isBeatDue();
     QSet<QObject*> inside;   // widgets whose own paint is running under ours
     qint64 lastMs = -1;      // the clock at the last repaint
+    SkyLayer sky;            // the sea, painted off the GUI thread a beat ahead of its repaint
     GroundBeat grounds;      // the sea's full repaint, at most every MIN_FRAME_MS
   };
 

@@ -17,7 +17,6 @@ const { motionPrefs, setMotionPrefs, reloadMotionPrefs, MOTION_STORAGE_KEY } = a
 const { activateShow, heldShow, setShow, showActive, restoreSkin } = await import('../../../js/ui/logo/stageTrigger.js');
 const { AQUA, gelTokens } = await import('../../../js/ui/aqua/rules.js');
 const { publish: emit, EVENTS } = await import('../../../js/eventBus/appBus.js');
-const { WEBCORE } = await import('../../../js/ui/webcore/rules.js');
 const { SKIN_STORAGE_KEY } = await import('../../../js/ui/skin/stored.js');
 
 const makeApp = (over = {}) => {
@@ -117,7 +116,7 @@ test('the trigger toasts each way and keeps one skin: the word for one turns the
   reloadMotionPrefs();
   const app = makeApp();
   assert.equal(await activateShow('someFruitCompany', app), true);
-  assert.equal(toasts.at(-1).msg, 'Secret activated');
+  assert.equal(toasts.at(-1).msg, 'Secret is activated');
   assert.equal(await activateShow('webcore', app), true);
   assert.equal(webcoreActive(), true);
   assert.equal(aquaActive(), false, 'webcore took the page');
@@ -127,7 +126,7 @@ test('the trigger toasts each way and keeps one skin: the word for one turns the
   assert.equal(motionPrefs().mode, 'slide', 'webcore\'s stillness left with it, aqua\'s slide came in');
   assert.equal(await activateShow('someFruitCompany', app), false);
   assert.equal(toasts.at(-1).msg, AQUA.strings.off);
-  assert.notEqual(AQUA.strings.off, WEBCORE.strings.off);
+  assert.equal(AQUA.strings.off, 'Secret is deactivated', 'it says a secret left, never which code it was');
 });
 
 test('the Mode switch is idempotent and says what is on', async () => {

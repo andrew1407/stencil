@@ -39,6 +39,7 @@
   ]],
   ["Appearance", [
     ["🎨 Default visuals", "Set default line styles, area fill and highlight colors."],
+    ["🧩 Top menu look (Alt+Shift+C)", "Rearrange the top menu: drag its sections and icons, hide them or bring them back, rename a section and color its title."],
     ["✨ AI assistant (Alt+G)", "Chat with an LLM that edits the image via planned Stencil operations — dock the panel to any edge, attach images/videos, and configure the provider via its ⚙ gear."],
     ["🎤 Voice input", "In the chat, double-click or hold the Send button (or pick Voice input from its … menu) to dictate instead of typing: the message is sent after a pause, or when you end with \"send\" / \"execute\". Click the mic or press Escape to stop."],
     ["⚙ Assistant settings (Alt+Shift+G)", "Provider, endpoint, model, API key and voice options for the AI assistant — the same window as the chat's … menu ▸ Settings."],

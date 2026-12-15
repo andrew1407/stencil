@@ -58,8 +58,15 @@ namespace stencil::support {
     QString id;
     for (int n = 1; id.isEmpty() || ids.contains(id); ++n) id = QStringLiteral("custom%1").arg(n);
     ToolbarLayout grown = layout;
-    grown.sections.push_back({id, nextSectionTitle(titles), false, {}});
+    grown.sections.push_back({id, nextSectionTitle(titles), false, {}, {}});
     return moveToolbarItem(grown, itemId, id, 0);
+  }
+
+  ToolbarLayout colorToolbarSection(const ToolbarLayout& layout, const QString& sectionId, const QString& color) {
+    ToolbarLayout next = layout;
+    for (auto& s : next.sections)
+      if (s.id == sectionId) s.color = normalizeSectionColor(color);
+    return next;
   }
 
 }  // namespace stencil::support

@@ -39,8 +39,12 @@ test('a hidden select fits its widest option on its first layout, then stops wat
   assert.equal(face.cur.style.minWidth ?? '', '', 'nothing to measure while the window is hidden');
   assert.equal(observers.length, 1);
   assert.deepEqual(observers[0].targets, [face.wrap], 'it waits on its own box');
+  let measures = 0;
+  const measure = face.cur.getBoundingClientRect;
+  face.cur.getBoundingClientRect = () => { measures++; return measure(); };
   face.fitToWidestOption();
   assert.equal(observers.length, 1, 'one watch, however often it is synced while hidden');
+  assert.equal(measures, 0, 'and no measure (a forced style pass) on a set while it waits');
   laid = true;
   observers[0].cb();
   assert.equal(face.cur.style.minWidth, `${'Not open elsewhere'.length * 8}px`, 'the widest option, before any open');

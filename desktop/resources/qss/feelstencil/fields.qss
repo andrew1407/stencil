@@ -7,6 +7,8 @@
       QLineEdit#modalSearch, QLineEdit#modalSearch:hover:enabled { padding: 8px 10px; border: 1px solid %FL_RULE_HI%; border-radius: 0; }
       QLineEdit#modalSearch:focus { padding: 8px 10px; border: 1px solid %FL_BASE%; }
       QLineEdit:disabled, QSpinBox:disabled, QDoubleSpinBox:disabled { color: %FL_DIM%; background: %FL_FAINT%; border-color: transparent; }
+      /* tiles.css :disabled: an editable selector is a dead tile too. */
+      QComboBox:editable:disabled, QComboBox:editable QLineEdit:disabled { color: %FL_DEAD_INK%; background: %FL_DEAD_BG%; border-color: transparent; }
       QLineEdit#projectNameField:read-only, QLineEdit#projectNameField:disabled { background: transparent; border-color: transparent; }
       QSpinBox QLineEdit, QDoubleSpinBox QLineEdit, QComboBox QLineEdit { border: 0; background: transparent; }
       QCheckBox, QRadioButton { color: %FL_INK%; }

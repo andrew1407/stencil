@@ -18,6 +18,7 @@
 #include <QRect>
 #include <QImage>
 #include <QString>
+#include <functional>
 #include <optional>
 #include <utility>
 
@@ -72,6 +73,8 @@ namespace stencil::support {
     virtual QImage iconImage(const QString& name, bool dark, int scale) const = 0;
     // A baked glyph document (posed or at rest) in the skin's own dead art; empty where the generic disabled glyph stands.
     virtual QString deadIconSvg(const QString&) const { return QString(); }
+    // A dead key keeps the skin's own dead glyph art rather than its words' ink (destiny's pewter, webcore's relief, aqua's grey).
+    virtual bool ownsDeadGlyphs() const { return false; }
     // A hovered menu row's glyph ink, its moving frames too; invalid where the row keeps the rest ink.
     virtual QColor hotRowGlyph() const { return QColor(); }
     // The chat header's glyphs and an unchosen dock key's: panel.css .chat-hbtn --text-muted, a skin's own over it.
@@ -152,10 +155,15 @@ namespace stencil::support {
     // A colour swatch's well, its rim (alpha carried) and corner radius in px; nullopt where the theme's input stands.
     struct SwatchLook { QColor well, rim; int radius = 0; };
     virtual std::optional<SwatchLook> swatchLook() const { return std::nullopt; }
-    // The empty canvas's card as a tile (tiles.css .idle-create-btn): its face, 1px rim, corner, words, face and
+    // The empty canvas's card as a tile (tiles.css .idle-create-btn): its face, rim, corner, words, face and
     // `iconPx` glyph at `dpr`; nullopt where the theme's dashed card stands.
     // shadow: the tile's outer box-shadow (a glow round the rim, or a drop under it); an invalid colour = none.
-    struct IdleFace { QBrush fill; QColor rim, ink; qreal radius = 0; QImage glyph; QStringList families; CssShadow shadow = {}; };
+    // rimPx: the rim's width; light: the tile's own light over its body (a neon tube); wordsGlow: under its words.
+    struct IdleFace {
+      QBrush fill; QColor rim, ink; qreal radius = 0; QImage glyph; QStringList families; CssShadow shadow = {}; qreal rimPx = 1;
+      std::function<void(QPainter&, const QRectF&)> light = {};
+      std::function<void(QPainter&, const QRectF&, const QString&, const QFont&)> wordsGlow = {};
+    };
     // `glyphMs` >= 0 poses the glyph that far into its hover motion (iconMotion.json "image"); < 0 is its rest.
     virtual std::optional<IdleFace> idleFace(bool, int, qreal, double) const { return std::nullopt; }
     // The chat body's inset in its dock: a QSS border a layout cannot see, or a rim its bubbles keep inside.

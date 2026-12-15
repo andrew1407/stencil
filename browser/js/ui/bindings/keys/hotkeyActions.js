@@ -12,6 +12,8 @@ import { WINDOWS } from '../../../console/api/windowsApi.js';
 import { gateOff } from '../../control/state.js';
 import { dropSelectionOnEscape } from './escapeFirst.js';
 import { revealAwayChat } from '../../fullscreen/zones.js';
+// No control was pressed: the top menu's editor falls from above the top centre and rises back up (modal/shell.js `from` null).
+const openToolbarLook = () => document.querySelector('stencil-toolbar-look-modal')?.toggle(null);
 // Every hotkey id the editor answers to, as one table of actions — plus the two sets
 // the dispatcher consults: which are edits (inert while comparing) and which act on
 // the selection. The keydown loop above is the only caller.
@@ -62,7 +64,7 @@ export function hotkeyActions(app, zoomKeys = null) {
       const cur = COMPARE_MODES.indexOf(app.compareMode);
       app.settings.setCompareMode(COMPARE_MODES[(cur + 1) % COMPARE_MODES.length]);
     },
-    resetZoom: () => app.zoomPan.zoomToFit(),
+    resetZoom: () => app.zoomPan.zoomToFit(), openToolbarLook,
     toggleControls: () => { const b = document.getElementById('toggle-controls');   if (b) b.click(); },
     togglePointsList: () => { const b = document.getElementById('toggle-coord-panel'); if (b) b.click(); },
     fullscreen: () => app.toggleFullscreen?.('screen'), fullscreenWindow: () => app.toggleFullscreen?.('window'),

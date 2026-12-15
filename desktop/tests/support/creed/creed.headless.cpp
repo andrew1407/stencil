@@ -69,7 +69,7 @@ int main(int argc, char** argv) {
   {
     const CreedConfig& c = creedConfig();
     check(c.sceneVersion == 5 && c.image.width == 1024 && c.image.height == 768 && c.projectName == "Stencil Creed" &&
-          c.offToast.startsWith("Creed off"), "the picture's version and size, the strings");
+          c.offToast == "Secret is deactivated", "the picture's version and size, the strings");
     const SkinLook& look = skinLook(Skin::CREED);
     check(look.motionMode == "water" && look.drawing == QString("particles") && look.accent == "aqua" && look.theme == "light",
           "the word stores Aqua, Water motion, Particles drawing and the light face");

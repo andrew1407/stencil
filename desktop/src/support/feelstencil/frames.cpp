@@ -84,6 +84,7 @@ namespace stencil::support {
       : QObject(parent), grounds(this, {[this] { return isBeatDue(); }, &openFloor, [this] { lastBeat = -1; }}) {}
 
   FeelStencilFrames::~FeelStencilFrames() {
+    sky.settle();
     for (const QPointer<FeelStencilLift>& layer : std::as_const(liftLayers)) delete layer.data();
   }
 
@@ -169,7 +170,8 @@ namespace stencil::support {
     QPainter p(w);
     const FlTokens& t = feelStencilTokensNow();
     if (isGround(w) || isSkyShell(w)) {
-      paintFeelStencilSky(p, skyArea(w), e->rect(), t, lastBeat >= 0 ? lastBeat : lightMs());   // the beat on screen: no seam
+      const qint64 ms = lastBeat >= 0 ? lastBeat : lightMs();   // the beat on screen: no seam
+      sky.paintOn(p, w, skyArea(w), quint64(t.dark), ms, e->rect(), [&] { paintFeelStencilSky(p, skyArea(w), e->rect(), t, ms); });
       if (isGround(w)) paintFeelStencilSheet(p, wrapperBox(w), t);
       if (!motionReduced()) grounds.track(w);
     } else {
@@ -178,12 +180,19 @@ namespace stencil::support {
     return true;
   }
 
-  // The light's own frame, beside every other motion.
+  // The light's own frame: the worker paints the next sky on the tick after a repaint, off its way, and the grounds
+  // repaint as its beat comes. The sky reads only the face.
   bool FeelStencilFrames::isBeatDue() {
+    const auto ask = [this](qint64 beat) {
+      const FlTokens t = feelStencilTokensNow();
+      sky.renderAhead(quint64(t.dark), beat, [t](QPainter& p, const QRect& area, qint64 ms) { paintFeelStencilSky(p, area, area, t, ms); });
+    };
     const qint64 beat = lightMs();
-    if (beat == lastBeat) return false;
-    lastBeat = beat;
-    return true;
+    if (const qint64 landed = sky.takeLanded(beat, beat - 2 * LIGHT_FRAME_MS); landed >= 0) return lastBeat = landed, true;
+    if (beat == lastBeat) return ask(lastBeat + LIGHT_FRAME_MS), false;
+    if (!sky.hasWindow() || beat == 0) return lastBeat = beat, true;
+    ask(beat);
+    return false;
   }
 
 }  // namespace stencil::support

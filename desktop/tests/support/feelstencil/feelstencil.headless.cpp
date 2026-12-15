@@ -69,7 +69,7 @@ int main(int argc, char** argv) {
   std::printf("the table and the picture:\n");
   {
     const FeelStencilConfig& c = feelStencilConfig();
-    check(c.sceneVersion == 4 && c.width == 1024 && c.height == 768 && c.projectName == "FeelStencil" && c.offToast.startsWith("FeelStencil off"),
+    check(c.sceneVersion == 4 && c.width == 1024 && c.height == 768 && c.projectName == "FeelStencil" && c.offToast == "Secret is deactivated",
           "the picture's version and size, the strings");
     const SkinLook& look = skinLook(Skin::FEELSTENCIL);
     check(look.motionMode == "transition" && look.drawing == QString("transition") && look.accent == "grass" && look.theme == "light",

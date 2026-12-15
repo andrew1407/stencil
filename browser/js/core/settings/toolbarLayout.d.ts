@@ -1,6 +1,7 @@
 // The toolbar's arrangement: ordered sections of ordered items, either excludable.
 export interface ToolbarLayoutItem { id: string; hidden: boolean; }
-export interface ToolbarLayoutSection { id: string; title: string; hidden: boolean; items: ToolbarLayoutItem[]; }
+/** `color`: the title's #rrggbb; absent, the theme's own. */
+export interface ToolbarLayoutSection { id: string; title: string; hidden: boolean; items: ToolbarLayoutItem[]; color?: string; }
 export interface ToolbarLayout { sections: ToolbarLayoutSection[]; }
 export interface ToolbarItemDef { id: string; label: string; icon?: string; text?: string; locked?: boolean; }
 
@@ -15,6 +16,8 @@ export declare const defaultToolbarLayout: (known?: Set<string> | null) => Toolb
 export declare const normalizeToolbarLayout: (saved: unknown, known?: Set<string> | null) => ToolbarLayout;
 export declare const sameToolbarLayout: (a: ToolbarLayout, b: ToolbarLayout) => boolean;
 export declare const isDefaultToolbarLayout: (layout: unknown, known?: Set<string> | null) => boolean;
+/** `sectionId`'s title painted `color`; '' or an unreadable one goes back to the theme's. */
+export declare const colorToolbarSection: (layout: ToolbarLayout, sectionId: string, color: string) => ToolbarLayout;
 export declare const nextSectionTitle: (taken: Iterable<string>) => string;
 export declare const newSectionId: (taken: Iterable<string>) => string;
 /** `cb(layout)` after each save; returns the unsubscribe. */
