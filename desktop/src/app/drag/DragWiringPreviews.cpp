@@ -1,6 +1,6 @@
 #include "MainWindow.hpp"
 #include "ActionsBuilder.hpp"
-#include "ToolbarBuilder.hpp"
+#include "DragWiring.hpp"
 #include "toolbarDrags.hpp"
 #include "CanvasWidget.hpp"
 #include "Notifications.hpp"
@@ -19,13 +19,13 @@
 
 // The toolbar's image-changing controls dragged onto the canvas: over it each previews its edit on a copy
 // of the scene, and only a drop there runs the edit itself, as its click. The selectors' rows drag out of
-// their open lists the same way (ToolbarBuilderSelects.cpp).
+// their open lists the same way (DragWiringSelects.cpp).
 // Browser twin: browser/js/core/app/dragPreview.js.
 
 namespace stencil::gui {
 
   namespace {
-    using Hooks = ToolbarBuilder::Hooks;
+    using Hooks = DragWiring::Hooks;
     using Make = std::function<std::shared_ptr<CanvasScene>(CanvasWidget&)>;
 
     // The copy `make` builds is painted in the scene's place, refitted when the view sat at its fit as a turn's
@@ -80,7 +80,7 @@ namespace stencil::gui {
     }
   }  // namespace
 
-  void ToolbarBuilder::buildPreviewDrags(const std::function<QToolButton*(QAction*)>& iconFor,
+  void DragWiring::buildPreviewDrags(const std::function<QToolButton*(QAction*)>& iconFor,
                                          const std::function<DragBegin(QToolButton*)>& begin) {
     const auto canvas = [this]() -> QWidget* { return hooks.scroll(); };
     const auto drag = [&](QAction* act, std::function<void()> apply, Make make) {
@@ -128,7 +128,7 @@ namespace stencil::gui {
     wireSelectRowDrags();
   }
 
-  CanvasPreview ToolbarBuilder::editPreview(std::function<std::shared_ptr<CanvasScene>(CanvasWidget&)> make) {
+  CanvasPreview DragWiring::editPreview(std::function<std::shared_ptr<CanvasScene>(CanvasWidget&)> make) {
     return previewOf(&hooks, std::move(make));
   }
 

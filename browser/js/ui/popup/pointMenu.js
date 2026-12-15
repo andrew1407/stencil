@@ -1,6 +1,6 @@
 // A toolbar icon's list opened at a point instead of under the icon: the icon dragged off the toolbar and
 // released away opens its list there (bindings/controls/toolbarDrags.js), the same rows its double-click
-// shows. Desktop twin: desktop/src/app/drag/ToolbarBuilderDrags.cpp.
+// shows. Desktop twin: desktop/src/app/drag/DragWiring.cpp.
 const menus = new WeakMap();
 
 // `openAt(point)` opens `trigger`'s list with its top-left corner on the point; `canOpen()` gates it.

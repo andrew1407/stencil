@@ -20,6 +20,27 @@
 namespace stencil::gui {
 
   namespace {
+    DragWiring::Hooks dragHooks(const ToolbarBuilder::Hooks& h) {
+      DragWiring::Hooks d;
+      d.acts = h.acts;
+      d.nameBar = h.nameBar;
+      d.overlays = h.overlays;
+      d.parts = h.parts;
+      d.projectHost = h.projectHost;
+      d.settings = h.settings;
+      d.tools = h.tools;
+      d.tearingDown = h.tearingDown;
+      d.canvas = h.canvas;
+      d.notify = h.notify;
+      d.scroll = h.scroll;
+      d.selectedLineBar = h.selectedLineBar;
+      d.selPanel = h.selPanel;
+      d.dataExport = h.dataExport;
+      d.updateColorSwatch = h.updateColorSwatch;
+      d.viewerRefusal = h.viewerRefusal;
+      return d;
+    }
+
     // Browser data-cs-group="edit" (customSelectFace.js fitSelectGroup): the filter and the page fit floor at the
     // wider of the two, measured again whenever a skin or font changes either one's hint.
     class WidthGroup : public QObject {
@@ -43,6 +64,9 @@ namespace stencil::gui {
       }
     };
   }  // namespace
+
+  ToolbarBuilder::ToolbarBuilder(MainWindow& w, Hooks hooks)
+      : w(w), hooks(std::move(hooks)), dragWiring(w, dragHooks(this->hooks)) {}
 
   // One wrapping run in the browser's order (toolbar.js); the sub-builders append to the same row
   // and must run in this order.
@@ -72,7 +96,7 @@ namespace stencil::gui {
     hooks.parts->theme.styleDangerToolButtons();
     hooks.parts->theme.installThemeLens();
     hooks.parts->exportMenus.wireExportOptionsPopups();   // before the drags: a button's last filter sees its press first
-    buildIconDrags();
+    dragWiring.buildIconDrags();
     for (QToolButton* b : hooks.tools->imageSection->findChildren<QToolButton*>())   // kept wherever Top menu look moves it
       if (b != hooks.tools->openImageBtn) {
         b->setProperty(NEEDS_IMAGE_PROPERTY, true);

@@ -1,5 +1,5 @@
 #include "MainWindow.hpp"
-#include "ToolbarBuilder.hpp"
+#include "DragWiring.hpp"
 #include "toolbarDrags.hpp"
 #include "CanvasWidget.hpp"
 #include "colorDrag.hpp"
@@ -13,13 +13,13 @@
 #include <memory>
 
 // What recolours every line from the toolbar: the line and point colour chips dropped on the canvas, each
-// previewed over the canvas and applied as one undo step (a style's are ToolbarBuilderSelects.cpp).
+// previewed over the canvas and applied as one undo step (a style's are DragWiringSelects.cpp).
 // Browser twin: browser/js/core/line/restyle.js.
 
 namespace stencil::gui {
 
   namespace {
-    using Hooks = ToolbarBuilder::Hooks;
+    using Hooks = DragWiring::Hooks;
 
     bool sameColor(const std::string& a, const std::string& b) {
       return QAnyStringView::compare(QUtf8StringView(a), QUtf8StringView(b), Qt::CaseInsensitive) == 0;
@@ -47,7 +47,7 @@ namespace stencil::gui {
 
     // The canvas as a drop making every line wear `wear`: lit while there are lines that take edits and a colour
     // to wear; one undo step, the selection kept, none where every line wears it already.
-    support::ColorArea wearArea(ToolbarBuilder& tb, const Hooks* h, std::function<Wear()> wear) {
+    support::ColorArea wearArea(DragWiring& tb, const Hooks* h, std::function<Wear()> wear) {
       const auto lit = [h, wear] { return lineEditable(h) && !h->canvas()->getLines().empty() && !wear().none; };
       const auto open = [h, wear, lit] { return lit() && wear().differs(h->canvas()->getLines()); };
       support::ColorArea a;
@@ -72,13 +72,13 @@ namespace stencil::gui {
     l.color = color;
   }
 
-  support::ColorArea ToolbarBuilder::colorDropArea(bool points) {
+  support::ColorArea DragWiring::colorDropArea(bool points) {
     return wearArea(*this, &hooks, [this, points] {
       return Wear{points, hooks.settings->defaultColor.toStdString(), hooks.settings->defaultPointColor.toStdString()};
     });
   }
 
-  support::ColorArea ToolbarBuilder::linesColorArea(bool points, std::function<QColor()> color) {
+  support::ColorArea DragWiring::linesColorArea(bool points, std::function<QColor()> color) {
     return wearArea(*this, &hooks, [color, points] {
       const QColor c = color();
       const std::string css = cssName(c).toStdString();

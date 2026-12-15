@@ -83,15 +83,16 @@ namespace stencil::gui {
                                w.canvas->selectLineByIndex(row);
                                w.canvas->setSelectedLineColor(cssName(c));
                              }, /*alpha=*/true};
-      w.parts.toolbarBuilder.previewRowColor(s, row, *point);
+      w.parts.toolbarBuilder.drags().previewRowColor(s, row, *point);
       return s;
     }, [this, pointCell, readOf](int row, int column) {
       const std::optional<bool> point = pointCell(row, column);
-      return point ? w.parts.toolbarBuilder.linesColorArea(*point, readOf(row, *point)) : support::ColorArea{};
+      return point ? w.parts.toolbarBuilder.drags().linesColorArea(*point, readOf(row, *point)) : support::ColorArea{};
     });
-    w.parts.toolbarBuilder.wireValueDrags();
-    w.parts.toolbarBuilder.wireColorDrops();
-    w.parts.toolbarBuilder.wireSelectDrags();
+    DragWiring& drags = w.parts.toolbarBuilder.drags();
+    drags.wireValueDrags();
+    drags.wireColorDrops();
+    drags.wireSelectDrags();
   }
 
 }  // namespace stencil::gui

@@ -113,10 +113,10 @@ namespace stencil::gui {
     // A chip dragged onto another hands it its colour, which lands through that chip's own pick; the line and
     // point chips also onto the canvas, every line taking it.
     support::installColorDrag(hooks.tools->lineColorBtn, {[this] { return hooks.tools->lineColorValue; }, applyLineColor},
-                              colorDropArea(false));
+                              dragWiring.colorDropArea(false));
     support::installColorDrag(hooks.tools->pointColorBtn,
                               {[this] { return hooks.parts->styleControls.effectiveDefaultPointColor(); }, applyPointColor},
-                              colorDropArea(true));
+                              dragWiring.colorDropArea(true));
     support::installColorDrag(hooks.tools->filterColorBtn, {[this] { return hooks.tools->filterColorValue; },
                                                        [this](const QColor& c) { hooks.applyTintColor(c, true); }});
   }

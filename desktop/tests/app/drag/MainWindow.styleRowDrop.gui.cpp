@@ -1,4 +1,4 @@
-// MainWindow GUI e2e — A Line style row dragged out of its open list onto the canvas (app/drag/ToolbarBuilderRestyle):
+// MainWindow GUI e2e — A Line style row dragged out of its open list onto the canvas (app/drag/DragWiringRestyle):
 // over the canvas every line and the toolbar show the row on a copy, off it both are back, a drop picks the row as a
 // click does and restyles every line as one undo step (none when every line wears it already), and a drop elsewhere,
 // Escape or a read-only view restyles nothing. STENCIL_DRAG_SHOTS names a folder for the frames.

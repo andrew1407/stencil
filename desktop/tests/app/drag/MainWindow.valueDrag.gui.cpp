@@ -1,5 +1,5 @@
 // MainWindow GUI e2e — a thickness or a point size dragged between the toolbar's fields, the Lines table's number
-// cells and titles and the canvas (support/drag/sizeDrag, app/drag/ToolbarBuilderValueDrags): hovered, a spot shows
+// cells and titles and the canvas (support/drag/sizeDrag, app/drag/DragWiringValueDrags): hovered, a spot shows
 // the number and the canvas the result, leaving puts both back, a drop is one undo step clamped to the target's
 // LIMITS, and a spot already at the number is lit but takes nothing. STENCIL_DRAG_SHOTS names a folder for frames.
 #include "../../MainWindow.gui.hpp"

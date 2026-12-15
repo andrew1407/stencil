@@ -1,5 +1,5 @@
 // MainWindow GUI e2e — The toolbar's line and point colour chips dragged onto the canvas (support/drag/colorDrag's
-// area, app/drag/ToolbarBuilderRestyle): the canvas is lit only while some line does not wear the colour, over it
+// area, app/drag/DragWiringRestyle): the canvas is lit only while some line does not wear the colour, over it
 // every line shows it on a copy, off it the picture is back to the pixel, and a drop there is one undo step.
 // STENCIL_DRAG_SHOTS names a folder for the before/preview/reverted/applied frames.
 #include "../../MainWindow.gui.hpp"

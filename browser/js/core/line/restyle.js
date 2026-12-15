@@ -2,7 +2,7 @@
 // (`style`), thickness or point size: what a toolbar swatch, a Line style row or a dragged colour or
 // number dropped on the canvas or a Lines-table title applies as one history step and previews while
 // it hovers. The look is the toolbar's (the app) unless a drag names its own value.
-// Desktop twin: desktop/src/app/drag/ToolbarBuilderRestyle.cpp.
+// Desktop twin: desktop/src/app/drag/DragWiringRestyle.cpp.
 import { CHANGE, changed } from '../app/changes.js';
 import { refusesEdit, canEdit } from '../app/viewerLock.js';
 import { clampThickness, clampPointSize } from '../settings/limits.js';

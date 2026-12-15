@@ -1,7 +1,7 @@
 // The thickness and point-size numbers a value drag lifts and lands on: the toolbar's two fields
 // (the size a new line takes), the selected-line bar's and each Lines-table row's cells (that
 // line's own). A number is clamped to the range of the target it lands on, whichever kind it was.
-// Desktop twin: desktop/src/app/drag/ToolbarBuilderValueDrags.cpp.
+// Desktop twin: desktop/src/app/drag/DragWiringValueDrags.cpp.
 import { createDragPreview, PREVIEW } from '../../../core/app/dragPreview.js';
 import { canEdit } from '../../../core/app/viewerLock.js';
 import { applyLineChange } from '../../../core/line/selection.js';

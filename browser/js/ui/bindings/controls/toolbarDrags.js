@@ -2,7 +2,7 @@
 // its window there, the chat docks or floats; rotate, flip, undo, redo, clear-all, the Points / Lines
 // checks and fit preview over the canvas and apply when dropped on it; zoom − / + follow the
 // pointer, and fit steps through them; copy, download, share and make-a-copy open their list where they
-// land. Desktop twin: desktop/src/app/drag/ToolbarBuilderDrags.cpp.
+// land. Desktop twin: desktop/src/app/drag/DragWiring.cpp.
 import { wireCanvasDrop, canvasFrame } from '../../drag/canvasDrop.js';
 import { wireChatDrag } from '../../drag/chatDrag.js';
 import { wireModalDrags } from '../../drag/modalDrag.js';

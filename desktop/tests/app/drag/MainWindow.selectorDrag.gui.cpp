@@ -1,4 +1,4 @@
-// MainWindow GUI e2e — A selector's value dragged (app/drag/ToolbarBuilderSelects, browser twin
+// MainWindow GUI e2e — A selector's value dragged (app/drag/DragWiringSelects, browser twin
 // ui/drag/value/selectDrag.js): the closed Line style and bar Style lift their value as a chip onto the canvas and
 // each other, a list row lands on the selectors of its kind, each hover previews and leaving reverts, and a plain
 // click still opens the list. STENCIL_DRAG_SHOTS names a folder for one frame per case.

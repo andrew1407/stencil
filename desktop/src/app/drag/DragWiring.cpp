@@ -1,5 +1,5 @@
 #include "MainWindow.hpp"
-#include "ToolbarBuilder.hpp"
+#include "DragWiring.hpp"
 #include "toolbarDrags.hpp"
 #include "zoomPress.hpp"
 #include "CanvasWidget.hpp"
@@ -23,7 +23,7 @@
 namespace stencil::gui {
 
   namespace {
-    using Hooks = ToolbarBuilder::Hooks;
+    using Hooks = DragWiring::Hooks;
 
     // The drag takes the gesture over: no deferred click or double-click fires after it, the icon's
     // own Alt peek no longer closes on Alt's release, a popover icon's release clicks nothing, and a
@@ -123,7 +123,7 @@ namespace stencil::gui {
     }
   }  // namespace
 
-  void ToolbarBuilder::buildIconDrags() {
+  void DragWiring::buildIconDrags() {
     QList<QToolButton*> icons;
     for (QToolBar* bar : w.findChildren<QToolBar*>()) icons += bar->findChildren<QToolButton*>();
     const auto iconFor = [&icons](QAction* act) -> QToolButton* {

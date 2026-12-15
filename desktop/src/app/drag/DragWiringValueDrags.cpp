@@ -1,5 +1,5 @@
 #include "MainWindow.hpp"
-#include "ToolbarBuilder.hpp"
+#include "DragWiring.hpp"
 #include "toolbarDrags.hpp"
 #include "CanvasWidget.hpp"
 #include "SelectionPanel.hpp"
@@ -22,7 +22,7 @@
 namespace stencil::gui {
 
   namespace {
-    using Hooks = ToolbarBuilder::Hooks;
+    using Hooks = DragWiring::Hooks;
     using support::DropSpot;
     using support::SizeKind;
     using support::SizeValue;
@@ -44,7 +44,7 @@ namespace stencil::gui {
 
     QLineEdit* fieldOf(QSpinBox* spin) { return spin ? spin->findChild<QLineEdit*>() : nullptr; }
 
-    CanvasPreview sizedPreview(ToolbarBuilder& tb, SizeKind kind, int px, int only = -1) {
+    CanvasPreview sizedPreview(DragWiring& tb, SizeKind kind, int px, int only = -1) {
       return tb.editPreview([kind, px, only](CanvasWidget& c) {
         std::shared_ptr<CanvasScene> copy = c.previewCopy();
         core::Lines lines = copy ? copy->getLines() : core::Lines{};
@@ -55,7 +55,7 @@ namespace stencil::gui {
 
     // Every line at `px` of `kind`, over the canvas or a title: lit while there are lines; a drop where every
     // line is at it already changes nothing.
-    void addAllLines(QList<DropSpot>& out, ToolbarBuilder& tb, const Hooks* h, QWidget* glow, SizeKind kind, int px) {
+    void addAllLines(QList<DropSpot>& out, DragWiring& tb, const Hooks* h, QWidget* glow, SizeKind kind, int px) {
       if (!glow || h->canvas()->getLines().empty()) return;
       const CanvasPreview p = sizedPreview(tb, kind, px);
       out << DropSpot{glow, p.show, p.hide, [h, kind, px] {
@@ -65,7 +65,7 @@ namespace stencil::gui {
     }
 
     // Each row on screen, both number cells: that line's thickness or point size, whichever kind was dragged.
-    void addRows(QList<DropSpot>& out, ToolbarBuilder& tb, const Hooks* h, const SizeValue& v) {
+    void addRows(QList<DropSpot>& out, DragWiring& tb, const Hooks* h, const SizeValue& v) {
       SelectionPanel* panel = h->selPanel();
       QTableWidget* table = panel ? panel->linesTable() : nullptr;
       const core::Lines& lines = h->canvas()->getLines();
@@ -99,7 +99,7 @@ namespace stencil::gui {
 
     // A number field other than the source shows the number it would take; `line` previews the selected
     // line beside it (the bar's), else it is a default for new lines (the toolbar's).
-    void addField(QList<DropSpot>& out, ToolbarBuilder& tb, QSpinBox* spin, SizeKind kind, const SizeValue& v,
+    void addField(QList<DropSpot>& out, DragWiring& tb, QSpinBox* spin, SizeKind kind, const SizeValue& v,
                   const QWidget* source, int line = -1) {
       const int px = support::clampSize(v.value, kind);
       if (!spin || !spin->isEnabled() || fieldOf(spin) == source) return;
@@ -121,7 +121,7 @@ namespace stencil::gui {
     }
   }  // namespace
 
-  void ToolbarBuilder::wireValueDrags() {
+  void DragWiring::wireValueDrags() {
     const auto field = [](QSpinBox* spin, SizeKind kind) {
       support::installSizeDrag(fieldOf(spin), [s = QPointer<QSpinBox>(spin), kind]() -> std::optional<SizeValue> {
         return s ? std::optional<SizeValue>(SizeValue{s->value(), kind}) : std::nullopt;

@@ -64,13 +64,13 @@ set(STENCIL_GUI_SOURCES
   src/app/toolbar/ToolbarBuilderStyle.cpp
   src/app/toolbar/ToolbarBuilderView.cpp
   src/app/toolbar/ToolbarBuilderArrange.cpp
-  src/app/drag/ToolbarBuilderDrags.cpp
-  src/app/drag/ToolbarBuilderPreviews.cpp
-  src/app/drag/ToolbarBuilderRestyle.cpp
-  src/app/drag/ToolbarBuilderSelects.cpp
+  src/app/drag/DragWiring.cpp
+  src/app/drag/DragWiringPreviews.cpp
+  src/app/drag/DragWiringRestyle.cpp
+  src/app/drag/DragWiringSelects.cpp
   src/app/drag/selectSpots.cpp
-  src/app/drag/ToolbarBuilderValueDrags.cpp
-  src/app/drag/ToolbarBuilderColorDrops.cpp
+  src/app/drag/DragWiringValueDrags.cpp
+  src/app/drag/DragWiringColorDrops.cpp
   src/app/drag/toolbarDrags.cpp
   src/app/drag/toolbarDragsZoom.cpp
   src/app/drag/zoomKeys.cpp

@@ -8,6 +8,7 @@
 #include <memory>
 #include <utility>
 
+#include "DragWiring.hpp"
 #include "toolbarLayout.hpp"
 
 class QAction;
@@ -21,13 +22,9 @@ class QToolButton;
 class QToolBar;
 class QWidget;
 
-namespace stencil::support { struct ColorArea; struct ColorSwatch; }
-
 namespace stencil::gui {
 
-  class CanvasScene;
   class CanvasWidget;
-  struct CanvasPreview;
   class DataExportController;
   class MainWindow;
   class Notifications;
@@ -81,7 +78,7 @@ namespace stencil::gui {
       std::function<void(QToolButton*, const QColor&)> updateColorSwatch;
       std::function<QString(bool say)> viewerRefusal;
     };
-    ToolbarBuilder(MainWindow& w, Hooks hooks) : w(w), hooks(std::move(hooks)) {}
+    ToolbarBuilder(MainWindow& w, Hooks hooks);
 
     void buildToolbar();
     // Call order preserves the addToolBar/addToolBarBreak row sequencing.
@@ -113,28 +110,8 @@ namespace stencil::gui {
     void wireStyleControls();
     void buildDrawViewToolbar();
     void buildImageInfoBar();
-    // What dragging an icon does (app/drag): only the chat, dialog, canvas and zoom icons drag.
-    void buildIconDrags();
-    // Its canvas icons, the Points and Lines boxes and the selectors' rows, each previewed over the canvas.
-    void buildPreviewDrags(const std::function<QToolButton*(QAction*)>& iconFor,
-                           const std::function<std::function<bool()>(QToolButton*)>& begin);
-    // The canvas as the line (`points` false) or point colour chip's drop: every line made to wear that colour.
-    support::ColorArea colorDropArea(bool points);
-    // The selectors' rows dragged out of their open lists onto the canvas and the selectors of their kind, and
-    // (once the selected-line bar stands) the closed selectors lifting their value (ToolbarBuilderSelects.cpp).
-    void wireSelectRowDrags();
-    void wireSelectDrags();
-    // The copy of the scene `make` builds, shown over the canvas while a drag hovers it.
-    CanvasPreview editPreview(std::function<std::shared_ptr<CanvasScene>(CanvasWidget&)> make);
-    // Thickness and point size dragged between the toolbar, the Lines table, the selected-line bar and the canvas
-    // (ToolbarBuilderValueDrags.cpp), and the colours the table's titles, the Blank, tint and bar swatches take,
-    // previewed (ToolbarBuilderColorDrops.cpp). Run once, after the selection panel and the bar stand.
-    void wireValueDrags();
-    void wireColorDrops();
-    // A Lines-table row's chip previewing a dragged colour: in the chip, and its line repainted on the canvas.
-    void previewRowColor(support::ColorSwatch& swatch, int row, bool points);
-    // The canvas as a drop making every line wear `color` (read as the drag starts) as its line or point colour.
-    support::ColorArea linesColorArea(bool points, std::function<QColor()> color);
+    // The toolbar's drags (app/drag/DragWiring.hpp), wired once the rows and the selection panel stand.
+    DragWiring& drags() { return dragWiring; }
 
     // A section's action button and the popover wiring (Alt-peek / dblclick / right-click) it shares with leading
     // widgets like Open Image (ToolbarBuilderSections.cpp).
@@ -154,6 +131,7 @@ namespace stencil::gui {
    private:
     MainWindow& w;
     Hooks hooks;
+    DragWiring dragWiring;
     QList<QPointer<QToolButton>> imageButtons;
   };
 

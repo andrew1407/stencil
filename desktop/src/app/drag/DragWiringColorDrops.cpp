@@ -1,5 +1,5 @@
 #include "MainWindow.hpp"
-#include "ToolbarBuilder.hpp"
+#include "DragWiring.hpp"
 #include "toolbarDrags.hpp"
 #include "CanvasWidget.hpp"
 #include "SelectionPanel.hpp"
@@ -18,7 +18,7 @@
 namespace stencil::gui {
 
   namespace {
-    using Hooks = ToolbarBuilder::Hooks;
+    using Hooks = DragWiring::Hooks;
     using LineEdit = std::function<void(core::Line&, const QString& css)>;
 
     void wearLine(core::Line& l, const QString& css) { wearLineColor(l, css.toStdString()); }
@@ -26,7 +26,7 @@ namespace stencil::gui {
     void wearFill(core::Line& l, const QString& css) { l.fillColor = css.toStdString(); }
 
     // The canvas copy with line `idx` (the selected one at -1) edited by `edit` in the colour `shown` holds.
-    CanvasPreview lineColorPreview(ToolbarBuilder& tb, std::shared_ptr<QColor> shown, int idx, LineEdit edit) {
+    CanvasPreview lineColorPreview(DragWiring& tb, std::shared_ptr<QColor> shown, int idx, LineEdit edit) {
       return tb.editPreview([shown, idx, edit](CanvasWidget& c) {
         std::shared_ptr<CanvasScene> copy = c.previewCopy();
         const int at = idx >= 0 ? idx : c.getSelectedLineIdx();
@@ -39,7 +39,7 @@ namespace stencil::gui {
     }
 
     // A toolbar swatch hovered: it shows the colour, and `make` the picture that colour makes.
-    void previewChip(ToolbarBuilder& tb, const Hooks* h, QToolButton* chip, std::function<QColor()> own,
+    void previewChip(DragWiring& tb, const Hooks* h, QToolButton* chip, std::function<QColor()> own,
                      std::function<void(CanvasScene&, const QColor&)> make) {
       auto shown = std::make_shared<QColor>();
       const CanvasPreview p = tb.editPreview([shown, make](CanvasWidget& c) {
@@ -58,7 +58,7 @@ namespace stencil::gui {
     }
   }  // namespace
 
-  void ToolbarBuilder::previewRowColor(support::ColorSwatch& swatch, int row, bool points) {
+  void DragWiring::previewRowColor(support::ColorSwatch& swatch, int row, bool points) {
     auto shown = std::make_shared<QColor>();
     const CanvasPreview p = lineColorPreview(*this, shown, row, points ? LineEdit(wearPoints) : LineEdit(wearLine));
     const Hooks* h = &hooks;
@@ -73,7 +73,7 @@ namespace stencil::gui {
     };
   }
 
-  void ToolbarBuilder::wireColorDrops() {
+  void DragWiring::wireColorDrops() {
     const Hooks* h = &hooks;
     // A blank page in the colour: the picture a Blank pick redraws, the lines kept on it.
     previewChip(*this, h, hooks.nameBar->blankColorBtn, [h] { return QColor(h->projectHost->docSource.blankColor); },

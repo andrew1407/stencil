@@ -13,7 +13,7 @@
 
 namespace stencil::gui {
 
-  using Hooks = ToolbarBuilder::Hooks;
+  using Hooks = DragWiring::Hooks;
 
   // A line with no style draws solid.
   bool restyles(const CanvasWidget* c, const std::string& style) {
@@ -74,7 +74,7 @@ namespace stencil::gui {
     return [p = QPointer<QComboBox>(c), v] { if (p && p->isEnabled()) p->setCurrentIndex(p->findData(v)); };
   }
 
-  QList<support::DropSpot> styleSpots(ToolbarBuilder& tb, const Hooks* h, const QString& v, const QWidget* source,
+  QList<support::DropSpot> styleSpots(DragWiring& tb, const Hooks* h, const QString& v, const QWidget* source,
                                       const QComboBox* own, const std::function<void()>& pick) {
     QList<support::DropSpot> out;
     QComboBox* tool = h->tools->lineStyle;
@@ -98,7 +98,7 @@ namespace stencil::gui {
     return out;
   }
 
-  QList<support::DropSpot> styleCanvasSpot(ToolbarBuilder& tb, const Hooks* h, const QString& v) {
+  QList<support::DropSpot> styleCanvasSpot(DragWiring& tb, const Hooks* h, const QString& v) {
     const std::string style = v.toStdString();
     if (!lineEditable(h) || h->canvas()->getLines().empty()) return {};
     const CanvasPreview all = tb.editPreview([style](CanvasWidget& c) { return styledCopy(c, style); });

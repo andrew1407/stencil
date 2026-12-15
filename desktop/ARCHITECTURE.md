@@ -538,16 +538,16 @@ classDiagram
   `SharedState`, an unlink clears it, and the row omits the key when empty. The CLI's
   `/desktopsync` reads it out of `projects.json` to offer the desktop's open files.
 - **Drags on the chrome.** The header mark (`app/logo/LogoDrag`), the theme switch (`ThemeLens`,
-  `app/theme/`) and the toolbar icons (`ToolbarBuilder::buildIconDrags`, `app/drag/`) are control
-  drags. A drop applies through the same appliers and actions a click uses, so an edit is one undo
+  `app/theme/`) and the toolbar icons (`DragWiring`, `app/drag/`, an object `ToolbarBuilder` owns with its own `Hooks`) are
+  control drags. A drop applies through the same appliers and actions a click uses, so an edit is one undo
   step; a drop elsewhere, or Escape, applies nothing. Over the canvas an image-changing icon previews its
-  edit (`app/drag/ToolbarBuilderPreviews.cpp`): rotate, flip, clear, undo, redo and the Points / Lines boxes
+  edit (`app/drag/DragWiringPreviews.cpp`): rotate, flip, clear, undo, redo and the Points / Lines boxes
   hand `CanvasWidget::previewEdit` an edited `CanvasScene::previewCopy`, painted in the scene's place, so no
   step, `changed()`, save or push sees it; fit eases the view to fit and `EditorView::glideToAnchor` back; a
   selector's row dragged out of its open list (`support/drag/listItemDrag`) previews through the list's own
   `setPreview` and picks on the drop, its ghost the row's own opaque face; a closed value selector lifts its
   value as a chip (`SearchComboBox::setLiftable`, its list opening on the click), and a row or a lifted value
-  lands on the canvas or a selector of its kind (`app/drag/ToolbarBuilderSelects.cpp` over `selectSpots`). `Settings.hoverPreview` (`support::hoverPreview`) gates only the rested hover. The logo drag previews the clean view, gives
+  lands on the canvas or a selector of its kind (`app/drag/DragWiringSelects.cpp` over `selectSpots`). `Settings.hoverPreview` (`support::hoverPreview`) gates only the rested hover. The logo drag previews the clean view, gives
   a line it lands on the toolbar's style (`LogoLineAims`) and resets a control to its default; the
   theme lens shows a photograph from `ThemePainter::otherThemeShot` and switches nothing; a dialog
   icon dropped away opens its dialog in a `support::DialogLanding`, and Copy image, Download, Share and Make a copy open the
@@ -618,7 +618,7 @@ classDiagram
   and on the canvas while hovered (`ColorSwatch::preview`); a `ColorZone` (the Lines table's titles) takes any colour.
 - **Value drag.** `installSizeDrag`, `installSizeDragCells` (`support/drag/sizeDrag`) — a thickness or point
   size from the toolbar's or the bar's fields or a Lines row's number cell, onto the spots its owners answer at the
-  start (`addSizeSpots`, `app/drag/ToolbarBuilderValueDrags.cpp`): the other fields, the row cells and titles
+  start (`addSizeSpots`, `app/drag/DragWiringValueDrags.cpp`): the other fields, the row cells and titles
   (each its own kind, clamped to `lineLimits`), the canvas (the source's kind). Colour and value drags share
   `support/drag/dropSpots`: spots lit at the start, the one hovered previews, leaving undoes it exactly.
 - **Press-drag pick.** `SearchComboBox::dragPick` (`support/menu/SearchComboPopup.cpp`) — the list

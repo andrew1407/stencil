@@ -1,5 +1,5 @@
 // MainWindow GUI e2e — a dragged colour previewing where it would land (support/drag/colorDrag over dropSpots,
-// app/drag/ToolbarBuilderColorDrops): a Lines-table chip shows it and the canvas its line repainted, a row chip
+// app/drag/DragWiringColorDrops): a Lines-table chip shows it and the canvas its line repainted, a row chip
 // recolours every line from the canvas, the table's titles take either kind of colour, and the Blank swatch shows
 // the page in it; leaving puts all back exactly and a drop is one step. STENCIL_DRAG_SHOTS names a folder for frames.
 #include "../../MainWindow.gui.hpp"

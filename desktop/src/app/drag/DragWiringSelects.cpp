@@ -1,5 +1,5 @@
 #include "MainWindow.hpp"
-#include "ToolbarBuilder.hpp"
+#include "DragWiring.hpp"
 #include "toolbarDrags.hpp"
 #include "CanvasWidget.hpp"
 #include "SearchCombo.hpp"
@@ -20,7 +20,7 @@
 namespace stencil::gui {
 
   namespace {
-    using Hooks = ToolbarBuilder::Hooks;
+    using Hooks = DragWiring::Hooks;
 
     // A row of a filter or compare list onto the canvas previews and picks as the list's own hover and click
     // do; onto its own selector, when the row differs, the same.
@@ -48,7 +48,7 @@ namespace stencil::gui {
     }
 
     // The closed selector lifts its current value as a chip of its label; an open list lifts nothing.
-    void liftSelector(ToolbarBuilder& tb, const Hooks* h, QComboBox* box, bool style) {
+    void liftSelector(DragWiring& tb, const Hooks* h, QComboBox* box, bool style) {
       auto* combo = static_cast<SearchComboBox*>(box);
       combo->setLiftable(true);
       const QPointer<SearchComboBox> c = combo;
@@ -70,7 +70,7 @@ namespace stencil::gui {
 
     // A Line style row onto the canvas: the toolbar and every line show it, leaving puts both back, and a drop
     // picks it as a click does and then restyles every line, one undo step; onto a style selector, as selectorSpot.
-    void wireToolbarStyleRows(ToolbarBuilder& tb, const Hooks* h) {
+    void wireToolbarStyleRows(DragWiring& tb, const Hooks* h) {
       auto* combo = static_cast<SearchComboBox*>(h->tools->lineStyle);
       const QPointer<SearchComboBox> c = combo;
       struct Shown {
@@ -117,7 +117,7 @@ namespace stencil::gui {
     }
 
     // The bar's Style rows: onto the canvas only while some line would change, the toolbar's style untouched.
-    void wireBarStyleRows(ToolbarBuilder& tb, const Hooks* h, SearchComboBox* combo) {
+    void wireBarStyleRows(DragWiring& tb, const Hooks* h, SearchComboBox* combo) {
       const QPointer<SearchComboBox> c = combo;
       support::ListItemDragHooks d;
       d.start = [c] { if (c) c->previewRow(-1); };
@@ -130,12 +130,12 @@ namespace stencil::gui {
     }
   }  // namespace
 
-  void ToolbarBuilder::wireSelectRowDrags() {
+  void DragWiring::wireSelectRowDrags() {
     for (QComboBox* box : {hooks.tools->imageFilter, hooks.tools->compareCombo}) wireItemDrag(&hooks, box);
     wireToolbarStyleRows(*this, &hooks);
   }
 
-  void ToolbarBuilder::wireSelectDrags() {
+  void DragWiring::wireSelectDrags() {
     SelectedLineBar* bar = hooks.selectedLineBar();
     auto* barStyle = bar ? static_cast<SearchComboBox*>(bar->styleField()) : nullptr;
     if (barStyle) wireBarStyleRows(*this, &hooks, barStyle);

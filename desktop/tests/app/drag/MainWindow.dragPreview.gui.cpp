@@ -1,4 +1,4 @@
-// MainWindow GUI e2e — Toolbar icons previewed over the canvas (app/drag/ToolbarBuilderPreviews): over the
+// MainWindow GUI e2e — Toolbar icons previewed over the canvas (app/drag/DragWiringPreviews): over the
 // canvas rotate, flip, clear, undo, redo and the Points / Lines boxes show their edit with no step, no change
 // signal and the document untouched; off it, on Escape, back on the icon or with the source gone it is gone,
 // and a drop there applies it once. STENCIL_DRAG_SHOTS names a folder for the before/preview/after frames.
