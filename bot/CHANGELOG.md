@@ -9,25 +9,18 @@ Shipped in Stencil 1.1.0.
 
 ### Added
 
-- `/pagefit [mode] [anchor]` with a menu of option buttons, an undo step like `/page`; `@fit` in
-  `/script` and the assistant's `pageFit` op set it without one, as the script contract asks.
+- `/pagefit [mode] [anchor]`, with a menu of option buttons. `@fit` in `/script` and the assistant's `pageFit` op set
+  it too.
 
 ### Changed
 
-- `/crop <spec> album` is `/crop <spec> landscape`.
-- The Docker image bundles the CLI 1.1.0, built without direct pairing (`-Dpair=false`): the bot drives the
-  CLI headless, so the WebRTC libraries are neither fetched nor linked.
-- Runs on .NET 11, with the Microsoft.Extensions 11 packages; the image builds on the .NET 11 SDK and runs on
-  its Alpine runtime.
-- Talks to the Telegram Bot API through its own client over the platform's `HttpClient`, in place of the
-  Telegram.Bot package: the same methods and replies, flood waits up to a minute retried, and the last page of
-  updates confirmed on shutdown so a restart never runs a command twice; a long poll left on a dead connection
-  is dropped after 45 s instead of holding replies for 100 s.
-- Keeps sessions in Redis through its own RESP2 client in place of StackExchange.Redis: one connection, redialled
-  after Redis restarts, each command under a 5 s timeout. `REDIS_URL` takes the `redis://` or `rediss://` URL
-  only; StackExchange's `host:port,option=value` configuration string is no longer read.
-- Exits with code 1 when a background loop crashes, and stops the loops and the update poll when a start-up
-  call to Telegram fails.
+- `/crop <spec> album` is now `/crop <spec> landscape`.
+- Runs on .NET 11. The Docker image bundles the CLI 1.1.0, built without pairing.
+- Its own Telegram Bot API client replaces the Telegram.Bot package. Flood waits are retried, updates are confirmed
+  on shutdown so a restart never runs a command twice, and a dead long poll is dropped after 45 s.
+- Its own Redis client replaces StackExchange.Redis, and redials after Redis restarts. `REDIS_URL` now takes only a
+  `redis://` or `rediss://` URL.
+- Exits with code 1 when a background loop crashes or a start-up call to Telegram fails.
 
 ## [1.0.0]
 

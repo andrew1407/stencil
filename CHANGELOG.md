@@ -30,40 +30,24 @@ through the same projects and live updates a server connection gives
 
 ### Across every app
 
-- **The about block.** `common/config/about.json` names the source repository and DichES, the
-  ecosystem of apps Stencil belongs to. The browser's and the desktop's Keyboard Shortcuts and
-  Controls Info windows, the Chrome extension's settings page, `stencil --version` and the VS Code
-  extension's **Stencil: About** show them beside the app's own version; pystencil, the MCP server,
-  the collaboration server and the bot have no about view.
-- **The pairing contract.** One frame format, one route table and one set of caps for a
-  serverless co-edit link, in `common/config/pair.json`, with the frame, signaling-code and
-  responder corpora in `common/fixtures/pair/` that every pairing surface walks.
-- **Page fit.** How the image maps onto its page (A3 and the rest) for every page readout — the
-  tooltips, the status bar, the coordinate table, line lengths and `f(x,y)`: `crop`, the default
-  and the old behaviour; `fitPortrait` / `fitLandscape`, stretched per axis onto that orientation;
-  `placePortrait` / `placeLandscape`, the aspect kept inside the page at one of nine anchors.
-  It is never an edit: a cm crop or a cm script length lands the same under every fit. In the
-  editors a picture opens cut to the page only under crop; every other fit shows all of it. The
-  `.stc` directives `@fit` / `@page-fit <mode> [anchor]` and `@page-anchor <anchor>` (kebab
-  words: `place-landscape bottom-center`), the assistant op `pageFit`, and the layout
-  JSON's `pageFit` / `pageAnchor` carry it between apps.
+- **Direct pairing.** The browser, the desktop and the CLI console host or join a serverless co-edit link. A guest
+  is a viewer or an editor, can follow the host's editor, and can share the host's assistant chat. One frame
+  format, route table and set of caps live in `common/config/pair.json`, with the corpora in
+  `common/fixtures/pair/`.
+- **Page fit.** How the image maps onto its page for every page readout:
+  - `crop`: the default and the old behaviour.
+  - `fitPortrait` / `fitLandscape`: stretched per axis onto that orientation.
+  - `placePortrait` / `placeLandscape`: the aspect kept inside the page at one of nine anchors.
+
+  It never edits the picture. It is carried by `@fit` / `@page-fit` / `@page-anchor` in `.stc`, the assistant op
+  `pageFit`, and the layout JSON's `pageFit` / `pageAnchor`.
+- **Album is now landscape** everywhere: the crop keyword, flags, parameters and the C ABI.
+- **The about block.** `common/config/about.json` names the source repository and the DichES ecosystem. It is shown
+  in the browser, the desktop app, the Chrome extension, `stencil --version` and VS Code's **Stencil: About**.
 
 ### Use cases
 
-- **One picture everywhere.** Every walkthrough (`usecases/docs/`) shows the same cartoon
-  Siamese, drawn in `usecases/capture-runner/config/siamese.svg`, with one layout over it: a yellow
-  line along its left ear and a dashed green line along its jaw. The README's editing clips draw
-  those two lines, select one and read a point's and a line's tooltip: the browser on the
-  landscape cat, the desktop on a portrait cut of it.
-- **Pairing.** The README shows pairing on the browser, the desktop and the CLI. The browser and
-  desktop walkthroughs add the Pairing window inviting another tab or window, and a guest's
-  picture in the shared chat.
-- **Page fit.** The browser, the desktop, the CLI's `/fit`, pystencil's `set_page_fit` and the
-  VS Code extension's `@fit` hover each get a shot.
-- **The rest of 1.1.0.** The top-menu editor, the fullscreen edge reveal, pictures and clips in
-  an assistant reply, drawing and reading tooltips with taps on a phone, the Chrome
-  extension's about line, and a ` ```stencil ` fence in Markdown coloured in VS Code and its preview.
-- **Terminal shots** are the terminal's text alone, with no window bar.
+- Every walkthrough uses one shared picture and layout. They add shots of pairing, page fit and the rest of 1.1.0.
 
 ## [1.0.0]
 
