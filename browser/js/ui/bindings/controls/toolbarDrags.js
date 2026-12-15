@@ -36,6 +36,13 @@ export const canvasActs = (app, bar) => [
 
 const toggled = (key) => (app) => PREVIEW.setting(key, !app[key])(app);
 
+// [id, its label (what drags), the canvas-drop options]: a drop clicks the box, hovering previews it toggled.
+export const canvasChecks = (app, bar) => CANVAS_CHECKS.map(([id, key]) => {
+  const box = bar.$(id);
+  return [id, box?.closest?.('label') ?? null,
+    { act: () => box.click(), preview: createDragPreview(app, toggled(key)), enabled: () => !box.disabled }];
+});
+
 // `bar` is the toolbar element, searched through its scoped `$`; `holds` the zoom buttons'
 // setupHoldZoom handles. Returns the ids that took a drag.
 export const wireToolbarDrags = (app, bar, holds = {}) => {
@@ -46,12 +53,9 @@ export const wireToolbarDrags = (app, bar, holds = {}) => {
   for (const [id, act, show] of canvasActs(app, bar)) {
     take(id, wireCanvasDrop(bar.$(id), { frame, act, preview: createDragPreview(app, show) }));
   }
-  for (const [id, key] of CANVAS_CHECKS) {
-    const box = bar.$(id);
-    const label = box?.closest?.('label') ?? null;
+  for (const [id, label, opts] of canvasChecks(app, bar)) {
     label?.addEventListener('selectstart', (e) => e.preventDefault());   // a drag off the label selects no text
-    take(id, label && wireCanvasDrop(label, { frame, act: () => box.click(),
-      preview: createDragPreview(app, toggled(key)), enabled: () => !box.disabled }));
+    take(id, label && wireCanvasDrop(label, { frame, ...opts }));
   }
   take('chat-btn', wireChatDrag(bar.$('chat-btn'), () => app.chat));
   wired.push(...wireModalDrags(bar));

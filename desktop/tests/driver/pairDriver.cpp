@@ -106,12 +106,14 @@ class MainWindowGuiTest {
 
   QJsonObject state() const {
     const PairController::State s = w.pairing->state();
-    QJsonArray shared;
+    QJsonArray shared, colors;
+    for (const auto& l : w.canvas->allLines()) colors.append(QString::fromStdString(l.color).toLower());
     if (auto* session = w.pairing->session(); session && session->store())
       for (const QString& id : session->store()->ids()) shared.append(id);
     return {{"role", s.role}, {"status", s.status}, {"peers", int(s.peers.size())},
             {"verification", s.verification}, {"shared", shared},
-            {"lines", int(w.canvas->allLines().size())}, {"image", w.canvas->hasImage()},
+            {"lines", int(w.canvas->allLines().size())}, {"colors", colors},
+            {"filter", w.canvas->getImageFilter()}, {"image", w.canvas->hasImage()},
             {"project", w.projectHost.activeProjectId},
             {"linked", net::ServerClient::isPairAddress(w.remote.session->getLink().address)}, {"access", s.access},
             {"endCode", s.status == QLatin1String("ended") ? s.endCode : QString()}};
