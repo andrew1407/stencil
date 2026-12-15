@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://github.com/andrew1407/stencil"><img src="https://raw.githubusercontent.com/andrew1407/stencil/v1.0.0/vscode-extension/icon.png" width="112" alt="Stencil"></a>
+  <a href="https://github.com/andrew1407/stencil"><img src="https://raw.githubusercontent.com/andrew1407/stencil/v1.1.0/vscode-extension/icon.png" width="112" alt="Stencil"></a>
 </p>
 <h1 align="center">Stencil — Telegram bot</h1>
 <p align="center">
@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/andrew1407/stencil/v1.0.0/bot/assets/description.jpg" width="640" alt="Stencil bot">
+  <img src="https://raw.githubusercontent.com/andrew1407/stencil/v1.1.0/bot/assets/description.jpg" width="640" alt="Stencil bot">
 </p>
 
 ## Quick start
@@ -37,7 +37,7 @@ The allowlist **fails closed**: with `STENCIL_BOT_ALLOWED_USERS` empty the bot a
 every command costs the operator a fetch, a CLI run or a model call.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/andrew1407/stencil/v1.0.0/usecases/docs/bot/img/photo-edit-menu.png" width="420" alt="A photo with the bot's edit buttons">
+  <img src="https://raw.githubusercontent.com/andrew1407/stencil/v1.1.0/usecases/docs/bot/img/photo-edit-menu.png" width="420" alt="A photo with the bot's edit buttons">
 </p>
 
 ## In the chat
@@ -76,7 +76,7 @@ flags are in the image under `/usr/share/licenses`; the build script is
 
 | Tag | |
 |---|---|
-| `1.0.1` | this release |
+| `1.1.0` | this release |
 | `latest` | the newest release |
 
 Every tag is built for **linux/amd64** and **linux/arm64**; `ffmpeg` is included for video frames.

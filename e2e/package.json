@@ -1,6 +1,6 @@
 {
   "name": "stencil-e2e",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "End-to-end smoke tests for Stencil: browser app + MV3 extension (Playwright) and the Go collaboration server (REST/WS/TCP), backed by docker-compose.",
   "type": "module",
   "private": true,

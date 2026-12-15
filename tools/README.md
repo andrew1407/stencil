@@ -239,8 +239,8 @@ An app's version is the one its own manifest declares (`package.json`, `Cargo.to
 root `CHANGELOG.md`. The tool holds to them the lockfiles, the badge row in the root `README.md`
 and the badge under each app README's title, and `--write` rewrites those. A changelog is written
 by hand: the newest heading of an app's own `CHANGELOG.md` and its row in the root one are
-reported when they lag, never rewritten. It prints a line per site out of step (`… is 1.0.0,
-cli/build.zig.zon says 1.1.0`, or `no … badge` for a site that is gone), then
+reported when they lag, never rewritten. It prints a line per site out of step (`… is 1.1.0,
+cli/build.zig.zon says 1.2.0`, or `no … badge` for a site that is gone), then
 `versions: N out of step`. `--get` is what the Docker Hub release job tags each image with.
 
 ## `notices/check.mjs` — does `THIRD_PARTY_NOTICES.md` name every shipped package?

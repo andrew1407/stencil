@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://github.com/andrew1407/stencil"><img src="https://raw.githubusercontent.com/andrew1407/stencil/v1.0.0/vscode-extension/icon.png" width="112" alt="Stencil"></a>
+  <a href="https://github.com/andrew1407/stencil"><img src="https://raw.githubusercontent.com/andrew1407/stencil/v1.1.0/vscode-extension/icon.png" width="112" alt="Stencil"></a>
 </p>
 <h1 align="center">Stencil — MCP server</h1>
 <p align="center">
@@ -86,7 +86,7 @@ flags are in the image under `/usr/share/licenses`; the build script is
 
 | Tag | |
 |---|---|
-| `1.0.1` | this release |
+| `1.1.0` | this release |
 | `latest` | the newest release |
 
 Every tag is built for **linux/amd64** and **linux/arm64**.

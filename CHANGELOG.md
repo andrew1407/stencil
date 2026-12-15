@@ -9,7 +9,7 @@ that did not keeps the number it had, so the two can differ from one release to 
 Every release below opens with the table of what each app was at, and each app keeps a
 changelog of its own beside its README — what that app added, changed and fixed.
 
-## [1.1.0]
+## [1.1.0](https://github.com/andrew1407/stencil/releases/tag/v1.1.0)
 
 Direct pairing: two Stencils co-edit with no collaboration server between them, over WebRTC,
 through the same projects and live updates a server connection gives
@@ -49,7 +49,7 @@ through the same projects and live updates a server connection gives
 
 - Every walkthrough uses one shared picture and layout. They add shots of pairing, page fit and the rest of 1.1.0.
 
-## [1.0.0]
+## [1.0.0](https://github.com/andrew1407/stencil/releases/tag/v1.0.0)
 
 The first release: one shared C++ logic core, the editors built on it, and the adapters
 around them.
@@ -115,5 +115,3 @@ What each app shipped is in its own changelog:
 - **[MCP server](mcp/CHANGELOG.md)** — a Rust Model Context Protocol server over stdio that wraps the CLI.
 - **[Collaboration server](server/CHANGELOG.md)** — a Go server that stores and shares projects.
 - **[Telegram bot](bot/CHANGELOG.md)** — a .NET bot that drives the CLI and the collaboration server from a chat.
-
-[1.0.0]: https://github.com/andrew1407/stencil/releases/tag/v1.0.0

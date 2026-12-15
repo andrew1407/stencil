@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://github.com/andrew1407/stencil"><img src="https://raw.githubusercontent.com/andrew1407/stencil/v1.0.0/vscode-extension/icon.png" width="112" alt="Stencil"></a>
+  <a href="https://github.com/andrew1407/stencil"><img src="https://raw.githubusercontent.com/andrew1407/stencil/v1.1.0/vscode-extension/icon.png" width="112" alt="Stencil"></a>
 </p>
 <h1 align="center">Stencil — CLI</h1>
 <p align="center">
@@ -12,7 +12,7 @@
   <a href="https://github.com/andrew1407/stencil/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue" alt="Apache-2.0"></a>
 </p>
 
-![Crop, filter, rotate and undo typed in the CLI console, then the result saved](https://raw.githubusercontent.com/andrew1407/stencil/v1.0.0/usecases/docs/cli/img/term-session.gif)
+![Crop, filter, rotate and undo typed in the CLI console, then the result saved](https://raw.githubusercontent.com/andrew1407/stencil/v1.1.0/usecases/docs/cli/img/term-session.gif)
 
 ## Quick start
 

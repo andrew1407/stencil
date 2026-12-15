@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://github.com/andrew1407/stencil"><img src="https://raw.githubusercontent.com/andrew1407/stencil/v1.0.0/vscode-extension/icon.png" width="112" alt="Stencil"></a>
+  <a href="https://github.com/andrew1407/stencil"><img src="https://raw.githubusercontent.com/andrew1407/stencil/v1.1.0/vscode-extension/icon.png" width="112" alt="Stencil"></a>
 </p>
 <h1 align="center">Stencil — browser editor</h1>
 <p align="center">
@@ -12,7 +12,7 @@
   <a href="https://github.com/andrew1407/stencil/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue" alt="Apache-2.0"></a>
 </p>
 
-![Two lines clicked in point by point, then a sepia filter, in the browser editor](https://raw.githubusercontent.com/andrew1407/stencil/v1.0.0/usecases/docs/browser/img/edit-draw.gif)
+![Two lines clicked in point by point, then a sepia filter, in the browser editor](https://raw.githubusercontent.com/andrew1407/stencil/v1.1.0/usecases/docs/browser/img/edit-draw.gif)
 
 ## Quick start
 
