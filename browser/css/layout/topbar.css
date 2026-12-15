@@ -71,7 +71,7 @@ html.color-dragging .color-drag-reveal { visibility: visible !important; }
 .controls { margin-bottom: 0; }
 /* The fold lives in animations/collapse.css. */
 
-/* The name's field opens behind a rule, the "?" first in it, then the name (desktop parity: ToolbarBuilderName.cpp). */
+/* The name's field opens behind a rule, the "?" first in it, then the name (desktop parity: NameGroupBuilder.cpp). */
 .project-name-field { border-left: 1px solid var(--border-main); padding-left: 12px; }
 /* The "?" chip's slot (js/ui/toolbar/toolbar.js reveals it): bare, with the field's gap inside its own width (the
    negative margin cancels the flex gap after it), so its whole room slides open and the name never jumps. */

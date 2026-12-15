@@ -1,7 +1,7 @@
 #include "MainWindow.hpp"
 #include "windowSheets.hpp"
 #include "ProjectTitleController.hpp"
-#include "ToolbarBuilder.hpp"
+#include "NameGroupBuilder.hpp"
 #include "theme.hpp"
 #include "../../support/motion/ShimmerOverlay.hpp"
 #include "tipContent.hpp"
@@ -66,7 +66,7 @@ namespace stencil::gui {
 
   // Project name field + inline-rename ✓/✗ (browser topbar): ✓ only for a changed, valid (non-
   // empty, ≤80, unique) name.
-  void ToolbarBuilder::buildProjectNameGroup(QToolBar* tbName) {
+  void NameGroupBuilder::buildProjectNameGroup(QToolBar* tbName) {
     // One container (browser .project-name-field): hover is its gap-free rect, so sweeping between
     // field and chips never replays the reveal.
     hooks.nameBar->group = new QWidget(&w);
@@ -139,7 +139,7 @@ namespace stencil::gui {
     wireNameField();
   }
 
-  void ToolbarBuilder::buildNameEditChips(QHBoxLayout* nameLay) {
+  void NameGroupBuilder::buildNameEditChips(QHBoxLayout* nameLay) {
     hooks.nameBar->accept = new QToolButton(hooks.nameBar->group);
     hooks.nameBar->accept->setToolButtonStyle(Qt::ToolButtonIconOnly);
     // Hover text and the keycap suffix are shared with the browser's toolbar.js (#project-name-
@@ -158,7 +158,7 @@ namespace stencil::gui {
     nameLay->addWidget(hooks.nameBar->cancel);
   }
 
-  void ToolbarBuilder::wireNameField() {
+  void NameGroupBuilder::wireNameField() {
     // textEdited fires only on user edits, so updateProjectTitle() never re-triggers validation.
     QObject::connect(hooks.nameBar->field, &QLineEdit::textEdited, &w,
                      [this](const QString&) { hooks.projectTitle()->refreshProjectNameButtons(); });
@@ -178,7 +178,7 @@ namespace stencil::gui {
 
   // The copy chip after 🎨 (browser #project-name-copy-btn): a click copies the name, a right-click
   // lists its stencil:// links (app/project/copy/ProjectCopyShare.cpp).
-  void ToolbarBuilder::buildNameCopyChip(QHBoxLayout* nameLay, const std::function<void(QToolButton*)>& sizeToRow) {
+  void NameGroupBuilder::buildNameCopyChip(QHBoxLayout* nameLay, const std::function<void(QToolButton*)>& sizeToRow) {
     QToolButton* chip = hooks.nameBar->copyBtn = new QToolButton(hooks.nameBar->group);
     chip->setToolButtonStyle(Qt::ToolButtonIconOnly);
     sizeToRow(chip);
@@ -196,7 +196,7 @@ namespace stencil::gui {
     });
     chip->installEventFilter(&w);
   }
-  void ToolbarBuilder::slideStatusHint(bool show) {
+  void NameGroupBuilder::slideStatusHint(bool show) {
     QWidget* slot = hooks.tools->statusHintSlot;
     QAction* room = hooks.tools->statusHintAction;
     if (!slot || !room) return;

@@ -84,7 +84,7 @@ namespace stencil::gui {
     hooks.tools->headerToolbar->addWidget(hooks.tools->logoBtn);
     buildControlsPill();
     hooks.tools->headerToolbar->addSeparator();
-    buildProjectNameGroup(hooks.tools->headerToolbar);
+    nameGroupBuilder.buildProjectNameGroup(hooks.tools->headerToolbar);
     // Created here, placed in its own bar below the toolbars (buildImageInfoBar; browser #image-info).
     hooks.tools->imageSizeInfo = new QLabel(&w);
     hooks.tools->imageSizeInfo->setObjectName(QStringLiteral("imageSizeInfo"));

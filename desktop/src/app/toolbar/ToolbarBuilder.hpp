@@ -9,6 +9,7 @@
 #include <utility>
 
 #include "DragWiring.hpp"
+#include "NameGroupBuilder.hpp"
 #include "toolbarLayout.hpp"
 
 class QAction;
@@ -96,14 +97,7 @@ namespace stencil::gui {
     QToolBar* toolRow() const;
     QWidget* makeToolSection(const QString& title, const QList<QAction*>& actions,
                              const QList<QWidget*>& extras = {}, const QList<QWidget*>& leading = {});
-    void buildProjectNameGroup(QToolBar* bar);
-    // The "?" comes or goes by its slot's width, the name beside it sliding (browser toolbar.js slideHint).
-    void slideStatusHint(bool show);
     void wireShareButtonMenu();
-    // The name group's ✓/✗ (hidden until edit mode) and the field's edit wiring (ToolbarBuilderName.cpp).
-    void buildNameEditChips(QHBoxLayout* nameLay);
-    void wireNameField();
-    void buildNameCopyChip(QHBoxLayout* nameLay, const std::function<void(QToolButton*)>& sizeToRow);
     void buildPageFormulaToolbar();
     void buildStyleToolbar();
     void wireStyleColorChips();   // its colour chips (pick, double-click reset, drag), then its sizes, style and filter
@@ -112,6 +106,8 @@ namespace stencil::gui {
     void buildImageInfoBar();
     // The toolbar's drags (app/drag/DragWiring.hpp), wired once the rows and the selection panel stand.
     DragWiring& drags() { return dragWiring; }
+    // The header's project-name group (NameGroupBuilder.hpp).
+    NameGroupBuilder& nameGroup() { return nameGroupBuilder; }
 
     // A section's action button and the popover wiring (Alt-peek / dblclick / right-click) it shares with leading
     // widgets like Open Image (ToolbarBuilderSections.cpp).
@@ -132,6 +128,7 @@ namespace stencil::gui {
     MainWindow& w;
     Hooks hooks;
     DragWiring dragWiring;
+    NameGroupBuilder nameGroupBuilder;
     QList<QPointer<QToolButton>> imageButtons;
   };
 

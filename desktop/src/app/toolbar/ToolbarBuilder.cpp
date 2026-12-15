@@ -66,7 +66,9 @@ namespace stencil::gui {
   }  // namespace
 
   ToolbarBuilder::ToolbarBuilder(MainWindow& w, Hooks hooks)
-      : w(w), hooks(std::move(hooks)), dragWiring(w, dragHooks(this->hooks)) {}
+      : w(w), hooks(std::move(hooks)), dragWiring(w, dragHooks(this->hooks)),
+        nameGroupBuilder(w, {this->hooks.acts, this->hooks.nameBar, this->hooks.projectHost, this->hooks.tools,
+                             this->hooks.projectTitle}) {}
 
   // One wrapping run in the browser's order (toolbar.js); the sub-builders append to the same row
   // and must run in this order.

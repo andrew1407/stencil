@@ -59,7 +59,7 @@ set(STENCIL_GUI_SOURCES
   src/app/toolbar/ToolbarBuilderHeader.cpp
   src/app/toolbar/ToolbarBuilderRows.cpp
   src/app/toolbar/ToolbarBuilderSections.cpp
-  src/app/toolbar/ToolbarBuilderName.cpp
+  src/app/toolbar/NameGroupBuilder.cpp
   src/app/toolbar/ToolbarBuilderPage.cpp
   src/app/toolbar/ToolbarBuilderStyle.cpp
   src/app/toolbar/ToolbarBuilderView.cpp

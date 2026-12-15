@@ -202,7 +202,7 @@ namespace stencil::gui {
     }
     if (!hooks.tools->statusHintAction) return;
     const bool live = (hooks.canvas() && hooks.canvas()->hasImage()) || hooks.projectHost->incognito;
-    hooks.toolbarBuilder->slideStatusHint(live && !*hooks.toolbarsShown);   // its slot slides, the name gliding aside
+    hooks.toolbarBuilder->nameGroup().slideStatusHint(live && !*hooks.toolbarsShown);   // its slot slides, the name gliding aside
   }
 
   // Drawing with lines or points hidden puts down something that does not show: both come back,
