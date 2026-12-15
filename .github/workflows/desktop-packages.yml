@@ -79,6 +79,11 @@ jobs:
           modules: qtimageformats qtmultimedia  # qtmultimedia backs the --src video-frame grab
           cache: true
 
+      # Qt 6.12.1's libQt6Multimedia links libva.so.2, which the arm64 runner image does not carry.
+      - name: Install libva (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libva2
+
       # The app is ~320 translation units (262 desktop + the core) and Qt is the only
       # thing cached between runs, so every push recompiled all of it. The cache is
       # restored by prefix — a new commit starts from the previous build's objects and
