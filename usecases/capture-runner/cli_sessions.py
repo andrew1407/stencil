@@ -116,8 +116,7 @@ class Session:
 
   def keep_rows(self, fit: str) -> list:
     rows = self.term.rows
-    empty = ["".join(c.ch for c in self.term.grid[r]).strip() == "" if r < len(self.term.grid) else True
-             for r in range(rows)]
+    empty = ["".join(c.ch for c in self.term.grid[r]).strip() == "" if r < len(self.term.grid) else True for r in range(rows)]
     if fit == "rows":   # the output and the prompt under it, no blank screen below
       last = max([r for r in range(rows) if not empty[r]] or [0])
       return list(range(last + 1))
@@ -156,9 +155,10 @@ class Session:
       json.dump(dict(frames=film["frames"], end=time.time()), dst)
 
   def close(self) -> None:
+    for group in {os.tcgetpgrp(self.fd), self.pid}:   # the foreground job too: a console deaf to the hangup outlived its shell
+      try: os.killpg(group, signal.SIGKILL)
+      except ProcessLookupError: pass
     os.close(self.fd)
-    try: os.kill(self.pid, signal.SIGHUP)
-    except ProcessLookupError: pass
     os.waitpid(self.pid, 0)
 
 

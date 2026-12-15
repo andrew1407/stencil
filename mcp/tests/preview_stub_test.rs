@@ -21,15 +21,14 @@ case " $* " in
 esac
 "#;
 
-/// The stub, written once for every test here; its directory lives as long as the binary.
-static CLI: LazyLock<(stencil_mcp::temp::TempDir, PathBuf)> = LazyLock::new(|| {
+/// The stub, written once for every test here, in Cargo's per-target scratch dir: a static never drops.
+static CLI: LazyLock<PathBuf> = LazyLock::new(|| {
     use std::os::unix::fs::PermissionsExt;
-    let dir = stencil_mcp::temp::tempdir().unwrap();
-    let path = dir.path().join("stencil-stub");
+    let path = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("preview-stencil-stub");
     std::fs::write(&path, STUB).expect("write the stub");
     std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).expect("chmod +x");
     std::env::set_var("STENCIL_CLI", &path);
-    (dir, path)
+    path
 });
 
 fn rooted(dir: &Path) -> Harness {

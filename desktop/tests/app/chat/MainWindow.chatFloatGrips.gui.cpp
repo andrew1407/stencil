@@ -43,7 +43,6 @@ class MainWindowGuiTest : public QObject {
     win.resize(1400, 900);
     QVERIFY(shown(win));
     dress(win, word.toLatin1().constData());
-    QTest::qWait(word.isEmpty() ? 0 : 1500);
     auto* chat = win.findChild<QAction*>("actChat");
     QVERIFY(chat);
     chat->setChecked(true);

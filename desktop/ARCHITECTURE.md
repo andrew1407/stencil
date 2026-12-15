@@ -742,7 +742,10 @@ in-flight layout push and then for the co-edit result, each up to `RESULT_CLOSE_
 ## Tests
 
 `cmake/StencilTests.cmake` defines `stencil_headless_test()`, which registers every suite offscreen
-with an isolated `STENCIL_STATE_DIR` per test, so nothing touches the developer's app state.
+with an isolated `STENCIL_STATE_DIR` and a short numbered `TMPDIR` under the build dir per test, and labels
+each `headless`, or `gui` and its area. `tests/testIsolation.cpp`, linked into every test binary, makes that
+`TMPDIR` and sends a default `QSettings` into the state dir as INI, so nothing touches the developer's
+app state, preferences or shared temp dir, and every GUI suite empties its state dir before its first case.
 Headless suites are one per concern, each reporting its own failures. The GUI suites are
 `MainWindow.<area>.gui.cpp`, one QtTest binary per folder over `stencil_gui_objs`, each file's class
 registered with `STENCIL_GUI_SUITE` and run in its own process by ctest, driving the real

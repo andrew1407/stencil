@@ -19,7 +19,7 @@ fn install_stub() {
     static STUB: OnceLock<PathBuf> = OnceLock::new();
     STUB.get_or_init(|| {
         use std::os::unix::fs::PermissionsExt;
-        let path = stencil_mcp::temp::tempdir().unwrap().keep().join("stencil-stub");
+        let path = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("wire-session-stencil-stub");
         let script = "#!/bin/sh\npwd > spawned-in.txt\n\
                       echo 'wrote a.png (2x2)' >&2\necho 'wrote b.png (3x3)' >&2\n";
         std::fs::write(&path, script).expect("write the stub");

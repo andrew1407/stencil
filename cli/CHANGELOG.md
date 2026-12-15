@@ -90,6 +90,8 @@ Shipped in Stencil 1.1.0.
   `{w,h}` every app writes cropped it to 1x1 px. Both spellings read now, canonical winning.
 - A project opened by its id — `/fetch <id>`, a launch link, or a pairing guest following its host — is
   named as its server or host names it, in the status header and the `fetched` line, not by its id.
+- The console ends when its terminal is closed under it, instead of hanging forever in the hang-up
+  handler of a debug build while it hands the terminal back.
 
 ## [1.0.0]
 

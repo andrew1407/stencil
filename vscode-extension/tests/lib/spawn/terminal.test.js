@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -198,10 +198,11 @@ test('a path with a line break or a control character is refused, in every shell
 
 for (const shell of ['/bin/bash', '/bin/zsh', '/usr/bin/fish', '/opt/homebrew/bin/fish', '/usr/local/bin/pwsh']) {
   test(`${shell} gets the hostile name back as one argument and runs nothing`,
-    { skip: process.platform === 'win32' || !existsSync(shell) ? `${shell} not installed` : false }, async () => {
+    { skip: process.platform === 'win32' || !existsSync(shell) ? `${shell} not installed` : false }, async (t) => {
       await withLib(shell, ({ shellQuote, terminal }) => {
         const kind = shellQuote.shellKind(shell);
         const cwd = mkdtempSync(join(tmpdir(), 'stencil-quote-'));
+        t.after(() => rmSync(cwd, { recursive: true, force: true }));
         const flag = kind === 'powershell' ? ['-NoProfile', '-Command'] : ['-c'];
         const echoed = spawnSync(shell, [...flag, terminal.commandLine('printf', ['%s', HOSTILE], kind)],
           { encoding: 'utf8', cwd });

@@ -110,9 +110,8 @@ platform the suites run on.
 - **An incremental build shows warnings only for recompiled units.** To list the tree's warnings,
   configure a fresh build dir in the scratchpad and compile it once.
 - **GUI flakes**: a single failing GUI case under load proves nothing — re-run it alone on a quiet
-  machine, and `rm -rf desktop/build/test-state` first (persisted settings decide some
-  animations). Some cases are order-dependent: re-run the pair, not the one. A green run can be a
-  lucky persisted state; re-check by name, twice.
+  machine. Every GUI suite empties its state dir before its first case, so no run inherits the
+  last one's settings. Some cases are order-dependent: re-run the pair, not the one.
 - **A headless suite must end `return failures ? 1 : 0;`** (`grep -L 'return failures'` over
   `tests/**/*.headless.cpp` lists offenders) — a bare `return 0` hides its FAILs
   from ctest.

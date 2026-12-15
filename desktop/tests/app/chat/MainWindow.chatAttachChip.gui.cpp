@@ -44,18 +44,18 @@ class MainWindowGuiTest : public QObject {
     win.resize(1400, 900);
     QVERIFY(shown(win));
     dress(win, word.toLatin1().constData());
-    QTest::qWait(word.isEmpty() ? 0 : 2000);
     auto* chat = win.findChild<QAction*>("actChat");
     QVERIFY(chat);
     chat->setChecked(true);
-    QTest::qWait(600);
     auto* dock = win.findChild<stencil::gui::ChatDock*>();
     QVERIFY(dock);
+    QTRY_VERIFY(dock->isVisible());
     dock->addAttachmentImage(picture());
-    QTest::qWait(400);
     QFrame* chip = nullptr;
-    for (QFrame* f : dock->findChildren<QFrame*>("chatAttachChip")) if (f->isVisible()) chip = f;
-    QVERIFY(chip);
+    QTRY_VERIFY([&] {
+      for (QFrame* f : dock->findChildren<QFrame*>("chatAttachChip")) if (f->isVisible()) chip = f;
+      return chip != nullptr;
+    }());
     auto* thumb = chip->findChild<QLabel*>("chatAttachThumb");
     QVERIFY(thumb);
     QCOMPARE(thumb->size(), QSize(22, 22));
@@ -66,10 +66,11 @@ class MainWindowGuiTest : public QObject {
     keepForCompare(win.grab(QRect(at, chip->size() + QSize(20, 20))).toImage(), QStringLiteral("chip_%1.png").arg(word.isEmpty() ? "plain" : word));
     QEnterEvent in(QPointF(5, 5), QPointF(5, 5), thumb->mapToGlobal(QPointF(5, 5)));
     QCoreApplication::sendEvent(thumb, &in);
-    QTest::qWait(700);
     QWidget* preview = nullptr;
-    for (QWidget* w : QApplication::topLevelWidgets()) if (w->objectName() == QLatin1String("chatThumbPreview") && w->isVisible()) preview = w;
-    QVERIFY(preview);
+    QTRY_VERIFY([&] {
+      for (QWidget* w : QApplication::topLevelWidgets()) if (w->objectName() == QLatin1String("chatThumbPreview") && w->isVisible()) preview = w;
+      return preview != nullptr;
+    }());
     const QRect r(thumb->mapToGlobal(QPoint(0, 0)), thumb->size());
     QCOMPARE(preview->geometry().bottom() + 1 + 10, r.top());   // 10px over it
     QCOMPARE(preview->x(), std::max(r.left(), win.mapToGlobal(QPoint(8, 0)).x()));

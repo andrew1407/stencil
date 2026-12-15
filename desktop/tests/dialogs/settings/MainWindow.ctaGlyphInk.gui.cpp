@@ -44,9 +44,12 @@ class MainWindowGuiTest : public QObject {
         win.applySettings(s, /*persist=*/false);
         QString why;
         bool looked = false;
-        QTimer::singleShot(900, &win, [&] {
+        QTimer poll;   // the dialog runs its own loop: look as soon as it stands
+        poll.setInterval(20);
+        QObject::connect(&poll, &QTimer::timeout, &win, [&] {
           for (QWidget* top : QApplication::topLevelWidgets()) {
             if (!top->isVisible() || !top->inherits("stencil::gui::SettingsDialog")) continue;
+            poll.stop();
             for (QPushButton* b : top->findChildren<QPushButton*>()) {
               if (b->text() != QLatin1String("Reset All") || sp::skinTraits().hasNeonGlyphs) continue;
               looked = true;
@@ -57,6 +60,7 @@ class MainWindowGuiTest : public QObject {
             static_cast<QDialog*>(top)->reject();
           }
         });
+        poll.start();
         win.acts.settings->trigger();
         QVERIFY2(looked, qPrintable(QStringLiteral("skin %1: no Reset All").arg(int(skin))));
         QVERIFY2(why.isEmpty(), qPrintable(QStringLiteral("skin %1, accent %2: %3").arg(int(skin)).arg(accent, why)));

@@ -46,8 +46,10 @@ namespace stencil::guitest {
   // A skin's word typed into the window and its dressing given time to land; "" keeps the plain look.
   inline void dress(MainWindow& win, const char* word) {
     if (!*word) return;
+    const stencil::support::Skin before = stencil::support::skin();
     type(win, QString::fromLatin1(word));
-    QTest::qWait(400);
+    QVERIFY2(QTest::qWaitFor([before] { return stencil::support::skin() != before; }, 3000), word);
+    QTest::qWait(30);   // the restyle's queued polish lands
   }
 
   // Kept in STENCIL_COMPARE_DIR, when set, for a side-by-side look at the browser's.

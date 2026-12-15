@@ -97,11 +97,14 @@ class MainWindowGuiTest : public QObject {
       if (!row) return;
       previewed = row->property("accentKey").toString();
       onto(win, row);
-      QTest::qWait(rested ? 280 + 900 : 30);   // the rested-intent delay, then the swap and its wake
+      if (rested)   // the rested-intent delay, then the swap and its wake
+        (void)QTest::qWaitFor([&] { return win.settings.accentColor == previewed && swapsDone(win); }, 4000);
+      else
+        QTest::qWait(30);
       heldPreview = !rested || win.settings.accentColor == previewed;
       hidesHeld = blinks.hides;
       altKey(QEvent::KeyRelease);   // over the row: it is the pick, and the pointer is still inside
-      QTest::qWait(600);
+      (void)QTest::qWaitFor([&] { return row->property("currentAccent").toBool() && swapsDone(win); }, 3000);
       keptOpen = win.parts.popover.state.active && win.parts.popover.state.active->isVisible() && win.settings.accentColor == previewed;
       marked = row->property("currentAccent").toBool();   // the ✓ moved onto the pick
       hidesPicked = blinks.hides;
@@ -152,7 +155,8 @@ class MainWindowGuiTest : public QObject {
       if (!row) return;
       ran = true;
       onto(win, row);
-      QTest::qWait(280 + 900);
+      const QString preview = row->property("accentKey").toString();
+      (void)QTest::qWaitFor([&] { return win.settings.accentColor == preview && swapsDone(win); }, 4000);
       QDialog* box = win.parts.popover.state.active.data();
       // The popover's own margin, level with the row: inside it, on no colour.
       const QPoint padding = box->mapToGlobal(QPoint(2, row->geometry().center().y()));
@@ -160,7 +164,8 @@ class MainWindowGuiTest : public QObject {
       QEvent leave(QEvent::Leave);
       QApplication::sendEvent(row, &leave);
       altKey(QEvent::KeyRelease);
-      QTest::qWait(600);
+      if (outside) (void)QTest::qWaitFor([&] { return !win.parts.popover.state.active; }, 600);
+      else QTest::qWait(600);   // a linger: nothing may close it in this time
       lingered = win.parts.popover.state.active == box && box->isVisible();   // a close hides it at once
       QCursor::setPos(centreOf(win.canvas));
     });

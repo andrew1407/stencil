@@ -100,4 +100,9 @@ namespace stencil::guitest {
     stencil::support::setMotionMode(mode);
   }
 
+
+  // The accent's swap and its wake are over: no ThemeSwapOverlay is left on the window.
+  inline bool swapsDone(MainWindow& win) {
+    return win.findChildren<QWidget*>(QString::fromLatin1(ThemeSwapOverlay::OBJECT_NAME)).isEmpty();
+  }
 }  // namespace stencil::guitest

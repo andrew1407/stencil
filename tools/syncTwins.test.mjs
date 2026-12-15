@@ -3,7 +3,7 @@
 //   node --test tools/syncTwins.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -143,8 +143,9 @@ test('a port keeps its header and its own import spellings; the body follows the
   assert.deepEqual(regeneratePort('import { b } from \'./b.js\';\n', copy).missing, ['./b.js']);
 });
 
-test('sync brings every kind of row back in step, and --check sees it first', async () => {
+test('sync brings every kind of row back in step, and --check sees it first', async (t) => {
   const root = mkdtempSync(path.join(tmpdir(), 'syncTwins-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
   const put = (p, t) => { mkdirSync(path.dirname(path.join(root, p)), { recursive: true }); writeFileSync(path.join(root, p), t); };
   put('a/c.json', '{"k":1}\n'); put('b/c.json', '{"k":0}\n');
   put('a/p.json', '{"x":"1","y":"2"}\n'); put('b/p.json', '{}\n');
@@ -164,8 +165,9 @@ test('sync brings every kind of row back in step, and --check sees it first', as
   assert.match(readFileSync(path.join(root, 'b/f.js'), 'utf8'), /^\/\/ mine\n[\s\S]*return 2;[\s\S]*export const g = 0;\n$/);
 });
 
-test('the PostToolUse note names a drifted original, a hand-edited copy, and stays quiet otherwise', async () => {
+test('the PostToolUse note names a drifted original, a hand-edited copy, and stays quiet otherwise', async (t) => {
   const root = mkdtempSync(path.join(tmpdir(), 'syncTwinsHook-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
   const put = (p, t) => { mkdirSync(path.dirname(path.join(root, p)), { recursive: true }); writeFileSync(path.join(root, p), t); };
   put('tools/twins.json', JSON.stringify({ copies: [{ from: 'a/c.json', to: 'b/c.json' }], picks: [], trees: [], ports: [], functions: [] }));
   put('a/c.json', '1\n'); put('b/c.json', '1\n'); put('a/other.js', '');

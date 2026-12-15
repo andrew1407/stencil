@@ -19,13 +19,12 @@ class MainWindowGuiTest : public QObject {
     win.acts.chat->setChecked(true);
     if (!QTest::qWaitFor([&win] { return win.chatDock->isVisible(); }, 2000)) return false;
     win.parts.chatDockHost.dockChatTo(area);
-    QTest::qWait(400);
+    if (!QTest::qWaitFor([&win, area] { return win.dockWidgetArea(win.chatDock) == area && win.chatDock->isVisible(); }, 2000)) return false;
     const QPoint mid = win.mapToGlobal(QPoint(win.width() / 2, win.height() / 2));
     QCursor::setPos(mid);
     if (QCursor::pos() != mid) return false;
     win.parts.fullscreen.toggleFullscreenKind(/*inWindow=*/true);
-    QTest::qWait(300);
-    return win.parts.fullscreen.state.active;
+    return QTest::qWaitFor([&win] { return bool(win.parts.fullscreen.state.active); }, 2000);
   }
   static void pointAt(MainWindow& win, QPoint at) {
     QCursor::setPos(win.mapToGlobal(at));

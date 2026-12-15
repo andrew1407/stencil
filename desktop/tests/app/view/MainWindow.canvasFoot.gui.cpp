@@ -49,17 +49,16 @@ class MainWindowGuiTest : public QObject {
       dress(win, word);
       if (win.canvas->hasImage()) win.canvas->clearImage();
       win.refreshActions();
-      QTest::qWait(150);
       const QString skin = QString::fromLatin1(*word ? word : "plain");
-      QVERIFY2(!win.status->isVisible(), qPrintable(skin + ": the read-out stands on an empty editor"));
-      QVERIFY2(win.tools.dropHint->isVisible(), qPrintable(skin + ": an empty editor shows no hint"));
+      QTRY_VERIFY2(!win.status->isVisible(), qPrintable(skin + ": the read-out stands on an empty editor"));
+      QTRY_VERIFY2(win.tools.dropHint->isVisible(), qPrintable(skin + ": an empty editor shows no hint"));
 
       win.openPathFromOS(guiTestImage());
       QTRY_VERIFY(win.canvas->hasImage());
-      QTest::qWait(200);
-      QVERIFY2(win.status->isVisible(), qPrintable(skin + ": a picture open hides the read-out"));
-      QVERIFY2(!win.tools.dropHint->isVisible(), qPrintable(skin + ": the hint stays beside a picture"));
-      QCOMPARE(win.status->text(), QString::fromUtf8(OUTSIDE));
+      QTRY_VERIFY2(win.status->isVisible(), qPrintable(skin + ": a picture open hides the read-out"));
+      QTRY_VERIFY2(!win.tools.dropHint->isVisible(), qPrintable(skin + ": the hint stays beside a picture"));
+      QTRY_COMPARE(win.status->text(), QString::fromUtf8(OUTSIDE));
+      QCoreApplication::sendPostedEvents(nullptr, QEvent::LayoutRequest);
       const int tall = win.status->height();
       const int canvasTall = win.scroll->height();
       QVERIFY(hoverAt(win, QPoint(win.canvas->width() / 2, win.canvas->height() / 2)).contains(QLatin1String("Pixel (")));
@@ -70,8 +69,7 @@ class MainWindowGuiTest : public QObject {
       QCOMPARE(win.scroll->height(), canvasTall);
       win.projectHost.flows.resetToBlankEditor();
       QTRY_VERIFY(!win.canvas->hasImage());
-      QTest::qWait(150);
-      QVERIFY2(!win.status->isVisible() && win.status->text().isEmpty(), qPrintable(skin + ": the read-out outlives its picture"));
+      QTRY_VERIFY2(!win.status->isVisible() && win.status->text().isEmpty(), qPrintable(skin + ": the read-out outlives its picture"));
     }
   }
 
@@ -89,13 +87,15 @@ class MainWindowGuiTest : public QObject {
         dress(win, word);
         if (win.canvas->hasImage()) win.canvas->clearImage();
         win.updateImageSizeInfo();
-        QTest::qWait(150);
+        QTRY_VERIFY(win.tools.dropHint->isVisible());
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::LayoutRequest);
         const QImage hint = win.tools.dropHint->grab().toImage();
         if (qEnvironmentVariableIsSet("STENCIL_COMPARE_DIR"))
           hint.save(qEnvironmentVariable("STENCIL_COMPARE_DIR") + QStringLiteral("/hint-%1-%2.png").arg(QLatin1String(*word ? word : "plain"), QLatin1String(face)));
         win.openPathFromOS(guiTestImage());
         QTRY_VERIFY(win.canvas->hasImage());
-        QTest::qWait(200);
+        QTRY_VERIFY(win.status->isVisible());
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::LayoutRequest);
         const QImage readout = win.status->grab().toImage();
         const QString where = QStringLiteral("%1 %2").arg(QLatin1String(*word ? word : "plain"), QLatin1String(face));
         const auto at = [](const QImage& img, int x, int y) {
@@ -186,13 +186,12 @@ class MainWindowGuiTest : public QObject {
       QAction* fs = actionByText(&win, "Full Screen");
       QVERIFY(fs);
       fs->trigger();
-      QTest::qWait(150);
+      QTRY_VERIFY(!win.tools.canvasFoot->isVisible());
       const QString skin = QString::fromLatin1(*word ? word : "plain");
       hoverAt(win, QPoint(win.canvas->width() / 2, win.canvas->height() / 2));
       QVERIFY2(!win.status->isVisible() && !win.tools.canvasFoot->isVisible(), qPrintable(skin + ": the read-out shows in fullscreen"));
       fs->trigger();
-      QTest::qWait(150);
-      QVERIFY2(win.status->isVisible(), qPrintable(skin + ": the read-out stays gone after fullscreen"));
+      QTRY_VERIFY2(win.status->isVisible(), qPrintable(skin + ": the read-out stays gone after fullscreen"));
       cleanup();
     }
   }

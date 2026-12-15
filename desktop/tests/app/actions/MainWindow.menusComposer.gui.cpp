@@ -146,6 +146,7 @@ class MainWindowGuiTest : public QObject {
       QVERIFY2(glyph == 14 || glyph == 13, qPrintable(at));
       QVERIFY2(words == 35, qPrintable(at));
       menu->hide();
+      win.canvas->setFocus();   // the chat's box would take the word that sheds the skin
       if (*skin) dress(win, skin);
     }
   }

@@ -37,6 +37,7 @@
 #include "iconMotion.hpp"
 #include "menuIconColumn.hpp"
 #include "iconInline.hpp"
+#include <QDir>
 #include <QStyleFactory>
 #include "modalReveal.hpp"
 #include "SettingsDialog.hpp"
@@ -165,14 +166,15 @@ namespace stencil::guitest {
   // from ending the shared QApplication with it.
   inline void prepareGuiTestCase() {
     qApp->setQuitOnLastWindowClosed(false);
-    // Defaults written and no skin left on before any case runs, or two runs of the binary differ.
+    // Beside this test's own state: ctest runs the areas side by side, and a picture another area
+    // rewrites at boot would reach this one's decode half-written.
+    QDir own(stencil::gui::fileStore::stateDir());
+    // Emptied, then defaults written and no skin left on, or two runs of the binary differ.
+    QVERIFY(own.removeRecursively() && own.mkpath(QStringLiteral(".")));
     stencil::gui::fileStore::saveSettings(stencil::gui::fileStore::loadSettings());
     stencil::gui::fileStore::saveSkin({});
     QImage img(240, 160, QImage::Format_RGB32);
     img.fill(Qt::white);
-    // Beside this test's own state: ctest runs the areas side by side, and a picture another area
-    // rewrites at boot would reach this one's decode half-written.
-    const QDir own(stencil::gui::fileStore::stateDir());
     guiTestImage() = own.filePath(QStringLiteral("stencil_e2e_input.png"));
     QVERIFY(img.save(guiTestImage(), "PNG"));
   }

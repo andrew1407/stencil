@@ -99,7 +99,8 @@ class MainWindowGuiTest : public QObject {
         const QPoint at = start + QPoint(5 * k, 3 * k);
         QMouseEvent move(QEvent::MouseMove, QPointF(at), QPointF(canvas->mapToGlobal(at)), Qt::NoButton, Qt::NoButton, key);
         QApplication::sendEvent(canvas, &move);
-        QTest::qWait(k == 0 ? 400 : 40);
+        if (k == 0) (void)QTest::qWaitFor([tip] { return tip->isVisible(); }, 2000);
+        else QTest::qWait(40);
         QVERIFY2(tip->isVisible(), qPrintable(QStringLiteral("%1: the tip left at move %2").arg(mode).arg(k)));
         seen << tip->shownTable().rows.value(0).value(1);
       }

@@ -76,7 +76,6 @@ there rather than trusting a copy. The pattern must carry the wildcard: `-R 'mai
 
 ```
 cd desktop
-rm -rf build/test-state        # a persisted-state trap fails chatBubbleTailRendersFlushNoGap
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 nice -n 10 cmake --build build -j 4
 nice -n 10 ctest --test-dir build -j 2 -E 'mainwindow_.*_gui' --output-on-failure  # the headless half

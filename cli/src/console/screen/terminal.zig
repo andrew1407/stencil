@@ -57,7 +57,8 @@ pub fn restoreTerminal() void {
         paste_fd = -1;
     }
     if (raw_fd >= 0) {
-        std.posix.tcsetattr(raw_fd, .FLUSH, raw_orig) catch {};
+        // The bare call: std.posix's wrapper panics or dumps a trace on a gone tty, deadlocking a signal handler.
+        _ = std.posix.system.tcsetattr(raw_fd, .FLUSH, &raw_orig);
         raw_fd = -1;
     }
 }
@@ -138,6 +139,15 @@ test "restoreTerminal: every mode still held goes back once, in one pass, then n
     releaseScreen(); // the owner restored it itself
     restoreTerminal();
     try testing.expect(std.c.read(out[0], &buf, buf.len) <= 0);
+}
+
+test "restoreTerminal: a tty gone from under it is handed back silently" {
+    const gone = try std.Io.Threaded.pipe2(.{});
+    _ = std.c.close(gone[0]);
+    _ = std.c.close(gone[1]);
+    holdRaw(gone[0], std.mem.zeroes(std.posix.termios));
+    restoreTerminal();
+    try testing.expectEqual(@as(std.posix.fd_t, -1), raw_fd);
 }
 
 test "a resize wakes the input poll once" {
