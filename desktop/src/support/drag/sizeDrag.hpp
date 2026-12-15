@@ -2,7 +2,7 @@
 // Dragging a line thickness or a point size out of a number field or a table's number cell: past the press
 // slop a chip of the number rides beside the pointer, every spot that would change glows, and the one it
 // is released on takes it. The spots come from their owners, asked as each drag starts.
-// Browser twin: browser/js/core/app/dragPreview.js.
+// Browser twin: browser/js/ui/drag/value/numberDrag.js.
 #include "dropSpots.hpp"
 
 class QTableWidget;

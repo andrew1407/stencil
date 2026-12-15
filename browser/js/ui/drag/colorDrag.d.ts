@@ -1,7 +1,7 @@
 import type { DrawingApp } from '../../core/drawingApp.js';
 import type { IconDragHooks } from './iconDrag.js';
 import type { ColorSwatch } from './colorDragSwatches.js';
-import type { ToolbarColorKind, Look } from '../../core/line/toolbarColor.js';
+import type { LookKind } from '../../core/line/restyle.js';
 import type { ValueTarget } from './value/session.js';
 
 export declare const CHIP_CLASS: string;
@@ -12,10 +12,7 @@ export declare const REVEAL_CLASS: string;
 export declare const CHIP_OFFSET_PX: number;
 
 /** The toolbar swatches every line can be made to wear: field id → app colour key. */
-export declare const CANVAS_SWATCHES: Readonly<Record<string, ToolbarColorKind>>;
-/** The canvas as one more target of a toolbar swatch's drag, lit while a line can take its colour. */
-export declare const swatchCanvasDrop: (app: DrawingApp, kind: ToolbarColorKind, lookOf?: () => Look) =>
-  Required<Pick<IconDragHooks, 'start' | 'move' | 'drop' | 'cancel'>>;
+export declare const CANVAS_SWATCHES: Readonly<Record<string, LookKind>>;
 
 /** The canvas as `el`'s target, when it is a line or point swatch (toolbar, Lines row, selected-line bar). */
 export declare const swatchCanvas: (app: DrawingApp, el: Element) =>

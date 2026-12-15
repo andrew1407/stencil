@@ -3,7 +3,7 @@
 // kind the source was. Lit whenever a line can take it, even one that already wears it. Desktop twin:
 // desktop/src/app/selection/linesTableParts.hpp.
 import { createDragPreview, PREVIEW } from '../../../core/app/dragPreview.js';
-import { canTakeToolbarLook, applyToolbarColor } from '../../../core/line/toolbarColor.js';
+import { canTakeLook, restyleLines } from '../../../core/line/restyle.js';
 import { laidOut } from './session.js';
 
 // Each title's data-col and the line property a colour or a number sets there.
@@ -16,11 +16,11 @@ export const titleTargets = (app, type, value, doc = document) => {
     const kind = TITLE_KINDS[el.dataset.col]?.[type];
     if (!kind || !laidOut(el)) continue;
     const look = { [kind]: value };
-    if (!canTakeToolbarLook(app, kind, look)) continue;
+    if (!canTakeLook(app, kind, look)) continue;
     out.push({
       el,
-      preview: createDragPreview(app, PREVIEW.toolbarColor(kind, look)),
-      apply: () => applyToolbarColor(app, kind, look),
+      preview: createDragPreview(app, PREVIEW.restyle(kind, look)),
+      apply: () => restyleLines(app, kind, look),
     });
   }
   return out;

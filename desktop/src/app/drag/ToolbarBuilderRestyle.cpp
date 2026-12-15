@@ -14,7 +14,7 @@
 
 // What recolours every line from the toolbar: the line and point colour chips dropped on the canvas, each
 // previewed over the canvas and applied as one undo step (a style's are ToolbarBuilderSelects.cpp).
-// Browser twin: browser/js/core/line/toolbarColor.js.
+// Browser twin: browser/js/core/line/restyle.js.
 
 namespace stencil::gui {
 

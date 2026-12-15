@@ -29,15 +29,15 @@ export const linesStray = (app, kind, look = app) =>
   !unusable(look, kind) && (app.lines ?? []).some((l) => !same(WORN[kind](l, app), wanted(look, kind, l)));
 
 /** Whether a drop of `kind` would change anything now: a line strays and the project is editable. */
-export const canFollowToolbarColor = (app, kind, look = app) =>
+export const canRestyle = (app, kind, look = app) =>
   linesStray(app, kind, look) && canEdit(app);
 
 /** Whether a drop of `kind` may land now, changing something or not: a line to take it and an editable project. */
-export const canTakeToolbarLook = (app, kind, look = app) =>
+export const canTakeLook = (app, kind, look = app) =>
   !unusable(look, kind) && (app.lines?.length ?? 0) > 0 && canEdit(app);
 
 /** `lines` changed in place to wear the look's `kind`; a line on '' pointColor pins its points first. */
-export const followToolbarColor = (app, kind, lines = app.lines, look = app) => {
+export const wearLook = (app, kind, lines = app.lines, look = app) => {
   for (const line of lines) {
     if (kind === 'color' && !line.pointColor) line.pointColor = line.color;
     line[kind] = kind === 'pointColor' ? look.pointColor ?? '' : wanted(look, kind, line);
@@ -45,9 +45,9 @@ export const followToolbarColor = (app, kind, lines = app.lines, look = app) => 
 };
 
 /** The drop itself: one history step, saved and synced as any line edit; false when nothing strays. */
-export const applyToolbarColor = (app, kind, look = app) => {
+export const restyleLines = (app, kind, look = app) => {
   if (!linesStray(app, kind, look) || refusesEdit(app)) return false;
-  followToolbarColor(app, kind, app.lines, look);
+  wearLook(app, kind, app.lines, look);
   app.saveHistory();
   changed(app, CHANGE.lines);
   if (app.selectedLineIdx >= 0 && app.lines[app.selectedLineIdx]) app.showSelectionPanel(app.lines[app.selectedLineIdx]);

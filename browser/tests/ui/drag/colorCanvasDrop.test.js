@@ -1,14 +1,15 @@
 // The toolbar's line or point swatch dragged onto the canvas (js/ui/drag/colorDrag.js over
-// js/core/line/toolbarColor.js): the canvas is lit while a line can take the toolbar colour, even
+// js/core/line/restyle.js): the canvas is lit while a line can take the toolbar colour, even
 // when every line wears it already; hovering previews every line following, leaving puts back what was
 // there, a drop applies once as one history step, and a drop of a worn colour, elsewhere or a cancel changes nothing.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { installMenuDom } from '../../helpers/menuDom.js';
 import { createStubElement } from '../../helpers/dom.js';
-import { colorDragHooks, swatchCanvasDrop } from '../../../js/ui/drag/colorDrag.js';
+import { colorDragHooks } from '../../../js/ui/drag/colorDrag.js';
+import { restyleDrop } from '../../../js/ui/drag/canvasDrop.js';
 import { createIconDrag, TARGET_CLASS } from '../../../js/ui/drag/iconDrag.js';
-import { linesStray, applyToolbarColor } from '../../../js/core/line/toolbarColor.js';
+import { linesStray, restyleLines } from '../../../js/core/line/restyle.js';
 import { HistoryStack } from '../../../js/core/historyStack.js';
 
 const pts = [{ x: 1, y: 1 }, { x: 5, y: 5 }];
@@ -33,7 +34,7 @@ const rig = (t, app, kind) => {
   const page = createStubElement('div');
   const chip = { move() {}, destroy() { chip.gone = true; } };
   const m = createIconDrag({
-    ...colorDragHooks(doc.body.children[0], { chipFor: () => chip, targets: () => [], canvas: swatchCanvasDrop(app, kind) }),
+    ...colorDragHooks(doc.body.children[0], { chipFor: () => chip, targets: () => [], canvas: restyleDrop(app, kind) }),
     originRect: () => ({ left: 0, top: 0, right: 20, bottom: 20 }),
     targetAt: (x) => (x >= 400 ? app.vp : page),
   });
@@ -127,8 +128,8 @@ test('Escape or a return to the swatch applies nothing and leaves history alone'
   }
 });
 
-test('applyToolbarColor records nothing when every line already follows', () => {
+test('restyleLines records nothing when every line already follows', () => {
   const app = fakeApp([ln('#ff0000', '')]);
-  assert.equal(applyToolbarColor(app, 'color'), false);
+  assert.equal(restyleLines(app, 'color'), false);
   assert.equal(app.history.history.length, 0);
 });

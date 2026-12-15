@@ -1,7 +1,7 @@
 #pragma once
 // A drag whose drop targets are listed as it starts: each glows while it lasts, the one under the pointer
 // brighter; hovered, it shows what a drop would do and leaving takes that back exactly; released on it, it
-// applies once. The colour and the size drags run on it. Browser twin: browser/js/core/app/dragPreview.js.
+// applies once. The colour and the size drags run on it. Browser twin: browser/js/ui/drag/value/session.js.
 #include "iconDrag.hpp"
 #include <QList>
 #include <QPointer>

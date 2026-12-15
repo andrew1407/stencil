@@ -4,7 +4,7 @@
 // wired on its first press, so rows and dialogs built later join. Line and point swatches also land on
 // the canvas and the Lines-table titles. Desktop twin: desktop/src/support/drag/colorDrag.{hpp,cpp}.
 import { wireIconDrag } from './iconDrag.js';
-import { toolbarLookDrop } from './canvasDrop.js';
+import { restyleDrop } from './canvasDrop.js';
 import { swatchOf, liveSwatches, colorToApply, showsColor, liftableColor, bindSwatchApp, ROW_SWATCHES } from './colorDragSwatches.js';
 import { valueDragHooks, keptTarget, createDragChip, CHIP_OFFSET_PX } from './value/session.js';
 import { SELECTION_SWATCHES } from './value/swatchPreviews.js';
@@ -38,10 +38,6 @@ const layerOf = (el) => el.closest?.('.app-modal-overlay') ?? null;
 // The toolbar swatches every line can be made to wear, [field id → app colour key].
 export const CANVAS_SWATCHES = Object.freeze({ 'line-color': 'color', 'point-color': 'pointColor' });
 
-/** The canvas as a swatch's extra target: lit while a line can take the swatch's colour, even one it already wears.
- *  `lookOf()` names that colour when the drag starts; the toolbar's own when left out. */
-export const swatchCanvasDrop = toolbarLookDrop;
-
 const createChip = (color) => createDragChip(CHIP_CLASS, (chip) => chip.style.setProperty('--chip-color', color));
 
 // A lit swatch, its hover preview (a colour that changes the picture) bound; one already showing it is kept.
@@ -54,7 +50,7 @@ const swatchTarget = (from, t) => {
 };
 
 /** One swatch's drag hooks for wireIconDrag. `canvas`: canvasDropHooks for the canvas as one more
- *  target (swatchCanvasDrop), or null; `extra(color)`: more targets (the Lines-table titles). */
+ *  target (canvasDrop.js restyleDrop), or null; `extra(color)`: more targets (the Lines-table titles). */
 export const colorDragHooks = (el, { chipFor = createChip, targets = liveSwatches, canvas = null, extra = () => [] } = {}) =>
   valueDragHooks({
     lift: () => {
@@ -62,10 +58,7 @@ export const colorDragHooks = (el, { chipFor = createChip, targets = liveSwatche
       const color = source?.enabled() ? source.read() : null;
       if (!liftableColor(color)) return null;
       const chip = chipFor(color);
-      const hide = revealForDrag(globalThis.document?.documentElement);
-      const done = chip.destroy;
-      chip.destroy = () => { hide(); done.call(chip); };
-      return { chip, value: { source, color } };
+      return { chip, value: { source, color }, release: revealForDrag(globalThis.document?.documentElement) };
     },
     targets: ({ source, color }) => {
       const layer = layerOf(source.el);
@@ -80,11 +73,11 @@ export const colorDragHooks = (el, { chipFor = createChip, targets = liveSwatche
 // The swatches whose colour every line can be made to wear: the toolbar's (its look), a Lines-table
 // row's and the selected-line bar's line and point swatches (their own colour).
 export const swatchCanvas = (app, el) => {
-  if (CANVAS_SWATCHES[el.id]) return swatchCanvasDrop(app, CANVAS_SWATCHES[el.id]);
+  if (CANVAS_SWATCHES[el.id]) return restyleDrop(app, CANVAS_SWATCHES[el.id]);
   const cls = Object.keys(ROW_SWATCHES).find((c) => el.classList?.contains(c));
   const kind = cls ? ROW_SWATCHES[cls] : SELECTION_SWATCHES[el.id];
   if (kind !== 'color' && kind !== 'pointColor') return null;
-  return swatchCanvasDrop(app, kind, () => ({ [kind]: swatchOf(el)?.read() ?? null }));
+  return restyleDrop(app, kind, () => ({ [kind]: swatchOf(el)?.read() ?? null }));
 };
 
 /** Every colour swatch under `root` becomes a drag source the first time it is pressed. */

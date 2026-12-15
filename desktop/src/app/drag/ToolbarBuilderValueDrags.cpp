@@ -17,7 +17,7 @@
 // A line thickness or a point size dragged from the toolbar's fields, a Lines-table row's number cells or the
 // selected-line bar's fields onto any other of them, a table title or the canvas: each spot shows the number,
 // the canvas the result, and a drop applies it, one undo step (a toolbar field sets the default, as typing does).
-// Browser twin: browser/js/core/app/dragPreview.js.
+// Browser twin: browser/js/ui/drag/value/numberTargets.js.
 
 namespace stencil::gui {
 

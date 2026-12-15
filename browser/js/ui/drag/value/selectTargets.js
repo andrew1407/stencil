@@ -1,10 +1,10 @@
 // The selectors a selector value (a list row, or a closed selector's own value) lands on: a line style on
 // the toolbar's Line style (the style a new line takes, no undo step) or the selected-line bar's Style, docked
 // or fullscreen (that line, one step); a filter or compare mode on its toolbar selector. On the canvas a style
-// restyles every line, a filter or mode repaints the picture. Desktop twin: desktop/src/support/menu/SearchCombo.cpp.
+// restyles every line, a filter or mode repaints the picture. Desktop twin: desktop/src/app/drag/selectSpots.{hpp,cpp}.
 import { createDragPreview, PREVIEW } from '../../../core/app/dragPreview.js';
 import { canEdit } from '../../../core/app/viewerLock.js';
-import { canvasDropHooks, canvasFrame, toolbarLookDrop } from '../canvasDrop.js';
+import { canvasDropHooks, canvasFrame, restyleDrop } from '../canvasDrop.js';
 import { keptTarget, laidOut } from './session.js';
 
 /** Each value selector's id and the kind of value it holds. */
@@ -54,7 +54,7 @@ export const selectTargets = (app, { kind, v, source = null, own = null, pick = 
 export const selectCanvasDrop = (app, { kind, v }, doc = document) => {
   if (kind === 'style') {
     const look = { style: v };
-    return toolbarLookDrop(app, 'style', () => look);
+    return restyleDrop(app, 'style', () => look);
   }
   const id = Object.keys(SELECT_KINDS).find((k) => SELECT_KINDS[k] === kind);
   const sel = id ? doc.getElementById(id) : null;

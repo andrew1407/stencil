@@ -10,7 +10,8 @@ const win = createStubElement('window');
 globalThis.window = win;
 doc.elementFromPoint = () => null;
 globalThis.getComputedStyle = (el) => el.look ?? { backgroundColor: 'rgba(0, 0, 0, 0)' };
-const { alphaOf, layersOf, rowLook, listItemDrop } = await import('../../../js/ui/drag/listItemDrag.js');
+const { alphaOf, layersOf, rowLook } = await import('../../../js/ui/drag/look/row.js');
+const { listItemDrop } = await import('../../../js/ui/drag/listItemDrag.js');
 const { wireCanvasDrop } = await import('../../../js/ui/drag/canvasDrop.js');
 const { wireIconDrag, GHOST_OPACITY } = await import('../../../js/ui/drag/iconDrag.js');
 

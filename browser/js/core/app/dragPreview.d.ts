@@ -1,5 +1,5 @@
 import type { DrawingApp } from '../drawingApp.js';
-import type { ToolbarColorKind, Look } from '../line/toolbarColor.js';
+import type { LookKind, Look } from '../line/restyle.js';
 
 /** How a previewer moved the zoom: 'snap' (the picture changed shape) or 'glide' (a fit). */
 export type PreviewView = 'snap' | 'glide' | null;
@@ -30,8 +30,8 @@ export declare const PREVIEW: Readonly<{
   clearLines(): Previewer;
   history(dir: number): Previewer;
   fit(): Previewer;
-  /** Every line shown wearing the look's `kind` (core/line/toolbarColor.js), the toolbar's when no look is given. */
-  toolbarColor(kind: ToolbarColorKind, look?: Look): Previewer;
+  /** Every line shown wearing the look's `kind` (core/line/restyle.js), the toolbar's when no look is given. */
+  restyle(kind: LookKind, look?: Look): Previewer;
   /** Line `idx` shown with `prop` set to `value`, clamped as its own control clamps it. */
   lineValue(idx: number, prop: string, value: unknown): Previewer;
   toolbarStyle(style: string): Previewer;

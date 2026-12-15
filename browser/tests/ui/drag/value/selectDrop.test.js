@@ -172,7 +172,7 @@ test('a preview keeps the line still being drawn on screen, and puts back the ve
   const r = rig(t, ['dotted']);
   const drawing = { points: structuredClone(pts), style: 'solid' };
   r.app.currentLine = drawing;
-  const p = createDragPreview(r.app, PREVIEW.toolbarColor('style', { style: 'dashed' }));
+  const p = createDragPreview(r.app, PREVIEW.restyle('style', { style: 'dashed' }));
   p.show();
   assert.notEqual(r.app.currentLine, null);
   p.hide();

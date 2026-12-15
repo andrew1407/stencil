@@ -1,7 +1,7 @@
 #pragma once
 // A pop-up list row's lit corner per skin, px: the sheets fill %ROW_RADIUS% with it (#searchComboList::item, or its
 // :hover where a skin squares the lit row alone), and a row dragged out of the list rounds its ghost to it.
-// Browser twin: the row's computed border-radius (ui/drag/listItemDrag.js rowLook).
+// Browser twin: the row's computed border-radius (ui/drag/look/row.js rowLook).
 #include "../skinPrefs.hpp"
 
 #include <QString>

@@ -4,7 +4,7 @@
 // in desktop/src/app/drag/toolbarDrags.{hpp,cpp}.
 import { wireIconDrag, markDropTarget } from './iconDrag.js';
 import { createDragPreview, PREVIEW } from '../../core/app/dragPreview.js';
-import { canTakeToolbarLook, applyToolbarColor } from '../../core/line/toolbarColor.js';
+import { canTakeLook, restyleLines } from '../../core/line/restyle.js';
 
 /** The canvas frame every canvas drop lights. */
 export const canvasFrame = (app) => app.canvas?.closest?.('.canvas-viewport') ?? null;
@@ -44,13 +44,13 @@ export const canvasDropHooks = ({ frame, act, preview = null, keep = false, star
 
 /** The canvas as a look's target: every line takes `lookOf()`'s `kind` (re-read as the drag starts), lit while a
  *  line can take it, even one already wearing it. */
-export const toolbarLookDrop = (app, kind, lookOf = () => app) => {
+export const restyleDrop = (app, kind, lookOf = () => app) => {
   let look = lookOf();
   return canvasDropHooks({
     start: () => { look = lookOf(); },
-    frame: () => (canTakeToolbarLook(app, kind, look) ? canvasFrame(app) : null),
-    act: () => applyToolbarColor(app, kind, look),
-    preview: createDragPreview(app, (a) => PREVIEW.toolbarColor(kind, look)(a)),
+    frame: () => (canTakeLook(app, kind, look) ? canvasFrame(app) : null),
+    act: () => restyleLines(app, kind, look),
+    preview: createDragPreview(app, (a) => PREVIEW.restyle(kind, look)(a)),
   });
 };
 

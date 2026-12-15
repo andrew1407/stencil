@@ -27,7 +27,8 @@ export declare const createDragChip: (className: string, dress: (chip: HTMLEleme
 export declare const laidOut: (el: Element | null | undefined) => boolean;
 export declare const createValueChip: (text: string | number) => ValueChip;
 export declare const valueDragHooks: <V>(seams: {
-  lift(p: IconDragStart): { chip: ValueChip | null; value: V } | null;
+  /** `release` runs as the drag ends, however it ends, before the chip goes. */
+  lift(p: IconDragStart): { chip: ValueChip | null; value: V; release?: (() => void) | null } | null;
   targets(value: V): Array<ValueTarget | null>;
   canvas?(value: V): Hooks | null;
 }) => Hooks;

@@ -1,5 +1,5 @@
 // A Line style row dragged out of the open list onto the canvas (js/ui/drag/listItemDrag.js styleRowDrop
-// over js/core/line/toolbarColor.js): over the canvas every line and the toolbar show the style, leaving
+// over js/core/line/restyle.js): over the canvas every line and the toolbar show the style, leaving
 // puts back exactly what was there, a drop picks the row as a click does and restyles every line as one
 // step (none when no line needs it), and a drop elsewhere or Escape changes nothing, the list still open.
 import { test } from 'node:test';

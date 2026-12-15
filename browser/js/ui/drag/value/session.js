@@ -1,7 +1,7 @@
 // One value (a colour or a number) dragged from its control: a chip of it rides beside the pointer,
 // every target that can take it glows (the one under it brighter), the hovered one shows the value
 // and previews it on the canvas, leaving puts both back, and the release applies it once. The canvas
-// is one more target through canvasDropHooks. Desktop twin: desktop/src/support/drag/colorDrag.{hpp,cpp}.
+// is one more target through canvasDropHooks. Desktop twin: desktop/src/support/drag/dropSpots.{hpp,cpp}.
 import { markDropTarget } from '../iconDrag.js';
 import { lookGhost } from '../look/ghost.js';
 
@@ -34,10 +34,11 @@ export const laidOut = (el) => !!el && el.isConnected !== false && (el.getClient
 /** A target already holding the value: lit like any other, it shows no change and its drop changes nothing. */
 export const keptTarget = (el) => ({ el, apply: () => {} });
 
-// `lift(p)` → { chip, value } or null; `targets(value)` → the lit `{ el, apply(), preview?, face? }`
-// (`face()` shows the value and returns its undo); `canvas(value)` → canvasDropHooks or null.
+// `lift(p)` → { chip, value, release? } or null, `release()` run as the drag ends; `targets(value)` → the lit
+// `{ el, apply(), preview?, face? }` (`face()` shows the value, returns its undo); `canvas(value)` → canvasDropHooks.
 export const valueDragHooks = ({ lift, targets, canvas = () => null }) => {
   let chip = null;
+  let release = null;
   let lit = [];
   let over = null;
   let unface = null;
@@ -56,6 +57,8 @@ export const valueDragHooks = ({ lift, targets, canvas = () => null }) => {
     leave();
     onCanvas?.cancel();
     onCanvas = null;
+    release?.();
+    release = null;
     chip?.destroy();
     chip = null;
     for (const t of lit) markDropTarget(t.el, false);
@@ -75,6 +78,7 @@ export const valueDragHooks = ({ lift, targets, canvas = () => null }) => {
       const got = lift(p);
       if (!got) return false;
       chip = got.chip;
+      release = got.release ?? null;
       chip?.move(p.x, p.y);
       lit = targets(got.value).filter(Boolean);
       atNode = atHit = null;

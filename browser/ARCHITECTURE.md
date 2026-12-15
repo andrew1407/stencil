@@ -402,7 +402,7 @@ classDiagram
   of an open filter or compare list, `ui/drag/listItemDrag.js`, whose ghost wears the list's opaque
   look, and the toolbar's line or point colour swatch, lit while a line can take it, a drop of a colour
   every line already wears changing nothing,
-  `core/line/toolbarColor.js`) previews while the pointer is over
+  `core/line/restyle.js`) previews while the pointer is over
   the canvas frame and applies only when released there, and a zoom drag scales with distance. The
   preview is `core/app/dragPreview.js`: a snapshot taken on entering and put back silently on
   leaving, saves and pushes held meanwhile, so a drop records one undo step and a cancel none; a

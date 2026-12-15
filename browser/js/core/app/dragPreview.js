@@ -5,7 +5,7 @@
 import { sameFilter } from '../historyStack.js';
 import { zoomToFit, zoomToAnchor } from '../zoom/animation.js';
 import { canEdit } from './viewerLock.js';
-import { canFollowToolbarColor, followToolbarColor } from '../line/toolbarColor.js';
+import { canRestyle, wearLook } from '../line/restyle.js';
 import { applyLineChange } from '../line/selection.js';
 
 // Restored through settings.preview: the model field and a repaint, no mirror, step or save.
@@ -153,19 +153,19 @@ export const PREVIEW = Object.freeze({
     return 'glide';
   },
   // `look`: the value every line takes, the toolbar's when left out.
-  toolbarColor: (kind, look) => (app) => {
-    if (!canFollowToolbarColor(app, kind, look ?? app)) return null;
+  restyle: (kind, look) => (app) => {
+    if (!canRestyle(app, kind, look ?? app)) return null;
     ownLines(app);
-    followToolbarColor(app, kind, app.lines, look ?? app);
+    wearLook(app, kind, app.lines, look ?? app);
     app.renderer.redraw();
     return null;
   },
   // A Line style row: the toolbar shows it, and every line the project lets restyle wears it.
   toolbarStyle: (style) => (app) => {
     app.settings.preview('style', style, { shown: true });
-    if (canFollowToolbarColor(app, 'style')) {
+    if (canRestyle(app, 'style')) {
       ownLines(app);
-      followToolbarColor(app, 'style');
+      wearLook(app, 'style');
     }
     app.renderer.redraw();
     return null;
