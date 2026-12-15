@@ -22,6 +22,7 @@ import { wireTheme } from './theme.js';
 import { wireKeyboard } from './keys/keyboard.js';
 import { wireArrowPan } from './viewport/arrowPan.js';
 import { wireDropPaste } from './dropPaste.js';
+import { wirePrint } from './print.js';
 import { wireCanvasPointer } from './canvasPointer.js';
 import { wireViewerOvertake } from './pointer/viewerOvertake.js';
 import { wireHoverResync } from './pointer/hoverResync.js';
@@ -55,6 +56,7 @@ export function wireControls(app) {
   wireEscapeFirst(app);
   wireArrowPan(app);
   wireDropPaste(app);
+  wirePrint(app);
   // The canvas gets its own overlay bars (js/ui/canvas/scrollbars.js); every other
   // scrollable's native thumb takes the accent only under the pointer (utils.js).
   wireCanvasScrollbars(document.getElementById('canvas-viewport'));

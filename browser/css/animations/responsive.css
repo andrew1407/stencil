@@ -73,9 +73,11 @@
     button:not(:disabled):not(.active):hover { transform: none; box-shadow: none; }
 }
 
+#print-sheet { display: none; }
 @media print {
-    .controls-wrapper, #notify-balloon, #ctx-menu,
-    .tooltip, #theme-toggle, .drop-hint { display: none !important; }
-    body { padding: 0; background: #fff; }
-    .container { box-shadow: none; max-width: none; animation: none; }
+    /* One borderless sheet: the whole picture (js/ui/bindings/print.js), else a blank page; no margin, so no date or title. */
+    @page { margin: 0; }
+    html, body { padding: 0; margin: 0; background: #fff; overflow: hidden; }
+    body > :not(#print-sheet) { display: none !important; }
+    #print-sheet { display: block; position: fixed; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 }

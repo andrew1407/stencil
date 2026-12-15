@@ -2454,17 +2454,25 @@
     "animation": "none",
     "background-image": "none"
    },
-   "@media print|#ctx-menu, #notify-balloon, #theme-toggle, .controls-wrapper, .drop-hint, .tooltip": {
+   "@media print|#print-sheet": {
+    "display": "block",
+    "position": "fixed",
+    "inset": "0",
+    "width": "100%",
+    "height": "100%",
+    "object-fit": "contain"
+   },
+   "@media print|@page": {
+    "margin": "0"
+   },
+   "@media print|body > :not(#print-sheet)": {
     "display": "none !important"
    },
-   "@media print|.container": {
-    "box-shadow": "none",
-    "max-width": "none",
-    "animation": "none"
-   },
-   "@media print|body": {
+   "@media print|body, html": {
     "padding": "0",
-    "background": "#fff"
+    "margin": "0",
+    "background": "#fff",
+    "overflow": "hidden"
    },
    "@starting-style|.coordinates-panel:not(.coord-collapsed) #coord-body, .coordinates-panel:not(.coord-collapsed) .coord-tabs": {
     "opacity": "0"
@@ -3084,6 +3092,9 @@
    },
    "|#pair-rtc-btn:not(.active):hover": {
     "background": "var(--bg-info)"
+   },
+   "|#print-sheet": {
+    "display": "none"
    },
    "|#project-color-btn, #project-name-copy-btn": {
     "visibility": "hidden"
@@ -19754,9 +19765,11 @@
    "@media (hover: none) and (pointer: coarse)|.ctx-checkbox-item, .ctx-radio-item",
    "@media (hover: none) and (pointer: coarse)|.del-pt-btn",
    "@media (hover: none) and (pointer: coarse)|button:not(:disabled):not(.active):hover",
-   "@media print|#ctx-menu, #notify-balloon, #theme-toggle, .controls-wrapper, .drop-hint, .tooltip",
-   "@media print|body",
-   "@media print|.container",
+   "|#print-sheet",
+   "@media print|@page",
+   "@media print|body, html",
+   "@media print|body > :not(#print-sheet)",
+   "@media print|#print-sheet",
    "@media (prefers-reduced-motion: reduce)|*, *::after, *::before",
    "@keyframes chatMsgIn|from",
    "@keyframes chatMsgIn|to",
