@@ -2,23 +2,14 @@
 // raw mode on the alternate screen and panics; the screen is handed back before the report, and the
 // pty is left in canonical, echoing mode.
 const std = @import("std");
-const builtin = @import("builtin");
 const test_options = @import("test_options");
 const testing = std.testing;
+const terminal = @import("../../src/console/screen/terminal.zig");
 
 extern "c" fn posix_openpt(flags: c_int) c_int;
 extern "c" fn grantpt(fd: c_int) c_int;
 extern "c" fn unlockpt(fd: c_int) c_int;
 extern "c" fn ptsname(fd: c_int) ?[*:0]const u8;
-
-/// The modes as the console's `terminal.getAttr` reads them: on Linux the kernel's ioctl, which fills Zig's termios
-/// exactly, where glibc's tcgetattr writes its larger struct past it.
-fn modesOf(fd: std.posix.fd_t) !std.posix.termios {
-    if (builtin.os.tag != .linux) return std.posix.tcgetattr(fd);
-    var t: std.posix.termios = undefined;
-    if (std.os.linux.errno(std.os.linux.tcgetattr(fd, &t)) != .SUCCESS) return error.NotATerminal;
-    return t;
-}
 
 const Waiter = struct {
     child: *std.process.Child,
@@ -76,7 +67,7 @@ test "a panic gives the pty back: the screen restored before the report, raw mod
     const reported = std.mem.indexOf(u8, text, "panic: probe") orelse return error.NoPanicReport;
     try testing.expect(restored < reported);
     try testing.expect(std.mem.indexOf(u8, text, "\x1b[?1049h").? < restored);
-    const after = try modesOf(slave);
+    const after = try terminal.getAttr(slave);
     try testing.expect(after.lflag.ICANON and after.lflag.ECHO);
     try testing.expect(waiter.term != null and waiter.term.? == .signal);
 }

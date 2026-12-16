@@ -18,17 +18,23 @@ var winch_pipe: [2]std.posix.fd_t = .{ -1, -1 };
 pub fn getAttr(fd: std.posix.fd_t) !std.posix.termios {
     if (builtin.os.tag != .linux) return std.posix.tcgetattr(fd);
     var t: std.posix.termios = undefined;
-    return switch (std.os.linux.errno(std.os.linux.tcgetattr(fd, &t))) {
-        .SUCCESS => t,
-        .NOTTY => error.NotATerminal,
-        else => error.Unexpected,
+    while (true) switch (std.os.linux.errno(std.os.linux.tcgetattr(fd, &t))) {
+        .SUCCESS => return t,
+        .INTR => continue,
+        .NOTTY => return error.NotATerminal,
+        else => return error.Unexpected,
     };
 }
 
 /// Sets a tty's modes as `getAttr` reads them.
 pub fn setAttr(fd: std.posix.fd_t, t: std.posix.termios) !void {
     if (builtin.os.tag != .linux) return std.posix.tcsetattr(fd, .FLUSH, t);
-    if (std.os.linux.errno(std.os.linux.tcsetattr(fd, .FLUSH, &t)) != .SUCCESS) return error.Unexpected;
+    while (true) switch (std.os.linux.errno(std.os.linux.tcsetattr(fd, .FLUSH, &t))) {
+        .SUCCESS => return,
+        .INTR => continue,
+        .NOTTY => return error.NotATerminal,
+        else => return error.Unexpected,
+    };
 }
 
 /// The tty is in raw mode; `orig` is how it was found.
