@@ -54,24 +54,41 @@ jobs:
         with:
           username: ${{ env.DOCKERHUB_USER }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
-      # Pushed by digest only: the publish job names the two arches as one tagged image.
+      # A published version keeps its bits: an app whose version did not move pushes nothing at all.
+      - name: Already published?
+        id: published
+        env:
+          IMAGE: ${{ env.DOCKERHUB_USER }}/stencil-${{ matrix.app }}
+          VERSION: ${{ steps.version.outputs.version }}
+          REPUBLISH: ${{ inputs.republish }}
+        run: |
+          if [ "$REPUBLISH" != "true" ] && docker buildx imagetools inspect "$IMAGE:$VERSION" >/dev/null 2>&1; then
+            echo "::notice::$IMAGE:$VERSION is already published; raise the app's version to publish new bits"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+      # Pushed by digest only: the publish job names the two arches as one tagged image. No attestation,
+      # so each arch is one plain image and a release on the Hub is its index and two images.
       - name: Build and push
         id: build
+        if: steps.published.outputs.skip != 'true'
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc  # v7
         with:
           context: .
           file: ${{ matrix.app }}/Dockerfile
           platforms: linux/${{ matrix.arch }}
           labels: ${{ steps.meta.outputs.labels }}
+          provenance: false
           outputs: type=image,name=${{ env.DOCKERHUB_USER }}/stencil-${{ matrix.app }},push-by-digest=true,name-canonical=true,push=true
           cache-from: type=gha,scope=${{ matrix.app }}-${{ matrix.arch }}
           cache-to: type=gha,mode=max,scope=${{ matrix.app }}-${{ matrix.arch }}
       - name: Keep the digest
+        if: steps.published.outputs.skip != 'true'
         run: |
           mkdir -p digests
           digest='${{ steps.build.outputs.digest }}'
           touch "digests/${digest#sha256:}"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7
+        if: steps.published.outputs.skip != 'true'
         with:
           name: digests-${{ matrix.app }}-${{ matrix.arch }}
           path: digests/*
@@ -96,28 +113,35 @@ jobs:
       - name: Read the app's version
         id: version
         run: echo "version=$(node tools/repo/versions.mjs --get ${{ matrix.app }})" >> "$GITHUB_OUTPUT"
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8
-        with:
-          path: digests
-          pattern: digests-${{ matrix.app }}-*
-          merge-multiple: true
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069  # v4
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550  # v4
         with:
           username: ${{ env.DOCKERHUB_USER }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
-      - name: Tag both arches as one image
-        working-directory: digests
+      # The build job's own check: a published version was not built, so there is nothing to tag.
+      - name: Already published?
+        id: published
         env:
           IMAGE: ${{ env.DOCKERHUB_USER }}/stencil-${{ matrix.app }}
           VERSION: ${{ steps.version.outputs.version }}
           REPUBLISH: ${{ inputs.republish }}
         run: |
-          # A published version keeps its bits: an app whose version did not move is left as it is.
           if [ "$REPUBLISH" != "true" ] && docker buildx imagetools inspect "$IMAGE:$VERSION" >/dev/null 2>&1; then
-            echo "::notice::$IMAGE:$VERSION is already published; raise the app's version to publish new bits"
-            exit 0
+            echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8
+        if: steps.published.outputs.skip != 'true'
+        with:
+          path: digests
+          pattern: digests-${{ matrix.app }}-*
+          merge-multiple: true
+      - name: Tag both arches as one image
+        if: steps.published.outputs.skip != 'true'
+        working-directory: digests
+        env:
+          IMAGE: ${{ env.DOCKERHUB_USER }}/stencil-${{ matrix.app }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
           docker buildx imagetools create -t "$IMAGE:$VERSION" -t "$IMAGE:latest" \
             $(printf "$IMAGE@sha256:%s " *)
           docker buildx imagetools inspect "$IMAGE:$VERSION"
