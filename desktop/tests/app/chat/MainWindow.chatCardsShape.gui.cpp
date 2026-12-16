@@ -43,7 +43,7 @@ class MainWindowGuiTest : public QObject {
     win.acts.chat->setChecked(true);
     openTranscript(win);   // the dock's real width: a card appended into a sliver lays out wrong
     win.chatDock->appendUser(QStringLiteral("Give me 3 variants"), {});
-    win.chatSession->chatHistory.append({QStringLiteral("user"), QStringLiteral("Give me 3 variants"), {}});
+    win.chatSession->chatHistory.append(stencil::llm::ChatMessage{QStringLiteral("user"), QStringLiteral("Give me 3 variants"), {}});
     win.chatSession->chatError(QStringLiteral("not connected to http://localhost:8090 (no token)"), QString());
     QTRY_VERIFY(win.chatDock->findChild<QFrame*>("chatCardError"));
     QFrame* errCard = nullptr;

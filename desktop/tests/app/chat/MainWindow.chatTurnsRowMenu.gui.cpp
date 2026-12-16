@@ -101,7 +101,7 @@ class MainWindowGuiTest : public QObject {
     win.settings.llmBaseUrl = "http://localhost:11434";
     win.acts.chat->setChecked(true);
     QTRY_VERIFY(win.chatDock->isVisible());
-    win.chatSession->chatHistory.append({QStringLiteral("user"), QStringLiteral("remove this project"), {}});
+    win.chatSession->chatHistory.append(stencil::llm::ChatMessage{QStringLiteral("user"), QStringLiteral("remove this project"), {}});
     // The panel exists BEFORE the failure, as it does in use — errors are
     // mirrored live (they never enter the replayed history).
     win.chatSession->ensureChatMenuPanel();

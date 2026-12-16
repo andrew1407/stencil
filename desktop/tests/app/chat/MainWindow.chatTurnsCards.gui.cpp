@@ -21,7 +21,7 @@ class MainWindowGuiTest : public QObject {
     QVERIFY(QTest::qWaitForWindowExposed(&win));
     win.acts.chat->setChecked(true);
     QTRY_VERIFY(win.chatDock->isVisible());
-    win.chatSession->chatHistory.append({QStringLiteral("user"), QStringLiteral("crop it"), {}});
+    win.chatSession->chatHistory.append(stencil::llm::ChatMessage{QStringLiteral("user"), QStringLiteral("crop it"), {}});
 
     stencil::llm::LlmReply expired;
     expired.ok = false;

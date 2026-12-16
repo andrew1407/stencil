@@ -79,6 +79,9 @@ test('a dimmed window holds the page still under a finger, its backdrop over the
   expect(r.top <= 0.5 && r.left <= 0.5 && r.bottom >= view.height - 0.5 && r.right >= view.width - 0.5, 'the backdrop covers the screen').toBe(true);
   await page.evaluate(() => window.stencil.closeWindow());
   await expect(page.locator('#visuals-modal-overlay')).not.toHaveClass(/modal-open/);
+  // The swipe runs on the compositor: it scrolls only once a frame without the lock has been committed.
+  await expect.poll(() => page.evaluate(() => getComputedStyle(document.documentElement).overflow)).not.toBe('hidden');
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
   await swipe(page, -400);
   await expect.poll(() => page.evaluate(() => scrollY), { timeout: 3000 }).toBeGreaterThan(before);
 });
