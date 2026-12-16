@@ -188,9 +188,9 @@ choices, identical everywhere:
 
 | Provider | What it is | Default endpoint |
 |---|---|---|
-| `ollama` | a local Ollama daemon (native `/api/chat`) | `http://localhost:11434` |
-| `openai-compat` | any OpenAI-style server — LM Studio, `llama.cpp`, vLLM | `http://localhost:1234/v1` |
-| `anthropic` | Claude, called straight from the app with **your own** Anthropic API key — no server needed. The key is kept only for the session (until the tab, app or console closes) and for at most 12 hours, and is never saved | `https://api.anthropic.com` |
+| `ollama` | a local model daemon (native `/api/chat`) | `http://localhost:11434` |
+| `openai-compat` | any server speaking the common chat-completions API | `http://localhost:1234/v1` |
+| `anthropic` | a hosted model called straight from the app with **your own** API key — no server needed. The key is kept only for the session (until the tab, app or console closes) and for at most 12 hours, and is never saved | `https://api.anthropic.com` |
 | `stencil-server` | a [collaboration server](server/) proxying its own upstream key, which never leaves it | your configured server URL |
 
 The GUI surfaces (browser, desktop, extension) additionally offer **`none` — assistant off**:
@@ -208,17 +208,17 @@ Where you set it, per surface:
 | [browser-extension](browser-extension/README.md) | **Options → AI assistant** | `chrome.storage.local` key `llmSettings` (+ `serverToken`) |
 | [cli](cli/README.md) | `STENCIL_LLM_*` env; `/llm provider\|url\|model\|key\|server <value>` in-session (bare `/llm` prints the config). Ask with `/prompt` | env + session state |
 | [pystencil](pystencil/README.md) | same env and console commands; in code, `LlmConfig(provider=…, model=…)` | env / `LlmConfig` args |
-| [bot](bot/README.md) (no `anthropic`) | `STENCIL_LLM_*` (+ `STENCIL_LLM_SERVER_TOKEN`) in `bot/.env`. Ask with `/prompt` or `/chat` mode | env/`.env` |
-| [mcp](mcp/README.md) (no `anthropic`: plain-http transport) | `STENCIL_LLM_*` + `STENCIL_LLM_SERVER_TOKEN` in `mcp/.env`; per-call `model` override on `stencil_prompt` | env/`.env` |
+| [bot](bot/README.md) (no direct-key provider) | `STENCIL_LLM_*` (+ `STENCIL_LLM_SERVER_TOKEN`) in `bot/.env`. Ask with `/prompt` or `/chat` mode | env/`.env` |
+| [mcp](mcp/README.md) (no direct-key provider) | `STENCIL_LLM_*` + `STENCIL_LLM_SERVER_TOKEN` in `mcp/.env`; per-call `model` override on `stencil_prompt` | env/`.env` |
 
 The env family is the same everywhere it applies: `STENCIL_LLM_PROVIDER`,
 `STENCIL_LLM_BASE_URL`, `STENCIL_LLM_MODEL`, `STENCIL_LLM_API_KEY`, `STENCIL_LLM_SERVER_URL`
 (plus `STENCIL_LLM_SERVER_TOKEN` for cli/mcp/bot). For example:
 
 ```bash
-export STENCIL_LLM_PROVIDER=ollama
-export STENCIL_LLM_BASE_URL=http://localhost:11434
-export STENCIL_LLM_MODEL=llama3.2-vision
+export STENCIL_LLM_PROVIDER=<provider>        # one of the providers above
+export STENCIL_LLM_BASE_URL=<endpoint>
+export STENCIL_LLM_MODEL=<model>
 cd cli && ./zig-out/bin/stencil --console        # then: /prompt make it sepia
 ```
 
