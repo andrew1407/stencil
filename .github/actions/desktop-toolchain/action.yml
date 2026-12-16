@@ -3,11 +3,12 @@ description: g++, CMake, Ninja and ccache, the Qt the desktop packages ship, and
 runs:
   using: composite
   steps:
-    - name: Install toolchain (g++, cmake, Ninja, ccache)
+    # libva2 + libva-drm2: Qt 6.12.1's libQt6Multimedia links them, and the runner image lacks them.
+    - name: Install toolchain (g++, cmake, Ninja, ccache, libva)
       shell: bash
       run: |
         sudo apt-get update
-        sudo apt-get install -y g++ cmake ninja-build ccache
+        sudo apt-get install -y g++ cmake ninja-build ccache libva2 libva-drm2
     # The Qt the packages ship (desktop-packages.yml), not the distro's 6.4: the GUI areas pin
     # pixels and behaviour that differ across Qt releases.
     - name: Install Qt

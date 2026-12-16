@@ -45,7 +45,7 @@ namespace {
     cfg.apiKey = s.value("apiKey").toString();
     QVector<ChatMessage> msgs;
     for (const QJsonValue& mv : c.value("chat").toObject().value("messages").toArray())
-      msgs.append({mv.toObject().value("role").toString(), mv.toObject().value("text").toString(), {}});
+      msgs.append(ChatMessage{mv.toObject().value("role").toString(), mv.toObject().value("text").toString(), {}});
     CannedTransport t;
     t.response = QJsonDocument(c.value("response").toObject()).toJson(QJsonDocument::Compact);
     LlmClient client(&t);
