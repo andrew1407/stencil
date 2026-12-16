@@ -31,6 +31,7 @@ test "pair guest: a join whose connection fails is not joined, and a boundary pa
     const guest = try pair.Pairing.create(a, io, "Guest Box", .{});
     session.pair.pairing = guest;
     try pairRig.linkUp(host, guest);
+    defer pairRig.endHost(host);
     try pairRig.waitState(io, guest, .joined, 5000);
 
     // Out of the registry, no request finds a tunnel to the host's address: the connection fails.
@@ -80,6 +81,7 @@ test "pair guest: a Ctrl-C ends the wait on a host that never answers the connec
     defer guest.destroy();
     try host.startHosting();
     try pairRig.linkUp(host, guest);
+    defer pairRig.endHost(host);
     try pairRig.waitState(io, guest, .joined, 5000);
 
     // Out of the registry and its pump held still, the host answers nothing; the guest's tunnel still takes the request.

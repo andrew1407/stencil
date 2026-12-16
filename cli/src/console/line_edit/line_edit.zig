@@ -94,7 +94,7 @@ pub const Editor = struct {
 
     /// Put `tty_fd` into raw mode (no canonical line editing, no echo, no signal keys).
     pub fn init(tty_fd: std.posix.fd_t) !Editor {
-        const orig = try std.posix.tcgetattr(tty_fd);
+        const orig = try terminal.getAttr(tty_fd);
         var raw = orig;
         raw.lflag.ICANON = false;
         raw.lflag.ECHO = false;
@@ -102,7 +102,7 @@ pub const Editor = struct {
         raw.lflag.IEXTEN = false; // ^V is LNEXT to the tty driver (it would eat our paste chord)
         raw.iflag.IXON = false; // let Ctrl-S reach us (copy) instead of XON/XOFF flow control
         raw.iflag.IXOFF = false;
-        try std.posix.tcsetattr(tty_fd, .FLUSH, raw);
+        try terminal.setAttr(tty_fd, raw);
         terminal.holdRaw(tty_fd, orig);
         const erase = orig.cc[@backingInt(std.posix.V.ERASE)];
         // Bracketed paste (ESC[200~ … ESC[201~): a multi-line paste lands in the buffer as one line.
@@ -124,7 +124,7 @@ pub const Editor = struct {
             _ = std.c.write(self.fd_out, "\x1b[?2004l", 8); // disable bracketed paste
             terminal.releasePaste();
         }
-        std.posix.tcsetattr(self.fd_in, .FLUSH, self.orig) catch {};
+        terminal.setAttr(self.fd_in, self.orig) catch {};
         terminal.releaseRaw();
     }
     pub const writeAll = @import("render.zig").writeAll;

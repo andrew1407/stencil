@@ -71,6 +71,7 @@ test "pair guest: a followed host project clears when the pairing ends" {
     var r = Rig{ .host = try pair.Pairing.create(a, io, "Host Mac", .{}), .session = .{ .gpa = a } };
     defer r.host.destroy();
     defer r.session.deinit();
+    defer pairRig.endHost(r.host);
     var cap = Capture.init(a);
     defer cap.deinit();
     cap.install();
@@ -100,6 +101,7 @@ test "pair guest: a picture of its own, kept from the first focus, stays once th
     var r = Rig{ .host = try pair.Pairing.create(a, io, "Host Mac", .{}), .session = .{ .gpa = a, .confirm_fn = decline } };
     defer r.host.destroy();
     defer r.session.deinit();
+    defer pairRig.endHost(r.host);
     var cap = Capture.init(a);
     defer cap.deinit();
     cap.install();
@@ -134,6 +136,7 @@ test "pair guest: its join names its access, and the host's change to it is said
     var r = Rig{ .host = try pair.Pairing.create(a, io, "Host Mac", .{}), .session = .{ .gpa = a } };
     defer r.host.destroy();
     defer r.session.deinit();
+    defer pairRig.endHost(r.host);
     var cap = Capture.init(a);
     defer cap.deinit();
     cap.install();
@@ -163,6 +166,7 @@ test "pair guest: a guest the host removes is told why, and '/pair remove' ends 
     var r = Rig{ .host = try pair.Pairing.create(a, io, "Host Mac", .{}), .session = .{ .gpa = a } };
     defer r.host.destroy();
     defer r.session.deinit();
+    defer pairRig.endHost(r.host);
     var cap = Capture.init(a);
     defer cap.deinit();
     cap.install();
@@ -185,6 +189,7 @@ test "pair guest: a guest the host removes is told why, and '/pair remove' ends 
     _ = try console.handle(&host, io, "/pair host");
     const hp = host.pair.pairing.?;
     try pairRig.linkUp(hp, guest);
+    defer pairRig.endHost(hp);
     const arrived = pairRig.Deadline.start(io, 5000);
     while (hp.status().guests().len != 1) {
         _ = boundary.poll(&host, io);

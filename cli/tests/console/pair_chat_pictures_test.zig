@@ -153,6 +153,7 @@ test "pair host: a guest's message with a picture is answered in turn, its line 
     _ = try console.handle(&host, io, "/pair chat on");
     const hp = host.pair.pairing.?;
     try pairRig.linkUp(hp, guest);
+    defer pairRig.endHost(hp);
     const d = pairRig.Deadline.start(io, 5000);
     while (guest.status().state != .joined) try d.tick();
     const base = guest.status().address();

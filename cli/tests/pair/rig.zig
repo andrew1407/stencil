@@ -129,6 +129,14 @@ pub fn codeOf(id: u32) [pair.config.verify_digits]u8 {
     return out;
 }
 
+/// Ends `host`'s session while its guests still live: a host's bye goes straight into each guest's inbox,
+/// so it runs before any guest pairing of a `linkUp` is destroyed.
+pub fn endHost(host: *pair.Pairing) void {
+    host.lock();
+    defer host.unlock();
+    host.teardown(.leaving);
+}
+
 /// Links `guest` to the hosting `host` over a loopback link behind one secret, as a taken invite does.
 pub fn linkUp(host: *pair.Pairing, guest: *pair.Pairing) !void {
     const l = loopback(host, guest);
@@ -201,6 +209,7 @@ pub const Rig = struct {
     }
 
     pub fn stop(self: *Rig) void {
+        endHost(self.host);
         self.guest.destroy();
         self.host.destroy();
         self.threaded.deinit();

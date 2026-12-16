@@ -13,6 +13,24 @@ var paste_fd: std.posix.fd_t = -1;
 var installed = false;
 var winch_pipe: [2]std.posix.fd_t = .{ -1, -1 };
 
+/// A tty's modes. On Linux the kernel's own ioctl: Zig's termios is the kernel's layout, while glibc's
+/// tcgetattr writes its larger struct termios (NCCS 32, the speeds) past the end of it.
+pub fn getAttr(fd: std.posix.fd_t) !std.posix.termios {
+    if (builtin.os.tag != .linux) return std.posix.tcgetattr(fd);
+    var t: std.posix.termios = undefined;
+    return switch (std.os.linux.errno(std.os.linux.tcgetattr(fd, &t))) {
+        .SUCCESS => t,
+        .NOTTY => error.NotATerminal,
+        else => error.Unexpected,
+    };
+}
+
+/// Sets a tty's modes as `getAttr` reads them.
+pub fn setAttr(fd: std.posix.fd_t, t: std.posix.termios) !void {
+    if (builtin.os.tag != .linux) return std.posix.tcsetattr(fd, .FLUSH, t);
+    if (std.os.linux.errno(std.os.linux.tcsetattr(fd, .FLUSH, &t)) != .SUCCESS) return error.Unexpected;
+}
+
 /// The tty is in raw mode; `orig` is how it was found.
 pub fn holdRaw(fd: std.posix.fd_t, orig: std.posix.termios) void {
     raw_orig = orig;
@@ -58,7 +76,7 @@ pub fn restoreTerminal() void {
     }
     if (raw_fd >= 0) {
         // The bare call: std.posix's wrapper panics or dumps a trace on a gone tty, deadlocking a signal handler.
-        _ = std.posix.system.tcsetattr(raw_fd, .FLUSH, &raw_orig);
+        if (builtin.os.tag == .linux) _ = std.os.linux.tcsetattr(raw_fd, .FLUSH, &raw_orig) else _ = std.posix.system.tcsetattr(raw_fd, .FLUSH, &raw_orig);
         raw_fd = -1;
     }
 }

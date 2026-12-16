@@ -11,11 +11,11 @@ comptime {
 }
 
 pub fn main() void {
-    const orig = std.posix.tcgetattr(std.posix.STDIN_FILENO) catch @panic("stdin is not a terminal");
+    const orig = terminal.getAttr(std.posix.STDIN_FILENO) catch @panic("stdin is not a terminal");
     var raw = orig;
     raw.lflag.ICANON = false;
     raw.lflag.ECHO = false;
-    std.posix.tcsetattr(std.posix.STDIN_FILENO, .FLUSH, raw) catch @panic("raw mode refused");
+    terminal.setAttr(std.posix.STDIN_FILENO, raw) catch @panic("raw mode refused");
     terminal.holdRaw(std.posix.STDIN_FILENO, orig);
     const enter = "\x1b[?1049h\x1b[?25l";
     _ = std.c.write(std.posix.STDOUT_FILENO, enter, enter.len);

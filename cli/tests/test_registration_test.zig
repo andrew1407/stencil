@@ -84,7 +84,7 @@ test "test registration: every src module is pulled into the test build by a tes
     try testing.expectEqual(@as(usize, 0), failures);
 }
 
-test "test registration: every suite under tests/ is named in test_root.zig or run as its own binary" {
+test "test registration: every suite under tests/ is named in test_root.zig" {
     var arena = std.heap.ArenaAllocator.init(testing.allocator);
     defer arena.deinit();
     const a = arena.allocator();
@@ -94,8 +94,6 @@ test "test registration: every suite under tests/ is named in test_root.zig or r
 
     const in_cli = if (std.Io.Dir.cwd().access(io, "test_root.zig", .{})) |_| true else |_| false;
     const root_src = try std.Io.Dir.cwd().readFileAlloc(io, if (in_cli) "test_root.zig" else "cli/test_root.zig", a, .limited(1 << 20));
-    // A suite build.zig roots a test binary at (the pty test) is registered there instead.
-    const build_src = try std.Io.Dir.cwd().readFileAlloc(io, if (in_cli) "build.zig" else "cli/build.zig", a, .limited(1 << 20));
     var tests = try std.Io.Dir.cwd().openDir(io, if (in_cli) "tests" else "cli/tests", .{ .iterate = true });
     defer tests.close(io);
 
@@ -108,7 +106,7 @@ test "test registration: every suite under tests/ is named in test_root.zig or r
         const rel = try a.print("\"tests/{s}\"", .{e.path});
         std.mem.replaceScalar(u8, rel, '\\', '/');
         suites += 1;
-        if (std.mem.indexOf(u8, root_src, rel) != null or std.mem.indexOf(u8, build_src, rel) != null) continue;
+        if (std.mem.indexOf(u8, root_src, rel) != null) continue;
         std.debug.print("UNREGISTERED SUITE: {s} — name it in test_root.zig\n", .{rel});
         failures += 1;
     }

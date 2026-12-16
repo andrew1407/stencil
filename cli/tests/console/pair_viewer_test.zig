@@ -37,6 +37,7 @@ test "pair viewer: '/rotate', a '/script' and every other edit change nothing on
     var r = guest.Rig{ .host = try pair.Pairing.create(a, io, "Host Mac", .{}), .session = .{ .gpa = a } };
     defer r.host.destroy();
     defer r.session.deinit();
+    defer pairRig.endHost(r.host);
     var cap = Capture.init(a);
     defer cap.deinit();
     cap.install();
@@ -83,6 +84,7 @@ test "pair viewer: once the host makes it an editor '/rotate' and a '/script' ed
     var r = guest.Rig{ .host = try pair.Pairing.create(a, io, "Host Mac", .{}), .session = .{ .gpa = a } };
     defer r.host.destroy();
     defer r.session.deinit();
+    defer pairRig.endHost(r.host);
     var cap = Capture.init(a);
     defer cap.deinit();
     cap.install();

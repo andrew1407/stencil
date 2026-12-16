@@ -127,6 +127,7 @@ test {
         _ = @import("tests/console/fx_triggers_test.zig");
         _ = @import("tests/console/frame_writes_test.zig");
         _ = @import("tests/console/screen_teardown_test.zig");
+        _ = @import("tests/console/panic_pty_test.zig");
         _ = @import("tests/console/scrollback_test.zig");
         _ = @import("tests/console/echo_test.zig");
         _ = @import("tests/console/piped_input_test.zig");

@@ -144,16 +144,11 @@ fn wireNative(b: *std.Build, mod: *std.Build.Module, stb: *std.Build.Dependency,
 }
 
 /// The panic probe: main.zig's panic handler in a process tests/console/panic_pty_test.zig runs on a pty.
-/// That test is its own binary: it asserts on a pty's fds, which no other suite's native threads may share.
-fn addPanicProbe(b: *std.Build, target: std.Build.ResolvedTarget, optimize: std.builtin.OptimizeMode, stb: *std.Build.Dependency, test_step: *std.Build.Step) void {
+fn addPanicProbe(b: *std.Build, target: std.Build.ResolvedTarget, optimize: std.builtin.OptimizeMode, stb: *std.Build.Dependency, test_options: *std.Build.Step.Options) void {
     const probe_mod = b.createModule(.{ .root_source_file = b.path("probe_root.zig"), .target = target, .optimize = optimize });
     wireNative(b, probe_mod, stb, null);
     const probe = b.addExecutable(.{ .name = "stencil-panic-probe", .root_module = probe_mod });
-    const options = b.addOptions();
-    options.addOptionPath("panic_probe", probe.getEmittedBin());
-    const pty_mod = b.createModule(.{ .root_source_file = b.path("tests/console/panic_pty_test.zig"), .target = target, .optimize = optimize, .link_libc = true });
-    pty_mod.addOptions("test_options", options);
-    test_step.dependOn(&b.addRunArtifact(b.addTest(.{ .root_module = pty_mod })).step);
+    test_options.addOptionPath("panic_probe", probe.getEmittedBin());
 }
 
 pub fn build(b: *std.Build) void {
@@ -175,7 +170,10 @@ pub fn build(b: *std.Build) void {
     });
     wireNative(b, exe_mod, stb, pair);
 
-    const exe = b.addExecutable(.{ .name = "stencil", .root_module = exe_mod });
+    const exe = b.addExecutable(.{
+        .name = "stencil",
+        .root_module = exe_mod,
+    });
     b.installArtifact(exe);
 
     const run_cmd = b.addRunArtifact(exe);
@@ -199,6 +197,7 @@ pub fn build(b: *std.Build) void {
     const clipboard_live = b.option(bool, "clipboard-live", "Also run the live system-clipboard tests") orelse false;
     const test_options = b.addOptions();
     test_options.addOption(bool, "clipboard_live", clipboard_live);
+    if (target.result.os.tag != .windows) addPanicProbe(b, target, optimize, stb, test_options);
     test_mod.addOptions("test_options", test_options);
 
     const unit_tests = b.addTest(.{ .root_module = test_mod });
@@ -206,7 +205,6 @@ pub fn build(b: *std.Build) void {
     run_tests.has_side_effects = clipboard_live;
     const test_step = b.step("test", "Run the stencil CLI unit + integration tests");
     test_step.dependOn(&run_tests.step);
-    if (target.result.os.tag != .windows) addPanicProbe(b, target, optimize, stb, test_step);
 
     // `zig fmt --check` over every Zig file; `test` depends on it, so CI fails on an unformatted one.
     const fmt = b.addFmt(.{ .paths = b.pathList(&.{ "build.zig", "build", "test_root.zig", "bench_root.zig", "probe_root.zig", "src", "tests" }), .check = true });
