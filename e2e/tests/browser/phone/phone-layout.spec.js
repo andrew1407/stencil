@@ -17,11 +17,14 @@ const misfits = (page, sel, minSide) => page.evaluate(([s, min]) => [...document
   .filter(({ r }) => r.width > 1 && (r.left < -0.5 || r.right > innerWidth + 0.5 || Math.min(r.width, r.height) < min))
   .map(({ el, r }) => `${el.id || el.className} ${Math.round(r.left)}…${Math.round(r.right)} ${Math.round(r.width)}×${Math.round(r.height)}`), [sel, minSide]);
 const inside = (r, w, h) => r.left >= -0.5 && r.top >= -0.5 && r.right <= w + 0.5 && r.bottom <= h + 0.5;
-// A finger's swipe over the toolbar (the canvas keeps a finger for itself), by Chrome's own touch scroll
-// gesture: a script's scrollTo would pass any lock.
+// A finger's swipe over the toolbar (the canvas keeps a finger for itself), as raw touches Chrome scrolls by:
+// a script's scrollTo would pass any lock, and Linux's synthesized scroll gesture moves nothing at all.
 const swipe = async (page, dy) => {
   const cdp = await page.context().newCDPSession(page);
-  await cdp.send('Input.synthesizeScrollGesture', { x: 200, y: 180, yDistance: dy, gestureSourceType: 'touch', speed: 1200 });
+  const touch = (type, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: 200, y, id: 1 }] });
+  await touch('touchStart', 180);
+  for (let i = 1; i <= 12; i += 1) await touch('touchMove', 180 + (dy * i) / 12);
+  await touch('touchEnd');
   await cdp.detach();
 };
 
@@ -79,9 +82,6 @@ test('a dimmed window holds the page still under a finger, its backdrop over the
   expect(r.top <= 0.5 && r.left <= 0.5 && r.bottom >= view.height - 0.5 && r.right >= view.width - 0.5, 'the backdrop covers the screen').toBe(true);
   await page.evaluate(() => window.stencil.closeWindow());
   await expect(page.locator('#visuals-modal-overlay')).not.toHaveClass(/modal-open/);
-  // The swipe runs on the compositor: it scrolls only once a frame without the lock has been committed.
-  await expect.poll(() => page.evaluate(() => getComputedStyle(document.documentElement).overflow)).not.toBe('hidden');
-  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
   await swipe(page, -400);
   await expect.poll(() => page.evaluate(() => scrollY), { timeout: 3000 }).toBeGreaterThan(before);
 });
