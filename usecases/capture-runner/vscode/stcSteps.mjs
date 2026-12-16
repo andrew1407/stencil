@@ -89,7 +89,7 @@ export const STC_STEPS = Object.freeze([
       await suggestions.waitFor({ timeout: 2500 }).catch(() => ctx.page.keyboard.press('Control+Space'));
       await settle(clip.holdMs);
     };
-    await lineEnd(ctx, '@filter sepia');
+    await lineEnd(ctx, '@fit place-landscape bottom-center');
     await ctx.page.keyboard.press('Enter');
     // The sample's own blank line follows: joined into the new one, the gap stays single.
     await ctx.page.keyboard.press('Delete');

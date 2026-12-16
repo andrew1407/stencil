@@ -65,6 +65,8 @@ readouts, never changing a pixel: `crop` (the default), `fitPortrait`,
 **Edit**, answers the current fit with a button for each; a place mode adds a grid of anchors
 for where the picture sits. Each pick is a step in the history, so **↩️ Undo** takes it back.
 
+![a bare /pagefit, then Place landscape and its anchor grid, set to bottom center](img/pagefit.png)
+
 ## Choose the pen
 
 `/color`, `/thickness`, `/points`, `/style` (solid, dashed or dotted) and `/fill` set the pen for
