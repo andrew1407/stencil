@@ -89,9 +89,23 @@ jobs:
       # thing cached between runs, so every push recompiled all of it. The cache is
       # restored by prefix — a new commit starts from the previous build's objects and
       # only recompiles what changed.
-      - name: Install ccache (+ Ninja on Linux)
-        if: matrix.cachetool == 'ccache'
-        run: ${{ runner.os == 'macOS' && 'brew install ccache' || 'sudo apt-get update && sudo apt-get install -y ccache ninja-build' }}
+      - name: Install ccache + Ninja (Linux)
+        if: matrix.cachetool == 'ccache' && runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y ccache ninja-build
+
+      # ccache's own universal build, pinned by hash: Homebrew builds no bottles for Intel macOS, and
+      # `brew install ccache` there compiles LLVM and two dozen more formulae from source for hours.
+      - name: Install ccache (macOS)
+        if: matrix.cachetool == 'ccache' && runner.os == 'macOS'
+        env:
+          CCACHE_VERSION: 4.14.4
+          CCACHE_SHA256: de1429cbcd37d761c5b01153aa99f6f7df7b9a6796d0bd6661bea72782954c72
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/ccache.tar.gz" \
+            "https://github.com/ccache/ccache/releases/download/v$CCACHE_VERSION/ccache-$CCACHE_VERSION-darwin.tar.gz"
+          echo "$CCACHE_SHA256  $RUNNER_TEMP/ccache.tar.gz" | shasum -a 256 -c -
+          tar -xzf "$RUNNER_TEMP/ccache.tar.gz" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/ccache-$CCACHE_VERSION-darwin" >> "$GITHUB_PATH"
 
       # MSVC cannot be cached through the Visual Studio generator, so Windows builds with
       # Ninja inside a developer environment — the same shape ci.yml's Linux builds use.
