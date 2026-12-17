@@ -180,10 +180,12 @@ void renderCases(const Palette& pal) {
       labels.back()->setProperty(stencil::gui::PLAIN_TIP_PROPERTY, plain + QString::number(i));
     }
     check(stencil::gui::enrichedToolTip(plain) == stencil::gui::enrichedToolTip(plain), "one plain tip, one html");
+    QStringList want;
+    for (size_t i = 0; i < labels.size(); ++i) want << renderTip(plain + QString::number(i), dark);
     setTooltipPalette(dark);
     const auto stale = [&] {
       int n = 0;
-      for (size_t i = 0; i < labels.size(); ++i) n += labels[i]->toolTip() != renderTip(plain + QString::number(i), dark);
+      for (size_t i = 0; i < labels.size(); ++i) n += labels[i]->toolTip() != want[int(i)];
       return n;
     };
     check(stale() > 0, "the swap itself returns before every tip is rebuilt");

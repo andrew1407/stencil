@@ -281,8 +281,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
       # The heaviest job in this workflow: the app plus every ctest target over the core.
       # A bigger cache than the core job's, since it holds all of that.
+      # Restore and save split: a plain actions/cache saves only on success, so a red test left
+      # the re-run to compile all of it cold (~55 min).
       - name: Restore the compiler cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6
+        id: ccache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6
         with:
           path: ${{ github.workspace }}/.ccache
           key: ccache-ci-desktop-${{ github.sha }}
@@ -294,6 +297,12 @@ jobs:
         run: ccache --zero-stats && cmake --build build -j 4
       - name: Compiler cache hit rate
         run: ccache --show-stats
+      - name: Save the compiler cache
+        if: always() && steps.ccache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6
+        with:
+          path: ${{ github.workspace }}/.ccache
+          key: ccache-ci-desktop-${{ github.sha }}
       - name: Run C++ tests
         working-directory: desktop
         run: ctest --test-dir build --output-on-failure --no-tests=error -j 2
