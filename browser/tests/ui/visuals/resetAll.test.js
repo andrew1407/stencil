@@ -83,3 +83,12 @@ test('a confirmed Reset All puts the appearance back to System', async () => {
   await clickReset();
   assert.deepEqual(set, ['system']);
 });
+
+test('the reset runs once, whether the confirm ran it as beforeClose or the yes did after', async () => {
+  const { resetAsk } = await import('../../../js/ui/visuals/resetAll.js');
+  let runs = 0;
+  const [[, opts], resetOnce] = resetAsk(() => { runs += 1; });
+  opts.beforeClose();
+  resetOnce();
+  assert.equal(runs, 1);
+});

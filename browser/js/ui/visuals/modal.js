@@ -12,7 +12,7 @@ import { wireNotifyRow } from './notifyRow.js';
 import { wirePairRow } from './pairRow.js';
 import { wireFsRevealRow } from './fsRevealRow.js';
 import { clampThickness, clampPointSize } from '../../core/settings/limits.js';
-import { RESET_ASK, motionDefaults, atDefaults, wireResetState } from './resetAll.js';
+import { resetAsk, motionDefaults, atDefaults, wireResetState } from './resetAll.js';
 import constants from '../../../../common/config/constants.json' with { type: 'json' };
 // ── Component: visual defaults modal ────────────────────────────
 export class StencilVisualsModal extends StencilElement {
@@ -190,21 +190,21 @@ export class StencilVisualsModal extends StencilElement {
     }
 
     // Only what is off its default is set: the same accent flooded the page again, the same motion mode re-announced.
-    resetBtn.addEventListener('click', async () => {
-      if (!(await app.confirm(...RESET_ASK))) return;
+    const resetAll = () => {
       Object.assign(app, VIS_DEFAULTS);
       if (app.customAccent || app.accent !== defaultAccent()) app.accents.setAccent(defaultAccent());
       if (app.accents.themeMode !== defaultThemeMode()) app.accents.setThemeMode(defaultThemeMode(), resetBtn);
       const held = motionPrefs();
       for (const [k, v] of motionDefaults()) if (motionOverridden() || held[k] !== v) app.settings.setMotion(k, v);
       for (const row of ownRows) row.reset();
-      setVal('line-color', app.color);
-      setVal('line-thickness', app.thickness);
-      setVal('point-size', app.pointSize);
-      setVal('line-style', app.style);
+      setVal('line-color', app.color); setVal('line-thickness', app.thickness);
+      setVal('point-size', app.pointSize); setVal('line-style', app.style);
       populate();
       app.renderer.redraw(); app.storage.saveSoon(); syncReset();
-      notify('Visual defaults reset', 'ok');
+    };
+    resetBtn.addEventListener('click', async () => {
+      const [ask, resetOnce] = resetAsk(resetAll);
+      if (await app.confirm(...ask)) { resetOnce(); notify('Visual defaults reset', 'ok'); }
     });
 
     wireModalShell(overlay, openBtn, closeBtn, {

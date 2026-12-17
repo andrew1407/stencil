@@ -103,7 +103,8 @@ namespace stencil::gui {
     spec.confirmLabel = tr("Reset");
     spec.confirmIcon = QStringLiteral("rotate-ccw");
     spec.danger = true;
-    if (confirmModal(this, spec)) resetVisuals();
+    spec.beforeClose = [this] { resetVisuals(); };   // the confirm leaves in the default motion it restores
+    confirmModal(this, spec);
   }
 
 }

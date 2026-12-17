@@ -62,8 +62,7 @@ export class StencilConfirmModal extends StencilElement {
     };
     let resolveCurrent = null;
     // "choose" mode: Confirm resolves the picked value, Cancel/Close/Escape null.
-    let pickerEl = null;
-    let promptInput = null;
+    let pickerEl = null, promptInput = null;
     // Live validation (desktop twin: modalChrome.hpp PromptSpec::validate): the reason the
     // trimmed text cannot be accepted, '' when it can; a reason disables Confirm and Enter.
     let promptValidate = null, promptReasonEl = null;
@@ -85,9 +84,10 @@ export class StencilConfirmModal extends StencilElement {
       confirmBtn.disabled = false;
       delete confirmBtn.dataset.title;
     };
-    // A third button (askAlt): Confirm resolves 'confirm', the extra button 'alt', Cancel null.
-    let altBtn = null;
+    // askAlt's third button: Confirm resolves 'confirm', it 'alt', Cancel null. opts.beforeClose runs on Confirm alone.
+    let altBtn = null, beforeClose = null;
     const settle = (val) => {
+      const run = val === true ? beforeClose : null; beforeClose = null; run?.();
       // Measured while still up (display:none measures 0); the cloud lives on <body>, so the
       // answer never waits for it.
       const back = typeof closeAnchorEl === 'function' ? closeAnchorEl(val) : closeAnchorEl;
@@ -138,7 +138,7 @@ export class StencilConfirmModal extends StencilElement {
       // Measured after the class applies (no size while display:none); reused by settle().
       // opts.openAnchor overrides the gesture; fromAbove (raised by no gesture here) falls from above.
       openAnchor = opts.fromAbove ? null : (rectOf(opts.openAnchor) || gestureAnchorRect());
-      closeAnchorEl = opts.closeAnchor || null;
+      closeAnchorEl = opts.closeAnchor || null; beforeClose = typeof opts.beforeClose === 'function' ? opts.beforeClose : null;
       if (opts.signal) resolveCurrent = heardAbort(opts.signal, resolveCurrent, (mine) => { if (resolveCurrent === mine) settle(false); });
       if (!flight.reducedMotion() && flight.setOrigin(openAnchor)) flight.playDust(true);
       document.addEventListener('keydown', onKey, true);

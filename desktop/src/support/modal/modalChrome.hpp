@@ -89,10 +89,8 @@ namespace stencil::gui {
   // Labels and rows flush LEFT (the macOS style right-aligns labels); `grow` fields fill the row (browser .vs-field).
   void alignModalForm(QFormLayout* form, bool growFields = false);
 
-  // Browser .vs-ctrl > input's 10px inset for every number field under `root`: Qt lays a spin box's
-  // editor at its left edge whatever its QSS padding says. 10 lines its text up with a QLineEdit's.
-  // Each also steps on the wheel only once focused, the wheel otherwise scrolling the window.
-  inline constexpr int SPIN_TEXT_INSET_PX = 10;
+  // Every number field under `root` takes the skin's fieldTextMarginPx, the rest of the browser's input padding past
+  // its QSS padding. Each also steps on the wheel only once focused, the wheel otherwise scrolling the window.
   void insetModalSpinText(QWidget* root);
 
   // Browser default `button`: accent fill, white text. Danger buttons keep objectName "dangerButton".
@@ -134,6 +132,8 @@ namespace stencil::gui {
     QString altLabel;
     QString altIcon = QStringLiteral("plus");
     FlightAnchors flight;                           // where it grows from / shrinks into
+    // Browser opts.beforeClose: runs on Confirm before the close flight, which then moves as it applied.
+    std::function<void()> beforeClose;
   };
   bool confirmModal(QWidget* parent, const ConfirmSpec& spec);
   // No platform icon; defaults to No.

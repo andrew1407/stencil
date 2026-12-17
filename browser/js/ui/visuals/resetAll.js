@@ -5,9 +5,14 @@ import { motionPrefs, motionOverridden, MOTION_EVENT, DEFAULT_MULTI_WINDOW, DEFA
 import { subscribe, EVENTS } from '../../eventBus/appBus.js';
 import { onToolbarLayout } from '../../core/settings/toolbarLayout.js';
 
-// The confirm's message and options.
-export const RESET_ASK = ['Put every visual setting back to its default, the top menu look included?',
-  { title: 'Reset visuals', danger: true, confirmLabel: 'Reset', confirmIcon: 'rotate-ccw' }];
+// The confirm's ask and `reset` run at most once: on a yes while the confirm is still up, so it closes in the motion
+// the reset restores, or by the caller after a confirm that never runs beforeClose (window.confirm).
+export const resetAsk = (reset) => {
+  let isPending = true;
+  const resetOnce = () => { if (isPending) { isPending = false; reset(); } };
+  return [['Put every visual setting back to its default, the top menu look included?',
+    { title: 'Reset visuals', danger: true, confirmLabel: 'Reset', confirmIcon: 'rotate-ccw', beforeClose: resetOnce }], resetOnce];
+};
 export const motionDefaults = () => [['drawing', defaultDrawing()], ['multiWindow', DEFAULT_MULTI_WINDOW],
   ['hoverPreview', DEFAULT_HOVER_PREVIEW], ['mode', defaultMotionMode()],
   ['speed', DEFAULT_MOTION_SPEED], ['consoleSpeed', DEFAULT_CONSOLE_SPEED]];

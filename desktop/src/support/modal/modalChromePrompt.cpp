@@ -1,6 +1,7 @@
 #include "modalChrome.hpp"
 #include "modalChromeShared.hpp"
 #include "../aqua/AquaCheckDelegate.hpp"
+#include "../skin/SkinLookStrategy.hpp"
 
 #include <QEvent>
 #include <QAbstractSpinBox>
@@ -189,9 +190,9 @@ namespace stencil::gui {
       using QObject::QObject;
       bool eventFilter(QObject* o, QEvent* e) override {
         const QEvent::Type t = e->type();
-        if (t == QEvent::Polish || t == QEvent::StyleChange || t == QEvent::Show)
-          if (auto* edit = qobject_cast<QLineEdit*>(o); edit && edit->textMargins().left() != SPIN_TEXT_INSET_PX)
-            edit->setTextMargins(SPIN_TEXT_INSET_PX, 0, 0, 0);
+        if (t != QEvent::Polish && t != QEvent::StyleChange && t != QEvent::Show) return false;
+        const int inset = support::skinTraits().fieldTextMarginPx;
+        if (auto* edit = qobject_cast<QLineEdit*>(o); edit && edit->textMargins().left() != inset) edit->setTextMargins(inset, 0, 0, 0);
         return false;
       }
     };
@@ -218,7 +219,7 @@ namespace stencil::gui {
         spin->installEventFilter(new WheelWhenFocused(spin));
       }
       if (auto* edit = spin->findChild<QLineEdit*>(QString(), Qt::FindDirectChildrenOnly)) {
-        edit->setTextMargins(SPIN_TEXT_INSET_PX, 0, 0, 0);
+        edit->setTextMargins(support::skinTraits().fieldTextMarginPx, 0, 0, 0);
         if (edit->property("spinInset").toBool()) continue;   // one keeper per editor
         edit->setProperty("spinInset", true);
         edit->installEventFilter(new SpinInset(edit));

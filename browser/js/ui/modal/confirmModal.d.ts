@@ -14,6 +14,8 @@ export interface ConfirmOptions {
   signal?: AbortSignal;
   /** Where the close lands; a function is called with the raw answer. */
   closeAnchor?: ConfirmAnchor | ((answer: unknown) => ConfirmAnchor);
+  /** Runs on a yes before the close animation starts, which then moves as the settings it applied say. */
+  beforeClose?: () => void;
 }
 export interface ConfirmAltOptions extends ConfirmOptions { altLabel?: string; altIcon?: string; }
 export interface ChooseOptions extends ConfirmOptions { options?: { value: string; label?: string }[]; }

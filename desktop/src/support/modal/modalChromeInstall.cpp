@@ -199,7 +199,7 @@ namespace stencil::gui {
     okBtn->setAutoDefault(true);
     footer->addWidget(okBtn);
     QObject::connect(cancelBtn, &QPushButton::clicked, &dlg, &QDialog::reject);
-    QObject::connect(okBtn, &QPushButton::clicked, &dlg, &QDialog::accept);
+    QObject::connect(okBtn, &QPushButton::clicked, &dlg, [&spec, &dlg] { if (spec.beforeClose) spec.beforeClose(); dlg.accept(); });
     // Browser: shared .app-modal width, height sized to the question alone. A wrapped QLabel's
     // sizeHint guesses a two-line box, so the height comes from the wrap at THIS width.
     dlg.setFixedWidth(MODAL_WIDTH);

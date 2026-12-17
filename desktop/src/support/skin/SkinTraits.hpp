@@ -80,7 +80,7 @@ namespace stencil::support {
     int controlsPadX = 0;              // the toolbar row's own side and bottom inset while the page is inset (.controls)
     int controlsPadBottom = 0;
     double logoHoverScale = 1.08;      // the mark's grow while hovered and still
-    int fieldTextMarginPx = 11;        // a spin box's left text margin: with the border, the browser's 12px padding
+    int fieldTextMarginPx = 2;         // a spin box's text margin past its QSS 8px and the edit's own 2px: the browser's 12px
     int accentMenuInsetPx = 8;         // the accent popover's padding (browser .logo-accent-menu)
     int menuIconPadPx = 11;            // a menu label's inset past its icon column (.ctx-item gap 8 past the glyph)
     int menuKeyGapPx = 20;             // .ctx-item's 8px gap and .ctx-hotkey's 10px pad, less the 13.5px face Qt draws at 14
@@ -111,7 +111,7 @@ namespace stencil::support {
     t.hasPixelSwatch = true;
     t.hasPlainChatHeader = true;
     t.hasPickedRowInk = true;
-    t.fieldTextMarginPx = 4;
+    t.fieldTextMarginPx = 0;           // fields.qss 4px + the edit's 2px: the browser's 6px
     t.accentMenuInsetPx = 3;
     t.bullet = u'■';
     t.isIncognitoTagInked = true;
@@ -133,7 +133,7 @@ namespace stencil::support {
     t.menuKeyRowLiftPx = 0, t.menuKeyGapPx = 16, t.menuRightPadPx = 36;   // 11px caps in the 22px row, 38px off the edge
     t.hasRowHoverStep = false;
     t.menuIconPadPx = 9;    // the 13px glass row: its label 11px past the glyph, as menus.css .ctx-item
-    t.hasHoverLift = false;
+    t.hasHoverLift = false, t.fieldTextMarginPx = 0;   // fields.qss pads the browser's 12px itself
     t.hasShimmer = false;
     t.hasIconMotion = false;
     t.hasKeycapShake = false;

@@ -1,6 +1,6 @@
 // Visuals ▸ Reset All: its question, what it puts back, and whether it would change anything at all.
-/** The confirm's message and options, spread into `app.confirm`. */
-export declare const RESET_ASK: [string, Record<string, unknown>];
+/** The confirm's message and options, spread into `app.confirm`, and `reset` guarded to run once: as its beforeClose, else after the yes. */
+export declare const resetAsk: (reset: () => void) => [[string, Record<string, unknown>], () => void];
 /** The motion prefs Reset All restores, as [key, value] pairs. */
 export declare const motionDefaults: () => Array<[string, unknown]>;
 /** True when `app` holds `defaults`, the default accent and motion, and every row is at its default. */
