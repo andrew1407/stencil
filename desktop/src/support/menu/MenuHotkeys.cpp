@@ -18,7 +18,7 @@ namespace stencil::support {
     QString labelOf(const QString& text) {   // a chipped row's label, its run of spaces dropped
       const int tab = text.indexOf('\t');
       QString label = tab >= 0 ? text.left(tab) : text;
-      while (label.endsWith(QLatin1Char(' '))) label.chop(1);
+      while (!label.isEmpty() && label.back().isSpace()) label.chop(1);
       return label;
     }
     void dress(QAction* a, int by) { a->setProperty(gui::ROW_DRESSED_PROPERTY, a->property(gui::ROW_DRESSED_PROPERTY).toInt() + by); }
@@ -121,15 +121,16 @@ namespace stencil::support {
       row.chip->capCount();   // the keycap regions now: nothing else calls it, and the shake paints nothing without them
       row.originalFont = a->font();
       if (lift > 0) a->setFont(lifted ? *lifted : *(lifted = liftedFont(menu, lift)));
-      // A run of spaces the nearest to the chip's width less the style's slack, measured: a space's advance is rounded.
+      // A run of spaces up to the chip's width less the style's slack, measured: a space's advance is rounded.
       const QFontMetrics fm(a->font().resolve(menu->font())), drawn = menu->fontMetrics();
       const int slack = TAB_SPACING_PX - skinTraits().menuKeyGapPx + (a->icon().isNull() ? 0 : skinTraits().hasGlassMenus ? AQUA_ICON_COLUMN_SLACK_PX : ICON_COLUMN_SLACK_PX);
-      const int need = std::max(0, row.chip->width() - 2 * SLACK_X - slack - fm.horizontalAdvance(label) + drawn.horizontalAdvance(label));
+      const QFontMetricsF inked(menu->font());   // ink past the advance (DejaVu Bold's 0.8px) stands off the key too
+      const int need = std::max(0, row.chip->width() - 2 * SLACK_X - slack - fm.horizontalAdvance(label) + drawn.horizontalAdvance(label) + qRound(std::max(0.0, inked.boundingRect(label).right() - inked.horizontalAdvance(label))));
       const int space = fm.horizontalAdvance(QLatin1Char(' '));
       QString run(space > 0 ? need / space : 0, QLatin1Char(' '));   // near the fit: the two loops settle the rounding
       while (!run.isEmpty() && fm.horizontalAdvance(run) > need) run.chop(1);
       while (space > 0 && fm.horizontalAdvance(run + QLatin1Char(' ')) <= need) run += QLatin1Char(' ');
-      if (need - fm.horizontalAdvance(run) > fm.horizontalAdvance(run + QLatin1Char(' ')) - need) run += QLatin1Char(' ');
+      for (int i = 0; i < 8 && fm.horizontalAdvance(run + QChar(0x200A)) <= need; ++i) run += QChar(0x200A);   // hair spaces (~1px) fill the last space's worth
       // The run rides in the LABEL, the "\t" left bare: QMenu adds the widest shortcut beside the widest label, so a run
       // in the shortcut column widened every row by the widest key (qmenu.cpp calcActionRects).
       a->setText(label + run + QLatin1Char('\t'));
@@ -226,5 +227,4 @@ namespace stencil::support {
       row.chip->settle();
     }
   }
-
 }  // namespace stencil::support

@@ -60,7 +60,7 @@ class MainWindowGuiTest : public QObject {
       QVERIFY2(!near(corner, thumb), "the thumb's corner is filled — the thumb is not rounded");
       // Thin at rest, a little thicker under the pointer (browser parity). FOUR px off the centre
       // line: the pill is centred on the slot's half-pixel centre, so centre−3 is antialiased.
-      const QPoint side(slider.center().x() - 4, slider.top() + 6);
+      const QPoint side(slider.center().x() - 4, slider.center().y());
       const QColor slot = corner;
       QVERIFY2(near(shot.pixelColor(side * dpr), slot), "the resting thumb is already wide");
       QEnterEvent enter(QPointF(slider.center()), QPointF(vbar->mapTo(&win, slider.center())),

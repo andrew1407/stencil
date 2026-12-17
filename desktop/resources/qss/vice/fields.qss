@@ -23,11 +23,11 @@
       QFrame#consoleRule { background: %VC_C64_INK%; border: 0; }   /* windows.css: a rule over the prompt (user report) */
       QLabel#consoleBanner {
         background: transparent; color: %VC_C64_INK%; padding: 10px 10px 2px 10px;
-        font-family: "C64 Pro Mono", "PetMe64", "Courier New", Menlo, monospace; font-weight: bold;
+        font-family: "C64 Pro Mono", "PetMe64", "Courier New", Menlo, "DejaVu Sans Mono", monospace; font-weight: bold;
       }
       QTextEdit#consoleOutput, QLineEdit#consolePrompt, QLineEdit#consolePrompt:focus, QLabel#consolePromptMark {
         background: transparent; color: %VC_C64_INK%; border: 0;
-        font-family: "C64 Pro Mono", "PetMe64", "Courier New", Menlo, monospace; font-weight: bold; font-size: 16px;   /* windows.css */
+        font-family: "C64 Pro Mono", "PetMe64", "Courier New", Menlo, "DejaVu Sans Mono", monospace; font-weight: bold; font-size: 16px;   /* windows.css */
       }
       QLineEdit#consolePrompt[word="cmd"] { color: %VC_C64_INK%; }
       QLineEdit#consolePrompt[word="secret"] { color: #ffd700; }   /* window.css --console-gold */

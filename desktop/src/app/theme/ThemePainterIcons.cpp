@@ -36,7 +36,7 @@ namespace stencil::gui {
             if (on) ctl::paintCheckTick(p, box, ctl::menuTickArt(ink));
           }
           // A highlighted row asks for Active or Selected; Qt's generated ones washed the box in the highlight.
-          for (const QIcon::Mode m : hot ? std::initializer_list<QIcon::Mode>{QIcon::Active, QIcon::Selected} : std::initializer_list<QIcon::Mode>{QIcon::Normal})
+          for (const QIcon::Mode m : hot ? QList<QIcon::Mode>{QIcon::Active, QIcon::Selected} : QList<QIcon::Mode>{QIcon::Normal})
             for (const QIcon::State st : {QIcon::Off, QIcon::On}) out.addPixmap(pm, m, st);
         }
       return out;

@@ -50,7 +50,7 @@ namespace stencil::gui {
   inline QString portable(const QKeySequence& k) { return k.toString(QKeySequence::PortableText); }
   // The muted mono line a cell shows with no caps to draw (browser .hotkey-unset).
   inline QString mutedHtml(const QString& text) {
-    return QString("<span style=\"color:%1;font-family:Menlo,Consolas,monospace;font-size:12px;\">%2</span>")
+    return QString("<span style=\"color:%1;font-family:Menlo,Consolas,'DejaVu Sans Mono',monospace;font-size:12px;\">%2</span>")
         .arg(currentPalette().textMuted.name(), text.toHtmlEscaped());
   }
   inline QString native(const QString& seq) {

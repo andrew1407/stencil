@@ -82,7 +82,8 @@ class MainWindowGuiTest : public QObject {
     // …then gathers out of its cloud, as Open Image's preview does (user report: it only appeared).
     QVERIFY2(QTest::qWaitFor([&dlg] {
                const auto clouds = dlg.findChildren<QWidget*>(QString::fromLatin1(DisintegrateOverlay::OBJECT_NAME));
-               return std::any_of(clouds.cbegin(), clouds.cend(), [](QWidget* fx) { return fx->height() > 60; });
+               const int card = dlg.findChildren<QFrame*>(QStringLiteral("pairInviteCard")).last()->height();
+               return std::any_of(clouds.cbegin(), clouds.cend(), [card](QWidget* fx) { return fx->height() > card; });
              }, 1500), "the card gathers out of its own cloud");
     QVERIFY2(in.size() >= 4 && std::is_sorted(in.cbegin(), in.cend()), qPrintable(QStringLiteral("the window grew in one ease: %1").arg(in.size())));
     QCOMPARE(slot->maximumHeight(), QWIDGETSIZE_MAX);

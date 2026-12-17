@@ -34,7 +34,7 @@ namespace stencil::gui {
       QString out;
       int last = 0;
       // A skin sets every face to its own (browser webcore/chrome.css and aqua's `*`), terms included.
-      const QString mono = support::skinTraits().isInfoMono ? QStringLiteral("font-family:Menlo,Consolas,monospace;") : QString();
+      const QString mono = support::skinTraits().isInfoMono ? QStringLiteral("font-family:Menlo,Consolas,'DejaVu Sans Mono',monospace;") : QString();
       const auto plain = [&](const QString& t) {
         return QString("<span style=\"color:%1;%2font-size:12px;font-weight:bold;\">%3</span>")
             .arg(pal.textKey.name(), mono, t.toHtmlEscaped());

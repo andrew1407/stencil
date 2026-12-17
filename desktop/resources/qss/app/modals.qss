@@ -106,7 +106,7 @@
       QComboBox#modalChooseSelect:hover, QComboBox#modalChooseSelect:focus { padding: 6px 9px; }
       /* Browser #open-in-fallback-cmds. */
       QLabel#openInFallbackCmds {
-        font-family: Menlo, Consolas, monospace; font-size: 12px; background: transparent;
+        font-family: Menlo, Consolas, "DejaVu Sans Mono", monospace; font-size: 12px; background: transparent;
       }
       /* The logo's accent-preset popover (browser .accent-dd-menu): its box, and menu-tight rows. */
       QDialog#accentPopover { background: %BG_CONTAINER%; border: 1px solid %BORDER%; border-radius: 8px; }
