@@ -21,6 +21,7 @@ on:
       - 'browser/**'
       - 'common/config/**'
       - 'common/icons/**'
+      - 'common/samples/vice/**'
       - 'core/**'
       - '.github/workflows/pages.yml'
   workflow_dispatch:   # deploy on demand (use this for the first run, or to force one)
@@ -97,10 +98,13 @@ jobs:
           cp -r browser/index.html browser/launch.html browser/sw.js \
                 browser/manifest.webmanifest browser/css browser/js _site/
           cp -r common/config common/icons _site/common/
+          # The vice skin's map, the one sample the app fetches.
+          mkdir -p _site/common/samples
+          cp -r common/samples/vice _site/common/samples/
           # The app reaches common/ one level above itself (../common): on localhost that clamps
           # to /common/, under /<repo>/ it would leave the site. Here common/ sits inside the app
           # root, so every such path climbs one level less.
-          grep -rlE "['\"(](\.\./)+common/" _site | xargs perl -pi -e 's#([\x27"(])\.\./((?:\.\./)*common/)#$1$2#g'
+          grep -rlE "['\"(\`](\.\./)+common/" _site | xargs perl -pi -e 's#([\x27"(\x60])\.\./((?:\.\./)*common/)#$1$2#g'
           if grep -rnE "['\"(]\.\./common/" _site/index.html _site/launch.html _site/sw.js; then exit 1; fi
           cp browser/stencil.html _site/stencil.html
           # No operator has a gitignored openInConfig.json here, and the app's runtime fetch
