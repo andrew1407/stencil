@@ -74,3 +74,19 @@ test('an immediate reveal drops a wait already running', (t) => {
   t.mock.timers.tick(DELAY * 4);
   assert.deepEqual(shown, ['two']);
 });
+
+// Every move over empty canvas calls hide(); on a tip already gone that once settled it, cancelling the
+// leaving dust/water/fire cloud on the next frame, so only slide/neon/transition (a copy) were seen leaving (user report).
+test('a hide on a tip already hidden leaves its leaving cloud alone', (t) => {
+  const { tip, hover } = rig(t);
+  let stopped = 0;
+  tip.classList = { remove: () => {} };
+  hover('line 1', 'one', true);
+  tip.hide();
+  tip.__dustHost = { __stop: () => { stopped++; }, remove: () => {} };
+  tip.hide();
+  tip.hide();
+  assert.equal(stopped, 0, 'the cloud flies on');
+  tip.hide({ instant: true });
+  assert.equal(stopped, 1, 'an instant hide still settles it');
+});

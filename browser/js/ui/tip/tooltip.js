@@ -216,7 +216,8 @@ export class StencilTooltip extends StencilElement {
       const r = this.getBoundingClientRect?.();
       const at = this.lastCursor || (r && { x: r.left + r.width / 2, y: r.top + r.height / 2 });
       if (at) this.dust(at.x, at.y, false);
-    } else settleSurface(this);
+    } else if (instant || this.style.display === 'block') settleSurface(this);
+    // A hide while already hidden (each move over empty canvas) must not cancel the leaving cloud.
     this.style.display = 'none';
   }
 }

@@ -138,7 +138,7 @@ namespace stencil::gui {
   }
 
   void CanvasTooltip::hideTip() {
-    if (!isVisible()) return;
+    if (!isVisible() || closing) return;   // mid hand-over: a re-dismiss would dust the fading tip again
     fade->stop();
     if (support::motionReduced()) { closing = false; QFrame::hide(); return; }
     // Photographed and dusted while still on screen — the cloud is what the tip
