@@ -46,7 +46,15 @@ builds without pairing and fetches none of those.
 
 ### Docker
 
-The multi-stage [`Dockerfile`](Dockerfile) compiles the CLI and ships a slim runtime image
+A prebuilt image is published on Docker Hub as [`andrew1407/stencil-cli`](https://hub.docker.com/r/andrew1407/stencil-cli),
+tagged `latest` and with each release's version:
+
+```bash
+docker pull andrew1407/stencil-cli
+docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/work" andrew1407/stencil-cli -i in.png -r 1 out.png
+```
+
+To build it yourself instead: the multi-stage [`Dockerfile`](Dockerfile) compiles the CLI and ships a slim runtime image
 with `ffmpeg`. Build **from the repo root** (it pulls in `core/`):
 
 ```bash

@@ -29,7 +29,14 @@ use the gitignored `server/vendor/` copy.
 
 ### Docker
 
-The multi-stage [`Dockerfile`](Dockerfile) builds a static binary into a distroless image that
+A prebuilt image is published on Docker Hub as [`andrew1407/stencil-server`](https://hub.docker.com/r/andrew1407/stencil-server),
+tagged `latest` and with each release's version:
+
+```bash
+docker pull andrew1407/stencil-server
+```
+
+To build it yourself instead: the multi-stage [`Dockerfile`](Dockerfile) builds a static binary into a distroless image that
 listens on `8090` (REST/WS) and `8091` (TCP) and keeps its file store in the `/data` volume.
 Build **from the repo root** (it embeds `common/config/`); the repo-root
 [`docker-compose.yml`](../docker-compose.yml) runs it beside Postgres and Redis:

@@ -47,7 +47,15 @@ commit the regenerated `packages.lock.json` whenever you change a `<PackageRefer
 
 ### Docker
 
-The multi-stage [`Dockerfile`](Dockerfile) builds the Zig CLI and the .NET bot into one
+A prebuilt image is published on Docker Hub as [`andrew1407/stencil-bot`](https://hub.docker.com/r/andrew1407/stencil-bot),
+tagged `latest` and with each release's version:
+
+```bash
+docker pull andrew1407/stencil-bot
+docker run --rm -e TELEGRAM_BOT_TOKEN=123456:ABC andrew1407/stencil-bot
+```
+
+To build it yourself instead: the multi-stage [`Dockerfile`](Dockerfile) builds the Zig CLI and the .NET bot into one
 runtime image with `ffmpeg`. Build **from the repo root** (it pulls in `core/` and `cli/`)
 and pass the token at runtime:
 

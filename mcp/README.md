@@ -43,7 +43,15 @@ cargo test -- --ignored  # the opt-in timing suite
 
 ### Docker
 
-The multi-stage [`Dockerfile`](Dockerfile) builds both the Zig CLI and the Rust server and
+A prebuilt image is published on Docker Hub as [`andrew1407/stencil-mcp`](https://hub.docker.com/r/andrew1407/stencil-mcp),
+tagged `latest` and with each release's version:
+
+```bash
+docker pull andrew1407/stencil-mcp
+docker run --rm -i --user "$(id -u):$(id -g)" -v "$PWD:/work" andrew1407/stencil-mcp   # MCP over stdio: run with -i
+```
+
+To build it yourself instead: the multi-stage [`Dockerfile`](Dockerfile) builds both the Zig CLI and the Rust server and
 ships a slim runtime with `ffmpeg` and `STENCIL_CLI` pre-wired. Build **from the repo root**
 (it pulls in `core/` and `cli/`):
 

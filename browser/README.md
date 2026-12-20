@@ -63,7 +63,15 @@ app and its service worker work under the `/<repo>/` subpath.
 
 ### Docker
 
-The multi-stage [`Dockerfile`](Dockerfile) builds the wasm core and serves the static app
+A prebuilt image is published on Docker Hub as [`andrew1407/stencil-browser`](https://hub.docker.com/r/andrew1407/stencil-browser),
+tagged `latest` and with each release's version:
+
+```bash
+docker pull andrew1407/stencil-browser
+docker run --rm -p 8080:80 andrew1407/stencil-browser   # -> http://localhost:8080
+```
+
+To build it yourself instead: the multi-stage [`Dockerfile`](Dockerfile) builds the wasm core and serves the static app
 with nginx. Build **from the repo root** (the wasm step needs `core/`):
 
 ```bash
