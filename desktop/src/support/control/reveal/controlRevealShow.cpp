@@ -3,6 +3,7 @@
 #include "revealNeon.hpp"
 #include "revealRow.hpp"
 #include "../../motionPrefs.hpp"
+#include "onScreen.hpp"
 #include "../WrapRow.hpp"
 #include "../../easeWindowHeight.hpp"   // reaskUp
 
@@ -172,7 +173,7 @@ namespace stencil::gui {
     // A row not on screen (a hidden bar's first fill) just takes its state: a shrink nobody saw slid the rest (user report).
     const QWidget* row = w->parentWidget();
     if (w->property(NO_CONTROL_REVEAL_PROPERTY).toBool() || support::motionReduced()
-        || !host || !host->isVisible() || (row && !row->isVisible())) {
+        || !host || !host->isVisible() || (row && !support::isOnScreen(row, row->rect() | QRect(0, 0, 1, 1)))) {
       setVisibleInRow(w, show);
       return;
     }

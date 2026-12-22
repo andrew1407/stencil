@@ -6,6 +6,7 @@ import { motionFlow, motionMs, motionReduced, neonMotion } from '../motionPrefs.
 import { snapshot } from '../genie/shot.js';
 import { markIn, markOut } from '../surface/marks.js';
 import { neonReveal } from './revealNeon.js';
+import { isSeen } from '../../../utils/onScreen.js';
 
 const EASE_IN = 'cubic-bezier(0.16, 1, 0.3, 1)';
 const EASE_OUT = 'cubic-bezier(0.55, 0, 0.75, 0.4)';
@@ -93,6 +94,7 @@ export function revealInPlace(el, show, { brisk = false } = {}) {
   if (!el?.style) return false;
   settleSlideGhost(el);
   settleGrow(el);
+  if (!isSeen(el)) return false;
   const dust = brisk ? { ms: show ? IN_PLACE_DUST_MS.in : IN_PLACE_DUST_MS.out } : {};
   if (show ? markIn(el, dust) : markOut(el, dust)) return true;
   if (motionReduced()) return false;

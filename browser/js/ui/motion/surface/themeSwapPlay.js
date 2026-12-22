@@ -5,6 +5,7 @@ import { spawnSwapDust, swapDustPaint } from '../dust/swapDust.js';
 import { THEME_INSTANT_CLASS, THEME_SWAP_CLASS, THEME_SWAP_MS, swapEdgePolygon, swapPercent } from './themeSwap.js';
 import { cliModeOn } from '../../../console/shell/gate.js';
 import { nameSwapWindows } from './themeSwapWindows.js';
+import { clippedAway } from '../../../utils/onScreen.js';
 // Transition wipes in from the left; Sliding pours out of the control or down from the top (themeSwapShape.js) on keyframes
 // written per swap into a sheet of its own; Neon lights the page from its left edge as a Neon window opens
 // (genie/neonSwap.js); the particle modes keep their ragged ring.
@@ -123,18 +124,6 @@ export function themeSwap(apply, origin = null, { fromTop = false, mode: landing
 // The control's origin while it is on screen; null otherwise.
 export function originOfId(id) {
   return originOf(globalThis.document?.querySelector?.(`#${id}`) ?? null);
-}
-
-// Clipped by an ancestor's `overflow: hidden`? checkVisibility cannot see that.
-function clippedAway(el, r) {
-  if (typeof getComputedStyle !== 'function') return false;   // a stub (tests): nothing to clip
-  for (let p = el.parentElement; p; p = p.parentElement) {
-    const s = getComputedStyle(p);
-    if (s.overflow === 'visible' && s.overflowX === 'visible' && s.overflowY === 'visible') continue;
-    const b = p.getBoundingClientRect();
-    if (r.right <= b.left || r.left >= b.right || r.bottom <= b.top || r.top >= b.bottom) return true;
-  }
-  return false;
 }
 
 export function originOf(el) {

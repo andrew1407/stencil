@@ -6,6 +6,7 @@ import { neonLook } from '../genie/neon.js';
 import { NEON_LIGHT_Z, flare, playLight, smooth, stutter } from '../genie/neonLight.js';
 import { rimArms, traceArcs } from '../genie/neonRim.js';
 import { followDrift } from '../genie/flight.js';
+import { isSeen } from '../../../utils/onScreen.js';
 
 const REVEAL_NEON_MS = 340;
 const REVEAL_NEON_CLASS = 'reveal-neon';
@@ -20,9 +21,9 @@ export const RIM_GAP_PX = 4;
 const TUBE = [[9, 0.12], [4, 0.38], [1.8, 0.95], [0.8, 1, [255, 255, 255]]];
 const stops = new WeakMap();   // the element → the light playing over it, a reveal's or a check's (checkNeon.js)
 
-// Whether a light can play over `el` at all: motion on, a page to paint on, a frame clock.
+// Whether a light can play over `el` at all: motion on, a page to paint on, a frame clock, `el` in sight.
 export const canLight = (el) => !motionReduced() && typeof document !== 'undefined' && !!document.body?.appendChild
-  && !!el?.getBoundingClientRect && typeof requestAnimationFrame === 'function';
+  && !!el?.getBoundingClientRect && typeof requestAnimationFrame === 'function' && isSeen(el);
 // `el`'s one light: `paint` over the page box `area` (left, top, w, h) for `ms` at `z`, any light still over it
 // stopped first; `done` runs as it ends or is stopped. False where none can play.
 export function lightOver(el, area, className, z, ms, paint, done = null) {

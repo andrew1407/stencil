@@ -47,4 +47,19 @@ void checkScatter(QDialog& host, QCheckBox* box, const QRect& boxGeom) {
         "a burst of toggles leaves nothing stranded");
   check(box->isChecked() == lastState && box->geometry() == boxGeom,
         "…and the box shows the state the LAST toggle asked for");
+
+  // A box its host clips away is still isVisible(), but its scatter would play over whatever covers the fold.
+  QWidget fold(&host);
+  auto* folded = new QCheckBox(&fold);
+  folded->move(0, 40);
+  fold.setGeometry(0, 0, 60, 60);
+  fold.show();
+  pumpFor(20);
+  folded->setChecked(true);
+  check(liveCheckOverlays(&host) == 1, "a box in an open fold scatters");
+  check(pumpUntil([&host] { return liveCheckOverlays(&host) == 0; }, CHECK_SWAP_MS + 3000), "…and lands");
+  fold.setFixedHeight(10);
+  folded->setChecked(false);
+  check(folded->isVisible() && !folded->isChecked() && liveCheckOverlays(&host) == 0,
+        "folded away it changes with no scatter");
 }

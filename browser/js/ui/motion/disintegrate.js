@@ -4,6 +4,7 @@ import { speckPainter } from './surface/painters.js';
 import { SURFACE_SPREAD, surfaceMotion } from './surface/motion.js';
 import { DISINTEGRATE_COLS, DISINTEGRATE_MS, DISINTEGRATE_ROWS, MIN_TILE_MS, MOTE_PX, TILE_GATHER_SHARE, cancelDust, flightOf, followDust, reshapeGrid, tileMotion, tileNoise } from './surface/tiles.js';
 import { styleCode } from './tune.js';
+import { clippedAway, isSeen } from '../../utils/onScreen.js';
 // `data-dust-scope`: the selector its window matches while open; a closed one starts no row cloud.
 const DUST_SCOPE = '.app-modal-overlay, [data-dust-scope]';
 const scopeOpen = (scope) => typeof scope.matches !== 'function'
@@ -37,6 +38,9 @@ export function disintegrate(el, { cols = DISINTEGRATE_COLS, rows = DISINTEGRATE
     if (r.width < 4 || r.height < 4) return false;
     const scope = scoped ? el.closest?.(DUST_SCOPE) : null;
     if (scope && !scopeOpen(scope)) return false;
+// A mark or a row in a folded, parked or scrolled-off host changes unseen; a surface (`toward`) brings its own box.
+// An open window still forming stands at opacity 0: only a fold inside it hides its rows.
+    if (!toward && (scope ? clippedAway(el, r) : !isSeen(el, r))) return false;
 // `clip`: an element (or true for the row's scroller) the motes stay inside; a row out of its
 // view flies nothing.
     const c = (clip === true ? scrollerOf(el) : clip)?.getBoundingClientRect?.();

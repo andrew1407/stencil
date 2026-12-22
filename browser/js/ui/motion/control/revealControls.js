@@ -8,6 +8,7 @@ import { SURFACE_FORMING_CLASS } from '../surface/motion.js';
 import { TUNE } from '../tune.js';
 import { slideGhost, settleSlideGhost } from './modeGhost.js';
 import { NEON_FOLD_EASE, NEON_GROW_EASE, neonReveal } from './revealNeon.js';
+import { isSeen } from '../../../utils/onScreen.js';
 import { REVEALING_CLASS as REVEAL_GROUP_TRANSITION_CLASS, settledRowHeight, wrapRowOf as wrapRow } from '../../../utils/viewportMetrics.js';
 // A group's clock is longer than a mark's; the dust rides it too, so both land together.
 export const REVEAL_GROUP_IN_MS = TUNE.REVEAL_GROUP_IN_MS;
@@ -68,7 +69,6 @@ export const revealBar = (el, want, { display = 'flex', ms = 0, setTimer = setTi
   }, out);
   return false;
 };
-
 
 // `ease` is the slot's own curve: the app's usual bezier is half done in 30ms, which makes a
 // slot jump open and crawl — opening rides easeOutCubic, closing the modal's S.
@@ -172,8 +172,7 @@ export const whenRevealsLand = (fn, inside = null) => {
 // `whole`: Neon frames a badge's whole box, clear of its text, rather than its sliding slot.
 export function revealControls(el, show, display = 'inline-flex',
                                { vertical: axis = null, dust = true, ms = 0, from = null, whole = false } = {}) {
-  const inMs = ms || REVEAL_GROUP_IN_MS;
-  const outMs = ms || REVEAL_GROUP_OUT_MS;
+  const inMs = ms || REVEAL_GROUP_IN_MS, outMs = ms || REVEAL_GROUP_OUT_MS;
   if (!el?.style) return false;
   // Asked back while still leaving (a search typed on): the leave lands at once and the group comes back,
   // where the leave used to finish over the reveal and hide it for good (user report).
@@ -188,8 +187,8 @@ export function revealControls(el, show, display = 'inline-flex',
     el.style.display = display;
     const r = el.getBoundingClientRect();   // now laid out at its natural size
     const size = vertical ? r.height : r.width;
-    // Unrendered, or inside a window still forming from dust: the window's own flight brings it.
-    if ((!r.width && !r.height) || el.closest?.(`.${SURFACE_FORMING_CLASS}`)) return false;
+    // Unrendered, out of sight, or inside a window still forming from dust: the window's own flight brings it.
+    if ((!r.width && !r.height) || !isSeen(el, r) || el.closest?.(`.${SURFACE_FORMING_CLASS}`)) return false;
     const isDusted = dust && markIn(el, { ms: inMs, painter: groupPainter(el) });
     const wasPlayed = isDusted || !motionReduced();
     if (size && wasPlayed) {
@@ -204,6 +203,7 @@ export function revealControls(el, show, display = 'inline-flex',
   }
   // Measured while still laid out, so the dust and the collapse start from the true box.
   const r = el.getBoundingClientRect();
+  if (!isSeen(el, r)) { el.style.display = 'none'; return false; }
   const size = vertical ? r.height : r.width;
   const isDusted = dust && markOut(el, { ms: outMs, painter: groupPainter(el), veil: MARK_LEAVING_CLASS });
   const wasPlayed = isDusted || !motionReduced();

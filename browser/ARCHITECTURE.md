@@ -524,7 +524,8 @@ debounced saves and the IndexedDB and server writes they start.
    control; a control area follows the channels its inputs move on, and a narrow flush leaves
    every control where the full sweep would.
 7. **Motion is decoration.** Every particle cloud is one canvas (`cloud.js`), never a DOM node
-   per grain, and dies with its owner (`sweepDust`, `followDust`); the OS
+   per grain, and dies with its owner (`sweepDust`, `followDust`); a control in a
+   folded, parked or faded-out host (`isSeen`, `utils/onScreen.js`) changes with no effect; the OS
    `prefers-reduced-motion` wins over every setting. A skin stamps `<html>`, writes no store.
    The Animation speed stretches the stylesheets' finite animations (`playbackRate`,
    `ui/motion/surface/cssSpeed.js`) and the JS timers and particle clocks (`motionMs`, `motionNow`)

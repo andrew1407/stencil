@@ -1,6 +1,7 @@
 #include "controlSwap.hpp"
 #include "../../theme/faceSwap.hpp"
 #include "checkNeon.hpp"
+#include "../reveal/onScreen.hpp"
 #include "../../sheets/solidBorders.hpp"
 
 namespace stencil::gui {
@@ -64,7 +65,7 @@ namespace stencil::gui {
     QWidget* host = box->window();
     if (!host) return;
     const QRect r = ctl::indicatorRect(box);
-    if (r.width() < 6 || r.height() < 6) return;
+    if (r.width() < 6 || r.height() < 6 || !support::isOnScreen(box, r)) return;
     const QPixmap on = ctl::indicatorPixmap(box, r, true);
     const QPixmap off = ctl::indicatorPixmap(box, r, false);
     // The f(x,y) pill hides its tick and carries the state in the chip's fill.
