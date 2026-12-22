@@ -94,14 +94,14 @@ namespace stencil::gui {
     if (!fresh && look == markLook) return;
     markLook = look;
     remakeMark();
-    if (!fresh) refitAt = since.elapsed() + REFIT_MS;   // the restyled window, photographed again
+    if (!fresh) refitAt = shownMs() + REFIT_MS;   // the restyled window, photographed again
   }
 
   void LogoStage::paintCloud(QPainter& p, const support::StagePose& pose) {
     const QColor accent = hooks.accent ? hooks.accent() : QColor(0x7c, 0x3a, 0xed);
     // The cloud wears the mark's own scale, so it grows out of the logo and shrinks back into it.
     const double scale = markPx > 0 ? pose.size / markPx : 1.0;
-    cloud.draw(p, QPointF(pose.x, pose.y), since.elapsed(), accent,
+    cloud.draw(p, QPointF(pose.x, pose.y), shownMs(), accent,
                 accentShade(accent, support::isParticleDark()), support::isParticleDark(), scale);
   }
 
@@ -110,7 +110,7 @@ namespace stencil::gui {
     if (photographing) return;
     if (!open && leftAt < 0) return;
     const support::LogoStageConfig& cfg = support::logoStageConfig();
-    const double t = since.elapsed();
+    const double t = shownMs();
     const double beat = reduced ? 0.5 : beatAt(t, cfg.beatMs);
     // A cloud showWord's light is a steady lamp the grains fly through: all its motion, and
     // everything a hold adds, belongs to the cloud. Without a cloud the light does it all.

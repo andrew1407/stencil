@@ -124,7 +124,7 @@ class MainWindowGuiTest : public QObject {
     chipAt(list, 0, POINT_COL)->click();
     QTest::qWait(stencil::support::uiTimings().doubleClickMs + 100);
     QVERIFY2(!QApplication::activeModalWidget(), "a double-click never opens the picker");
-    QCOMPARE(canvas->getLines()[0].pointColor, std::string("#8000ff"));
+    QTRY_COMPARE(canvas->getLines()[0].pointColor, std::string("#8000ff"));
     QCOMPARE(faceOf(chipAt(list, 0, POINT_COL)), QColor("#8000ff"));
     QCOMPARE(canvas->getSelectedLineIdx(), 1);
   }

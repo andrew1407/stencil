@@ -8,7 +8,8 @@ import { MSG } from '../../../src/lib/messages.js';
 import { PINS_KEY } from '../../../src/lib/prefs/pins.js';
 
 const PAGE = 'https://site.example/gallery';
-const settle = () => new Promise((r) => setTimeout(r, 20));
+// The relays run on promises alone (no timer on their path): thirty turns of the event loop see each one out, at any pace.
+const settle = async () => { for (let i = 0; i < 30; i++) await new Promise((r) => setImmediate(r)); };
 
 const rig = ({ body = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0, 0]), type = 'image/png' } = {}) => {
   const stub = installChromeStub({ sync: { editorUrl: 'https://editor.example/' } });

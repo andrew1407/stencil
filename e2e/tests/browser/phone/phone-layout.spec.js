@@ -61,8 +61,8 @@ test('the canvas menu a long press opens sits inside the screen, and its Assista
   await page.locator('#ctx-assist-menu').tap();
   await expect(menu).not.toHaveClass(/ctx-open/);
   await expect(page.locator('#chat-panel')).toHaveClass(/chat-open/);
-  expect(inside(await page.locator('#chat-panel').evaluate((el) => el.getBoundingClientRect().toJSON()), view.width, view.height),
-    'the chat panel is on screen').toBe(true);
+  await expect.poll(async () => inside(await page.locator('#chat-panel').evaluate((el) => el.getBoundingClientRect().toJSON()), view.width, view.height),
+    { message: 'the chat panel is on screen' }).toBe(true);
 });
 
 test('a dimmed window holds the page still under a finger, its backdrop over the whole screen; closing frees it', async ({ page }) => {

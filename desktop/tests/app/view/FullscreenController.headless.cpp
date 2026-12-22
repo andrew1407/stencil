@@ -134,6 +134,24 @@ int main(int argc, char** argv) {
           "a collapsed viewport never divides by zero");
   }
 
+  {  // The platform's late echoes of the app's own asks, against the system's own switch.
+    FullscreenController fs;
+    fs.noteAsk(true);
+    fs.noteAsk(false);
+    check(fs.takeEcho(true) && fs.takeEcho(false) && fs.asked.empty(), "a quick in and out echoes as ours, in order");
+    check(!fs.takeEcho(true), "with no ask out, the screen taken is the system's");
+    fs.noteAsk(true);
+    fs.noteAsk(false);
+    fs.noteAsk(true);
+    check(fs.takeEcho(false) && fs.asked.size() == 1, "an echo the platform folded away is passed over");
+    fs.noteAsk(false);
+    check(fs.takeEcho(false) && fs.asked.empty(), "the last ask's echo empties the queue");
+    fs.noteAsk(true);
+    check(!fs.takeEcho(false) && fs.asked.empty(), "a word no ask matches voids every ask");
+    for (int i = 0; i < 20; ++i) fs.noteAsk(i % 2 == 0);
+    check(fs.asked.size() == FullscreenController::ASK_CAP, "asks whose echoes never come stay capped");
+  }
+
   std::printf(failures ? "\nFAILED (%d)\n" : "\nOK\n", failures);
   return failures ? 1 : 0;
 }

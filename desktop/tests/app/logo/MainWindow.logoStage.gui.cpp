@@ -148,18 +148,19 @@ class MainWindowGuiTest : public QObject {
     QMouseEvent press(QEvent::MouseButtonPress, QPointF(c), win.mapToGlobal(c),
                       Qt::LeftButton, Qt::LeftButton, Qt::NoModifier);
     QApplication::sendEvent(stage, &press);
-    QTest::qWait(60);
+    QTRY_VERIFY(stage->boostNow() > 1.0);   // the first frame of the press
     const double early = stage->boostNow();
     QVERIFY2(early > 1.0 && early < full, "the press is part way in, not already there");
-    QTRY_VERIFY2_WITH_TIMEOUT(stage->boostNow() > full * 0.9, "…and it arrives while held", 2000);
+    QTRY_VERIFY2_WITH_TIMEOUT(stage->boostNow() > full * 0.9, "…and it arrives while held", 10000);
 
     QMouseEvent release(QEvent::MouseButtonRelease, QPointF(c), win.mapToGlobal(c),
                         Qt::LeftButton, Qt::NoButton, Qt::NoModifier);
+    const double atRelease = stage->boostNow();
     QApplication::sendEvent(stage, &release);
-    QTest::qWait(60);
+    QTRY_VERIFY(stage->boostNow() < atRelease);   // the first frame after it
     const double falling = stage->boostNow();
     QVERIFY2(falling < full && falling > 1.0, "letting go eases back out, not off");
-    QTRY_VERIFY2_WITH_TIMEOUT(stage->boostNow() < 1.05, "…all the way to rest", 3000);
+    QTRY_VERIFY2_WITH_TIMEOUT(stage->boostNow() < 1.05, "…all the way to rest", 10000);
     stage->dismiss();
   }
 

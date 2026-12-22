@@ -46,7 +46,7 @@ test('the word dresses the page, fills the empty editor, and lifts again', async
   await expect(root(page)).toHaveAttribute('data-theme', 'dark');
   await expect(root(page)).toHaveAttribute('data-motion', 'water');
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('drawingApp_motion')).mode)).toBe('water');
-  expect(await page.evaluate(() => document.querySelectorAll('svg.ic[viewBox="0 0 16 16"]').length)).toBe(0);
+  await expect.poll(() => page.evaluate(() => document.querySelectorAll('svg.ic[viewBox="0 0 16 16"]').length)).toBe(0);
   expect(await page.evaluate(() => window.stencil.lines.length)).toBe(7);
 
   await type(page);

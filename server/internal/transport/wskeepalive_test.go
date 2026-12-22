@@ -57,17 +57,13 @@ func TestWSKeepaliveReapsASilentPeer(t *testing.T) {
 
 	_, server := wsPair(t) // the client end never reads, so pings go unanswered
 
-	start := time.Now()
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	// Half the default ping + pong window (40s): only the shortened vars (~150ms) reap within it.
+	ctx, cancel := context.WithTimeout(context.Background(), (DefaultWSPing+DefaultWSPongTimeout)/2)
 	defer cancel()
 	if _, err := server.Read(ctx); err == nil {
 		t.Fatal("expected the read to fail once the silent peer was reaped")
 	} else if ctx.Err() != nil {
 		t.Fatalf("keepalive never reaped the silent peer: %v", err)
-	}
-	// interval + pong timeout + generous scheduling slack.
-	if elapsed := time.Since(start); elapsed > 2*time.Second {
-		t.Errorf("silent peer reaped after %v, want ~150ms", elapsed)
 	}
 }
 
@@ -76,7 +72,7 @@ func TestWSKeepaliveReapsASilentPeer(t *testing.T) {
 func TestWSKeepaliveSparesAnActivePeer(t *testing.T) {
 	prevI, prevT := wsPingInterval.get(), wsPongTimeout.get()
 	wsPingInterval.set(20 * time.Millisecond)
-	wsPongTimeout.set(3 * time.Second) // a pong a loaded machine delivers late is not a dead peer
+	wsPongTimeout.set(time.Minute) // a pong a loaded machine delivers late is not a dead peer
 	t.Cleanup(func() { wsPingInterval.set(prevI); wsPongTimeout.set(prevT) })
 
 	var pings atomic.Int32
@@ -87,7 +83,7 @@ func TestWSKeepaliveSparesAnActivePeer(t *testing.T) {
 	read := func(c Conn) chan []byte {
 		out := make(chan []byte, 1)
 		go func() {
-			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+			ctx, cancel := context.WithTimeout(context.Background(), 3*hangCap) // outlives the pings and both writes
 			defer cancel()
 			if data, err := c.Read(ctx); err == nil {
 				out <- data
@@ -99,9 +95,9 @@ func TestWSKeepaliveSparesAnActivePeer(t *testing.T) {
 	serverGot, clientGot := read(server), read(client)
 
 	// A ping goes out only once the one before it was answered, so five of them are four whole rounds.
-	for deadline := time.Now().Add(5 * time.Second); pings.Load() < 5; time.Sleep(5 * time.Millisecond) {
+	for deadline := time.Now().Add(hangCap); pings.Load() < 5; time.Sleep(5 * time.Millisecond) {
 		if time.Now().After(deadline) {
-			t.Fatalf("%d keepalive pings in 5s, want 5", pings.Load())
+			t.Fatalf("%d keepalive pings in %v, want 5", pings.Load(), hangCap)
 		}
 	}
 

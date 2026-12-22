@@ -53,7 +53,7 @@ class MainWindowGuiTest : public QObject {
     pressTitle(QEvent::MouseButtonPress);
     moveTitle(QPoint(240, 180));
     QTest::qWait(40);
-    QVERIFY2(dock->getDragActive(), "the compact title bar drags, like the browser's header");
+    QTRY_VERIFY2(dock->getDragActive(), "the compact title bar drags, like the browser's header");
     QVERIFY2(!win.chatCompactShowing(),
              "and the drag adopts: what moves is a float the user chose, not a pinned popover");
     releaseTitle();

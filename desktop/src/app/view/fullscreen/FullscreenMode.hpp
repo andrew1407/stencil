@@ -70,8 +70,11 @@ namespace stencil::gui {
     void popupFullscreenMenu(QToolButton* btn, bool held);   // held: the press's release picks or closes
     // The Full Screen and Fullscreen in Window rows; the live kind's row is its exit.
     void addFullscreenKindRows(QMenu& menu, int iconPx);
-    // The system's own switch (the green button, ctrl-cmd-F, the Window menu), which skips toggleFullscreen.
+    // A window-state change the app's code made outside the toggle (its own event, not the platform's).
     void followSystemFullscreen(Qt::WindowStates was, Qt::WindowStates now);
+    // The platform's late word on a window-state change: an echo of the app's own ask, or the system's switch
+    // (the green button, ctrl-cmd-F, the Window menu), which skips toggleFullscreen.
+    void followPlatformState(Qt::WindowStates now);
     void fsHoverTick();
     // FLIP out of / into the viewport box (js/ui/motion.js); the chosen zoom is preserved.
     void beginFullscreenZoom();
@@ -82,6 +85,9 @@ namespace stencil::gui {
    private:
     void syncFullscreenGlyph();
     void flipFullscreen();   // the live kind, on or off
+    void askScreen(bool on);
+    void followScreen(bool on);
+    bool onScreen() const { return state.active && !state.inWindow; }
     void markFullscreenBars(bool on);
     void fitCanvasToWindow(bool fill);
     Hooks hooks;

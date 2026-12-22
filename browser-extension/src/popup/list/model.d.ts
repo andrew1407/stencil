@@ -18,6 +18,10 @@ export interface PopupImage extends AttributedScanEntry {
 export interface PanelState {
   all: PopupImage[];
   filtered: PopupImage[];
+  /** The last scan read no page: its note in the status line stands alone, with no empty-list line. */
+  unread: boolean;
+  /** The status line the last scan leaves standing, over any rows (an unread or a partial read); '' = none. */
+  scanNote: string;
   mode: 'page' | 'editor';
   sourceTabId: number | null;
   editorTabId: number | null;

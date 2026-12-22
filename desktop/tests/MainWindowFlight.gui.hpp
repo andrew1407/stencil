@@ -132,6 +132,13 @@ namespace stencil::guitest {
       if (held >= 3) return;
     }
   }
+
+  // The platform's own word on each window-state change (a spontaneous event), filtered on a QWindow: it lands
+  // a loop turn or more after the change itself, and resizes the window again as it does.
+  struct StateEchoes : QObject {
+    int n = 0;
+    bool eventFilter(QObject*, QEvent* e) override { n += e->type() == QEvent::WindowStateChange && e->spontaneous(); return false; }
+  };
 }  // namespace stencil::guitest
 
 // QTRY looks every 50 ms, so a condition that lands in 5 costs 50 — across this suite

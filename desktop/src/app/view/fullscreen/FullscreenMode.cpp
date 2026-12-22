@@ -74,7 +74,7 @@ namespace stencil::gui {
       hooks.setPanelShown(state.wasPanel, false);
       hooks.positionOverlayArrows();
       // Last: macOS paints the window synchronously inside showNormal() for its exit snapshot, and keeps that frame (user report).
-      if (!std::exchange(state.inWindow, false)) w.showNormal();
+      if (!std::exchange(state.inWindow, false)) askScreen(false);
     } else {
       // Enter: hide the top menu and the points panel; a cursor poll re-reveals each from its edge (browser parity).
       state.wasToolbars = acts.toolbars ? acts.toolbars->isChecked() : true;
@@ -94,7 +94,7 @@ namespace stencil::gui {
       markFullscreenBars(true);
       fitCanvasToWindow(true);
       beginFullscreenZoom();
-      if (!state.inWindow) w.showFullScreen();
+      if (!state.inWindow) askScreen(true);
       w.setFocus(Qt::OtherFocusReason);   // help key events reach us for the Escape-exits path
       // The TOOL rows only — the header row stays away for the whole session, as the browser's fullscreen does.
       state.bars.clear();
@@ -122,22 +122,49 @@ namespace stencil::gui {
     // A switch: the rows stay hidden, only the window's own state moves, and the zoom rides across it.
     state.inWindow = inWindow;
     beginFullscreenZoom();
-    if (inWindow) hooks.window->showNormal(); else hooks.window->showFullScreen();
+    askScreen(!inWindow);
     syncFullscreenTip();
+  }
+
+  // Each ask the window passes on to the platform awaits its echo, which may land after the next ask.
+  void FullscreenMode::askScreen(bool on) {
+    QMainWindow& w = *hooks.window;
+    const bool was = (w.windowState() & Qt::WindowFullScreen) != 0;
+    if (on) w.showFullScreen(); else w.showNormal();
+    if (((w.windowState() & Qt::WindowFullScreen) != 0) != was) state.noteAsk(on);
   }
 
   // Left in the mode's state by a system exit, a normal window kept its rows hidden. Only a real crossing counts:
   // our own switch already moved fs.active, so it reads as no change.
   void FullscreenMode::followSystemFullscreen(Qt::WindowStates was, Qt::WindowStates now) {
     const bool on = (now & Qt::WindowFullScreen) != 0;
-    if (((was & Qt::WindowFullScreen) != 0) == on || on == (state.active && !state.inWindow)) return;
-    // The system took the screen from the in-window kind: adopt it rather than leave.
-    if (on && state.active) {
-      state.inWindow = false;
-      syncFullscreenTip();
-      return;
-    }
-    QTimer::singleShot(0, hooks.window, [this] { toggleFullscreen(); });
+    if (((was & Qt::WindowFullScreen) != 0) != on && on != onScreen()) followScreen(on);
+  }
+
+  // An ask's echo is never the system's switch, though the entry's may land after a quick exit.
+  void FullscreenMode::followPlatformState(Qt::WindowStates now) {
+    const bool on = (now & Qt::WindowFullScreen) != 0;
+    if (!state.takeEcho(on)) { followScreen(on); return; }
+    if (on == onScreen()) return;
+    // The platform stands where the mode does not: a later ask it dropped mid-transition, or one a stale echo made a
+    // no-op, never went out. Asked again once the turn's echoes are in; one still on its way is only repeated.
+    QTimer::singleShot(0, hooks.window, [this] {
+      if (((hooks.window->windowState() & Qt::WindowFullScreen) != 0) != onScreen()) askScreen(onScreen());
+    });
+  }
+
+  // Judged when it runs, so a second word on the same switch changes nothing.
+  void FullscreenMode::followScreen(bool on) {
+    QTimer::singleShot(0, hooks.window, [this, on] {
+      if (on == onScreen()) return;
+      // The system took the screen from the in-window kind: adopt it rather than leave.
+      if (on && state.active) {
+        state.inWindow = false;
+        syncFullscreenTip();
+        return;
+      }
+      toggleFullscreen();
+    });
   }
 
   // Pins the dock's own height too, or QMainWindow draws a drag grip above the canvas. Brackets OUT to enter, IN to leave (browser fullscreen/layer.js).

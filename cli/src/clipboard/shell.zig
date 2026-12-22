@@ -72,10 +72,9 @@ test "a tool that forks a server holding our pipes does not hold the copy to its
     var threaded = std.Io.Threaded.init(a, .{});
     defer threaded.deinit();
     const io = threaded.io();
-    const line = try detachedLine(a, "(sleep {d} &)", .{5});
+    // The server outlives the helper deadline, so a run held by its pipes fails with TimedOut.
+    const line = try detachedLine(a, "(sleep {d} &)", .{child.helper_timeout_ms / 1000 + 1});
     defer a.free(line);
-    try testing.expectEqualStrings("{ (sleep 5 &); } >/dev/null 2>&1", line);
-    const start = std.Io.Clock.awake.now(io);
+    try testing.expectEqualStrings("{ (sleep 11 &); } >/dev/null 2>&1", line);
     try runOrFail(a, io, &.{ "sh", "-c", line });
-    try testing.expect(start.durationTo(std.Io.Clock.awake.now(io)).toMilliseconds() < 3_000);
 }

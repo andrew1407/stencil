@@ -4,11 +4,9 @@
 #include "../../support/vsync/FramePulse.hpp"
 
 #include <QAbstractButton>
-#include <QElapsedTimer>
 #include <QMouseEvent>
 #include <algorithm>
 #include <cmath>
-#include <memory>
 
 // The zoom press and hold, from a button or a key. Browser twin: browser/js/ui/bindings/viewport/holdZoom.js.
 
@@ -30,11 +28,7 @@ namespace stencil::gui {
   ZoomPress::ZoomPress(QObject* parent, ZoomView view, std::function<qint64()> clock)
       : QObject(parent), view(std::move(view)), now(std::move(clock)),
         frames(new support::FrameTicker(this, [this] { tick(); })) {
-    if (!now) {
-      auto t = std::make_shared<QElapsedTimer>();
-      t->start();
-      now = [t] { return t->elapsed(); };
-    }
+    if (!now) now = [] { return support::FramePulse::now(); };
   }
 
   void ZoomPress::attach(QAbstractButton* b, int s) {

@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { takeCanvasLeave } from '../../../js/ui/motion/control/canvasLeave.js';
-import { until } from '../../helpers/timers.js';
+import { mockClock, runOut, until } from '../../helpers/timers.js';
 import { setClassList } from '../../helpers/dom.js';
 
 const layer = (name, drawn) => ({
@@ -77,7 +77,6 @@ test('a held card arrives as the exit plays, and not once a picture landed in th
   const classes = new Set();
   const wrap = { classList: setClassList(classes), addEventListener() {} };
   globalThis.document.getElementById = (id) => (id === 'idle-create-wrap' ? wrap : null);
-  const tick = () => new Promise((r) => setTimeout(r, 5));
   const app = editor([]);
   const shown = later();
   takeCanvasLeave(app, true, () => {}, { after: shown.after })();
@@ -86,11 +85,12 @@ test('a held card arrives as the exit plays, and not once a picture landed in th
   await until(() => classes.has('idle-arriving'), 'the card\'s arrival');
   assert.ok(classes.has('idle-arriving') && !classes.has('idle-held'), 'the card grows in once the picture has gone');
   classes.clear();
+  mockClock(t);
   const landed = later();
   takeCanvasLeave(app, true, () => {}, { after: landed.after })();
   app.image = {};
   await landed.go();
-  await tick();
+  await runOut(t);
   assert.ok(!classes.has('idle-arriving') && !classes.has('idle-held'), 'a picture that landed in the wait leaves it unheld, unplayed');
 });
 

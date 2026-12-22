@@ -12,11 +12,12 @@ export async function finger(page) {
     down: (x, y) => send('touchStart', x, y),
     move: (x, y) => send('touchMove', x, y),
     up: (x, y) => send('touchEnd', x, y),
-    // Glide in steps, as a finger does — one jump can be mistaken for a flick.
+    // Glide in steps, as a finger does — one jump can be mistaken for a flick. Each step waits for a
+    // rendered frame: the page sees every move, and the finger's pace stays a finger's on a loaded machine.
     async glide(x, y, tx, ty, steps = 6) {
       for (let i = 1; i <= steps; i++) {
         await send('touchMove', x + ((tx - x) * i) / steps, y + ((ty - y) * i) / steps);
-        await page.waitForTimeout(30);
+        await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 30))));
       }
     },
   };

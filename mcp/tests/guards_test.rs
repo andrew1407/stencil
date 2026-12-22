@@ -42,13 +42,13 @@ impl Drop for EnvRestore {
     }
 }
 
-/// A `/bin/sh` stub standing in for the CLI: sleep well past the deadline, then touch
-/// `marker`. The marker is the proof — it only ever appears if the child outlived the kill.
+/// A `/bin/sh` stub standing in for the CLI: sleep a minute, far past the deadline and every
+/// bound below, then touch `marker`, which only ever appears if the child outlived the kill.
 #[cfg(unix)]
 fn sleeping_cli(dir: &Path, marker: &Path) -> PathBuf {
     use std::os::unix::fs::PermissionsExt;
     let path = dir.join("stencil-stub");
-    let script = format!("#!/bin/sh\nsleep 4\n: > \"{}\"\n", marker.display());
+    let script = format!("#!/bin/sh\nsleep 60\n: > \"{}\"\n", marker.display());
     std::fs::write(&path, script).expect("write the stub");
     std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).expect("chmod +x");
     path
@@ -79,14 +79,11 @@ async fn a_hung_cli_is_killed_at_the_deadline_and_reported_in_the_clis_error_sha
         err.starts_with("error:") && err.contains("timed out after 1s and was terminated"),
         "expected the CLI's own `error:` shape, got {err:?}"
     );
-    assert!(elapsed < Duration::from_secs(3), "returned only after {elapsed:?}");
+    assert!(elapsed < Duration::from_secs(15), "returned only after {elapsed:?}");
 
-    // Killed, not merely abandoned: the stub's post-sleep marker never appears.
-    tokio::time::sleep(Duration::from_secs(6)).await;
-    assert!(
-        !marker.exists(),
-        "the timed-out CLI kept running past the deadline"
-    );
+    // Killed, not merely abandoned: the stub's shell leaves the process table long before its sleep ends.
+    assert!(common::stub::ended(&stub, Duration::from_secs(20)).await, "the timed-out CLI kept running");
+    assert!(!marker.exists(), "the timed-out CLI kept running past the deadline");
 
     std::env::set_var("STENCIL_CLI_TIMEOUT_SECONDS", "0");
     assert_eq!(cli_timeout(), Duration::from_secs(120));

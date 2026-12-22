@@ -9,13 +9,14 @@ import (
 	"stencil/server/internal/protocol"
 )
 
+// recv takes a message already queued: the in-proc Publish delivers before it returns.
 func recv(t *testing.T, ch <-chan Envelope) []byte {
 	t.Helper()
 	select {
 	case m := <-ch:
 		return m.Data
-	case <-time.After(time.Second):
-		t.Fatal("timeout waiting for message")
+	default:
+		t.Fatal("Publish returned before queueing the message")
 		return nil
 	}
 }
@@ -56,7 +57,7 @@ func TestInProcChannelIsolation(t *testing.T) {
 	select {
 	case m := <-cy:
 		t.Fatalf("y subscriber got cross-channel message %q", m.Data)
-	case <-time.After(50 * time.Millisecond):
+	default:
 	}
 }
 
@@ -90,7 +91,7 @@ func TestInProcSlowSubscriberDropsNotBlocks(t *testing.T) {
 	}()
 	select {
 	case <-done:
-	case <-time.After(time.Second):
+	case <-time.After(10 * time.Second): // a hang cap: the publishes take microseconds
 		t.Fatal("publish blocked on slow subscriber")
 	}
 }
@@ -139,7 +140,7 @@ func TestPublishProjectEventIsRoutable(t *testing.T) {
 		if err := json.Unmarshal(env.Data, &msg); err != nil || msg.Project == nil || msg.Project.ID != "p_x_y" {
 			t.Fatalf("event frame: %v %+v", err, msg)
 		}
-	case <-time.After(time.Second):
-		t.Fatal("no event published")
+	default:
+		t.Fatal("no event queued by the time PublishProjectEvent returned")
 	}
 }

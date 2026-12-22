@@ -8,6 +8,8 @@ pub mod args;
 pub mod llm;
 pub mod plan;
 pub mod rest;
+#[cfg(unix)]
+pub mod stub;
 pub mod walk;
 pub mod wire;
 

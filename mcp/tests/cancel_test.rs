@@ -14,14 +14,14 @@ use serde_json::json;
 use stencil_mcp::config::{Config, LlmEnv};
 use stencil_mcp::confine::Roots;
 
-/// Dump the environment, sleep past the test's patience, then leave a marker — which only
-/// ever appears if the child outlived its call.
+/// Dump the environment, sleep a minute — past every bound below — then leave a marker, which
+/// only ever appears if the child outlived its call.
 fn stub(dir: &Path) -> std::path::PathBuf {
     use std::os::unix::fs::PermissionsExt;
     let path = dir.join("stencil-stub");
     let (env, marker) = (dir.join("env.txt"), dir.join("survived"));
     let (env, marker) = (env.display(), marker.display());
-    let script = format!("#!/bin/sh\nenv > \"{env}\"\nsleep 2\n: > \"{marker}\"\n");
+    let script = format!("#!/bin/sh\nenv > \"{env}\"\nsleep 60\n: > \"{marker}\"\n");
     std::fs::write(&path, script).expect("write the stub");
     std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).expect("chmod +x");
     path
@@ -30,7 +30,8 @@ fn stub(dir: &Path) -> std::path::PathBuf {
 #[tokio::test]
 async fn a_cancelled_call_kills_its_cli_child_which_never_saw_the_secrets() {
     let dir = stencil_mcp::temp::tempdir().unwrap();
-    std::env::set_var("STENCIL_CLI", stub(dir.path()));
+    let script = stub(dir.path());
+    std::env::set_var("STENCIL_CLI", &script);
     std::env::set_var("STENCIL_LLM_API_KEY", "sk-must-not-leak");
     std::env::set_var("STENCIL_MCP_SERVER_TOKENS", "http://h=must-not-leak");
 
@@ -52,9 +53,9 @@ async fn a_cancelled_call_kills_its_cli_child_which_never_saw_the_secrets() {
 
     let result = result.expect("a tool result");
     assert!(text_of(&result).contains("cancelled"), "got: {}", text_of(&result));
-    assert!(cancelled_at.elapsed() < Duration::from_millis(1500), "took {:?}", cancelled_at.elapsed());
+    assert!(cancelled_at.elapsed() < Duration::from_secs(15), "took {:?}", cancelled_at.elapsed());
 
-    tokio::time::sleep(Duration::from_secs(3)).await;
+    assert!(common::stub::ended(&script, Duration::from_secs(20)).await, "the cancelled CLI kept running");
     assert!(!dir.path().join("survived").exists(), "the cancelled CLI kept running");
     let env = std::fs::read_to_string(dir.path().join("env.txt")).expect("the stub ran");
     assert!(env.contains("NO_COLOR=1") && env.contains("PATH="), "{env}");
@@ -98,5 +99,6 @@ async fn a_cancelled_prompt_closes_its_llm_request_at_once() {
     assert!(text_of(&result).contains("cancelled"), "got: {}", text_of(&result));
     let closed_at = stamps.recv_timeout(Duration::from_secs(20)).expect("the request was ended");
     let late = closed_at.saturating_duration_since(cancelled_at);
-    assert!(late < Duration::from_secs(2), "closed {late:?} after the cancel");
+    // Far under the endpoint's 40 s read wait and the request's own deadline, the only other closers.
+    assert!(late < Duration::from_secs(15), "closed {late:?} after the cancel");
 }

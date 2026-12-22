@@ -7,14 +7,17 @@ import { item, section, openEditor } from './board.js';
 
 // A box to press at, read once the board holds still: a re-render or reflow mid-read would aim at a stale spot.
 const boxAtRest = async (page, loc) => { await stillBoxes(page, '#tl-board', { frames: 3 }); return loc.boundingBox(); };
-// The fade runs 150 ms; on a loaded machine it could end before it is read, so it is slowed while it is looked at.
-const motionRate = async (page, playbackRate) => {
-  const cdp = await page.context().newCDPSession(page);
-  await cdp.send('Animation.enable');
-  await cdp.send('Animation.setPlaybackRate', { playbackRate });
-};
-
-const isFading = (page, id) => item(page, id).evaluate((el) => el.getAnimations().some((a) => a.effect?.getKeyframes().some((k) => 'opacity' in k)));
+// The fade runs 150 ms, so it is read in the click's own task: a listener on the document runs after the
+// board's, which re-renders the icon and starts the fade. Each opacity animation's keyframes, or [] for a snap.
+const watchFade = (page, id) => page.evaluate((key) => {
+  window.__e2eFade = null;
+  document.addEventListener('click', () => {
+    const el = document.querySelector(`#tl-board .tl-item[data-item="${key}"]`);
+    window.__e2eFade = el.getAnimations().filter((a) => a.effect?.getKeyframes().some((k) => 'opacity' in k))
+      .map((a) => a.effect.getKeyframes().map((k) => Number(k.opacity)));
+  }, { once: true });
+}, id);
+const fades = (page) => page.evaluate(() => window.__e2eFade);
 
 test.describe('Top menu look feel', () => {
   test('an icon points, a section grabs, and a left-out icon stays still under the pointer', async ({ page }) => {
@@ -22,13 +25,12 @@ test.describe('Top menu look feel', () => {
     await openEditor(page);
     expect(await item(page, 'redo').evaluate((el) => getComputedStyle(el).cursor)).toBe('pointer');
     expect(await section(page, 'edit').evaluate((el) => getComputedStyle(el).cursor)).toBe('grab');
-    await motionRate(page, 0.02);
+    await watchFade(page, 'redo');
     await item(page, 'redo').click();
     await expect(item(page, 'redo')).toHaveClass(/tl-off/);
-    expect(await isFading(page, 'redo'), 'a click fades it, not snaps it').toBe(true);
-    const ends = await item(page, 'redo').evaluate((el) => el.getAnimations()[0].effect.getKeyframes().map((k) => Number(k.opacity)));
-    expect(ends, 'from its shown face down to its faded one, never backwards (a blink)').toEqual([1, 0.7]);
-    await motionRate(page, 1);
+    const fade = await fades(page);
+    expect(fade.length, 'a click fades it, not snaps it').toBeGreaterThan(0);
+    expect(fade[0], 'from its shown face down to its faded one, never backwards (a blink)').toEqual([1, 0.7]);
     const rest = await item(page, 'redo').evaluate(async (el) => {
       await Promise.all(el.getAnimations().map((a) => a.finished));
       return { bg: getComputedStyle(el).backgroundColor, ring: getComputedStyle(el).boxShadow };
@@ -98,9 +100,10 @@ test.describe('Top menu look feel', () => {
   test('with motion off a click changes it at once', async ({ page }) => {
     await gotoApp(page, { motion: 'none' });
     await openEditor(page);
+    await watchFade(page, 'redo');
     await item(page, 'redo').click();
     await expect(item(page, 'redo')).toHaveClass(/tl-off/);
-    expect(await isFading(page, 'redo')).toBe(false);
+    expect(await fades(page)).toEqual([]);
   });
 
   test('a window opens scrolled to its start, not where it was left', async ({ page }) => {

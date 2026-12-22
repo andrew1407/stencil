@@ -4,6 +4,7 @@
 // a beat, so a loaded machine slows a motion down and never makes its steps coarser. No browser twin.
 #include "../src/support/vsync/AnimationDriver.hpp"
 
+#include <QtCore/qtestsupport_core.h>
 #include <functional>
 #include <memory>
 
@@ -31,6 +32,14 @@ namespace stencil::guitest {
         return true;
       }, support::FramePulse::LATE);
       return owner;
+    }
+
+    // Turns the loop until `ms` of the motions' own clock have passed (none at ms <= 0), the frames kept coming;
+    // `capMs` of wall time only turns a hang into a false.
+    static bool waitMs(qint64 ms, int capMs = 20000) {
+      const qint64 from = support::FramePulse::now();
+      const auto beat = eachFrame([] {});
+      return QTest::qWaitFor([from, ms] { return support::FramePulse::now() - from >= ms; }, capMs);
     }
 
    private:

@@ -80,6 +80,7 @@ test.describe('extension', () => {
     await expect.poll(async () => (await modal())?.src || '', { timeout: 15_000 }).toContain('#stencil-await');
     // The editor's `ready` ping clears the loading veil and cancels the 3 s fall-back to a tab.
     await expect.poll(async () => (await modal())?.loading, { timeout: 10_000 }).toBe(false);
+    // An absence: past the 3 s fall-back, the modal still stands; a slow machine can only make this pass, never fail.
     await sleep(3500);
     expect(await modal()).toMatchObject({ loading: false, src: expect.not.stringContaining('#stencil=') });
     const editor = host.frames().find((f) => f.parentFrame() && f.url().startsWith(EDITOR_URL));
@@ -137,11 +138,12 @@ test.describe('extension', () => {
       let wiggle = 0;
       await expect.poll(async () => {
         await host.mouse.move(box.x + 20 + (wiggle++ % 4), box.y + 20);
-        return (await flips('stencil-bg')).length;
-      }, { timeout: 10_000 }).toBeGreaterThan(0);
+        return (await flips('stencil-bg')).some((u) => u.visible === true);
+      }, { timeout: 10_000 }).toBe(true);
 
-      // The inline-SVG data URI resolves as the target (the scanner allows these now).
-      const probed = await sw.evaluate(() => globalThis.__probes[globalThis.__probes.length - 1]);
+      // The inline-SVG data URI resolves as the target (the scanner allows these now). A rest the pointer
+      // began before the reset may still report its own nothing (null) and hide the group first.
+      const probed = await sw.evaluate(() => globalThis.__probes.filter(Boolean).at(-1));
       expect(probed.url.startsWith('data:image/svg+xml,')).toBeTruthy();
 
       // The group is revealed WITH ITS OWN ROOT, so the "Stencil" entry never renders empty.

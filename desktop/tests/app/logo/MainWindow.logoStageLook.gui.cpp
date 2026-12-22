@@ -74,7 +74,7 @@ class MainWindowGuiTest : public QObject {
     QVERIFY(stage->activateByName("firework"));
     QVERIFY(win.parts.theme.toggleWebcore());
     QTest::qWait(80);
-    QVERIFY(stage->cloudy() && stage->cloudStyle() == support::ParticleStyle::FIRE);
+    QTRY_VERIFY(stage->cloudy() && stage->cloudStyle() == support::ParticleStyle::FIRE);
     QVERIFY(!win.parts.theme.toggleWebcore());
     stage->dismiss();
   }
@@ -106,7 +106,7 @@ class MainWindowGuiTest : public QObject {
     for (const char* name : {"randomWalk", "chaseMe", "runaway", "makeItSmall"}) {
       QVERIFY(stage->activateByName(name));
       QTest::qWait(40);
-      QVERIFY2(stage->glowing() == (QByteArray(name) != "makeItSmall"), name);
+      QTRY_VERIFY2(stage->glowing() == (QByteArray(name) != "makeItSmall"), name);
       QVERIFY2(!stage->cloudy(), name);
     }
     stage->dismiss();

@@ -15,28 +15,24 @@ test('toggling crop never starts a competing box ease while the read-out is slid
   await expect(page.locator('#open-image-crop-row')).toBeVisible({ timeout: 10_000 });
   await stillBoxes(page, '#open-image-modal-overlay');   // the arrival's own flights, out of the way
 
-  const boxFlightMs = await page.evaluate(() => new Promise((resolve) => {
+  // Each box flight the toggle starts is counted as it starts (box.animate), until the box and the read-out
+  // both stand still: a count does not stretch on a loaded machine the way a wall-clock span does.
+  const flights = await page.evaluate(() => new Promise((resolve) => {
     const box = document.querySelector('#open-image-modal-overlay .app-modal');
+    let starts = 0;
+    box.animate = function (...args) { starts += 1; return Element.prototype.animate.apply(this, args); };
     document.getElementById('open-image-crop-toggle').click();
-    const started = performance.now();
-    let sawAny = false;
+    const dims = document.getElementById('open-image-crop-dims');
     const check = () => {
-      const running = box.getAnimations().length > 0;
-      if (running) sawAny = true;
-      // Settled once nothing is running AND the read-out's own row has landed too — a fight would
-      // still be going at that point.
-      const dims = document.getElementById('open-image-crop-dims');
-      if (!running && dims.getAnimations().length === 0 && performance.now() - started > 30) {
-        resolve(sawAny ? performance.now() - started : 0);
-      } else {
-        requestAnimationFrame(check);
-      }
+      if (box.getAnimations().length || dims.getAnimations().length) { requestAnimationFrame(check); return; }
+      delete box.animate;
+      resolve(starts);
     };
-    requestAnimationFrame(check);
+    requestAnimationFrame(() => requestAnimationFrame(check));   // past the ResizeObserver's first turn
   }));
-  // A fight stretches the box's own flight well past its ~380ms clock; 0 means it never
-  // had to run at all (the row's own slide was smooth enough on its own).
-  expect(boxFlightMs).toBeLessThan(600);
+  // A fight cancels and restarts the box's flight on the row's own frames; without one the box eases
+  // once, or not at all (the row's own slide was smooth enough on its own).
+  expect(flights).toBeLessThanOrEqual(1);
 });
 
 // The generic `button { transition: color, … }` tripped the guard above on every tab switch, so
@@ -49,18 +45,28 @@ test('a tab switch still eases the box, even though its own tab button is transi
   await expect(page.locator('#open-image-crop-row')).toBeVisible({ timeout: 10_000 });
   await stillBoxes(page, '#open-image-modal-overlay');
 
+  // The box's flight is caught as it starts (box.animate) and, once the box stands still, read halfway along
+  // its own timeline: a loaded renderer that paints no frame mid-flight still shows where the ease passes.
   const midFlightHeights = await page.evaluate(() => new Promise((resolve) => {
     const box = document.querySelector('#open-image-modal-overlay .app-modal');
     const before = box.getBoundingClientRect().height;
+    const flights = [];
+    box.animate = function (...args) { const f = Element.prototype.animate.apply(this, args); flights.push(f); return f; };
     document.getElementById('oi-tab-blank').click();
-    const samples = [];
-    const start = performance.now();
-    const tick = () => {
-      samples.push(box.getBoundingClientRect().height);
-      if (performance.now() - start < 300) requestAnimationFrame(tick);
-      else resolve({ before, after: box.getBoundingClientRect().height, samples });
+    const check = () => {
+      if (box.getAnimations().length) { requestAnimationFrame(check); return; }
+      delete box.animate;
+      const after = box.getBoundingClientRect().height;
+      const samples = flights.map((f) => {
+        const end = f.effect.getComputedTiming().endTime;
+        f.currentTime = end / 2;
+        const h = box.getBoundingClientRect().height;
+        f.currentTime = end;
+        return h;
+      });
+      resolve({ before, after, samples });
     };
-    requestAnimationFrame(tick);
+    requestAnimationFrame(() => requestAnimationFrame(check));   // past the ResizeObserver's first turn
   }));
   // A snap shows only the start and end height; an ease passes through values strictly
   // between them on the way.

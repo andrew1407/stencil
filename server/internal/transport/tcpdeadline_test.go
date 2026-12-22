@@ -8,7 +8,6 @@ import (
 	"errors"
 	"net"
 	"os"
-	"sync"
 	"testing"
 	"time"
 )
@@ -16,7 +15,7 @@ import (
 // CloseAll cancels each connection's context to unwind a handler blocked in Read. bufio.Reader has no
 // context awareness, so the adapter pokes the read deadline; the caller must still see the ctx error.
 func TestTCPReadUnblocksOnContextCancel(t *testing.T) {
-	_, server := tcpPair(t)
+	_, server, watch := tcpPairWatched(t)
 	ctx, cancel := context.WithCancel(context.Background())
 
 	done := make(chan error, 1)
@@ -25,7 +24,11 @@ func TestTCPReadUnblocksOnContextCancel(t *testing.T) {
 		done <- err
 	}()
 
-	time.Sleep(50 * time.Millisecond) // let the Read block in Scan
+	select {
+	case <-watch.readEntered: // the Read is in the socket's Read, past every ctx check
+	case <-time.After(hangCap):
+		t.Fatal("the Read never reached the socket")
+	}
 	cancel()
 
 	select {
@@ -33,7 +36,7 @@ func TestTCPReadUnblocksOnContextCancel(t *testing.T) {
 		if !errors.Is(err, context.Canceled) {
 			t.Errorf("got %v, want context.Canceled", err)
 		}
-	case <-time.After(3 * time.Second):
+	case <-time.After(hangCap):
 		t.Fatal("Read did not unblock on cancellation")
 	}
 }
@@ -54,11 +57,11 @@ func TestTCPReadWithAnAlreadyCancelledContext(t *testing.T) {
 // A per-call deadline is honoured — what bounds the hub's hello timeout. Either context.DeadlineExceeded
 // or the raw os.ErrDeadlineExceeded can surface, so the test accepts both rather than pinning the race.
 func TestTCPReadHonoursAPerCallDeadline(t *testing.T) {
-	_, server := tcpPair(t)
+	_, server, watch := tcpPairWatched(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 100*time.Millisecond)
 	defer cancel()
+	want, _ := ctx.Deadline()
 
-	start := time.Now()
 	_, err := server.Read(ctx)
 	if err == nil {
 		t.Fatal("expected the read to fail at its deadline")
@@ -66,8 +69,8 @@ func TestTCPReadHonoursAPerCallDeadline(t *testing.T) {
 	if !errors.Is(err, context.DeadlineExceeded) && !errors.Is(err, os.ErrDeadlineExceeded) {
 		t.Errorf("got %v, want a deadline error", err)
 	}
-	if elapsed := time.Since(start); elapsed > 2*time.Second {
-		t.Errorf("read took %v, want ~100ms", elapsed)
+	if at := watch.firstRead(); !at.Equal(want) {
+		t.Errorf("the read armed %v, want the call's own deadline %v", at, want)
 	}
 }
 
@@ -78,39 +81,20 @@ func TestTCPReadTimesOutAnIdlePeer(t *testing.T) {
 	tcpIdleTimeout.set(100 * time.Millisecond)
 	t.Cleanup(func() { tcpIdleTimeout.set(prev) })
 
-	client, server := tcpPair(t)
+	client, server, watch := tcpPairWatched(t)
 	start := time.Now()
 	_, err := server.Read(context.Background())
+	end := time.Now()
 	if !errors.Is(err, ErrIdle) {
 		t.Fatalf("got %v, want ErrIdle", err)
 	}
-	if elapsed := time.Since(start); elapsed > 3*time.Second {
-		t.Errorf("idle read took %v, want ~100ms", elapsed)
+	if at := watch.firstRead(); at.Before(start.Add(100*time.Millisecond)) || at.After(end.Add(100*time.Millisecond)) {
+		t.Errorf("the idle read armed %v, want 100ms past its start %v", at, start)
 	}
 	write1(t, client, `{"type":"ping"}`)
 	if got := string(read1(t, server)); got != `{"type":"ping"}` {
 		t.Fatalf("after ErrIdle the connection read %q", got)
 	}
-}
-
-// readDeadlines records every read deadline a tcpConn sets on its socket.
-type readDeadlines struct {
-	net.Conn
-	mu  sync.Mutex
-	set []time.Time
-}
-
-func (d *readDeadlines) SetReadDeadline(at time.Time) error {
-	d.mu.Lock()
-	d.set = append(d.set, at)
-	d.mu.Unlock()
-	return d.Conn.SetReadDeadline(at)
-}
-
-func (d *readDeadlines) last() (time.Time, int) {
-	d.mu.Lock()
-	defer d.mu.Unlock()
-	return d.set[len(d.set)-1], len(d.set)
 }
 
 // The idle window is per Read, not per connection: every Read with no deadline of its own arms a fresh
@@ -121,15 +105,15 @@ func TestTCPIdleTimeoutIsPerReadNotPerConnection(t *testing.T) {
 	t.Cleanup(func() { tcpIdleTimeout.set(prev) })
 	a, b := net.Pipe()
 	t.Cleanup(func() { a.Close(); b.Close() })
-	rec := &readDeadlines{Conn: a}
-	server := NewTCP(rec)
+	watch := newWatchedConn(a)
+	server := NewTCP(watch)
 	go func() { _, _ = b.Write([]byte("{\"n\":1}\n{\"n\":2}\n")) }()
 	for i := 1; i <= 2; i++ {
 		start := time.Now()
 		if _, err := server.Read(context.Background()); err != nil {
 			t.Fatalf("read %d: %v", i, err)
 		}
-		at, n := rec.last()
+		at, n := watch.lastRead()
 		if n != i || at.Before(start.Add(time.Hour)) || at.After(time.Now().Add(time.Hour)) {
 			t.Fatalf("read %d armed deadline %d at %v, want one idle window past its own start %v", i, n, at, start)
 		}

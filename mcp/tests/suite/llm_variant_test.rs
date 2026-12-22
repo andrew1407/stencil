@@ -113,15 +113,28 @@ async fn the_plan_runs_overlap_and_keep_their_request_order() {
 /// DROPPING the tool future, so the runs have to be aborted with it — never left detached.
 #[tokio::test]
 async fn a_dropped_call_aborts_the_runs_instead_of_detaching_them() {
-    let runner = SlowCli::with_delays(&[400, 400]);
+    let runner = SlowCli::with_delays(&[60_000, 60_000]);
     let dir = stencil_mcp::temp::tempdir().unwrap();
     let requests = vec![request(None, &dir, "base.png"), request(Some("sepia"), &dir, "sepia.png")];
 
-    let call = execute_plan(runner.clone(), requests);
-    let cancelled = tokio::time::timeout(Duration::from_millis(80), call).await;
+    let mut call = Box::pin(execute_plan(runner.clone(), requests));
+    tokio::select! {
+        biased;
+        () = until(|| runner.started() == 2) => {}
+        _ = &mut call => panic!("the runs should still have been in flight"),
+    }
+    drop(call);
 
-    assert!(cancelled.is_err(), "the runs should still have been in flight");
-    assert_eq!(runner.started(), 2, "both runs had begun");
-    tokio::time::sleep(Duration::from_millis(600)).await;
+    // Each run task holds a clone of the runner: a detached run would keep it for its full minute.
+    until(|| std::sync::Arc::strong_count(&runner) == 1).await;
     assert_eq!(runner.finished(), 0, "an aborted run must never reach the end of its CLI call");
+}
+
+/// Wait for `done`; the cap only turns a hang into a failure.
+async fn until(done: impl Fn() -> bool) {
+    let deadline = std::time::Instant::now() + Duration::from_secs(20);
+    while !done() {
+        assert!(std::time::Instant::now() < deadline, "the condition never held");
+        tokio::time::sleep(Duration::from_millis(5)).await;
+    }
 }

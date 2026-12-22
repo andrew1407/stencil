@@ -53,7 +53,7 @@ test('disconnecting posts no toast — the row leaving the list is the notice', 
 
 // The selection bar is a REVEAL, not a display flip, which would cut Select all's own
 // out-flight (user report); only with motion on do the two differ.
-test('the batch bar opens and closes on the shared control flight', async () => {
+test('the batch bar opens and closes on the shared control flight', async (t) => {
   const known = ['http://a:1', 'http://b:2'];
   const modal = (urls) => {
     const m = openModal(urls.map((u) => conn(u, '')), { reduced: false,
@@ -72,11 +72,13 @@ test('the batch bar opens and closes on the shared control flight', async () => 
   assert.ok(!closing(), 'a row left standing keeps the bar');
   // The pool is the shown set MINUS the rows playing their removal dust, so the bar leaves
   // beside them instead of a flight later (desktop parity: connectDialog's `doomed_`).
+  mockClock(t);   // the bar's flight waits on this clock alone, so "not yet" cannot be overtaken by a slow turn
   const last = modal(['http://b:2']);
   find(rows(last.list)[0], 'connect-disconnect').dispatch('click');
   await until(() => last.closing(), 'the bar sets off with the last row');
   assert.notEqual(last.bar.style.display, 'none', 'nothing flips the bar outright');
-  await until(() => last.bar.style.display === 'none', 'the bar closes once its controls have flown');
+  await runOut(t);
+  assert.equal(last.bar.style.display, 'none', 'the bar closes once its controls have flown');
 });
 
 // A refused credential keeps the server in `_expired`, so its row arrives out of the

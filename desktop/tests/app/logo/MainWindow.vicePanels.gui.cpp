@@ -141,7 +141,7 @@ class MainWindowGuiTest : public QObject {
     QVERIFY2(support::isVice() && worn != plain, "the skin insets the title");
     win.findChild<stencil::gui::SelectionPanel*>()->setFoldedHeader(true);
     QTest::qWait(60);
-    QCOMPARE(row->contentsMargins(), worn + QMargins(0, 0, 0, 10));
+    QTRY_COMPARE(row->contentsMargins(), worn + QMargins(0, 0, 0, 10));
     cleanup();
     QCOMPARE(row->contentsMargins(), plain + QMargins(0, 0, 0, 10));
   }

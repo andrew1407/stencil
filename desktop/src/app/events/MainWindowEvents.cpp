@@ -6,6 +6,7 @@
 
 #include <QApplication>
 #include <QKeyEvent>
+#include <QWindow>
 #include <QWindowStateChangeEvent>
 #include <QTimer>
 #include <QAction>
@@ -95,8 +96,10 @@ namespace stencil::gui {
     }
     parts.events.filterPointerChrome(obj, event);
     parts.events.filterDockChrome(obj, event);
-    if (obj == this && event->type() == QEvent::WindowStateChange)
+    if (event->type() == QEvent::WindowStateChange && obj == this && !event->spontaneous())
       parts.fullscreen.followSystemFullscreen(static_cast<QWindowStateChangeEvent*>(event)->oldState(), windowState());
+    if (event->type() == QEvent::WindowStateChange && obj == windowHandle() && event->spontaneous())
+      parts.fullscreen.followPlatformState(windowHandle()->windowStates());
     if (const auto r = parts.events.filterKeyClaims(obj, event)) return *r;
     if ((event->type() == QEvent::MouseButtonPress || event->type() == QEvent::KeyPress) && !parts.popover.isOpen())
       blurFieldOn(this, obj, event);

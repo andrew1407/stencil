@@ -31,7 +31,7 @@ namespace stencil::gui {
 
   class ZoomPress : public QObject {
    public:
-    // `clock` reads ms; none = a monotonic clock.
+    // `clock` reads ms; none = the frame clock (FramePulse::now).
     ZoomPress(QObject* parent, ZoomView view, std::function<qint64()> clock = {});
 
     // Presses and releases with the left button on `button`, zooming toward `sign`.

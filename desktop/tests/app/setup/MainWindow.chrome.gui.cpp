@@ -85,7 +85,7 @@ class MainWindowGuiTest : public QObject {
     win.resize(1400, 500);
     win.show();
     QVERIFY(QTest::qWaitForWindowExposed(&win));
-    QTRY_COMPARE_WITH_TIMEOUT(win.width(), 1400, 500);
+    QTRY_COMPARE(win.width(), 1400);
     QVERIFY2(win.height() < 700,
              qPrintable(QString("opened %1px tall, asked for 500").arg(win.height())));
     // The run really does wrap, and the minimum tracks it: a narrower window needs more
@@ -93,11 +93,10 @@ class MainWindowGuiTest : public QObject {
     auto* row = win.findChild<QWidget*>("toolWrapRow");
     QVERIFY(row);
     win.resize(1500, 500);
-    settle([&] { return win.width() == 1500; }, 500);
+    QTRY_COMPARE(win.width(), 1500);
     const int wideRow = row->height(), wideMin = win.minimumSizeHint().height();
     win.resize(900, 500);
-    settle([&] { return row->height() > wideRow; }, 500);
-    QVERIFY2(row->height() > wideRow, "the run did not wrap onto more lines when narrowed");
+    QTRY_VERIFY2(row->height() > wideRow, "the run did not wrap onto more lines when narrowed");
     QVERIFY2(win.minimumSizeHint().height() > wideMin, "…and the minimum did not follow it");
   }
 

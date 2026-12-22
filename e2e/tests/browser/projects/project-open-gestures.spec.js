@@ -33,7 +33,7 @@ test.describe('projects list: open gestures', () => {
     await expect(confirmModal(page)).toHaveClass(/modal-open/);
     await page.locator('#confirm-modal-confirm').click();
     await expect(page.locator('#projects-modal-overlay')).not.toHaveClass(/modal-open/);
-    expect(String(await activeId(page))).toBe(String(targetId));
+    await expect.poll(async () => String(await activeId(page))).toBe(String(targetId));
   });
 
   test('double click opens immediately — the modal never even flashes', async ({ page }) => {
@@ -53,7 +53,7 @@ test.describe('projects list: open gestures', () => {
 
     await target.dblclick();
     await expect(page.locator('#projects-modal-overlay')).not.toHaveClass(/modal-open/);
-    expect(String(await activeId(page))).toBe(String(targetId));
+    await expect.poll(async () => String(await activeId(page))).toBe(String(targetId));
     await page.clock.runFor(600);   // every timer due well past the double-click deferral fires: no deferred click
     expect(await page.evaluate(() => window.__modalFlashes), 'no confirmation modal at all').toBe(0);
     await expect(confirmModal(page)).not.toHaveClass(/modal-open/);
@@ -104,6 +104,6 @@ test.describe('projects list: open gestures', () => {
     await page.keyboard.press('Enter');
     await expect(confirmModal(page)).toHaveClass(/modal-open/);
     await page.locator('#confirm-modal-confirm').click();
-    expect(String(await activeId(page))).toBe(String(targetId));
+    await expect.poll(async () => String(await activeId(page))).toBe(String(targetId));
   });
 });

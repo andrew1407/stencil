@@ -85,13 +85,13 @@ class MainWindowGuiTest : public QObject {
       if (b->isVisible() && b->defaultAction() == win.acts.undo) undo = b;
     QVERIFY(undo);
     QTest::qWait(150);
-    QVERIFY2(stencil::gui::iconRequestForKey(undo->icon().cacheKey(), nullptr), "the skin's glyph traces back to `undo`");
+    QTRY_VERIFY2(stencil::gui::iconRequestForKey(undo->icon().cacheKey(), nullptr), "the skin's glyph traces back to `undo`");
     const QImage rest = undo->grab().toImage();
     undo->setAttribute(Qt::WA_UnderMouse, true);
     QEnterEvent enter(QPointF(4, 4), QPointF(), QPointF());
     QCoreApplication::sendEvent(undo, &enter);
     QTest::qWait(60);
-    QVERIFY2(undo->grab().toImage() != rest, "the arrow is mid-draw");
+    QTRY_VERIFY2(undo->grab().toImage() != rest, "the arrow is mid-draw");
     undo->setAttribute(Qt::WA_UnderMouse, false);
     QEvent leave(QEvent::Leave);
     QCoreApplication::sendEvent(undo, &leave);

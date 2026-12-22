@@ -405,6 +405,12 @@ classDiagram
   count as wide. While the window is drag-resized a step moves only `RESIZE_BAND` px past its width, so a
   wobble at an edge does not restyle on every move; once no resize comes for `RESIZE_SETTLE_MS` it snaps to
   the exact step. A dialog takes its host's flags as it polishes, and `installModalFit` caps it as it shows.
+- **Fullscreen and the platform.** `FullscreenMode` asks the platform for the screen (`showFullScreen` /
+  `showNormal`) and keeps each ask whose echo has not landed, oldest first and capped at `ASK_CAP`
+  (`FullscreenController::asked`). The platform's late, spontaneous word on the window's `QWindow` is an
+  echo when it matches an ask, which drops every older ask it overtook; any other word is the system's own
+  switch (the green button, ctrl-cmd-F, the Window menu) and is followed, the in-window kind adopting the
+  screen rather than leaving. An echo that leaves the platform where the mode is not has its ask repeated.
 - **A logo show.** Holding the header mark, or typing a show's name, reaches `LogoStage`
   (`app/logo/`), a full-window child; `logoStage.json` is the table a show resolves from. Shows
   are exclusive, and while up the stage filters `qApp` with Escape the way out. The pink show runs
@@ -695,7 +701,8 @@ in-flight layout push and then for the co-edit result, each up to `RESULT_CLOSE_
 5. **Motion** is gated by `support/motionPrefs.hpp` (`STENCIL_NO_ANIM=1` overrides) and mirrors
    `browser/js/ui/dust/cloud.js` value for value: sprite blits, stepped once per display refresh on
    the one app clock, `support/vsync/FramePulse.hpp` (cocoa's display link, else a refresh-rate
-   timer), which `support/vsync/AnimationDriver.hpp` also puts Qt's own animations on. A widget hidden under its dust wears `veilBehindDust`, never a bare opacity
+   timer), which `support/vsync/AnimationDriver.hpp` also puts Qt's own animations on. `FramePulse::now()` is
+   the motions' clock: wall time, or one frame a beat while a suite steps it. A widget hidden under its dust wears `veilBehindDust`, never a bare opacity
    effect. A skin (`support/skinPrefs.hpp`, whose `SKIN_NAMES` is the one list of skin words: the stored key, the show's
    name, the overlay's folder) overrides the theme for the session only.
    The *Animation speed* (`motion.json` `speed`) scales every interface animation where it is

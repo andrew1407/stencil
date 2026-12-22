@@ -59,11 +59,11 @@ class MainWindowGuiTest : public QObject {
       win.settings.accentColor = QString::fromLatin1(accent);
       win.applySettings(win.settings, /*persist=*/true);
       QTest::qWait(100);
-      QVERIFY(support::isVice());
+      QTRY_VERIFY(support::isVice());
       QToolButton* btn = win.tools.startDrawBtn;
       win.acts.startDraw->trigger();
       QTest::qWait(150);
-      QCOMPARE(btn->property("drawToggle").toString(), QStringLiteral("on"));
+      QTRY_COMPARE(btn->property("drawToggle").toString(), QStringLiteral("on"));
       const QColor pink = support::viceTokensNow().pink, ink = support::viceTokensNow().ink;
       const QImage on = caption(win, btn);
       keepForCompare(on.scaled(on.size() * 4), QStringLiteral("draw-toggle-on-%1-desktop.png").arg(accent));

@@ -57,7 +57,7 @@ class MainWindowGuiTest : public QObject {
     stencil::gui::fileStore::loadSkin(&scenes);
     QCOMPARE(scenes.value("retrowave").toObject().value("id").toString(), win.projectHost.activeProjectId);
     QTest::qWait(50);
-    QVERIFY2(litSamples(win.grab().toImage(), true) > 50, "the skin's paint is on screen");
+    QTRY_VERIFY2(litSamples(win.grab().toImage(), true) > 50, "the skin's paint is on screen");
   }
   // Vice wears every toolbar glyph its weapon card, none blank, and its tiles are on screen.
   static void dressedVice(MainWindow& win) {

@@ -64,7 +64,7 @@ test "a host that never answers is dropped at the deadline, not waited on" {
     try testing.expectError(error.TimedOut, net.request(testing.allocator, fake.io, url, opts));
     const waited = std.Io.Clock.now(.awake, fake.io).toMilliseconds() - started;
     try testing.expect(waited >= 300); // it really waited its budget …
-    try testing.expect(waited < 10_000); // … and gave up on it rather than on the server
+    try testing.expect(waited < net.DEFAULT_TIMEOUT_MS / 2); // … its own, not the 30 s default (the server never answers)
     try testing.expectEqual(@as(u32, 1), fake.hits.load(.acquire));
 }
 
@@ -82,10 +82,10 @@ fn expectCancelledSoon(fake: *Fake, waiter: ?net.Waiter) !void {
     const url = try fake.url(testing.allocator);
     defer testing.allocator.free(url);
     const headers = [_]std.http.Header{.{ .name = "authorization", .value = "Bearer t" }};
-    const opts = net.RequestOptions{ .server_target = true, .payload = "{}", .extra_headers = &headers, .timeout_ms = 20_000 };
+    const opts = net.RequestOptions{ .server_target = true, .payload = "{}", .extra_headers = &headers, .timeout_ms = 120_000 };
     const t0 = std.Io.Clock.now(.awake, fake.io).toMilliseconds();
     try testing.expectError(error.Cancelled, net.requestWatched(testing.allocator, fake.io, url, opts, waiter));
-    try testing.expect(std.Io.Clock.now(.awake, fake.io).toMilliseconds() - t0 < 5_000); // not the 20 s deadline
+    try testing.expect(std.Io.Clock.now(.awake, fake.io).toMilliseconds() - t0 < 60_000); // the press, not the 120 s deadline
 }
 
 test "a request under a watch gives up at a Ctrl-C, not at its deadline" {

@@ -18,6 +18,11 @@ const hostRig = () => {
   host.relay.invite = (to, offer) => { sent.push([to, offer]); return new Promise(() => {}); };
   return { host, sent };
 };
+// A real channel whose every delivery to its relay is recorded in `heard` once the relay has read it.
+const heardBy = (heard) => class extends BroadcastChannel {
+  set onmessage(fn) { super.onmessage = (e) => { fn(e); heard.push(e.data); }; }
+  get onmessage() { return super.onmessage; }
+};
 const settle = async () => { for (let i = 0; i < 20; i++) await new Promise((r) => setTimeout(r, 0)); };
 
 test('Cancel while the offer gathers: the invite is withdrawn once made and nothing is sent', async (t) => {
@@ -45,7 +50,8 @@ test('the access chosen while it gathers is the one its offer carries', async (t
   host.cancelTabInvite('t2');
 });
 
-test('a second invite to one tab replaces the first, whose clock then takes nothing of the second', async () => {
+test('a second invite to one tab replaces the first, whose clock then takes nothing of the second', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
   const a = new TabRelay({ name: () => 'A' });
   const b = new TabRelay({ name: () => 'B' });
   const offers = [];
@@ -53,7 +59,8 @@ test('a second invite to one tab replaces the first, whose clock then takes noth
   const first = a.invite(b.id, { code: 'ONE' }, 20);
   const second = a.invite(b.id, { code: 'TWO' }, 2000);
   await assert.rejects(first, (e) => e.code === 'replaced');
-  await new Promise((r) => setTimeout(r, 40));
+  t.mock.timers.tick(40);
+  await until(() => offers.at(-1)?.code === 'TWO', 'the second offer arrived');
   offers.at(-1).reply('ANSWER');
   assert.equal(await second, 'ANSWER');
   a.close(); b.close();
@@ -70,11 +77,16 @@ test('offers from tabs that never withdrew are held up to caps.maxGuests, the ol
   raw.close(); b.close();
 });
 
-test('a tab\'s name crosses the relay cut by code points, and one longer than caps.maxNameChars is dropped', async () => {
+test('a tab\'s name crosses the relay cut by code points, and one longer than caps.maxNameChars is dropped', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
   const long = '\u{1F600}'.repeat(PAIR.caps.maxNameChars + 3);
   const a = new TabRelay({ name: () => long });
-  const b = new TabRelay({ name: () => 'B' });
-  const seen = await b.discover(40);
+  const heard = [];
+  const b = new TabRelay({ name: () => 'B', BroadcastChannelImpl: heardBy(heard) });
+  const discovering = b.discover(40);
+  await until(() => heard.some((d) => d.t === 'here' && d.from === a.id), 'the roll call answered');
+  t.mock.timers.tick(40);
+  const seen = await discovering;
   assert.equal(seen.find((t) => t.id === a.id).name, '\u{1F600}'.repeat(PAIR.caps.maxNameChars), 'cut whole: no half surrogate');
   const raw = new BroadcastChannel('stencil_pair');
   const offers = [];

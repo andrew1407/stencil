@@ -90,14 +90,12 @@ export const serverProjectIds = (page) =>
   page.evaluate(async () => (await window.stencil.serverProjects()).map((r) => r.id));
 
 // A client's local `current.id` can differ from the server id, so a fresh project is named by
-// diffing the server set against a pre-create snapshot.
-export async function waitForNewServerProjectId(page, baseline, { tries = 30, gapMs = 500 } = {}) {
-  for (let i = 0; i < tries; i++) {
-    const fresh = (await serverProjectIds(page)).find((id) => !baseline.has(id));
-    if (fresh) return fresh;
-    await page.waitForTimeout(gapMs);
-  }
-  return null;
+// diffing the server set against a pre-create snapshot; null if none appears within `timeout` ms.
+export async function waitForNewServerProjectId(page, baseline, { timeout = 15_000 } = {}) {
+  let fresh = null;
+  const seen = async () => (fresh = (await serverProjectIds(page)).find((id) => !baseline.has(id)) ?? null);
+  await expect.poll(seen, { timeout }).not.toBeNull().catch(() => {});
+  return fresh;
 }
 
 // Waiting on the page holding still instead of on the clock. `stillBoxes`: under `root` no finite animation
@@ -130,3 +128,48 @@ const watch = async (page, root, kind, { frames = 10, timeout = 10_000 } = {}) =
 
 export const stillBoxes = (page, root, opts) => watch(page, root, 'boxes', opts);
 export const stillScroll = (page, root = 'document', opts) => watch(page, root, 'scroll', opts);
+
+// What came and went on a page, written down by a MutationObserver as each change lands, so a state true
+// only for a moment (a spin class, a flight's canvas, a row mid-slide) is still on record when a test looks.
+// `added`: selectors whose newly added nodes are counted, and the most animations one carried as it landed.
+// `classes`: [selector, class] pairs, each counted once per element that ever wore the class.
+export const watchSeen = (page, { added = [], classes = [] } = {}) => page.evaluate(({ added, classes }) => {
+  const rec = { added: {}, animated: {}, classes: {} };
+  for (const sel of added) { rec.added[sel] = 0; rec.animated[sel] = 0; }
+  const wore = classes.map(([sel, cls]) => ({ sel, cls, key: `${sel}|${cls}`, els: new WeakSet() }));
+  for (const w of wore) rec.classes[w.key] = 0;
+  const mark = (el, had) => {
+    for (const w of wore) {
+      if ((had(w.cls) || el.classList.contains(w.cls)) && el.matches(w.sel) && !w.els.has(el)) { w.els.add(el); rec.classes[w.key] += 1; }
+    }
+  };
+  window.__e2eSeenWatch?.disconnect();
+  window.__e2eSeen = rec;
+  window.__e2eSeenWatch = new MutationObserver((records) => {
+    for (const r of records) {
+      if (r.type === 'attributes') { mark(r.target, (c) => (r.oldValue ?? '').split(/\s+/).includes(c)); continue; }
+      for (const n of r.addedNodes) {
+        if (n.nodeType !== 1) continue;
+        for (const el of [n, ...n.querySelectorAll('*')]) {
+          mark(el, () => false);
+          for (const sel of added) {
+            if (!el.matches(sel)) continue;
+            rec.added[sel] += 1;
+            rec.animated[sel] = Math.max(rec.animated[sel], el.getAnimations().length);
+          }
+        }
+      }
+    }
+  });
+  window.__e2eSeenWatch.observe(document.documentElement,
+    { childList: true, subtree: true, attributes: true, attributeFilter: ['class'], attributeOldValue: true });
+}, { added, classes });
+
+export const seen = (page) => page.evaluate(() => window.__e2eSeen);
+
+// Waits until `pick(record)` holds, the record read again on each poll.
+export const expectSeen = (page, pick, message) => expect.poll(async () => pick(await seen(page)), { message }).toBe(true);
+
+// Stops the installed page clock (page.clock.install) a second on, firing what falls due on the way:
+// from then its timers, rAF and performance.now move only by runFor, until page.clock.resume().
+export const holdClock = async (page) => page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));

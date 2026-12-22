@@ -43,7 +43,7 @@ class MainWindowGuiTest : public QObject {
     win.show();
     QVERIFY(QTest::qWaitForWindowExposed(&win));
     win.acts.panel->setChecked(false);
-    settle([&] { return win.tools.panelReopenBtn != nullptr; }, 600);
+    settle([&] { return win.tools.panelReopenBtn != nullptr; }, 10000);
     QVERIFY(win.tools.panelReopenBtn);
     QCOMPARE(win.tools.panelReopenBtn->focusPolicy(), Qt::NoFocus);
     QCOMPARE(win.tools.panelReopenBtn->size(), QSize(PANEL_CHEVRON_BOX, PANEL_CHEVRON_BOX));
@@ -171,12 +171,11 @@ class MainWindowGuiTest : public QObject {
       win.nameBar.hover = true;
       win.projectTitle->refreshProjectNameButtons();
       QVERIFY2(!plays || ghosts() >= 3, "each chip's picture comes in");
-      QTRY_VERIFY_WITH_TIMEOUT(ghosts() == 0 && opacity(win.nameBar.edit) == 1.0 && opacity(win.nameBar.copyBtn) == 1.0, 3000);
+      QTRY_VERIFY_WITH_TIMEOUT(ghosts() == 0 && opacity(win.nameBar.edit) == 1.0 && opacity(win.nameBar.copyBtn) == 1.0, 10000);
       win.nameBar.hover = false;
       win.projectTitle->refreshProjectNameButtons();
       QVERIFY2(!plays || ghosts() >= 3, "…and goes out");
-      QTRY_VERIFY_WITH_TIMEOUT(ghosts() == 0, 3000);
-      QCOMPARE(opacity(win.nameBar.colorBtn), 0.0);
+      QTRY_VERIFY_WITH_TIMEOUT(ghosts() == 0 && opacity(win.nameBar.colorBtn) == 0.0, 10000);   // the fade lands, picture or none
     }
     beat();
   }

@@ -76,7 +76,7 @@ class MainWindowGuiTest : public QObject {
     dropIcon(win.tools.lineColorBtn, iconCentre(palette));
     QTRY_COMPARE(win.projectHost.flows.currentProjectColor(), dragged.name());
     QTest::qWait(200);
-    QCOMPARE(colorToasts(win, dragged), 1);   // one drop, one commit
+    QTRY_COMPARE(colorToasts(win, dragged), 1);   // one drop, one commit
     QVERIFY2(win.nameBar.field->styleSheet().contains(dragged.name()), "the name wears it");
     QTRY_VERIFY2(paintedOut(palette), "dropped, 🎨 is hover-only again");
   }

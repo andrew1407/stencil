@@ -1,7 +1,7 @@
 import { passesFilters } from '../../lib/highlight/filters.js';
 import { sharedMatchesSearch } from '../../lib/image/model.js';
 import { createFilterUi } from '../../lib/highlight/filterUi.js';
-import { listEl, countEl, clearStatus } from '../panelDom.js';
+import { listEl, countEl, statusEl, clearStatus } from '../panelDom.js';
 import { state, isPinned, isOpened } from './model.js';
 import { showRows, clearRows, filterTransition } from './rows.js';
 
@@ -35,12 +35,14 @@ export const applyFilters = () => {
   renderCount();
   if (!state.all.length && !sharedRows.length) {
     clearRows();
-    listEl.innerHTML = '<li class="empty">No images found on this page.</li>';
+    listEl.innerHTML = state.unread ? '' : '<li class="empty">No images found on this page.</li>';
   } else if (!state.filtered.length) {
     clearRows();
     listEl.innerHTML = '<li class="empty">No images match the filters.</li>';
   } else {
-    clearStatus();
+    // A redraw clears a passing status, never the note the scan left standing.
+    if (state.scanNote) statusEl.textContent = state.scanNote;
+    else clearStatus();
     showRows();
   }
   filterTransition.end();

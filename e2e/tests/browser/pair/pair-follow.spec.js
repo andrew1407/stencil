@@ -79,7 +79,7 @@ test('the host leaves: the guest\'s editor and address bar clear, and the host\'
   await host.evaluate(() => window.stencil.pair.leave());
   await expect.poll(() => guest.evaluate(() => window.stencil.pair.status)).toBe('ended');
   await expect.poll(() => centre(guest), { timeout: 10_000 }).toBeNull();
-  expect(await guest.evaluate(() => window.stencil.getProjects().length)).toBe(0);
+  await expect.poll(() => guest.evaluate(() => window.stencil.getProjects().length)).toBe(0);
   await expect.poll(() => new URL(guest.url()).search, { message: 'the address bar names no project gone' }).toBe('');
   expect(await host.evaluate(() => window.stencil.getProjects().length)).toBe(1);
 });

@@ -1,6 +1,6 @@
 // options/appearance.js's accent picker in the options rig: like every enhanced select, a press
 // dragged past the slop opens the list and the release over a preset picks it.
-import { test, before, after } from 'node:test';
+import { test, before, after, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { installPopupRig } from '../helpers/popupRig.js';
 
@@ -8,7 +8,9 @@ let rig, trigger, menu;
 const set = [];
 const previews = [];
 
+// The picker's rests and flood polls run on a mocked clock the cases advance: no case waits on real time.
 before(async () => {
+  mock.timers.enable({ apis: ['setTimeout'] });
   rig = installPopupRig({ page: 'src/options/options.html' });
   rig.win.StencilAccent = {
     list: [{ key: 'violet', label: 'Violet', hex: '#7c3aed' }, { key: 'pink', label: 'Pink', hex: '#ec4899' }],
@@ -22,7 +24,7 @@ before(async () => {
   menu.querySelectorAll = (sel) => (sel === '.accent-dd-opt' ? menu.children : []);
   await import('../../src/options/appearance.js');
 });
-after(async () => { await new Promise((r) => setTimeout(r, 200)); rig.restore(); });   // the preview's flood polls settle
+after(() => { mock.timers.tick(200); mock.timers.reset(); rig.restore(); });   // the preview's flood polls settle
 
 test('press, drag and release over a preset picks that accent and closes the list', () => {
   trigger.fire('pointerdown', { button: 0, isPrimary: true, pointerType: 'mouse', pointerId: 7, clientX: 10, clientY: 10 });
@@ -34,6 +36,7 @@ test('press, drag and release over a preset picks that accent and closes the lis
   rig.win.fire('pointerup', { type: 'pointerup', pointerId: 7, clientX: 20, clientY: 75 });
   assert.deepEqual(set, ['pink']);
   assert.equal(menu.hidden, true);
+  mock.timers.tick(0);   // the release's swallowed click lapses, as the next turn would
 });
 
 // Its trigger is a full-width field, so the motes pour out of the SAME caret point showMenu aims at,
@@ -58,11 +61,11 @@ test('the picker\'s list forms from its trigger\'s caret and leaves into it', as
 
 // As the logo menu: resting on a row previews that colour and marks that row alone; closing floods back.
 test('resting on a preset previews it and marks it alone, and closing ends the preview', async () => {
-  await new Promise((r) => setTimeout(r, 150));   // the earlier pick's flood settles first
+  mock.timers.tick(150);   // the earlier pick's flood settles first
   trigger.fire('click');
   const [violet, pink] = menu.children;
   pink.fire('pointerenter');
-  await new Promise((r) => setTimeout(r, 320));
+  mock.timers.tick(320);
   assert.deepEqual(previews.filter((k) => k !== 'end'), ['pink']);
   assert.equal(pink.getAttribute('aria-selected'), 'true');
   assert.equal(violet.getAttribute('aria-selected'), 'false', 'the committed row gives up its mark to the preview');

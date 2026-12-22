@@ -15,9 +15,15 @@ var unsent_url = "http://example.invalid".*;
 var unsent_body = "{}".*;
 const unsent = wire.Request{ .url = &unsent_url, .body = &unsent_body };
 
+/// Set when a stop cut `silent`'s nap short, rather than waiting it out.
+var nap_cut = std.atomic.Value(bool).init(false);
+
 /// A provider that never answers: it naps until the watch stops it.
 fn silent(_: std.mem.Allocator, io: std.Io, _: []const u8, _: []const std.http.Header, _: []const u8) PostError!net.Response {
-    io.sleep(.fromSeconds(20), .awake) catch return PostError.HttpFailed;
+    io.sleep(.fromSeconds(20), .awake) catch {
+        nap_cut.store(true, .release);
+        return PostError.HttpFailed;
+    };
     return PostError.HttpFailed;
 }
 
@@ -55,9 +61,9 @@ test "postJson: a Ctrl-C mid-call stops the turn at once, with a note and the be
     cap.install();
     defer logo.clearSink();
     var watch = Watch{ .io = io };
-    const t0 = std.Io.Clock.now(.awake, io).toMilliseconds();
+    nap_cut.store(false, .release);
     try testing.expectError(PostError.Cancelled, transport.postJsonVia(a, io, &unsent, watch.waiter(0), silent));
-    try testing.expect(std.Io.Clock.now(.awake, io).toMilliseconds() - t0 < 5_000); // not the 20 s nap
+    try testing.expect(nap_cut.load(.acquire)); // the press cut the 20 s nap, not waited it out
     try testing.expectEqual(@as(u8, 2), watch.presses); // it really waited a beat before the press landed
     try testing.expectEqual(@as(u8, 1), watch.beats); // and the spinner got that one beat, not the cancelling one
     try testing.expect(std.mem.indexOf(u8, cap.text(), "cancelled — the assistant turn was stopped") != null);

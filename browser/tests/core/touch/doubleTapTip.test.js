@@ -14,7 +14,6 @@ afterEach(dropWaitingTap);
 class Host { gesture = 'none'; }
 installGestureFlags(Host.prototype);
 
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const WINDOW_MS = constants.POPOVER.doubleTapMs;
 const touch = (x, y) => ({ clientX: x, clientY: y, identifier: 1 });
 const ev = (touches, changed = touches) => ({ touches, changedTouches: changed, preventDefault() {} });
@@ -52,39 +51,43 @@ const rig = ({ point = null, drawing = false } = {}) => {
 
 const ON_POINT = { point: { lineIdx: 0, ptIdx: 1 } };
 
-test('a double tap on a point shows its tooltip at once and selects nothing', async () => {
+test('a double tap on a point shows its tooltip at once and selects nothing', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
   const { app, shown, tap } = rig(ON_POINT);
   tap(50, 50);
   tap(51, 50);
   const [tip] = shown();
   assert.deepEqual([tip.cx, tip.cy, tip.x, tip.y], [51, 50, 51, 50]);
-  await sleep(WINDOW_MS + 50);
+  t.mock.timers.tick(WINDOW_MS + 50);
   assert.equal(app.selectedLineIdx, -1, 'no bar opens under the gesture');
 });
 
-test('a single tap on a point selects once the double-tap window has passed, with no tooltip', async () => {
+test('a single tap on a point selects once the double-tap window has passed, with no tooltip', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
   const { app, shown, tap } = rig(ON_POINT);
   tap(60, 60);
   assert.equal(app.selectedLineIdx, -1, 'held back for a second tap');
-  await sleep(WINDOW_MS + 50);
+  t.mock.timers.tick(WINDOW_MS + 50);
   assert.equal(app.selectedLineIdx, 0);
   assert.equal(shown().length, 0);
 });
 
-test('two taps apart each select, and show nothing', async () => {
+test('two taps apart each select, and show nothing', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
   const { app, shown, tap } = rig(ON_POINT);
   tap(100, 100);
   tap(400, 100);
   assert.equal(app.selectedLineIdx, 0, 'the second tap runs the first one held back');
-  await sleep(WINDOW_MS + 50);
+  t.mock.timers.tick(WINDOW_MS + 50);
   assert.equal(shown().length, 0);
 });
 
-test('drawing begun inside the window drops a held selection, never a point', async () => {
+test('drawing begun inside the window drops a held selection, never a point', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
   const { app, tap } = rig(ON_POINT);
   tap(150, 150);
   app.isDrawing = true;
-  await sleep(WINDOW_MS + 50);
+  t.mock.timers.tick(WINDOW_MS + 50);
   assert.equal(app.selectedLineIdx, -1);
   assert.equal(app.currentLine.points.length, 0);
 });

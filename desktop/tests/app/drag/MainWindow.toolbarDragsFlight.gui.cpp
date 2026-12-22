@@ -25,9 +25,9 @@ class MainWindowGuiTest : public QObject {
     QElapsedTimer clock;
     clock.start();
     QObject::connect(poll, &QTimer::timeout, poll, [poll, &watch, &seen, clock] {
-      if (clock.elapsed() > 5000) return poll->deleteLater();
+      if (clock.elapsed() > 15000) return poll->deleteLater();
       auto* dlg = qobject_cast<QDialog*>(QApplication::activeModalWidget());
-      if (!dlg || (!watch.captured && clock.elapsed() < 1500)) return;
+      if (!dlg || (!watch.captured && clock.elapsed() < 10000)) return;
       seen = true;
       poll->deleteLater();
       dlg->reject();

@@ -42,7 +42,7 @@ class MainWindowGuiTest : public QObject {
     QVERIFY(QTest::qWaitForWindowExposed(&win));
     QTest::qWait(100);
     QVERIFY(!win.canvas->hasImage());
-    QVERIFY2(win.tools.dropHint->isVisible() && win.tools.dropHintSlot->height() > 20, "an empty editor shows the hint");
+    QTRY_VERIFY2(win.tools.dropHint->isVisible() && win.tools.dropHintSlot->height() > 20, "an empty editor shows the hint");
     save(win, "drop-hint-empty-desktop.png");
     const QRect before = viewport(win);
     win.openPathFromOS(guiTestImage());
@@ -64,7 +64,7 @@ class MainWindowGuiTest : public QObject {
       if (vice) dressVice(win);
       if (win.canvas->hasImage()) win.canvas->clearImage();   // the skin's word types over single-key commands
       QTest::qWait(150);
-      QCOMPARE(stencil::support::isVice(), vice);
+      QTRY_COMPARE(stencil::support::isVice(), vice);
       QVERIFY2(win.tools.dropHintFold->fits() && win.tools.dropHint->isVisible(), "an empty editor wide enough shows the hint");
       win.tools.dropHintSlot->setMaximumWidth(260);   // a canvas column narrower than the window's floor allows
       QTRY_VERIFY2(!win.tools.dropHintFold->fits(), qPrintable(QStringLiteral("still fits at %1px").arg(win.tools.dropHintSlot->width())));
@@ -86,7 +86,7 @@ class MainWindowGuiTest : public QObject {
       win.resize(1400, 900);
       QTest::qWait(250);
       QVERIFY(win.canvas->hasImage());
-      QVERIFY2(footRoom(win) <= 8, qPrintable(QStringLiteral("%1px left under the readout (vice %2)").arg(footRoom(win)).arg(vice)));
+      QTRY_VERIFY2(footRoom(win) <= 8, qPrintable(QStringLiteral("%1px left under the readout (vice %2)").arg(footRoom(win)).arg(vice)));
       QVERIFY2(win.minimumSizeHint().height() < 700, qPrintable(QStringLiteral("the window asks for %1px").arg(win.minimumSizeHint().height())));
       if (vice) save(win, "canvas-height-desktop.png");
     }

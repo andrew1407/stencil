@@ -1,6 +1,7 @@
 #include "ThemeLens.hpp"
 
 #include "motionPrefs.hpp"
+#include "../../../support/vsync/FramePulse.hpp"
 
 #include <QPainter>
 #include <QPainterPath>
@@ -10,10 +11,6 @@
 #include <utility>
 
 namespace stencil::gui {
-
-  namespace {
-    constexpr int FRAME_MS = 16;
-  }  // namespace
 
   double ThemeLens::radiusAt(double ms) {
     if (ms >= GROW_MS) return RADIUS;
@@ -34,19 +31,20 @@ namespace stencil::gui {
     hide();
     if (support::motionReduced()) return;
     radius = 0;
-    connect(&ticker, &QTimer::timeout, this, [this] {
+    ticker = new support::FrameTicker(this, [this] {
+      const qint64 ms = support::FramePulse::now() - startedAt;
       if (closingFrom >= 0) {
-        radius = closingFrom * (1 - radiusAt(support::motionElapsed(clock.elapsed(), scale) * double(GROW_MS) / CLOSE_MS) / RADIUS);
+        radius = closingFrom * (1 - radiusAt(support::motionElapsed(ms, scale) * double(GROW_MS) / CLOSE_MS) / RADIUS);
         if (radius <= 0) {
-          ticker.stop();
+          ticker->stop();
           hide();
           if (auto done = std::exchange(closed, {})) done();
           deleteLater();
           return;
         }
       } else {
-        radius = radiusAt(support::motionElapsed(clock.elapsed(), scale));
-        if (radius >= RADIUS) ticker.stop();
+        radius = radiusAt(support::motionElapsed(ms, scale));
+        if (radius >= RADIUS) ticker->stop();
       }
       update();
     });
@@ -57,25 +55,25 @@ namespace stencil::gui {
     move(parentWidget()->mapFromGlobal(global) - QPoint(REACH, REACH));
     raise();
     if (!isVisible() && radius < RADIUS) {
-      clock.start();
+      startedAt = support::FramePulse::now();
       scale = support::motionScale();
-      ticker.start(FRAME_MS);
+      ticker->start();
     }
     show();
   }
 
   void ThemeLens::dismiss(std::function<void()> done) {
     if (closingFrom >= 0) return;
-    if (support::motionReduced() || !isVisible() || radius <= 0) {
+    if (support::motionReduced() || !ticker || !isVisible() || radius <= 0) {
       delete this;
       if (done) done();
       return;
     }
     closed = std::move(done);
     closingFrom = radius;
-    clock.restart();
+    startedAt = support::FramePulse::now();
     scale = support::motionScale();
-    ticker.start(FRAME_MS);
+    ticker->start();
   }
 
   void ThemeLens::paintEvent(QPaintEvent*) {

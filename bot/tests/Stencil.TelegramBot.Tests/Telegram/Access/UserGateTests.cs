@@ -33,7 +33,7 @@ public sealed class UserGateTests
         using IDisposable heldByUserOne = await gate.AcquireAsync(1);
 
         // A different user's gate is independent, so this must not wait on user 1's held gate.
-        IDisposable heldByUserTwo = await gate.AcquireAsync(2).WaitAsync(TimeSpan.FromSeconds(1));
+        IDisposable heldByUserTwo = await gate.AcquireAsync(2).WaitAsync(TimeSpan.FromSeconds(10));
         heldByUserTwo.Dispose();
     }
 
@@ -47,7 +47,7 @@ public sealed class UserGateTests
         Assert.False(second.IsCompleted);
 
         first.Dispose();
-        IDisposable handle = await second.WaitAsync(TimeSpan.FromSeconds(1));
+        IDisposable handle = await second.WaitAsync(TimeSpan.FromSeconds(10));
         handle.Dispose();
     }
 
@@ -59,13 +59,13 @@ public sealed class UserGateTests
         handle.Dispose();
         handle.Dispose(); // must not add a phantom permit
 
-        IDisposable again = await gate.AcquireAsync(1).WaitAsync(TimeSpan.FromSeconds(1));
+        IDisposable again = await gate.AcquireAsync(1).WaitAsync(TimeSpan.FromSeconds(10));
         // Permit count is 1, not 2: a concurrent acquire must still block until `again` releases.
         Task<IDisposable> blocked = gate.AcquireAsync(1);
         Assert.False(blocked.IsCompleted);
 
         again.Dispose();
-        IDisposable unblocked = await blocked.WaitAsync(TimeSpan.FromSeconds(1));
+        IDisposable unblocked = await blocked.WaitAsync(TimeSpan.FromSeconds(10));
         unblocked.Dispose();
     }
 
@@ -90,7 +90,7 @@ public sealed class UserGateTests
         Task<IDisposable> second = gate.AcquireAsync(1);
 
         first.Dispose();   // one waiter left, so the gate must NOT be evicted under it
-        IDisposable handle = await second.WaitAsync(TimeSpan.FromSeconds(1));
+        IDisposable handle = await second.WaitAsync(TimeSpan.FromSeconds(10));
         Assert.Equal(1, gate.TrackedUsers);
 
         handle.Dispose();

@@ -2,6 +2,7 @@
 // window's toolbar, the window's width and wrapping, a click on a section, and an image-only icon moved out
 // of the Image section still waiting for an image. Browser twin: e2e/tests/browser/toolbarLook/editor.spec.js.
 #include "../../MainWindow.gui.hpp"
+#include "../../steppedFrames.gui.hpp"
 #include "../../../src/dialogs/toolbarLook/ToolbarLookDialog.hpp"
 #include "../../../src/dialogs/toolbarLook/ToolbarLookBoard.hpp"
 #include "toolbarLayout.hpp"
@@ -183,6 +184,7 @@ class MainWindowGuiTest : public QObject {
   void anItemAnswersAsTheMenusIconsDo() {
     const auto motion = withMotion();
     if (sp::motionReduced()) QSKIP("motion is off in this state");
+    const SteppedFrames frames;   // a fade looked at between two beats is still mid-fade, however loaded the machine
     MainWindow w(nullptr, /*restoreLast=*/false);
     w.resize(1400, 900);
     w.show();
@@ -213,14 +215,14 @@ class MainWindowGuiTest : public QObject {
     auto* fx = qobject_cast<QGraphicsOpacityEffect*>(redo->graphicsEffect());
     QVERIFY(fx);
     QVERIFY2(fx->opacity() > ToolbarLookBoard::ITEM_OFF_OPACITY + 0.05, "it starts from its shown face");
-    QTRY_COMPARE(fx->opacity(), ToolbarLookBoard::ITEM_OFF_OPACITY);
+    QTRY_COMPARE_WITH_TIMEOUT(fx->opacity(), ToolbarLookBoard::ITEM_OFF_OPACITY, 20000);
     QVERIFY(redo->property("off").toBool() && redo->property(stencil::gui::NO_SHIMMER_PROPERTY).toBool());
     QVERIFY(!redo->findChild<QWidget*>("shimmerOverlay")->isVisibleTo(redo));
     board->toggleItem("redo");
     QApplication::processEvents();
     fx = qobject_cast<QGraphicsOpacityEffect*>(redo->graphicsEffect());
     QVERIFY2(fx && fx->opacity() < 0.95, "and fades back in");
-    QTRY_VERIFY2(!redo->graphicsEffect(), "to its whole face, the fade gone");
+    QTRY_VERIFY2_WITH_TIMEOUT(!redo->graphicsEffect(), "to its whole face, the fade gone", 20000);
   }
 };
 

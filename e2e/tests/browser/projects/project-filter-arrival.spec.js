@@ -3,9 +3,10 @@
 // they land — never shown first with the cloud still flying into it. The temporary row is the one
 // "Not open elsewhere" drops.
 import { test, expect } from '@playwright/test';
-import { gotoApp, stillBoxes } from '../../../helpers/boot.js';
+import { gotoApp, holdClock, stillBoxes } from '../../../helpers/boot.js';
 
 test('the temporary row dissolves when dropped, then returns under its motes', async ({ page }) => {
+  await page.clock.install();
   await gotoApp(page, { motion: 'particles' });
   await page.locator('#projects-btn').click();
   await expect(page.locator('#projects-modal-overlay')).toHaveClass(/modal-open/);
@@ -25,21 +26,21 @@ test('the temporary row dissolves when dropped, then returns under its motes', a
   await expect(page.locator('.project-row.project-temp')).toHaveCount(0);
   await stillBoxes(page, '#projects-modal-overlay');   // the switch's own arrivals settle
 
-  // Sampled inside the frame of the switch: the row exists, its motes are flying, it is not seen.
-  const early = await page.evaluate(async () => {
+  // Sampled inside the frame of the switch and the 192 ms of page time after it, the page's clock stepped one
+  // frame at a time: the row exists, its motes are flying, it is not seen.
+  await holdClock(page);
+  const look = () => page.evaluate(() => {
+    const row = document.querySelector('.project-row.project-temp');
+    return { opacity: row ? Number(getComputedStyle(row).opacity) : -1, motes: document.querySelectorAll('.disintegrate-host').length };
+  });
+  await page.evaluate(() => {
     const s = /** @type {HTMLSelectElement} */ (document.getElementById('projects-filter'));
     s.value = 'all';
     s.dispatchEvent(new Event('change', { bubbles: true }));
-    const seen = [];
-    const t0 = performance.now();
-    while (performance.now() - t0 < 200) {
-      const row = document.querySelector('.project-row.project-temp');
-      seen.push({ opacity: row ? Number(getComputedStyle(row).opacity) : -1,
-        motes: document.querySelectorAll('.disintegrate-host').length });
-      await new Promise((r) => requestAnimationFrame(r));
-    }
-    return seen;
   });
+  const early = [await look()];
+  for (let i = 0; i < 12; i++) { await page.clock.runFor(16); early.push(await look()); }
+  await page.clock.resume();
   expect(early.length).toBeGreaterThan(3);
   for (const s of early) {
     expect(s.opacity, 'hidden while its motes gather').toBe(0);

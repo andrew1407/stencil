@@ -2,6 +2,7 @@
 // Shared ground (helpers, the loaded window, the motion pins) is in MainWindow.gui.hpp.
 #include "../../MainWindowMenu.gui.hpp"
 #include "../../MainWindowSkin.gui.hpp"
+#include "../../steppedFrames.gui.hpp"
 
 class MainWindowGuiTest : public QObject {
   Q_OBJECT
@@ -54,6 +55,7 @@ class MainWindowGuiTest : public QObject {
   // capOffset() and driven with setActiveAction(); the guard advances only on a genuinely NEW row.
   void hotkeyChipShakeFollowsTheHoveredRow() {
     enum Case { SHAKES, REPLAYS_AFTER_LEAVE, NO_RESTART_ON_RE_FIRE };
+    const SteppedFrames frames;   // a shake is frames, not a loaded machine's ms
     for (const Case which : {SHAKES, REPLAYS_AFTER_LEAVE, NO_RESTART_ON_RE_FIRE}) {
       const char* name = which == SHAKES ? "shakes on hover"
                          : which == REPLAYS_AFTER_LEAVE ? "replays after a leave and return"
@@ -107,11 +109,13 @@ class MainWindowGuiTest : public QObject {
         QImage midShake;
         // Land on a KNOWN different row first, so the move onto `row` is a genuine
         // transition (a freshly-opened QMenu can already be hovering its first row).
-        menu->setActiveAction(other);
-        menu->setActiveAction(row);
-        for (int i = 0; i < 40 && !sawNonZero; ++i) {
-          QTest::qWait(10);
-          if (chip->capOffset() != 0) { sawNonZero = true; midShake = chip->grab().toImage(); }
+        {
+          const auto sampler = SteppedFrames::eachFrame([&] {
+            if (!sawNonZero && chip->capOffset() != 0) { sawNonZero = true; midShake = chip->grab().toImage(); }
+          });
+          menu->setActiveAction(other);
+          menu->setActiveAction(row);
+          (void)QTest::qWaitFor([&] { return sawNonZero; }, 10000);
         }
         menu->close();
         QVERIFY2(sawNonZero, "the chip's keycaps never moved during the shake window");
@@ -126,7 +130,7 @@ class MainWindowGuiTest : public QObject {
         QTRY_VERIFY2(chip->capOffset() != 0, "the shake should have started");
         // A plain wait past the cycle's own length, not QTRY on ==0: the curve crosses zero mid-cycle, so
         // QTRY would accept a passing zero-crossing as "settled" while the shake is still running.
-        QTest::qWait(stencil::gui::AppTooltip::SHAKE_MS + 300);
+        (void)SteppedFrames::waitMs(stencil::gui::AppTooltip::SHAKE_MS + 300);
         QCOMPARE(chip->capOffset(), 0);
         // The mouse leaves the row WITHOUT ever landing on another one — no second
         // hovered(QAction*) fires for that, only a real Leave.
@@ -139,18 +143,16 @@ class MainWindowGuiTest : public QObject {
       }
 
       // The shake curve crosses zero mid-cycle, so a single fixed-instant sample can misread a live shake
-      // as settled: QTRY catches it on the way up, and the checkpoints are timed off a real clock.
-      QElapsedTimer timer;
+      // as settled: QTRY catches it on the way up, and the checkpoints are timed off the shake's own clock.
       menu->setActiveAction(other);
-      timer.start();
+      const qint64 started = stencil::support::FramePulse::now();
       menu->setActiveAction(row);   // first hover: starts the shake
       QTRY_VERIFY2(chip->capOffset() != 0, "the shake should have started");
-      while (timer.elapsed() < 120) QTest::qWait(10);   // well clear of the start
+      (void)SteppedFrames::waitMs(started + 120 - stencil::support::FramePulse::now());   // well clear of the start
       menu->setActiveAction(row);   // the re-fire — must NOT restart it
       // Wait to just past the ORIGINAL shake's finish line, measured from when it started: a wrongly
       // restarted shake would still be running here, while the correctly unbothered one has settled.
-      const int remaining = int(stencil::gui::AppTooltip::SHAKE_MS + 60 - timer.elapsed());
-      if (remaining > 0) QTest::qWait(remaining);
+      (void)SteppedFrames::waitMs(started + stencil::gui::AppTooltip::SHAKE_MS + 60 - stencil::support::FramePulse::now());
       // Read the chip BEFORE closing: menu->close() tears down MenuHotkeyChips, which deletes the chip
       // widgets outright, so reading through the pointer afterwards is a use-after-free.
       const int settledOffset = chip->capOffset();
@@ -162,6 +164,7 @@ class MainWindowGuiTest : public QObject {
   // The caps shake inside their chip, never past it: under creed a cap at the chip's edge was cut mid-flick (user report).
   void hotkeyChipShakesWholeUnderCreed() {
     const auto motion = withMotion();
+    const SteppedFrames frames;   // a look at every frame of the shake, however loaded the machine
     MainWindow win(nullptr, false);
     win.resize(1000, 760);
     win.show();
@@ -194,15 +197,19 @@ class MainWindowGuiTest : public QObject {
       return true;
     };
     QVERIFY2(edgesBare(chip->grab().toImage()), "at rest the caps clear the chip's edges");
-    menu->setActiveAction(other);
-    menu->setActiveAction(row);
     int moved = 0;
-    for (int i = 0; i < 16; ++i) {
-      QTest::qWait(15);
-      moved += chip->capOffset() != 0;
-      QVERIFY2(edgesBare(chip->grab().toImage()), "a shaking cap ran into the chip's edge and was cut");
+    bool cut = false;
+    {
+      const auto sampler = SteppedFrames::eachFrame([&] {
+        moved += chip->capOffset() != 0;
+        cut = cut || !edgesBare(chip->grab().toImage());
+      });
+      menu->setActiveAction(other);
+      menu->setActiveAction(row);
+      (void)SteppedFrames::waitMs(stencil::gui::AppTooltip::SHAKE_MS + 100);
     }
     menu->close();
+    QVERIFY2(!cut, "a shaking cap ran into the chip's edge and was cut");
     QVERIFY2(moved > 0, "the caps shook");
     win.parts.theme.toggleCreed();
   }

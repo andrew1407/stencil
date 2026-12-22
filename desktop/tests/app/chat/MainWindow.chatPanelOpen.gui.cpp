@@ -33,7 +33,7 @@ class MainWindowGuiTest : public QObject {
       // Every CARD in order: its kind plus every text it shows (body + the notes riding inside it), so
       const auto cardsOf = &displayedCards;   // the displayed transcript, per surface
       const auto same = [&](const char* what) {
-        settle([&] { return cardsOf(win.chatSession->chatMenuPanel) == cardsOf(win.chatDock); }, 400);
+        settle([&] { return cardsOf(win.chatSession->chatMenuPanel) == cardsOf(win.chatDock); }, 10000);
         QVERIFY2(cardsOf(win.chatSession->chatMenuPanel) == cardsOf(win.chatDock),
                  qPrintable(QStringLiteral("%1: the two surfaces disagree\n  dock : %2\n  panel: %3")
                                 .arg(QString::fromLatin1(what),

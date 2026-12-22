@@ -26,7 +26,7 @@ test('the #stencil= fragment payload never appears in any outgoing request', asy
     { timeout: 15_000 },
   );
 
-  // Give any (mis)behaving forwarder a beat to fire.
+  // An absence: a (mis)behaving forwarder gets 750 ms to fire; a slow machine can only make this pass, never fail.
   await page.waitForTimeout(750);
 
   const leaks = seen.filter((r) =>

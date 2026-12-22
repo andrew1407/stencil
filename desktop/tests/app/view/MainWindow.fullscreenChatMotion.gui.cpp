@@ -3,8 +3,8 @@
 // canvas without a jump, and the reveals lie over a picture that keeps its place. Browser twin:
 // browser/tests/ui/fullscreen/zones.test.js. Shared ground is in MainWindow.gui.hpp.
 #include "../../MainWindow.gui.hpp"
+#include "../../steppedFrames.gui.hpp"
 #include "ChatFullscreen.hpp"
-#include <QElapsedTimer>
 
 class MainWindowGuiTest : public QObject {
   Q_OBJECT
@@ -74,18 +74,20 @@ class MainWindowGuiTest : public QObject {
   // old edge's size across axes and the layout then fell back to its own, so the canvas jumped at the end.
   void aMovedChatSlidesTheCanvasWithoutAJump() {
     const auto motion = withMotion();
+    const SteppedFrames frames;   // a sample is one frame of the slide, however loaded the machine
     MainWindow win(nullptr, false);
     if (!enter(win, Qt::RightDockWidgetArea)) QSKIP("the pointer cannot be warped here");
     for (Qt::DockWidgetArea to : {Qt::TopDockWidgetArea, Qt::LeftDockWidgetArea}) {
       const bool vertical = to == Qt::TopDockWidgetArea;
       QList<int> at;
-      QElapsedTimer t;
-      t.start();
-      win.parts.chatDockHost.dockChatTo(to);
-      while (t.elapsed() < 900) {
-        const QPoint p = win.scroll->mapTo(&win, QPoint(0, 0));
-        at << (vertical ? p.y() : p.x());
-        QTest::qWait(8);
+      {
+        const auto sampler = SteppedFrames::eachFrame([&] {
+          const QPoint p = win.scroll->mapTo(&win, QPoint(0, 0));
+          at << (vertical ? p.y() : p.x());
+        });
+        win.parts.chatDockHost.dockChatTo(to);
+        QVERIFY(SteppedFrames::waitMs(900));   // the motions' own clock, past the slide's end
+        QVERIFY(awaitAnim(win.parts.chatDockHost.chatAnim, 20000));
       }
       int turns = 0, last = 0;
       for (int i = 1; i < at.size(); ++i) {
@@ -149,9 +151,11 @@ class MainWindowGuiTest : public QObject {
     QTRY_VERIFY(win.chatDock->isVisible());
     win.parts.chatDockHost.dockChatTo(Qt::LeftDockWidgetArea);
     QTest::qWait(900);
+    awaitAnim(win.parts.chatDockHost.chatAnim, 20000);
     win.parts.fullscreen.state.pointer = win.mapToGlobal(QPoint(win.width() / 2, win.height() / 2));
     win.parts.fullscreen.toggleFullscreenKind(true);
     QTest::qWait(900);
+    QTRY_VERIFY_WITH_TIMEOUT(!win.parts.fullscreen.state.zoomAnim && !win.parts.chatDockHost.chatAnim, 20000);
     lockOf(win)->click();
     win.parts.fullscreen.fsHoverTick();
     QTRY_VERIFY(win.parts.fullscreen.state.chat->isAway());

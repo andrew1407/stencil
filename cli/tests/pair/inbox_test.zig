@@ -112,9 +112,14 @@ test "a slot is not freed while a callback past route still holds its inbox" {
         lease.release();
         t.join();
     };
-    try io.sleep(.fromMilliseconds(50), .awake);
+    // unregister has begun once the slot stops routing; from then on it waits for this lease
+    const t0 = std.Io.Clock.now(.awake, io).toMilliseconds();
+    while (inboxMod.route(id)) |late| {
+        late.release();
+        if (std.Io.Clock.now(.awake, io).toMilliseconds() - t0 > 10_000) return error.Timeout;
+        try io.sleep(.fromMilliseconds(1), .awake);
+    }
     try std.testing.expect(!done.load(.acquire));
-    try std.testing.expect(inboxMod.route(id) == null); // a later callback no longer reaches it
     lease.inbox.pushMessage(id, "late", false);
     held = false;
     lease.release();

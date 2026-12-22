@@ -48,14 +48,14 @@ class MainWindowGuiTest : public QObject {
     dressVice(win);
     if (win.canvas->hasImage()) win.canvas->clearImage();
     QTest::qWait(300);
-    QVERIFY(stencil::support::isVice());
+    QTRY_VERIFY(stencil::support::isVice());
     QVERIFY2(coloursBeside(win) > 1, "a first launch's empty canvas is a flat slab");
     win.openPathFromOS(guiTestImage());
     QTRY_VERIFY(win.canvas->hasImage());
     win.projectHost.flows.resetToBlankEditor();
     QTRY_VERIFY(!win.canvas->hasImage());
     QTest::qWait(300);
-    QVERIFY2(coloursBeside(win) > 1, "a removed picture leaves a flat slab");
+    QTRY_VERIFY2(coloursBeside(win) > 1, "a removed picture leaves a flat slab");
   }
 
   // Nothing to zoom: the controls grey, the percent reads 100, and a wheel over the canvas moves nothing.

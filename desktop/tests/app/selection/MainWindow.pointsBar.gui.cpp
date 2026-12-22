@@ -88,7 +88,7 @@ class MainWindowGuiTest : public QObject {
     QEnterEvent enter(QPointF(4, 4), QPointF(), QPointF());
     QCoreApplication::sendEvent(bin, &enter);
     QTest::qWait(60);
-    QVERIFY2(glyph() > 0, "the hovered bin's glyph is gold");
+    QTRY_VERIFY2(glyph() > 0, "the hovered bin's glyph is gold");
     bin->setAttribute(Qt::WA_UnderMouse, false);
     win.parts.theme.toggleCreed();
   }

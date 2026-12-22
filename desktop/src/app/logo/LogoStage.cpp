@@ -73,7 +73,7 @@ namespace stencil::gui {
     open = true;
     held = false;
     boost = 1.0;
-    since.restart();
+    startedAt = support::FramePulse::now();
     if (hooks.coverChrome) hooks.coverChrome(true);
     raise();
     show();
@@ -98,7 +98,7 @@ namespace stencil::gui {
     const auto [rest, other] = ends(w, h);
     support::bounceResize(bounce, rest, other);
     markPx = effect == StageEffect::SHRINK || effect == StageEffect::GROW ? bounce.size : rest;
-    refitAt = since.elapsed() + REFIT_MS;
+    refitAt = shownMs() + REFIT_MS;
     markCentre = QPointF(markCentre.x() * kx, markCentre.y() * ky);
     chase.x *= kx;  chase.y *= ky;
     fly.x *= kx;    fly.y *= ky;
@@ -123,12 +123,12 @@ namespace stencil::gui {
       hide();
       return;
     }
-    leftAt = since.elapsed();
+    leftAt = shownMs();
   }
 
   void LogoStage::tick() {
     const support::LogoStageConfig& cfg = support::logoStageConfig();
-    const double t = since.elapsed();
+    const double t = shownMs();
     const double dt = std::min(50.0, last > 0 ? t - last : 16.7);
     last = t;
     restyle(false);
@@ -164,6 +164,8 @@ namespace stencil::gui {
     }
     update();
   }
+
+  double LogoStage::shownMs() const { return double(support::FramePulse::now() - startedAt); }
 
   std::optional<QPointF> LogoStage::pointerAt() const {
     const QPoint here = mapFromGlobal(QCursor::pos());
@@ -202,7 +204,7 @@ namespace stencil::gui {
     if (!onMark(at)) { dismiss(); return; }
     held = true;
     if (effect == StageEffect::SHRINK || effect == StageEffect::GROW)
-      support::bounceImpulse(bounce, since.elapsed());
+      support::bounceImpulse(bounce, shownMs());
     else if (effect == StageEffect::FLY)
       support::flyPunch(fly, angle());
   }

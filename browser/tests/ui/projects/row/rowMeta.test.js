@@ -18,7 +18,9 @@ test('a project kept forever reads "never expires"', () => {
   assert.equal(expiryLabel({}).text, 'never expires');
 });
 
-test('a dated project counts its days down, and a lapsed one is EXPIRED', () => {
+test('a dated project counts its days down, and a lapsed one is EXPIRED', (t) => {
+  // expiryLabel reads Date.now() again: on a real clock a pause past 1 s turns "in 1 day" into EXPIRED.
+  t.mock.timers.enable({ apis: ['Date'], now: 1_700_000_000_000 });
   assert.equal(expiryLabel({ expiresAt: Date.now() + 10 * DAY - 1000 }).text, 'expires in 10 days');
   assert.equal(expiryLabel({ expiresAt: Date.now() + 1000 }).text, 'expires in 1 day');
   assert.equal(expiryLabel({ expiresAt: Date.now() - 1000 }).text, 'EXPIRED');

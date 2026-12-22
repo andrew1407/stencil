@@ -98,7 +98,7 @@ class MainWindowGuiTest : public QObject {
         const bool gliding = win.parts.view.fitAnim != nullptr;
         QVERIFY2(gliding != none, qPrintable(QStringLiteral("%1 on the %2: a double-click fit %3").arg(QLatin1String(motion),
                  target == win.canvas ? QStringLiteral("picture") : QStringLiteral("margin"), gliding ? QStringLiteral("glided") : QStringLiteral("snapped"))));
-        settle([&] { return !win.parts.view.fitAnim; }, 1500);
+        settle([&] { return !win.parts.view.fitAnim; }, 10000);
         QCOMPARE(win.canvas->getScale(), stencil::core::clampScale(win.parts.view.fitScale()));
       }
     }

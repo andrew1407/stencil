@@ -2,12 +2,12 @@
 // The theme lens (browser twin js/ui/drag/themeLens.js): while the theme switch is dragged, a disc
 // at the pointer shows the window in the other theme — one photograph, taken as the drag starts,
 // whose picture region is inverted since a picture has no theme — under a thin rim.
-#include <QElapsedTimer>
 #include <QPixmap>
-#include <QTimer>
 #include <QWidget>
 
 #include <functional>
+
+namespace stencil::support { class FrameTicker; }
 
 namespace stencil::gui {
 
@@ -32,8 +32,8 @@ namespace stencil::gui {
    private:
     QPixmap shot;
     double radius = RADIUS, closingFrom = -1;   // -1: not closing
-    QTimer ticker;
-    QElapsedTimer clock;
+    support::FrameTicker* ticker = nullptr;
+    qint64 startedAt = 0;   // FramePulse::now() ms when this open or close began
     double scale = 1.0;   // support::motionScale() when this open or close began
     std::function<void()> closed;
   };

@@ -112,7 +112,8 @@ test.describe('extension popup + side panel UI', () => {
     await fireDrag('drop', '#action-menu .drag-item[data-action="crop"]', slow);
     await expect.poll(frameSrc, { timeout: 15_000 }).toContain('/src/crop/crop.html');
     expect(cropTabs()).toBe(0);
-    await ui.waitForTimeout(4_000);               // past the watchdog that used to fire
+    // The frame's ready disarms the watchdog and drops the modal's loading line: past it, no second crop can come.
+    await expect.poll(() => inClosedShadow(host, 'stencil-ext-modal', function () { return !!this.querySelector('.loading'); })).toBe(false);
     expect(cropTabs()).toBe(0);                   // still no duplicate crop
     expect((await modalFrames()).length).toBe(1);   // …and the modal is still standing
     expect(await frameSrc()).toContain('/src/crop/crop.html');
@@ -125,6 +126,7 @@ test.describe('extension popup + side panel UI', () => {
     await fireDrag('drop', '#status');
     await expect(ui.locator('#action-menu')).toBeHidden();
     await expect(ui.locator('header .logo')).not.toHaveClass(/drop-over/);
+    // An absence: a launch would come by the background's executeScript, and 500 ms is the window it gets.
     await ui.waitForTimeout(500);
     expect(await modalFrames()).toEqual([]);   // nothing new was launched
     expect(cropTabs()).toBe(0);

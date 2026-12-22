@@ -94,6 +94,7 @@ namespace stencil::gui {
     // The halo round the mark's rounded square: `a` at its edge falling to nothing `reach` beyond.
     void paintHalo(QPainter& p, const QPointF& centre, double half, double reach, double a, double corner, const QColor& accent);
     bool onMark(const QPoint& at) const;
+    double shownMs() const;   // the show's own time, on the frame clock
     void rampBoost(double dt);
     void pressed(const QPoint& at);
     bool typedKey(const QKeyEvent& e);
@@ -110,7 +111,7 @@ namespace stencil::gui {
     QTimer* way = nullptr;      // polls for the bare window a cleared way leaves
     QString pending;
     int wayTries = 0;
-    QElapsedTimer since;
+    qint64 startedAt = 0;   // FramePulse::now() ms when the show opened
     QPoint pressAt;
     QString showWord;
     QString typed;
@@ -133,8 +134,8 @@ namespace stencil::gui {
     QPointer<QWidget> priorFocus;   // whatever held the keyboard before the showWord took it
     double markPx = 0;
     double last = 0;
-    double refitAt = 0;   // ms on `since` when the deferred refit falls due, 0 = none
-    double leftAt = -1;   // ms since `since` when the hide began, else -1
+    double refitAt = 0;   // shownMs() when the deferred refit falls due, 0 = none
+    double leftAt = -1;   // shownMs() when the hide began, else -1
     bool open = false;
     double boost = 1.0;     // eased toward the press, never stepped
     bool held = false;      // the pointer is down on the mark

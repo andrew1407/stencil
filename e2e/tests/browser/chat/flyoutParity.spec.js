@@ -48,7 +48,7 @@ test.describe('AI assistant chat panel', () => {
 
       // 2. Opening the panel AFTERWARDS must render that history, not an empty pane.
       await openChatPanel(page);
-      expect(await panelRows()).toEqual(['user:one', 'assistant:First, from the menu.']);
+      await expect.poll(panelRows).toEqual(['user:one', 'assistant:First, from the menu.']);
       await expect(page.locator('#chat-transcript .chat-empty')).toHaveCount(0);
 
       // 3. A turn sent from the PANEL lands in both, in order, once.
@@ -56,11 +56,8 @@ test.describe('AI assistant chat panel', () => {
       await sendChat(page, 'two');
       await expect(page.locator('#chat-transcript .chat-msg-assistant').last())
         .toHaveText(/Second, from the panel/, { timeout: 15_000 });
-      expect(await panelRows()).toEqual(await menuRows());
-      expect(await panelRows()).toEqual([
-        'user:one', 'assistant:First, from the menu.',
-        'user:two', 'assistant:Second, from the panel.',
-      ]);
+      const two = ['user:one', 'assistant:First, from the menu.', 'user:two', 'assistant:Second, from the panel.'];
+      await expect.poll(() => Promise.all([panelRows(), menuRows()])).toEqual([two, two]);
 
       // 4. …and a turn sent from the MENU with the panel STILL OPEN — including an
       // error row. (Float the panel into a corner so the canvas stays right-clickable.)
@@ -75,11 +72,9 @@ test.describe('AI assistant chat panel', () => {
       await page.locator('#ctx-assist-input').fill('three');
       await page.locator('#ctx-assist-input').press('Enter');
       await expect(page.locator('#ctx-assist-transcript .chat-msg-error')).toHaveCount(1, { timeout: 20_000 });
-      const both = [await panelRows(), await menuRows()];
-      expect(both[0]).toEqual(both[1]);                       // identical, including the error
-      expect(both[0]).toHaveLength(6);                        // nothing duplicated, nothing lost
-      expect(both[0][4]).toBe('user:three');
-      expect(both[0][5]).toMatch(/^assistant:Couldn't reach .* \[err\]$/);
+      // Identical, including the error: nothing duplicated, nothing lost.
+      const three = [...two, 'user:three', expect.stringMatching(/^assistant:Couldn't reach .* \[err\]$/)];
+      await expect.poll(() => Promise.all([panelRows(), menuRows()])).toEqual([three, three]);
       // Both surfaces render the same configure CTA on that error card.
       await expect(page.locator('#chat-transcript .chat-config-cta')).toHaveCount(1);
       await expect(page.locator('#ctx-assist-transcript .chat-config-cta')).toHaveCount(1);

@@ -94,9 +94,7 @@ class MainWindowGuiTest : public QObject {
     QTRY_VERIFY2(dots->isVisible(), "the typing dots are not on screen");
     // It really MOVES: sample the painted frame twice.
     const QImage a = dots->grab().toImage();
-    QTest::qWait(160);
-    const QImage b = dots->grab().toImage();
-    QVERIFY2(a != b, "the typing dots are static");
+    QTRY_VERIFY2(dots->grab().toImage() != a, "the typing dots are static");
     // Stopping swaps them for the text, as in the dock.
     win.chatSession->chatMirrorStopped(QStringLiteral("retry me"));
     QTRY_VERIFY2(!win.chatSession->chatMenuPanel->findChild<QWidget*>(QStringLiteral("chatTypingDots")),

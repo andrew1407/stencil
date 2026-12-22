@@ -3,6 +3,8 @@
 // Shared ground is in MainWindow.gui.hpp.
 #include "../../MainWindow.gui.hpp"
 
+#include <QWindow>
+
 class MainWindowGuiTest : public QObject {
   Q_OBJECT
 
@@ -29,6 +31,31 @@ class MainWindowGuiTest : public QObject {
     win.acts.fullscreen->trigger();
     QTRY_VERIFY(spy.seen);
     QVERIFY2(spy.rowsBack, "showNormal() ran before the header row and the panel were restored");
+  }
+
+  // A quick in and out whose exit the platform drops mid-transition (cocoa ignores it while the entry animates):
+  // only the entry's echo comes, and the window is asked out again rather than left on the screen.
+  void aDroppedExitIsAskedAgain() {
+    MainWindow win(nullptr, /*restoreLast=*/false);
+    win.resize(1000, 760);
+    win.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&win));
+    struct DropSecond : QObject {   // on qApp after the window's own filter, so it is asked first
+      QWindow* handle = nullptr;
+      int seen = 0;
+      bool eventFilter(QObject* o, QEvent* e) override {
+        return o == handle && e->type() == QEvent::WindowStateChange && e->spontaneous() && ++seen == 2;
+      }
+    } drop;
+    drop.handle = win.windowHandle();
+    qApp->installEventFilter(&drop);
+    win.parts.fullscreen.toggleFullscreen();
+    win.parts.fullscreen.toggleFullscreen();
+    QTRY_VERIFY(drop.seen >= 2);
+    QTRY_VERIFY2(!(win.windowState() & Qt::WindowFullScreen), "the window stayed on the screen the mode left");
+    QTRY_VERIFY(!(win.windowHandle()->windowStates() & Qt::WindowFullScreen));
+    QVERIFY(!win.parts.fullscreen.state.active);
+    qApp->removeEventFilter(&drop);
   }
 
   // The frame painted inside a narrowing resize (the one macOS animates out of fullscreen) holds the

@@ -3,6 +3,8 @@
 
 #include <QFontMetrics>
 
+#include "../../steppedFrames.gui.hpp"
+
 namespace modalchrome {
 
   void checkIconsAndFooter(QWidget& host) {
@@ -163,17 +165,22 @@ namespace modalchrome {
     dlg.resize(320, 200);
     dlg.show();
     pumpFor(40);
-    QEvent enter(QEvent::Enter);
-    QCoreApplication::sendEvent(c.close, &enter);
-    pumpFor(stencil::support::motionMs(stencil::gui::SHIMMER_MS) * 3 / 10);   // `ease` has the band mid-pill by 30% of its clock
+    const stencil::guitest::SteppedFrames frames;   // the sweep's clock counts beats, not a loaded machine's ms
     auto* ov = c.close->findChild<QWidget*>(QStringLiteral("shimmerOverlay"));
-    check(ov && ov->property("sweepProgress").toDouble() > 0, "the pill is mid-sweep");
     QImage shot(c.close->size(), QImage::Format_ARGB32_Premultiplied);
     shot.fill(Qt::black);
-    if (ov) {
+    double atShot = -1;
+    const qint64 from = stencil::support::FramePulse::now(), mid = stencil::support::motionMs(stencil::gui::SHIMMER_MS) * 3 / 10;
+    const auto sampler = stencil::guitest::SteppedFrames::eachFrame([&] {   // `ease` has the band mid-pill by 30% of its clock
+      if (!ov || atShot >= 0 || stencil::support::FramePulse::now() - from < mid) return;
+      atShot = ov->property("sweepProgress").toDouble();
       QPainter p(&shot);
       ov->render(&p, QPoint(), QRegion(), QWidget::DrawChildren);
-    }
+    });
+    QEvent enter(QEvent::Enter);
+    QCoreApplication::sendEvent(c.close, &enter);
+    stencil::test::pumpUntil([&] { return atShot >= 0; }, 10000, stencil::test::PACE_10MS);
+    check(ov && atShot > 0, "the pill is mid-sweep");
     const int h = shot.height();
     check(qGray(shot.pixel(0, 0)) == 0 && qGray(shot.pixel(0, h - 1)) == 0,
           "the leading corners take no light — the band is inside the pill's radius");

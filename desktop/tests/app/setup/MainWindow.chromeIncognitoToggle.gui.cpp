@@ -90,14 +90,14 @@ class MainWindowGuiTest : public QObject {
         const int hintBefore = win.tools.imageSizeInfo->sizeHint().height();
 
         win.acts.incognito->setChecked(true);
-        QTRY_VERIFY_WITH_TIMEOUT(win.tools.incognitoTag->isVisible(), 150);
+        QTRY_VERIFY(win.tools.incognitoTag->isVisible());
         QVERIFY2(win.tools.incognitoTag->text().contains(QStringLiteral("Incognito")),
                  qPrintable(state + ": the tag never appeared — the check would be vacuous"));
         same(before, steady(), state + " on");
         QCOMPARE(win.tools.imageSizeInfo->sizeHint().height(), hintBefore);
 
         win.acts.incognito->setChecked(false);
-        QTRY_VERIFY_WITH_TIMEOUT(!win.tools.incognitoTag->isVisible(), 150);
+        QTRY_VERIFY(!win.tools.incognitoTag->isVisible());
         same(before, steady(), state + " off again");
         QCOMPARE(win.tools.imageSizeInfo->sizeHint().height(), hintBefore);
       }
@@ -188,7 +188,7 @@ class MainWindowGuiTest : public QObject {
     QVERIFY2(win.tools.incognitoTag->isVisible(), "the badge never arrived — the check would be vacuous");
     win.acts.incognito->setChecked(false);
     hold(QStringLiteral("badge leaving"), stencil::gui::CONTROL_REVEAL_OUT_MS + 400);
-    QVERIFY(!win.tools.incognitoTag->isVisible());
+    QTRY_VERIFY(!win.tools.incognitoTag->isVisible());
     beat();
   }
 

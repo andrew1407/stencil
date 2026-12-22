@@ -2,7 +2,9 @@ package transport
 
 import (
 	"context"
+	"errors"
 	"net"
+	"os"
 	"testing"
 	"time"
 )
@@ -15,13 +17,16 @@ func TestTCPWriteGivesUpOnAPeerThatStopsReading(t *testing.T) {
 	t.Cleanup(func() { tcpWriteTimeout.set(prev) })
 	a, b := net.Pipe()
 	t.Cleanup(func() { a.Close(); b.Close() })
+	w := newWatchedConn(a)
 
 	start := time.Now()
-	if err := NewTCP(a).Write(context.Background(), []byte(`{"type":"pong"}`)); err == nil {
-		t.Fatal("a write nobody reads must fail at its deadline")
+	err := NewTCP(w).Write(context.Background(), []byte(`{"type":"pong"}`))
+	end := time.Now()
+	if !errors.Is(err, os.ErrDeadlineExceeded) {
+		t.Fatalf("a write nobody reads must fail at its deadline, got %v", err)
 	}
-	if elapsed := time.Since(start); elapsed > 2*time.Second {
-		t.Fatalf("the write took %v, want ~100ms", elapsed)
+	if at := w.firstWrite(); at.Before(start.Add(100*time.Millisecond)) || at.After(end.Add(100*time.Millisecond)) {
+		t.Fatalf("the write armed %v, want 100ms past its start %v", at, start)
 	}
 }
 
@@ -48,24 +53,31 @@ func TestConfigureAppliesNonZeroTimeouts(t *testing.T) {
 
 // A notice behind a frame stuck on a peer that never reads gives up at its own deadline, not the frame's.
 func TestTCPWriteWaitingForTheLockHonoursItsContext(t *testing.T) {
+	prev := tcpWriteTimeout.get()
+	tcpWriteTimeout.set(time.Hour)
+	t.Cleanup(func() { tcpWriteTimeout.set(prev) })
 	a, b := net.Pipe()
 	t.Cleanup(func() { a.Close(); b.Close() })
-	c := NewTCP(a)
+	w := newWatchedConn(a)
+	c := NewTCP(w)
 	stuck := make(chan struct{})
 	go func() {
 		defer close(stuck)
 		_ = c.Write(context.Background(), []byte(`{"type":"edit"}`)) // holds the lock for tcpWriteTimeout
 	}()
-	time.Sleep(20 * time.Millisecond)
+	select {
+	case <-w.writeEntered:
+	case <-time.After(hangCap):
+		t.Fatal("the stuck frame never reached the socket")
+	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 100*time.Millisecond)
 	defer cancel()
-	start := time.Now()
-	if err := c.Write(ctx, []byte(`{"type":"error"}`)); err == nil {
-		t.Fatal("a notice behind a stuck write must fail at its deadline")
+	if err := c.Write(ctx, []byte(`{"type":"error"}`)); !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("a notice behind a stuck write must fail at its own deadline, got %v", err)
 	}
-	if elapsed := time.Since(start); elapsed > time.Second {
-		t.Fatalf("the notice waited %v behind the stuck frame, want ~100ms", elapsed)
+	if n := w.writeCount(); n != 1 {
+		t.Fatalf("the notice reached the socket (%d writes) instead of giving up on the lock", n)
 	}
 	select {
 	case <-stuck:

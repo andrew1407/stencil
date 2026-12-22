@@ -55,7 +55,7 @@ class MainWindowGuiTest : public QObject {
     chip()->click();
     QTest::qWait(stencil::support::uiTimings().doubleClickMs + 100);
     QVERIFY2(!QApplication::activeModalWidget(), "a double-click never opens the picker");
-    QCOMPARE(colour(), QString("#00ff00"));
+    QTRY_COMPARE(colour(), QString("#00ff00"));
   }
 
   void toolbarChipDoubleClickRestoresTheDefault() {
@@ -66,7 +66,7 @@ class MainWindowGuiTest : public QObject {
     win.tools.lineColorBtn->click();
     QTest::qWait(stencil::support::uiTimings().doubleClickMs + 100);
     QVERIFY(!QApplication::activeModalWidget());
-    QCOMPARE(QColor(win.settings.defaultColor), QColor(stencil::gui::defaultVisuals::table().color));
+    QTRY_COMPARE(QColor(win.settings.defaultColor), QColor(stencil::gui::defaultVisuals::table().color));
     QCOMPARE(win.tools.lineColorValue, QColor(stencil::gui::defaultVisuals::table().color));
   }
 };

@@ -50,9 +50,9 @@ test.describe('modal popovers', () => {
 
   test('right-click opens the popover; a click outside closes it', async ({ page }) => {
     await page.click('#connect-btn', { button: 'right' });
-    expect((await overlayState(page, 'connect-modal-overlay')).popover).toBe(true);
+    await expect.poll(async () => (await overlayState(page, 'connect-modal-overlay')).popover).toBe(true);
     await page.mouse.click(900, 700);   // the transparent overlay still catches outside clicks
-    expect((await overlayState(page, 'connect-modal-overlay')).open).toBe(false);
+    await expect.poll(async () => (await overlayState(page, 'connect-modal-overlay')).open).toBe(false);
   });
 
   test('a single click still opens the FULL covering modal, and only after the dblclick interval', async ({ page }) => {
@@ -60,18 +60,17 @@ test.describe('modal popovers', () => {
     // The click defers one double-click interval (projects-list rule) so the full modal
     // can never flash under a dblclick; after it, the ordinary centred modal is up.
     await expect.poll(async () => (await overlayState(page, 'projects-modal-overlay')).open).toBe(true);
-    const s = await overlayState(page, 'projects-modal-overlay');
-    expect(s.popover).toBe(false);
-    expect(s.background).not.toBe('rgba(0, 0, 0, 0)');   // the dimmed backdrop is back
+    expect((await overlayState(page, 'projects-modal-overlay')).popover).toBe(false);
+    await expect.poll(async () => (await overlayState(page, 'projects-modal-overlay')).background)
+      .not.toBe('rgba(0, 0, 0, 0)');   // the dimmed backdrop is back
     await page.keyboard.press('Escape');
   });
 
   test('the settings modal (own-id shell) popovers too', async ({ page }) => {
     await page.dblclick('#settings-btn');
-    const s = await overlayState(page, 'settings-modal-overlay');
-    expect(s.open && s.popover).toBe(true);
+    await expect.poll(async () => { const s = await overlayState(page, 'settings-modal-overlay'); return s.open && s.popover; }).toBe(true);
     await page.keyboard.press('Escape');
-    expect((await overlayState(page, 'settings-modal-overlay')).open).toBe(false);
+    await expect.poll(async () => (await overlayState(page, 'settings-modal-overlay')).open).toBe(false);
   });
 });
 
@@ -85,7 +84,7 @@ test('the console icon popovers too, and stays open past the double-click', asyn
   await page.clock.runFor(500);   // past the double-click interval a second toggle would have waited for
   expect(await overlayState(page, 'console-overlay')).toMatchObject({ open: true, popover: true });
   await page.keyboard.press('Escape');
-  expect((await overlayState(page, 'console-overlay')).open).toBe(false);
+  await expect.poll(async () => (await overlayState(page, 'console-overlay')).open).toBe(false);
   await page.click('#console-btn');
   await expect.poll(async () => (await overlayState(page, 'console-overlay')).open).toBe(true);
   expect((await overlayState(page, 'console-overlay')).popover).toBe(false);

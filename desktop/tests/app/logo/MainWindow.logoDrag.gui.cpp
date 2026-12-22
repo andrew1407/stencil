@@ -184,7 +184,7 @@ class MainWindowGuiTest : public QObject {
     iconMouse(win.tools.logoBtn, QEvent::MouseButtonPress, logoAt(win));
     hold->setInterval(1);
     QTest::qWait(40);
-    QVERIFY2(stage->isOpen(), "a still hold opens the show");
+    QTRY_VERIFY2(stage->isOpen(), "a still hold opens the show");
     iconMouse(win.tools.logoBtn, QEvent::MouseMove, canvasAt(win));
     QVERIFY2(!iconDragActive(win.tools.logoBtn) && !win.canvas->getCleanPreview(),
              "the press that opened a show is no drag");

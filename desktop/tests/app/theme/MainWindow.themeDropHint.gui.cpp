@@ -77,7 +77,7 @@ class MainWindowGuiTest : public QObject {
           QTest::qWait(30);
           QTest::keyClicks(QApplication::focusWidget() ? QApplication::focusWidget() : &win, QStringLiteral("bewisenovice"));
           QTest::qWait(300);
-          QVERIFY(stencil::support::isVice());
+          QTRY_VERIFY(stencil::support::isVice());
         }
         QLabel* hint = win.tools.dropHintText;
         QTextDocument doc;

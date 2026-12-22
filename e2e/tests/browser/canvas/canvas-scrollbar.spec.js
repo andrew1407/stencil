@@ -34,7 +34,7 @@ test('only the hovered bar takes the accent, and the bars fade when idle', async
   await expect(barX).toHaveClass(/canvas-sb-on/);
   const grey = await thumbColor(barY);
   expect(grey).not.toBe(accent);
-  expect(await thumbWidth(barY)).toBe('6px');
+  await expect.poll(() => thumbWidth(barY)).toBe('6px');
 
   // Pointer on the vertical bar: ITS thumb goes accent and swells; the horizontal stays grey.
   const yBox = await barY.boundingBox();

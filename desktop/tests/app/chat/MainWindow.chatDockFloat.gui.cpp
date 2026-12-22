@@ -2,22 +2,21 @@
 // every moving mode (user report: docked at the bottom, Float jumped the canvas to its new height at once).
 // Shared ground (helpers, the loaded window, the motion pins) is in MainWindow.gui.hpp.
 #include "../../MainWindow.gui.hpp"
+#include "../../steppedFrames.gui.hpp"
 #include "motionPrefs.hpp"
 
 class MainWindowGuiTest : public QObject {
   Q_OBJECT
 
-  // The editor shell's extent on the chat's axis, sampled through the float until the slide is done.
+  // The editor shell's extent on the chat's axis, sampled on every frame of the float until the slide is done.
   static QVector<int> floatFrames(MainWindow& win, Qt::DockWidgetArea area) {
     const bool horiz = area == Qt::LeftDockWidgetArea || area == Qt::RightDockWidgetArea;
     const auto shell = [&win, horiz] { return horiz ? win.editor->width() : win.editor->height(); };
     QVector<int> seen{shell()};
-    emit static_cast<stencil::gui::ChatDock*>(win.chatDock)->floatToggleRequested();
-    QElapsedTimer clock;
-    clock.start();
-    while (clock.elapsed() < 1500 && (win.parts.chatDockHost.chatAnim || !win.chatDock->isFloating())) {
-      QTest::qWait(4);
-      if (shell() != seen.last()) seen << shell();
+    {
+      const auto sampler = SteppedFrames::eachFrame([&] { if (shell() != seen.last()) seen << shell(); });
+      emit static_cast<stencil::gui::ChatDock*>(win.chatDock)->floatToggleRequested();
+      (void)QTest::qWaitFor([&win] { return !win.parts.chatDockHost.chatAnim && win.chatDock->isFloating(); }, 20000);
     }
     settleLayout(&win, 40);
     if (shell() != seen.last()) seen << shell();
@@ -29,6 +28,7 @@ class MainWindowGuiTest : public QObject {
 
   void floatingADockedChatSlidesItsRoomBack() {
     const auto motion = withMotion();
+    const SteppedFrames frames;   // a sample is one frame of the slide, however loaded the machine
     const auto mode = stencil::support::motionMode();
     const auto restoreMode = qScopeGuard([mode] { stencil::support::setMotionMode(mode); });
     MainWindow win(nullptr, false);
@@ -51,8 +51,8 @@ class MainWindowGuiTest : public QObject {
         win.acts.chat->setChecked(true);
         win.parts.chatDockHost.setChatShown(true, false);
         QTRY_VERIFY(win.chatDock->isVisible() && !win.chatDock->isFloating());
-        awaitAnim(win.parts.chatDockHost.chatAnim);
-        awaitFlights(&win);
+        awaitAnim(win.parts.chatDockHost.chatAnim, 20000);
+        QVERIFY(awaitFlights(&win, 20000));
         settleLayout(&win, 40);
         const QVector<int> seen = floatFrames(win, area);
         const int travel = seen.last() - seen.first();
@@ -65,7 +65,7 @@ class MainWindowGuiTest : public QObject {
                  qPrintable(what + QStringLiteral("the room came back in %1 steps, the largest %2 of %3 px")
                                         .arg(seen.size() - 1).arg(step).arg(travel)));
         qInfo("%s%s", qPrintable(what), qPrintable([&seen] { QStringList l; for (int v : seen) l << QString::number(v); return l.join(' '); }()));
-        awaitFlights(&win);
+        QVERIFY(awaitFlights(&win, 20000));
         QTest::qWait(400);   // the float's own reveal
       }
     }
@@ -92,7 +92,7 @@ class MainWindowGuiTest : public QObject {
     awaitFlights(&win);
     QTest::qWait(300);
     QVERIFY2(bar->maximum() > 0, "the transcript overflows");
-    QVERIFY2(atOpen == maxAtOpen && atOpen == bar->value(),
+    QTRY_VERIFY2(atOpen == maxAtOpen && atOpen == bar->value(),
              qPrintable(QStringLiteral("opened at %1 of %2, landed at %3 of %4").arg(atOpen).arg(maxAtOpen)
                             .arg(bar->value()).arg(bar->maximum())));
     for (const int v : seen)

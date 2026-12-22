@@ -2,7 +2,7 @@
 // reset on reload, the paced double-click that opens the compact popover, and the fullscreen
 // toolbar's chat toggle, hosted in the strip.
 import { test, expect } from '@playwright/test';
-import { gotoApp, APP_URL } from '../../../helpers/boot.js';
+import { gotoApp, holdClock, APP_URL } from '../../../helpers/boot.js';
 import { openChatPanel, pointClearOfPanel } from '../../../helpers/chat.js';
 
 test.describe('AI assistant chat panel', () => {
@@ -86,21 +86,25 @@ test.describe('AI assistant chat panel', () => {
   // Fullscreen hosts the live toolbar in its strip (fullscreen/hosted.js), so the strip's chat
   // button is the real #chat-btn and follows the panel's open state.
   test('a paced double-click on the chat icon opens the compact popover', async ({ page }) => {
+    await page.clock.install();
     await gotoApp(page);
     const panel = page.locator('#chat-panel');
     const btn = page.locator('#chat-btn');
     const box = await btn.boundingBox();
     const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 
+    // The pace between the presses is the gesture itself: 150 ms of page time, inside DOUBLE_CLICK_MS (250).
+    await holdClock(page);
     await page.mouse.move(at.x, at.y);
     await page.mouse.down({ clickCount: 1 });
     await page.mouse.up({ clickCount: 1 });
-    await page.waitForTimeout(150);   // the pace between the presses is the gesture itself
+    await page.clock.runFor(150);
     // The icon must still be under the pointer, or the second press cannot reach it.
     const moved = await btn.boundingBox();
     expect(Math.round(moved.x)).toBe(Math.round(box.x));
     await page.mouse.down({ clickCount: 2 });
     await page.mouse.up({ clickCount: 2 });
+    await page.clock.resume();
 
     await expect(panel).toHaveClass(/chat-open/);
     await expect(panel).toHaveClass(/chat-dock-float/);

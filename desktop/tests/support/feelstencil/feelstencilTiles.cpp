@@ -153,14 +153,25 @@ void checkFeelStencilTiles(QApplication&) {
   wide->setEnabled(false);
   check(feelStencilWordShadow(wide).isEmpty(), "…a dead tile's over none");
 
+  // A second of the stepped frame clock, the light's render landed by each next beat: loaded or not, the same frames.
   auto* floor = new Ground;
   floor->resize(200, 150);
   floor->show();
+  FramePulse::setStepped(true);
   pumpFor(100);
-  const int before = floor->paints;
-  pumpFor(1000);
-  std::printf("       %d frames in a second\n", floor->paints - before);
-  check(floor->paints - before >= 30, "the studio's light redrawn on every beat of the display, not 25 times a second");
+  {
+    QObject settler;
+    FramePulse::instance().join(&settler, [] { feelStencilFrames()->settleSky(); return true; }, FramePulse::LATE);
+    const int before = floor->paints;
+    const qint64 t0 = FramePulse::now();
+    QElapsedTimer cap;
+    cap.start();
+    while (FramePulse::now() - t0 < 1000 && cap.elapsed() < 120000) QApplication::processEvents(QEventLoop::AllEvents, 5);
+    QApplication::processEvents();
+    std::printf("       %d frames in a second\n", floor->paints - before);
+    check(floor->paints - before >= 30, "the studio's light redrawn on every beat of the display, not 25 times a second");
+  }
+  FramePulse::setStepped(false);
   delete floor;
 
   const QIcon chip = accentSwatchIcon(QColor(0x16, 0xa3, 0x4a));

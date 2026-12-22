@@ -94,21 +94,22 @@ test.describe('extension AI assistant (embedded section)', () => {
     const host = await context.newPage();
     await host.goto(FIXTURE_URL);
     const panel = await context.newPage();
+    await panel.clock.install();   // runFor below fires every timer due, the spring's dwell included
     await panel.goto(`chrome-extension://${extId}/src/sidepanel/sidepanel.html`);
     await panel.waitForSelector('.filters', { timeout: 15_000 });
     await host.bringToFront();
     await panel.evaluate(() => document.getElementById('rescan').click());
     await panel.waitForFunction(() => document.querySelectorAll('.row').length > 0, null, { timeout: 15_000 });
 
-    // Dispatch one drag event, carrying a row-drag payload (the drag type our own rows
-    // set, plus the image URL a drop would read).
-    const fireDrag = (type, selector) => panel.evaluate(({ type, selector }) => {
+    // Dispatch a drag event on each selector in turn, in one task, carrying a row-drag payload
+    // (the drag type our own rows set, plus the image URL a drop would read).
+    const fireDrag = (type, ...selectors) => panel.evaluate(({ type, selectors }) => {
       const dt = new DataTransfer();
       dt.setData('application/x-stencil-drag', 'img');
       dt.setData('text/uri-list', document.querySelector('.thumb').src);
-      document.querySelector(selector).dispatchEvent(
+      for (const selector of selectors) document.querySelector(selector).dispatchEvent(
         new DragEvent(type, { dataTransfer: dt, bubbles: true, cancelable: true }));
-    }, { type, selector });
+    }, { type, selectors });
 
     const assistant = panel.locator('#sec-assistant');
     const assistantHead = assistant.locator('.section-head');
@@ -121,9 +122,8 @@ test.describe('extension AI assistant (embedded section)', () => {
 
     // 1. Sweeping ACROSS a header on the way somewhere else must not pop it open.
     await fireDrag('dragstart', '.row');
-    await fireDrag('dragover', '#sec-assistant .section-head');
-    await fireDrag('dragover', 'header h1');            // moved on before the dwell
-    await panel.waitForTimeout(700);
+    await fireDrag('dragover', '#sec-assistant .section-head', 'header h1');   // moved on before the dwell
+    await panel.clock.runFor(700);                      // well past SPRING_DWELL_MS
     await expect(assistant).toHaveClass(/collapsed/);
     await expect(search).toHaveClass(/collapsed/);
 

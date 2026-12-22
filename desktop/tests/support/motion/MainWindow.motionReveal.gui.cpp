@@ -172,7 +172,7 @@ class MainWindowGuiTest : public QObject {
     win.openChatCompact(win.buttonForAction(win.acts.chat));
     QTRY_VERIFY(win.chatCompactShowing());
     QTest::qWait(900);   // past the float's own arrival
-    QVERIFY(win.chatDock->isWindow() && win.chatDock->windowType() == Qt::Tool);
+    QTRY_VERIFY(win.chatDock->isWindow() && win.chatDock->windowType() == Qt::Tool);
     QWidget* more = win.chatDock->moreButton();
     const QPoint origin = more->mapToGlobal(more->rect().center());
     const QList<QWidget*> earlier = win.findChildren<QWidget*>(QString::fromLatin1(DisintegrateOverlay::OBJECT_NAME));

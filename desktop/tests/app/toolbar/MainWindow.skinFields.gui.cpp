@@ -197,7 +197,7 @@ class MainWindowGuiTest : public QObject {
     const QImage full = fit->grab().toImage();
     win.resize(700, 900);
     QTest::qWait(300);
-    QVERIFY2(fit->width() < fit->sizeHint().width(), "the window no longer squeezes the combo: narrow it further");
+    QTRY_VERIFY2(fit->width() < fit->sizeHint().width(), "the window no longer squeezes the combo: narrow it further");
     const QImage narrow = fit->grab().toImage();
     int differ = 0, seen = 0;
     for (int y = 0; y < narrow.height(); ++y)

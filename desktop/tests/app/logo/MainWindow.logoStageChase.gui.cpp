@@ -3,6 +3,7 @@
 // MainWindow.gui.hpp; the held show, the lock and the pink edit are in MainWindow.logoStage.
 #include "../../MainWindowSkin.gui.hpp"
 #include "LogoStage.hpp"
+#include "../../steppedFrames.gui.hpp"
 
 #include <cmath>
 
@@ -73,6 +74,7 @@ class MainWindowGuiTest : public QObject {
     QFETCH(bool, chat);
     QFETCH(bool, held);
     const auto motion = withMotion();
+    const SteppedFrames frames;   // the stage's time is the frame clock's: one frame a beat, however loaded
     MainWindow win(nullptr, /*restoreLast=*/false);
     win.resize(1000, 720);
     win.show();
@@ -89,11 +91,19 @@ class MainWindowGuiTest : public QObject {
     } else {
       QVERIFY(stage->activateByName("randomWalk"));
     }
-    QTest::qWait(700);
+    QVERIFY(SteppedFrames::waitMs(700));   // the show at cruise, on its own clock
+    // px per second of the stage's own time: four stepped frames, read on the frame clock it moves by.
     const auto speed = [&] {
-      const QPointF a = stage->markPos();
-      QTest::qWait(60);
-      return gap(stage->markPos(), a.toPoint()) / 0.06;
+      QPointF a, b;
+      qint64 from = 0, to = 0;
+      int beats = 0;
+      const auto sampler = SteppedFrames::eachFrame([&] {
+        if (beats == 0) { a = stage->markPos(); from = stencil::support::FramePulse::now(); }
+        if (beats == 4) { b = stage->markPos(); to = stencil::support::FramePulse::now(); }
+        ++beats;
+      });
+      (void)QTest::qWaitFor([&beats] { return beats > 4; }, 10000);
+      return to > from ? gap(b, a.toPoint()) / ((to - from) / 1000.0) : 0.0;
     };
     const double cruise = speed();
     const QPoint on = stage->mapTo(&win, stage->markPos().toPoint());
@@ -104,7 +114,7 @@ class MainWindowGuiTest : public QObject {
     QPoint away = stage->markPos().x() < win.width() / 2 ? QPoint(win.width() - 20, win.height() - 20) : QPoint(20, win.height() - 20);
     QTest::mouseClick(win.windowHandle(), Qt::LeftButton, Qt::NoModifier, away);
     QTest::qWait(60);
-    QVERIFY2(!stage->isOpen(), "a press away from the mark ends the show");
+    QTRY_VERIFY2(!stage->isOpen(), "a press away from the mark ends the show");
   }
 
   // A widget asked for its native view gets a window of its own, and a real press lands there
@@ -122,7 +132,7 @@ class MainWindowGuiTest : public QObject {
     QTest::qWait(50);
     QTest::mouseClick(bar->windowHandle(), Qt::LeftButton, Qt::NoModifier, QPoint(bar->width() - 8, bar->height() / 2));
     QTest::qWait(60);
-    QVERIFY2(!stage->isOpen(), "a press on a native child of the window ends the show");
+    QTRY_VERIFY2(!stage->isOpen(), "a press on a native child of the window ends the show");
   }
 
   // The chase samples the real pointer every frame. Taking it from move events instead left the

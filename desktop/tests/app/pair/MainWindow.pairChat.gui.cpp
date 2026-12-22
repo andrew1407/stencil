@@ -150,19 +150,25 @@ class MainWindowGuiTest : public QObject {
     guest.chatSession->restoreChatFromDoc(stencil::gui::fileStore::buildChatDoc(
         QJsonArray{QJsonObject{{"role", "user"}, {"text", "my own note"}}}, 1));
 
-    QTimer::singleShot(400, &host, [&host] { host.pairing->setChatShare(true); });
-    QTimer::singleShot(9000, [] {   // a watchdog: the window must have closed long before
-      for (QWidget* w : QApplication::topLevelWidgets())
-        if (auto* d = qobject_cast<QDialog*>(w); d && d->isVisible()) d->reject();
+    QTimer share;   // the host starts sharing once the window is up, on the guest's own loop
+    QObject::connect(&share, &QTimer::timeout, &share, [&] {
+      if (QApplication::activeModalWidget()) { share.stop(); host.pairing->setChatShare(true); }
     });
-    QElapsedTimer t;
-    t.start();
+    share.start(10);
+    QTimer watchdog;   // a hang cap: only a window the lock left open is ever closed by it
+    watchdog.setSingleShot(true);
+    bool rescued = false;
+    QObject::connect(&watchdog, &QTimer::timeout, &watchdog, [&rescued] {
+      for (QWidget* w : QApplication::topLevelWidgets())
+        if (auto* d = qobject_cast<QDialog*>(w); d && d->isVisible()) { rescued = true; d->reject(); }
+    });
+    watchdog.start(60000);
     guest.parts.dialogs.openAssistantSettings();   // modal until the lock closes it
-    QVERIFY2(t.elapsed() < 6000, "the open settings window closed as the host started sharing");
+    QVERIFY2(!rescued && !share.isActive(), "the open settings window closed as the host started sharing");
     QTRY_VERIFY(guest.chatSession->sharedAssistant && guest.chatSession->sharedAssistant->ok.has_value());
-    t.restart();
-    guest.parts.dialogs.openAssistantSettings();
-    QVERIFY2(t.elapsed() < 1000, "and no door opens another while it shares");
+    guest.parts.dialogs.openAssistantSettings();   // one that opened would wait for the watchdog
+    QVERIFY2(!rescued, "and no door opens another while it shares");
+    watchdog.stop();
 
     host.chatSession->chatMirror(QStringLiteral("You"), QStringLiteral("before the clear"), false);
     QTRY_COMPARE(cards(guest).size(), 1);

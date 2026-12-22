@@ -44,7 +44,7 @@ class MainWindowGuiTest : public QObject {
       });
       if (win.parts.sourceOpener.confirmReplaceWithBlank(&win, /*overWindow=*/false))
         win.parts.sourceOpener.createBlankImage(Qt::white, 200, 200);
-      settle([&] { return watcher.captured; }, 600);
+      settle([&] { return watcher.captured; }, 10000);
       QVERIFY(awaitFlights(&win));
     };
 

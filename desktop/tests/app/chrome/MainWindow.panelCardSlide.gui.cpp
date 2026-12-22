@@ -2,6 +2,7 @@
 // rides the dock's moving edge, cut at where the card stood, rather than the card squeezing as the dock narrows.
 #include "../../MainWindow.gui.hpp"
 #include "cardSlide.hpp"
+#include "../../steppedFrames.gui.hpp"
 
 #include <QScopeGuard>
 
@@ -13,6 +14,7 @@ class MainWindowGuiTest : public QObject {
  private slots:
   void transitionSlidesTheCardWhole() {
     const auto motion = withMotion();
+    const stencil::guitest::SteppedFrames frames;   // the slide crosses mid-dock on a frame, however loaded the machine
     MainWindow win(nullptr, /*restoreLast=*/false);
     win.resize(1400, 900);
     win.show();
@@ -28,11 +30,11 @@ class MainWindowGuiTest : public QObject {
       QPointer<stencil::gui::CardSlide> card = win.parts.dockChrome.cardSlide;
       QVERIFY2(card, "Transition's fold slides a picture of the card");
       if (!show) right = card->geometry().right();
-      settle([&] { return win.panelSlide.anim && win.selPanel->width() > 120 && win.selPanel->width() < 300; }, 1000);
+      settle([&] { return win.panelSlide.anim && win.selPanel->width() > 120 && win.selPanel->width() < 300; }, 20000);
       QVERIFY2(card && card->isVisible(), "the picture stands over the sliding dock");
       QVERIFY2(card->geometry().right() <= right, "the picture is cut at where the card stood");
       QVERIFY2(card->width() < win.selPanel->width(), "the picture is never wider than the dock it rides");
-      settle([&] { return !win.panelSlide.anim; }, 2000);
+      settle([&] { return !win.panelSlide.anim; }, 20000);
       QVERIFY2(!card, "the picture goes as the slide lands");
     }
     QVERIFY(win.selPanel->width() > 300);

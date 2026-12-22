@@ -2,7 +2,7 @@
 // own toolbar band while the frame still glides to the window, and the frame takes that growth at once — no empty band
 // of page under it — then lands where the fullscreen rule puts it, the canvas not moving as the glide lets go.
 import { test, expect } from '@playwright/test';
-import { gotoApp } from '../../../helpers/boot.js';
+import { gotoApp, holdClock } from '../../../helpers/boot.js';
 import { openChatPanel } from '../../../helpers/chat.js';
 
 const W = 1440, H = 780, BAND = 120;   // the window before the switch, and the toolbar band the switch takes back
@@ -30,25 +30,47 @@ const recordFrames = (ms) => {
   requestAnimationFrame(tick);
 };
 
+// The page's clock (its timers, rAF and performance.now) and the CSS timeline held together, so the switch lands
+// mid-glide at a known instant however loaded the machine is, then both run on at the real pace the glide lands at.
+const motionRate = async (page) => {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Animation.enable');
+  return (playbackRate) => cdp.send('Animation.setPlaybackRate', { playbackRate });
+};
+
 test('the OS switch growing the window mid-glide leaves no band under the frame, and no jump', async ({ page }) => {
   await page.addInitScript(grantFullscreen);
+  await page.clock.install();
   await gotoApp(page);
   await page.evaluate(() => window.stencil.blank('#88aaff', { size: { width: 1600, height: 1000 } }));
   await openChatPanel(page);
   await expect(page.locator('#chat-panel')).toHaveClass(/chat-dock-left/);
   await page.waitForFunction(() => document.getElementById('chat-panel').getAnimations().every((a) => a.playState === 'finished'));
 
+  await holdClock(page);
+  const cssRate = await motionRate(page);
+  await cssRate(0);
   await page.evaluate(recordFrames, 2500);
   await page.locator('#fullscreen-toggle').click();
-  await page.waitForFunction(() => document.getElementById('canvas-viewport').classList.contains('flip-active'));
-  // Inside the glide: a few of its frames flown, and still flying.
-  await page.waitForFunction(() => window.__frames.filter((f) => f.fs && f.flying).length >= 4 && window.__frames.at(-1).flying);
+  // The click's double-click window, frame by frame until the glide takes off, then four frames of its flight.
+  const flying = () => page.evaluate(() => document.getElementById('canvas-viewport').classList.contains('flip-active'));
+  for (let i = 0; i < 60 && !(await flying()); i++) await page.clock.runFor(16);
+  expect(await flying(), 'the glide takes off').toBe(true);
+  await page.clock.runFor(64);
+  // Listened after the glide's own, so once it has run the glide has seen the growth.
+  await page.evaluate(() => addEventListener('resize', () => { window.__grew = true; }, { once: true }));
   await page.setViewportSize({ width: W, height: H + BAND });
+  await page.waitForFunction(() => window.__grew === true);
+  await page.clock.runFor(32);
+  // CSS first: the landing timer then fires no earlier than the flight it clears ends.
+  await cssRate(1);
+  await page.clock.resume();
   await page.waitForFunction(() => window.__frames.at(-1).t >= 2500, null, { timeout: 10_000 });
   const frames = await page.evaluate(() => window.__frames);
 
   const grown = frames.filter((f) => f.fs && f.ih === H + BAND);
-  expect(grown.length, 'frames after the switch grew the window').toBeGreaterThan(10);
+  expect(grown[0]?.flying, 'the switch grew the window mid-glide').toBe(true);
+  expect(frames.filter((f) => f.fs && f.flying && f.ih === H).length, 'glide frames before the switch').toBeGreaterThan(0);
   // The glide's own remaining flight is the only gap the growth may leave, never the band the window gained.
   const flown = frames.filter((f) => f.fs && f.ih === H).at(-1);
   const band = Math.max(...grown.map((f) => f.ih - f.vp.bottom));

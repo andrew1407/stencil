@@ -1,12 +1,15 @@
 // Tests for src/lib/accent/logoDragMenu.js — the header logo's spring-loaded drag menu
 // extracted from popup.js: the spring dwell, drop-only items, the once-per-release
 // gate, the grace countdown, and the file-MIME menu hint.
-import { test } from 'node:test';
+import { test, beforeEach, afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { fileEntryHint, createLogoDragMenu, LOGO_DROP_HINT } from '../../../src/lib/accent/logoDragMenu.js';
 import { stubDoc, stubEl as sharedEl } from '../../helpers/domStub.js';
 
-const tick = (ms) => new Promise((r) => setTimeout(r, ms));
+// The spring and grace run on a mocked clock: `tick(ms)` moves it on, and the dwell outcomes never ride real time.
+beforeEach(() => mock.timers.enable({ apis: ['setTimeout'] }));
+afterEach(() => mock.timers.reset());
+const tick = async (ms) => { mock.timers.tick(ms); };
 
 // ── fileEntryHint ──
 

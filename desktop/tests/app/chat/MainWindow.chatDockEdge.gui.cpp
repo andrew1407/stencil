@@ -1,6 +1,7 @@
 // MainWindow GUI e2e — The resize edge per dock area, the session-transient restore, and the slide.
 // Shared ground (helpers, the loaded window, the motion pins) is in MainWindow.gui.hpp.
 #include "../../MainWindow.gui.hpp"
+#include "../../steppedFrames.gui.hpp"
 #include "mainWindowShared.hpp"
 
 class MainWindowGuiTest : public QObject {
@@ -150,6 +151,7 @@ class MainWindowGuiTest : public QObject {
   // min==max pinning is released so the dock stays resizable and a reopen keeps its extent.
   void chatDockSlideAnimation() {
     const auto motion = withMotion();   // `none` (the suite's default) is a plain show/hide
+    const SteppedFrames frames;   // a sample is one frame of the slide, however loaded the machine
     MainWindow win(nullptr, false);
     win.resize(1200, 800);
     win.show();
@@ -161,16 +163,11 @@ class MainWindowGuiTest : public QObject {
     QTRY_VERIFY(!dock->isVisible());
     QCOMPARE(win.dockWidgetArea(dock), Qt::LeftDockWidgetArea);  // width axis
 
-    // Sample the docked extent every ~16 ms across the slide (a hidden dock
-    // counts as 0 — that IS its contribution to the layout).
+    // The docked extent on every frame of the slide (a hidden dock counts as 0 — that IS its contribution to the layout).
     auto sample = [&] {
-      QList<int> s;
-      QElapsedTimer t;
-      t.start();
-      do {
-        s.append(dock->isVisible() ? dock->width() : 0);
-        QTest::qWait(16);
-      } while (win.parts.chatDockHost.chatAnim && t.elapsed() < 1200);
+      QList<int> s{dock->isVisible() ? dock->width() : 0};
+      const auto sampler = SteppedFrames::eachFrame([&] { s.append(dock->isVisible() ? dock->width() : 0); });
+      (void)QTest::qWaitFor([&win] { return !win.parts.chatDockHost.chatAnim; }, 20000);
       return s;
     };
     auto hasIntermediate = [](const QList<int>& s, int full) {
@@ -205,7 +202,7 @@ class MainWindowGuiTest : public QObject {
     // Reopening restores the extent it was dismissed at.
     chat->setChecked(true);
     QTRY_VERIFY(dock->width() > 200);
-    awaitAnim(win.parts.chatDockHost.chatAnim);
+    awaitAnim(win.parts.chatDockHost.chatAnim, 20000);
     QVERIFY2(qAbs(dock->width() - full) <= 8, "reopen lost the remembered width");
 
     // Floating: no edge to slide from — plain show/hide, and the tear-off size

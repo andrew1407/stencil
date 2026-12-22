@@ -3,7 +3,7 @@
 // height. Before this it was a display: none toggle — one 25px jump, gap included.
 // Desktop twin: OpenImageDialog::slideCropDims, on the same clock.
 import { test, expect } from '@playwright/test';
-import { gotoApp, stillBoxes } from '../../../helpers/boot.js';
+import { gotoApp, holdClock, stillBoxes } from '../../../helpers/boot.js';
 import { pngFile } from '../../../helpers/png.js';
 
 // Motion is ON: the slide is what is under test.
@@ -17,15 +17,24 @@ async function openWithPicture(page) {
   await stillBoxes(page, '#open-image-modal-overlay');   // the picture's own arrival, out of the way
 }
 
-// Click the toggle and sample the read-out's height across the flight, in the page.
+// Click the toggle and sample the read-out's height across its slide, in the page: the flight is paused and
+// read at eleven points of its own timeline, then played out, so a loaded renderer drops no sample.
 const toggleAndSample = (page) => page.evaluate(async () => {
   const dims = document.getElementById('open-image-crop-dims');
-  const out = [];
+  const slideOf = () => dims.getAnimations().find((a) => a.effect?.getKeyframes().some((k) => 'height' in k));
   document.getElementById('open-image-crop-toggle').click();
-  for (let i = 0; i < 12; i++) {
-    await new Promise((r) => setTimeout(r, 45));
-    out.push(dims.offsetHeight);
+  // The slide starts with the click, or the read-out only snaps (a display toggle: no slide at all).
+  const flight = slideOf();
+  const out = [];
+  if (flight) {
+    const end = flight.effect.getComputedTiming().endTime, was = flight.currentTime;
+    flight.pause();
+    for (let i = 1; i < 12; i++) { flight.currentTime = (end * i) / 12; out.push(dims.offsetHeight); }
+    flight.currentTime = was;
+    flight.play();
+    await flight.finished.catch(() => {});
   }
+  out.push(dims.offsetHeight);
   return out;
 });
 
@@ -49,37 +58,31 @@ test.describe('Open Image crop read-out', () => {
   // The Landscape/Portrait button must not display:none before its own cloud fires (a reflow with no
   // visible cause), nor stay opaque under the falling cloud for the whole flight.
   test('the Landscape/Portrait button reserves its space before showing, and fades WITH its own cloud', async ({ page }) => {
+    await page.clock.install();
     await openWithPicture(page);
     const btn = page.locator('#open-image-crop-orientation');
-
-    const shown = await page.evaluate(async () => {
-      const el = document.getElementById('open-image-crop-orientation');
+    // The page's clock held from the toggle on: four looks 20 ms of its time apart, all inside CHIP_DUST_MS (630).
+    const toggleAndLook = async () => {
+      await holdClock(page);
+      await page.evaluate(() => document.getElementById('open-image-crop-toggle').click());
       const out = [];
-      document.getElementById('open-image-crop-toggle').click();
       for (let i = 0; i < 4; i++) {
-        await new Promise((r) => setTimeout(r, 20));
-        const cs = getComputedStyle(el);
-        out.push({ w: el.offsetWidth, opacity: cs.opacity });
+        await page.clock.runFor(20);
+        out.push(await btn.evaluate((el) => ({ w: el.offsetWidth, opacity: Number(getComputedStyle(el).opacity) })));
       }
+      await page.clock.resume();
       return out;
-    });
+    };
+
+    const shown = await toggleAndLook();
     // Space is reserved from the FIRST sampled frame — no width jump once the cloud starts.
     expect(shown.every((s) => s.w === shown[0].w)).toBe(true);
     expect(shown[0].w).toBeGreaterThan(0);
     // …and invisible the whole time the cloud is still forming.
-    expect(shown.every((s) => Number(s.opacity) === 0)).toBe(true);
+    expect(shown.every((s) => s.opacity === 0)).toBe(true);
     await expect(btn).toHaveCSS('opacity', '1', { timeout: 2000 });
 
-    const hidden = await page.evaluate(async () => {
-      const el = document.getElementById('open-image-crop-orientation');
-      const out = [];
-      document.getElementById('open-image-crop-toggle').click();
-      for (let i = 0; i < 4; i++) {
-        await new Promise((r) => setTimeout(r, 20));
-        out.push(Number(getComputedStyle(el).opacity));
-      }
-      return out;
-    });
+    const hidden = (await toggleAndLook()).map((s) => s.opacity);
     // Faded out almost at once — never left fully opaque under its own falling cloud.
     expect(hidden[hidden.length - 1]).toBeLessThan(0.5);
   });

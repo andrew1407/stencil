@@ -95,7 +95,7 @@ class MainWindowGuiTest : public QObject {
     win.canvas->clearImage();
     QVERIFY(waitForIdleCard(win));
     QTest::qWait(250);
-    QCOMPARE(win.canvas->property("idleHoverT").toDouble(), 0.0);
+    QTRY_COMPARE(win.canvas->property("idleHoverT").toDouble(), 0.0);
   }
 
   // "＋ Blank image" is a BUTTON, not the whole empty page: only the card's own rect clicks,

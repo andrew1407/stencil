@@ -127,7 +127,10 @@ classDiagram
 - **A page scan.** `popup/list/scan.js` runs `scanPageForImages` in every frame of the source
   tab; `mergeScanFrames` dedupes the `ScanEntry`s into `PopupImage`s in `PanelState.all`, and
   `annotatePinned`/`annotateOpened` join pins and the ledger; the worker scans another tab on
-  `MSG.SCAN_TAB`. On the right-click path `ctxTarget.js` resolves (via `ctxResolve.js`) the element
+  `MSG.SCAN_TAB`. A scan that reads no page (a blocked scheme, a failed read) still draws through
+  `applyFilters` with `PanelState.unread` set and no active page, so its status-line note is the panel's one message
+  and a dropped URL has no site to pin onto; that note, or a partial read's, is `PanelState.scanNote`, which every
+  redraw keeps until the next scan. On the right-click path `ctxTarget.js` resolves (via `ctxResolve.js`) the element
   under a resting pointer, and `handlers/ctxProbe.js` stores the `TargetRecord` that relabels the
   menu.
 - **The hand-off.** `fetchAsDataUrl` fetches through `urlGuard`, `buildHandoff` folds

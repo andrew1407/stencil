@@ -117,9 +117,13 @@ class MainWindowGuiTest : public QObject {
     QTest::keyPress(&win, Qt::Key_Alt);   // returns once the glide rejects the accent popover
     QVERIFY2(accentFirst, "the glide phase did not start from the accent popover");
     bool swapped = false, glideClosed = false;
-    QTimer::singleShot(150, &win, [&] {   // fires inside the Connections popover's exec
+    QTimer seen;   // polls until the Connections popover's exec is up, then acts inside it
+    seen.setInterval(10);
+    QObject::connect(&seen, &QTimer::timeout, &win, [&] {
       QDialog* pop = win.parts.popover.state.active.data();
-      swapped = pop && qobject_cast<stencil::gui::ConnectDialog*>(pop) && pop->isVisible() &&
+      if (!pop || !pop->isVisible()) return;
+      seen.stop();
+      swapped = qobject_cast<stencil::gui::ConnectDialog*>(pop) &&
                 win.findChildren<QDialog*>("accentPopover").isEmpty();   // single instance
       connBtn->setAttribute(Qt::WA_UnderMouse, false);
       win.tools.altHeldForTest = false;
@@ -127,7 +131,8 @@ class MainWindowGuiTest : public QObject {
       glideClosed = !win.parts.popover.state.active || win.parts.popover.state.active->isHidden();
       if (win.parts.popover.state.active && !win.parts.popover.state.active->isHidden()) win.parts.popover.state.active->reject();
     });
-    settle([&] { return glideClosed; }, 700);   // the deferred altPeekOpen ran and closed
+    seen.start();
+    settle([&] { return glideClosed; }, 10000);   // the deferred altPeekOpen ran and closed
     QVERIFY2(swapped, "the glide did not swap to the Connections popover (single instance)");
     QVERIFY2(glideClosed, "Alt release did not close the glided-to popover");
     QVERIFY(!win.parts.popover.state.active);

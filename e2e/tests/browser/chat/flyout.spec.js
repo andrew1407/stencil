@@ -39,7 +39,8 @@ test.describe('AI assistant chat panel', () => {
       const menu = page.locator('#ctx-menu');
       await openAssistantFlyout(page);
       // It opens as a real chat window: the transcript fills the flyout (≥ 300px, and
-      // up to 60vh) instead of sitting at its floor under the composer.
+      // up to 60vh) instead of sitting at its floor under the composer. Read past the pop's ~0.95 scale.
+      await settleFlyout(page);
       const transcriptH = await page.locator('#ctx-assist-transcript').evaluate((e) => e.getBoundingClientRect().height);
       expect(transcriptH).toBeGreaterThanOrEqual(300);
       expect(transcriptH).toBeLessThanOrEqual(page.viewportSize().height * 0.6 + 1);

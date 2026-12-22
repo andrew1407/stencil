@@ -50,7 +50,7 @@ test('a new-tab drop opens only an http(s) URL', async () => {
     'data:text/html,<script>1</script>', 'javascript:alert(1)']) {
     dropZoneHandlers[MSG.PAGE_DROP]({ url, action: 'newtab' }, { tab: { id: 2, url: 'https://site.example/' } });
   }
-  await new Promise((r) => setTimeout(r, 10));
+  for (let i = 0; i < 10; i++) await new Promise((r) => setImmediate(r));   // the handlers' promises, at any pace
   assert.deepEqual(opened, ['https://cdn.example/a.png']);
 });
 

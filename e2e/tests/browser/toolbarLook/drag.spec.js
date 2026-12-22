@@ -38,7 +38,7 @@ test.describe('Top menu look drags', () => {
       await page.mouse.move(meta.x + meta.width - 12, last.y + last.height / 2, { steps: 5 });
     }
     await page.mouse.up();
-    expect(await ids('meta')).toEqual(['description', 'keywords', 'links', 'undo']);
+    await expect.poll(() => ids('meta')).toEqual(['description', 'keywords', 'links', 'undo']);
   });
 
   test('the cursor points over an icon, is an open hand over a section, and a closed hand for the whole of a drag', async ({ page }) => {
@@ -51,9 +51,9 @@ test.describe('Top menu look drags', () => {
     await page.mouse.move(it.x + it.width / 2, it.y + it.height / 2);
     await page.mouse.down();
     await page.mouse.move(it.x + it.width / 2 + 20, it.y + 20, { steps: 4 });
-    expect(await cursorAt(sec.x + sec.width / 2, sec.y + sec.height / 2)).toBe('grabbing');
-    expect(await cursorAt(5, 5)).toBe('grabbing');
+    await expect.poll(() => cursorAt(sec.x + sec.width / 2, sec.y + sec.height / 2)).toBe('grabbing');
+    await expect.poll(() => cursorAt(5, 5)).toBe('grabbing');
     await page.mouse.up();
-    expect(await cursorAt(5, 5)).not.toBe('grabbing');
+    await expect.poll(() => cursorAt(5, 5)).not.toBe('grabbing');
   });
 });

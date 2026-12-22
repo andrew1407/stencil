@@ -6,6 +6,7 @@
 #include "iconDragGui.hpp"
 #include "iconDrag.hpp"
 #include "zoomFollow.hpp"
+#include "../../steppedFrames.gui.hpp"
 
 class MainWindowGuiTest : public QObject {
   Q_OBJECT
@@ -116,23 +117,37 @@ class MainWindowGuiTest : public QObject {
     QVERIFY2(std::abs(win.canvas->getScale() - before * stencil::core::ZOOM_CLICK_FACTOR) < 1e-6, "…and only that");
   }
 
-  // Held, + zooms on from the press with no hop and stops on the release (user report).
+  // Held, + zooms on from the press with no hop and stops on the release (user report). On stepped frames the
+  // zoom is the held rate at the frame clock's time on every frame.
   void holdingPlusZoomsOnUntilTheRelease() {
+    using stencil::support::FramePulse;
     MainWindow win(nullptr, /*restoreLast=*/false);
     QVERIFY(openLoaded(win) && win.canvas->hasImage());
     settleLayout(&win, 150);
     win.setZoom(0.5);
     QWidget* in = win.buttonForAction(win.acts.zoomIn);
+    const SteppedFrames frames;
+    const qint64 t0 = FramePulse::now();
+    const auto onRate = [t0] { return 0.5 * std::pow(stencil::core::ZOOM_HOLD_RATE, (FramePulse::now() - t0) / 1000.0); };
     QTest::mousePress(in, Qt::LeftButton);
-    QTest::qWait(60);
-    const double early = win.canvas->getScale();
-    QVERIFY2(early < 0.5 * stencil::core::ZOOM_CLICK_FACTOR, qPrintable(QStringLiteral("a hop at the press: %1").arg(early)));
-    QTest::qWait(600);
-    const double later = win.canvas->getScale();
-    QVERIFY2(later > early && later > 0.5 * stencil::core::ZOOM_CLICK_FACTOR, "the hold zooms on");
+    QCOMPARE(win.canvas->getScale(), 0.5);
+    int beats = 0;
+    QStringList off;
+    double first = 0;
+    const auto sampler = SteppedFrames::eachFrame([&] {
+      const double z = win.canvas->getScale();
+      if (++beats == 1) first = z;
+      if (std::abs(z - onRate()) > 1e-9 * z && off.size() < 5) off << QStringLiteral("frame %1: %2 for %3").arg(beats).arg(z).arg(onRate());
+    });
+    QVERIFY(QTest::qWaitFor([&] { return FramePulse::now() - t0 >= 600; }, 30000));
+    QVERIFY2(first > 0.5 && first < 0.5 * stencil::core::ZOOM_CLICK_FACTOR, qPrintable(QStringLiteral("a hop at the press: %1").arg(first)));
+    QVERIFY2(off.isEmpty(), qPrintable(off.join(QStringLiteral("; "))));
+    QVERIFY2(win.canvas->getScale() > 0.5 * stencil::core::ZOOM_CLICK_FACTOR, "the hold zooms on");
     QTest::mouseRelease(in, Qt::LeftButton);
     const double stopped = win.canvas->getScale();
-    QTest::qWait(250);
+    QVERIFY2(std::abs(stopped - onRate()) <= 1e-9 * stopped, "it stops on the release, at the held rate");
+    const int at = beats;
+    QVERIFY(QTest::qWaitFor([&] { return beats >= at + 10; }, 10000));
     QCOMPARE(win.canvas->getScale(), stopped);
   }
 
@@ -147,18 +162,16 @@ class MainWindowGuiTest : public QObject {
     liftIcon(fit);
     QCOMPARE(glows(win), 3);   // − and + start shining, and the canvas the fit previews on
     iconMouse(fit, QEvent::MouseMove, iconCentre(in));
-    QTest::qWait(stencil::gui::HOLD_ZOOM_TICK_MS * 3 + 60);
-    const double stepped = win.canvas->getScale();
-    QVERIFY2(stepped >= 1.0 + 2 * stencil::core::ZOOM_HOLD_STEP - 1e-9, "resting on + steps the zoom in");
+    QTRY_VERIFY2(win.canvas->getScale() >= 1.0 + 2 * stencil::core::ZOOM_HOLD_STEP - 1e-9, "resting on + steps the zoom in");
     iconMouse(fit, QEvent::MouseMove, iconCentre(out));
-    QTest::qWait(stencil::gui::HOLD_ZOOM_TICK_MS * 2 + 60);
-    QVERIFY2(win.canvas->getScale() < stepped, "resting on − steps it out");
+    const double stepped = win.canvas->getScale();
+    QTRY_VERIFY2(win.canvas->getScale() < stepped, "resting on − steps it out");
     dropIcon(fit, iconCentre(fit));
     QCOMPARE(win.canvas->getScale(), 1.0);   // released on fit: the zoom from the drag's start
     QCOMPARE(glows(win), 0);
     liftIcon(fit);
     iconMouse(fit, QEvent::MouseMove, iconCentre(in));
-    QTest::qWait(stencil::gui::HOLD_ZOOM_TICK_MS * 2 + 60);
+    QTRY_VERIFY(win.canvas->getScale() > 1.0);
     dropIcon(fit, offCanvas(win));   // the canvas is where a drop keeps the fit
     const double kept = win.canvas->getScale();
     QTest::qWait(stencil::gui::HOLD_ZOOM_TICK_MS * 2);

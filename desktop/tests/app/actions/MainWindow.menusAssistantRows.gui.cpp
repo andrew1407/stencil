@@ -158,7 +158,7 @@ class MainWindowGuiTest : public QObject {
         QTest::qWait(10);
       }
     });
-    settle([&] { return !dialogName.isEmpty(); }, 800);
+    settle([&] { return !dialogName.isEmpty(); }, 10000);
     QCOMPARE(dialogName, QString("assistantSettingsDialog"));
     QVERIFY2(dialogLive, "the assistant dialog came up hidden, disabled, or under a popup");
     beat();

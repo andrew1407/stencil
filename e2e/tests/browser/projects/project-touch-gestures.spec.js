@@ -52,6 +52,7 @@ test.describe('projects list: touch gestures', () => {
   });
 
   test('a press-and-hold in place picks the row up to REORDER — it opens nothing', async ({ page }) => {
+    await page.clock.install();   // runFor below fires every timer due within the hold
     await gotoApp(page, { motion: 'none' });
     const { target } = await seedAndOpenList(page);
     const before = await activeId(page);
@@ -61,7 +62,7 @@ test.describe('projects list: touch gestures', () => {
     // Hold well past every threshold without moving, then release in place: the touch
     // drag engine owns this gesture (ghost at 280ms) and no project may open.
     await touch.down(box.x + box.width / 2, box.y + box.height / 2);
-    await page.waitForTimeout(700);                       // the hold itself
+    await page.clock.runFor(700);                         // the hold itself
     await expect(page.locator('.project-dragging'), 'the hold is the reorder pickup').toHaveCount(1);
     await touch.up(box.x + box.width / 2, box.y + box.height / 2);
 

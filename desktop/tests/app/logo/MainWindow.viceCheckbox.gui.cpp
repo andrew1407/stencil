@@ -59,7 +59,7 @@ class MainWindowGuiTest : public QObject {
     QVERIFY2(darkTick(rest) > 4, "at rest the tick is dark");
     pointTo(box->mapTo(&win, box->rect().center()));
     QTest::qWait(250);
-    QVERIFY(box->underMouse());
+    QTRY_VERIFY(box->underMouse());
     const QImage hover = shot(win, box);
     keepForCompare(hover.scaled(hover.size() * 4), QStringLiteral("checkbox-hover-desktop.png"));
     QVERIFY2(darkTick(hover) > 4, "hovered, the tick stays dark");

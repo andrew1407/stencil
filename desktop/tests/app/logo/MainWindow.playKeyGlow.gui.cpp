@@ -52,7 +52,7 @@ class MainWindowGuiTest : public QObject {
     QEvent out(QEvent::Leave);
     QCoreApplication::sendEvent(chip, &out);
     QTest::qWait(100);
-    QCOMPARE(lightAbove(win, chip), rest);
+    QTRY_COMPARE(lightAbove(win, chip), rest);
     auto* dock = win.findChild<QDockWidget*>(QStringLiteral("llmChatDock"));
     if (dock) keepForCompare(win.grab(QRect(dock->mapTo(&win, QPoint(0, 0)), dock->size())).toImage(), QStringLiteral("ps_chat_docked.png"));
   }

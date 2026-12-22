@@ -1,6 +1,7 @@
 // MainWindow GUI e2e — Changing placement: the animation, and the chat standing outside the editor shell.
 // Shared ground (helpers, the loaded window, the motion pins) is in MainWindow.gui.hpp.
 #include "../../MainWindow.gui.hpp"
+#include "../../steppedFrames.gui.hpp"
 #include "theme.hpp"   // DOCK_SEPARATOR_PX
 
 class MainWindowGuiTest : public QObject {
@@ -13,6 +14,7 @@ class MainWindowGuiTest : public QObject {
   // the new one (the same extent slide the icon's open/close uses). It used to jump.
   void chatPlacementChangeAnimates() {
     const auto motion = withMotion();
+    const SteppedFrames frames;   // a look is one frame of the slide, however loaded the machine
     MainWindow win(nullptr, false);
     win.resize(1200, 800);
     win.show();
@@ -22,39 +24,32 @@ class MainWindowGuiTest : public QObject {
     QVERIFY(chat && dock);
     chat->setChecked(true);
     QTRY_VERIFY(dock->isVisible() && !dock->isFloating());
-    awaitAnim(win.parts.chatDockHost.chatAnim);
+    awaitAnim(win.parts.chatDockHost.chatAnim, 20000);
     const int settled = dock->width();
     QVERIFY2(settled > 80, "the dock never reached its full width");
-    // Ask for the opposite side and watch the extent actually move mid-flight.
+    // Ask for the opposite side and watch the extent actually move mid-flight, on every frame of it.
+    int least = settled;
+    std::unique_ptr<QObject> sampler = SteppedFrames::eachFrame([&] {
+      const bool row = win.dockWidgetArea(dock) == Qt::TopDockWidgetArea || win.dockWidgetArea(dock) == Qt::BottomDockWidgetArea;
+      least = std::min(least, dock->isFloating() ? settled : row ? dock->height() : dock->width());
+    });
     emit static_cast<stencil::gui::ChatDock*>(dock)->dockRequested(Qt::RightDockWidgetArea);
-    bool sawCollapse = false;
-    for (int i = 0; i < 20 && !sawCollapse; ++i) {
-      QTest::qWait(20);
-      const int e = dock->isFloating() ? settled
-                                       : (win.dockWidgetArea(dock) == Qt::TopDockWidgetArea
-                                          || win.dockWidgetArea(dock) == Qt::BottomDockWidgetArea)
-                                             ? dock->height() : dock->width();
-      if (e < settled / 2) sawCollapse = true;
-    }
-    QVERIFY2(sawCollapse, "the dock jumped to the new side without sliding out");
-    QTRY_COMPARE(win.dockWidgetArea(dock), Qt::RightDockWidgetArea);
-    QTRY_VERIFY2(dock->width() > settled / 2, "it never grew back at the new edge");
-    awaitAnim(win.parts.chatDockHost.chatAnim);
+    QTRY_COMPARE_WITH_TIMEOUT(win.dockWidgetArea(dock), Qt::RightDockWidgetArea, 20000);
+    QTRY_VERIFY2_WITH_TIMEOUT(dock->width() > settled / 2, "it never grew back at the new edge", 20000);
+    awaitAnim(win.parts.chatDockHost.chatAnim, 20000);
+    QVERIFY2(least < settled / 2, "the dock jumped to the new side without sliding out");
 
     // …and coming back from FLOAT slides in at the side you picked, rather than
     // appearing at full width (the floating branch used to skip the animation).
     dock->setFloating(true);
     QTRY_VERIFY(dock->isFloating());
-    awaitAnim(win.parts.chatDockHost.chatAnim);
+    awaitAnim(win.parts.chatDockHost.chatAnim, 20000);
+    least = settled;
+    sampler = SteppedFrames::eachFrame([&] { if (!dock->isFloating()) least = std::min(least, dock->width()); });
     emit static_cast<stencil::gui::ChatDock*>(dock)->dockRequested(Qt::LeftDockWidgetArea);
-    bool sawNarrow = false;
-    for (int i = 0; i < 20 && !sawNarrow; ++i) {
-      QTest::qWait(15);
-      if (!dock->isFloating() && dock->width() < settled / 2) sawNarrow = true;
-    }
-    QVERIFY2(sawNarrow, "docking from float snapped straight to full width");
-    QTRY_COMPARE(win.dockWidgetArea(dock), Qt::LeftDockWidgetArea);
-    QTRY_VERIFY2(dock->width() > settled / 2, "it never grew in from the float");
+    QTRY_COMPARE_WITH_TIMEOUT(win.dockWidgetArea(dock), Qt::LeftDockWidgetArea, 20000);
+    QTRY_VERIFY2_WITH_TIMEOUT(dock->width() > settled / 2, "it never grew in from the float", 20000);
+    QVERIFY2(least < settled / 2, "docking from float snapped straight to full width");
   }
 
   // The chat docks on the WINDOW, outside the editor shell (browser: a fixed-position panel the
@@ -171,7 +166,7 @@ class MainWindowGuiTest : public QObject {
     awaitAnim(win.parts.chatDockHost.chatAnim);
     win.acts.panel->setChecked(true);
     QTRY_VERIFY(!win.selPanel->isHidden());
-    QTRY_COMPARE_WITH_TIMEOUT(win.selPanel->height(), win.editor->centralWidget()->height(), 1000);
+    QTRY_COMPARE(win.selPanel->height(), win.editor->centralWidget()->height());
     QVERIFY2(win.chatDock->mapTo(&win, QPoint(0, 0)).x() >= win.selPanel->mapTo(&win, QPoint(0, 0)).x() + win.selPanel->width(),
              "the panel reappeared under the chat instead of beside it");
   }

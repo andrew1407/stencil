@@ -26,7 +26,7 @@ func revokedID(t *testing.T, events <-chan eventbus.Envelope) string {
 			t.Fatalf("published %s %s, want a revocation", env.Type, env.Data)
 		}
 		return id
-	case <-time.After(time.Second):
+	case <-time.After(10 * time.Second): // a hang cap: the handler publishes before it answers
 		t.Fatal("no revocation was published")
 	}
 	return ""

@@ -2,7 +2,7 @@
 // once through the tab relay (one browser) and once through pasted codes (two isolated contexts),
 // and a line drawn on either side lands on the other. No collaboration server anywhere.
 import { test, expect } from '../../../helpers/pairing/contexts.js';
-import { gotoApp } from '../../../helpers/boot.js';
+import { expectSeen, gotoApp, watchSeen } from '../../../helpers/boot.js';
 import { pairTabs, storedPairAddresses, twoTabs } from '../../../helpers/pairing/tabs.js';
 
 const hostBlank = (page) => page.evaluate(async () => {
@@ -62,7 +62,7 @@ test('two isolated browsers pair by invite and answer codes and co-edit', async 
   expect(await storedPairAddresses(guest)).toEqual([]);
   await host.evaluate(() => window.stencil.pair.leave());
   await expect.poll(() => guest.evaluate(() => window.stencil.pair.status)).toBe('ended');
-  expect(await guest.evaluate(() => window.stencil.connections)).toEqual([]);
+  await expect.poll(() => guest.evaluate(() => window.stencil.connections)).toEqual([]);
 });
 
 test('the Pairing window: each tab shows its own panel, and the Join tab is not left empty', async ({ page }) => {
@@ -108,7 +108,7 @@ test('an invite card that expires, or whose guest never connects, offers a new i
   const before = await card.locator('.pair-code-out').inputValue();
   await card.locator('[data-act="renew"]').click();
   await expect(card).toHaveAttribute('data-state', 'waiting');
-  expect(await card.locator('.pair-code-out').inputValue()).not.toBe(before);
+  await expect(card.locator('.pair-code-out')).not.toHaveValue(before);
   // The guest answers, then goes away before the host lets it in: the decoded answer spent the invite.
   const guestCtx = await browser.newContext();
   const guest = await gotoApp(await guestCtx.newPage());
@@ -148,8 +148,9 @@ test('the Pairing buttons take the app\'s motion: Refresh turns its icon, a slow
   const page = await gotoApp(await ctx.newPage());
   await page.evaluate(() => window.stencil.openWindow('pair'));
   const refresh = page.locator('#pair-tabs-refresh');
+  await watchSeen(page, { classes: [['#pair-tabs-refresh', 'icm-spun']] });
   await refresh.click();
-  await expect(refresh).toHaveClass(/icm-spun/);   // icons.js spinIconOnce: one clockwise turn
+  await expectSeen(page, (r) => r.classes['#pair-tabs-refresh|icm-spun'] > 0, 'icons.js spinIconOnce: one clockwise turn');
   const sizes = await page.locator('#pair-modal-overlay [data-panel="host"] button:visible:not(.pair-fold)').evaluateAll((bs) => bs.map((b) => b.offsetHeight));
   expect(new Set(sizes).size, `one button height in the Host tab: ${sizes}`).toBe(1);
   const add = page.locator('#pair-invite-new');
@@ -185,13 +186,14 @@ test('an invite card forms and leaves on the motion mode, and the empty line tra
   const ctx = await browser.newContext({ permissions: ['clipboard-read', 'clipboard-write'] });
   const page = await gotoApp(await ctx.newPage());
   await page.evaluate(() => window.stencil.openWindow('pair'));
-  const flying = () => page.evaluate(() => document.querySelector('#pair-invites .pair-invite')?.getAnimations().length ?? -1);
+  const CARD = '#pair-invites .pair-invite';
+  await watchSeen(page, { added: [CARD], classes: [[CARD, 'leaving']] });
   await page.locator('#pair-invite-new').click();
-  await expect.poll(flying, { timeout: 2000 }).toBeGreaterThan(0);   // its height slides open under its cloud
+  await expectSeen(page, (r) => r.animated[CARD] > 0, 'its height slides open under its cloud');
   await expect(page.locator('#pair-invites .pair-empty')).toHaveCount(0);
-  const card = page.locator('#pair-invites .pair-invite');
+  const card = page.locator(CARD);
   await card.locator('[data-act="cancel"]').click();
-  await expect(card).toHaveClass(/leaving/);   // a Projects row's exit, not a snap
+  await expectSeen(page, (r) => r.classes[`${CARD}|leaving`] > 0, 'a Projects row\'s exit, not a snap');
   await expect(card).toHaveCount(0);
   await expect(page.locator('#pair-invites .pair-empty')).toBeVisible();
 });
@@ -200,12 +202,15 @@ test('under Sliding an invite card pours out of the list\'s left edge and back i
   const ctx = await browser.newContext({ permissions: ['clipboard-read', 'clipboard-write'] });
   const page = await gotoApp(await ctx.newPage(), { motion: 'slide' });
   await page.evaluate(() => window.stencil.openWindow('pair'));
-  const pours = () => page.evaluate(() => document.querySelectorAll('canvas.genie-flight').length);
+  const FLIGHT = 'canvas.genie-flight';
+  const pours = () => page.evaluate((sel) => document.querySelectorAll(sel).length, FLIGHT);
+  await watchSeen(page, { added: [FLIGHT] });
   await page.locator('#pair-invite-new').click();
-  await expect.poll(pours, { timeout: 3000 }).toBeGreaterThan(0);   // the arrival, once its height has opened
-  await expect.poll(pours, { timeout: 3000 }).toBe(0);
+  await expectSeen(page, (r) => r.added[FLIGHT] > 0, 'the arrival, once its height has opened');
+  await expect.poll(pours).toBe(0);
   await expect(page.locator('#pair-invites .pair-invite')).toBeVisible();
+  await watchSeen(page, { added: [FLIGHT] });
   await page.locator('#pair-invites [data-act="cancel"]').click();
-  await expect.poll(pours, { timeout: 2000 }).toBeGreaterThan(0);   // the leave, into the same edge
+  await expectSeen(page, (r) => r.added[FLIGHT] > 0, 'the leave, into the same edge');
   await expect(page.locator('#pair-invites .pair-invite')).toHaveCount(0);
 });

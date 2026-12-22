@@ -57,7 +57,8 @@ public sealed class RedisClientTests : IAsyncDisposable
     [Fact]
     public async Task Should_Time_Out_And_Drop_The_Connection_When_Redis_Stops_Answering()
     {
-        await using RedisClient redis = client(TimeSpan.FromMilliseconds(200));
+        // The silent GET times out whatever the bound; the bound only has to cover the answered calls around it.
+        await using RedisClient redis = client(TimeSpan.FromSeconds(2));
         await redis.SetAsync("k", "v", CancellationToken.None);
         _server.Silent = true;
 

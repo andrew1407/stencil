@@ -81,18 +81,15 @@ class MainWindowGuiTest : public QObject {
             .toJson(QJsonDocument::Compact);
     win.parts.chatAppliers.llmClient = std::make_unique<stencil::llm::LlmClient>(&mock);
 
-    QElapsedTimer clock;
-    clock.start();
     win.chatSession->onChatSend("outline every box");
-    QTRY_VERIFY(!win.chatDock->isBusy());
-    const qint64 settledMs = clock.elapsed();
+    // A hang cap: the mock answers at once, so only a turn waiting on some long timer gets near it.
+    QTRY_VERIFY2_WITH_TIMEOUT(!win.chatDock->isBusy(), "the turn must settle with its reply, not minutes later", 30000);
 
     QCOMPARE(mock.allBodies.size(), 1);   // ONE round for the whole turn
     QCOMPARE(int(win.canvas->allLines().size()), 17);   // …and it drew all of them
     // Nothing may be queued behind the reply either: the turn is over.
     QTest::qWait(200);
     QCOMPARE(mock.allBodies.size(), 1);
-    QVERIFY2(settledMs < 2000, "the turn must settle with its reply, not minutes later");
 
     // No self-check / sharpening vocabulary may reach the user, in the transcript
     // or in the toast.

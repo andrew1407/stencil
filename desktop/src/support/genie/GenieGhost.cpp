@@ -5,7 +5,6 @@
 #include "../vsync/PaintCost.hpp"
 #include "../motionPrefs.hpp"
 
-#include <QElapsedTimer>
 #include <QGuiApplication>
 #include <QTimer>
 #include <QWindow>
@@ -95,10 +94,9 @@ namespace stencil::support::genie {
   void runGhost(GenieGhost* ghost, bool isOpening, int ms, std::function<void()> done) {
     const QEasingCurve ease = flightEase(isOpening);
     const int span = std::max(1, motionMs(ms));
-    QElapsedTimer clock;
-    clock.start();
-    FramePulse::instance().join(ghost, [ghost, clock, span, ease, isOpening, done = std::move(done)] {
-      const double t = std::min(1.0, static_cast<double>(clock.nsecsElapsed()) / 1e6 / span);
+    const qint64 startedAt = FramePulse::now();
+    FramePulse::instance().join(ghost, [ghost, startedAt, span, ease, isOpening, done = std::move(done)] {
+      const double t = std::min(1.0, static_cast<double>(FramePulse::now() - startedAt) / span);
       const double k = ease.valueForProgress(t);
       ghost->setProgress(isOpening ? 1.0 - k : k);
       if (t < 1.0) return true;

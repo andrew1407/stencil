@@ -31,6 +31,8 @@ namespace stencil::support {
     bool isMoving() const { return grounds.isMoving(); }
     int liftCount() const { return int(liftLayers.size()); }
     int wornGlyphs() const { return glyphs.wornCount(); }
+    // Blocks until the light's render in flight has landed, so the next beat paints it.
+    void settleSky() { sky.settle(); }
     // The layer over `window`, made on first ask.
     FeelStencilLift* liftOf(QWidget* window);
 

@@ -80,7 +80,7 @@ class MainWindowGuiTest : public QObject {
       QTest::qWait(50);
       wear(win, "default");
       QTest::qWait(50);
-      QVERIFY2(win.chatDock->minimumWidth() == floor,
+      QTRY_VERIFY2(win.chatDock->minimumWidth() == floor,
                qPrintable(QStringLiteral("after %1 the dock's floor is %2, not %3").arg(skin).arg(win.chatDock->minimumWidth()).arg(floor)));
     }
     const QString dir = qEnvironmentVariable("STENCIL_TIP_SHOTS");

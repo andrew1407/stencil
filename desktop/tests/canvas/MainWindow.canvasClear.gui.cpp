@@ -38,7 +38,7 @@ class MainWindowGuiTest : public QObject {
       if (reload) canvas->loadFromImage(other);
       QTRY_VERIFY_WITH_TIMEOUT(!win.selectedLineDock->isVisible(), 2000);
       QTest::qWait(200);
-      QCOMPARE(canvas->hasImage(), reload);
+      QTRY_COMPARE(canvas->hasImage(), reload);
       if (reload) continue;
       win.openPathFromOS(guiTestImage());
       QTRY_VERIFY_WITH_TIMEOUT(canvas->hasImage(), 5000);

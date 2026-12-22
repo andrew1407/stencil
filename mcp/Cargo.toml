@@ -18,7 +18,7 @@ serde_json = "=1.0.150"
 schemars = "=1.2.1"
 
 [dev-dependencies]
-tokio = { version = "=1.52.3", features = ["macros", "rt-multi-thread"] }
+tokio = { version = "=1.52.3", features = ["macros", "rt-multi-thread", "test-util"] }
 serde_json = "=1.0.150"
 
 # Corpus walkers: their own per-case harness (tests/common/walk.rs) so every fixture

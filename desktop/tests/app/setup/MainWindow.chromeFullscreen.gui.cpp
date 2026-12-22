@@ -1,6 +1,7 @@
 // MainWindow GUI e2e — Fullscreen: the reveal, the zoom it preserves, and that it leaves nothing behind.
 // Shared ground (helpers, the loaded window, the motion pins) is in MainWindow.gui.hpp.
 #include "../../MainWindow.gui.hpp"
+#include "../../steppedFrames.gui.hpp"
 
 class MainWindowGuiTest : public QObject {
   Q_OBJECT
@@ -12,6 +13,7 @@ class MainWindowGuiTest : public QObject {
   // do so MONOTONICALLY (no oscillation = no flicker), then hide and fully restore on exit.
   void fullscreenRevealAnimatesSmoothly() {
     const auto motion = withMotion();   // `none` (the suite's default) reveals without a fold
+    const SteppedFrames frames;   // a sample is one frame of the slide, however loaded the machine
     MainWindow win(nullptr, /*restoreLast=*/false);
     win.resize(1000, 760);
     win.show();
@@ -23,16 +25,15 @@ class MainWindowGuiTest : public QObject {
         if (b->isVisible()) m = std::max(m, b->height());
       return m;
     };
-    auto anyBarVisible = [&win] {
-      for (QToolBar* b : win.findChildren<QToolBar*>()) if (b->isVisible()) return true;
-      return false;
-    };
-    // Sample a size getter every ~16ms across the ~200ms animation; return the series.
-    auto sample = [](auto getter) {
-      QList<int> s;
-      for (int i = 0; i < 20; ++i) { s.append(getter()); QTest::qWait(16); }
+    auto anyBarVisible = [&win] { for (QToolBar* b : win.findChildren<QToolBar*>()) if (b->isVisible()) return true; return false; };
+    // A size getter's value on every frame until `done` holds; capMs bounds a hang, never the motion.
+    auto sample = [](auto getter, auto done, int capMs) {
+      QList<int> s{getter()};
+      const auto sampler = SteppedFrames::eachFrame([&] { s.append(getter()); });
+      (void)QTest::qWaitFor(done, capMs);
       return s;
     };
+    const auto barsDone = [&win](bool on) { return [&win, on] { return win.parts.fullscreen.state.barsShown == on && !win.parts.view.barsAnim; }; };
     auto hasIntermediate = [](const QList<int>& s, int full) {   // some value strictly inside (0, full)
       for (int v : s) if (v > 2 && v < full - 2) return true;
       return false;
@@ -50,15 +51,15 @@ class MainWindowGuiTest : public QObject {
     QVERIFY(fs);
     // Mid-canvas first: off macOS the top band starts at the very edge, where a pointer may rest.
     QCursor::setPos(win.mapToGlobal(QPoint(win.width() / 2, win.height() / 2)));
+    StateEchoes echoes;
+    win.windowHandle()->installEventFilter(&echoes);
     fs->trigger();                                   // ENTER fullscreen (bars + panel hidden)
-    QTest::qWait(120);
-    QVERIFY(!anyBarVisible());                        // nothing shown until the cursor hits an edge
+    QTRY_VERIFY_WITH_TIMEOUT(!anyBarVisible() && echoes.n >= 1, 10000);   // the platform's late resize lands before any sample
 
     // --- Top toolbars: cursor to the top band → animated slide-in ---
     QCursor::setPos(win.mapToGlobal(QPoint(win.width() / 2, stencil::gui::FullscreenController::REVEAL_TOP + 4)));
-    const QList<int> up = sample(maxBarHeight);
-    // The reveal (the fold clock, PANEL_FOLD_IN_MS) outlasts the sampler: a cursor leaving mid-flight reads its tail as the hide.
-    QTRY_VERIFY_WITH_TIMEOUT(!win.parts.view.barsAnim, 2000);
+    const QList<int> up = sample(maxBarHeight, barsDone(true), 10000);
+    QVERIFY2(barsDone(true)(), "the toolbar reveal never ended");
     const int full = maxBarHeight();
     QVERIFY2(full > 10, "toolbars should have revealed to a real height");
     QVERIFY2(hasIntermediate(up, full), "toolbar reveal popped instantly (no intermediate heights)");
@@ -66,7 +67,7 @@ class MainWindowGuiTest : public QObject {
 
     // Cursor well below the keep-zone → animated slide-out.
     QCursor::setPos(win.mapToGlobal(QPoint(win.width() / 2, win.height() - 40)));
-    const QList<int> down = sample(maxBarHeight);
+    const QList<int> down = sample(maxBarHeight, barsDone(false), 10000);
     QVERIFY2(nonIncreasing(down), "toolbar hide height oscillated (flicker)");
     QTest::qWait(120);
 
@@ -77,8 +78,8 @@ class MainWindowGuiTest : public QObject {
     if (panel) {
       QCursor::setPos(win.mapToGlobal(QPoint(win.width() - 2, win.height() / 2)));
       auto panelW = [panel] { return panel->isVisible() ? panel->width() : 0; };
-      const QList<int> pin = sample(panelW);
-      const int pfull = pin.isEmpty() ? 0 : pin.last();
+      const QList<int> pin = sample(panelW, [&win] { return win.parts.fullscreen.state.panelShown && !win.panelSlide.anim; }, 3000);
+      const int pfull = pin.last();
       if (pfull > 10) {   // reveal fired (setPos is a soft no-op on some offscreen builds)
         QVERIFY2(hasIntermediate(pin, pfull), "panel reveal popped instantly (no intermediate widths)");
         QVERIFY2(nonDecreasing(pin), "panel reveal width oscillated (flicker)");
@@ -89,9 +90,7 @@ class MainWindowGuiTest : public QObject {
 
     // --- Exit: everything restored, no lingering graphics effect ---
     fs->trigger();
-    settle([&] { return win.isVisible() && anyBarVisible(); }, 500);
-    QVERIFY(win.isVisible());
-    QVERIFY(anyBarVisible());
+    QTRY_VERIFY(win.isVisible() && anyBarVisible() && !win.parts.view.barsAnim);
     for (QToolBar* b : win.findChildren<QToolBar*>()) QVERIFY(b->graphicsEffect() == nullptr);
   }
 
@@ -113,11 +112,11 @@ class MainWindowGuiTest : public QObject {
     QVERIFY(fs);
     fs->trigger();
     // Outlast the ramp itself plus the bounded wait for the window manager's resize.
-    QTRY_VERIFY_WITH_TIMEOUT(!win.parts.fullscreen.state.zoomAnim, 3000);
+    QTRY_VERIFY_WITH_TIMEOUT(!win.parts.fullscreen.state.zoomAnim, 10000);
     QCOMPARE(canvas->getScale(), chosen);  // entering never changed the user's zoom
 
     fs->trigger();
-    QTRY_VERIFY_WITH_TIMEOUT(!win.parts.fullscreen.state.zoomAnim, 3000);
+    QTRY_VERIFY_WITH_TIMEOUT(!win.parts.fullscreen.state.zoomAnim, 10000);
     QCOMPARE(canvas->getScale(), chosen);  // …and neither did leaving
   }
 
@@ -165,50 +164,50 @@ class MainWindowGuiTest : public QObject {
   // edge swipe in fullscreen used to shrink the panel a step per pass, down to its minimum.
   void interruptedPanelRevealKeepsItsWidth() {
     const auto motion = withMotion();
+    const SteppedFrames frames;   // mid-slide stays mid-slide between two looks, however loaded the machine
     MainWindow win(nullptr, /*restoreLast=*/false);
     win.resize(1400, 900);
     win.show();
     QVERIFY(QTest::qWaitForWindowExposed(&win));
-    settle([&] { return win.selPanel->width() > 300; }, 1000);   // the deferred resizeDocks to the default width
+    QTRY_VERIFY(win.selPanel->width() > 300);   // the deferred resizeDocks to the default width
     const int settledWidth = win.selPanel->width();
-    QVERIFY(settledWidth > 300);
     win.parts.fullscreen.toggleFullscreen();
-    settle([&] { return !win.parts.fullscreen.state.zoomAnim; }, 1500);
+    QTRY_VERIFY_WITH_TIMEOUT(!win.parts.fullscreen.state.zoomAnim, 10000);
     win.setPanelShown(true, true);
-    settle([&] { return win.selPanel->width() > 60; }, 1000);
+    QTRY_VERIFY(win.selPanel->width() > 60);
     QVERIFY2(win.panelSlide.anim, "the reveal should still be sliding");
     win.setPanelShown(false, true);
-    settle([&] { return !win.panelSlide.anim; }, 2000);
+    QTRY_VERIFY_WITH_TIMEOUT(!win.panelSlide.anim, 10000);
     QCOMPARE(win.panelSlide.restoreWidth, settledWidth);
     win.setPanelShown(true, true);
-    settle([&] { return !win.panelSlide.anim; }, 2000);
+    QTRY_VERIFY_WITH_TIMEOUT(!win.panelSlide.anim, 10000);
     QCOMPARE(win.selPanel->width(), settledWidth);
     win.parts.fullscreen.toggleFullscreen();
-    settle([&] { return win.selPanel->width() == settledWidth; }, 1500);
-    QCOMPARE(win.selPanel->width(), settledWidth);
+    QTRY_COMPARE_WITH_TIMEOUT(win.selPanel->width(), settledWidth, 10000);
   }
 
   // The separator grip is the fullscreen panel's resize affordance too (browser #fs-panel-resizer), and it lands
   // with the panel: away through the slide, up once it settles.
   void fullscreenPanelKeepsItsGrip() {
     const auto motion = withMotion();
+    const SteppedFrames frames;
     MainWindow win(nullptr, /*restoreLast=*/false);
     win.resize(1400, 900);
     win.show();
     QVERIFY(QTest::qWaitForWindowExposed(&win));
     QVERIFY(win.parts.dockChrome.panelGrip);
     win.parts.fullscreen.toggleFullscreen();
-    settle([&] { return !win.parts.fullscreen.state.zoomAnim; }, 1500);
+    QTRY_VERIFY_WITH_TIMEOUT(!win.parts.fullscreen.state.zoomAnim, 10000);
     QVERIFY(!win.parts.dockChrome.panelGrip->isVisible());
     win.setPanelShown(true, true);
-    settle([&] { return win.selPanel->width() > 60; }, 1000);
-    QVERIFY2(!win.parts.dockChrome.panelGrip->isVisible(), "the grip ran ahead of the sliding panel");
-    settle([&] { return !win.panelSlide.anim; }, 2000);
-    QVERIFY2(win.parts.dockChrome.panelGrip->isVisible(), "no grip on the revealed fullscreen panel");
+    QTRY_VERIFY(win.selPanel->width() > 60);
+    QVERIFY2(win.panelSlide.anim && !win.parts.dockChrome.panelGrip->isVisible(), "the grip ran ahead of the sliding panel");
+    QTRY_VERIFY_WITH_TIMEOUT(!win.panelSlide.anim, 10000);
+    QTRY_VERIFY2(win.parts.dockChrome.panelGrip->isVisible(), "no grip on the revealed fullscreen panel");
     QVERIFY(win.selPanel->maximumWidth() > win.selPanel->minimumWidth());   // …and it can still be dragged
     win.parts.fullscreen.toggleFullscreen();
-    settle([&] { return !win.parts.fullscreen.state.active && !win.panelSlide.anim; }, 1500);
-    QVERIFY(win.parts.dockChrome.panelGrip->isVisible());
+    QTRY_VERIFY_WITH_TIMEOUT(!win.parts.fullscreen.state.active && !win.panelSlide.anim, 10000);
+    QTRY_VERIFY(win.parts.dockChrome.panelGrip->isVisible());
   }
 
   // The canvas meets the window's edges (browser fullscreen.css inset 0): no gutter of its own ground, and

@@ -3,12 +3,14 @@
 // keyup, and the View menu's Zoom In is one ×1.2 step (user report). Shared ground is in MainWindow.gui.hpp.
 #include "../../MainWindow.gui.hpp"
 #include "zoomPan.hpp"
+#include "../../steppedFrames.gui.hpp"
 
 #include <QElapsedTimer>
 #include <cmath>
 
 class MainWindowGuiTest : public QObject {
   Q_OBJECT
+  using FramePulse = stencil::support::FramePulse;
 
   static bool near(double a, double b) { return std::abs(a - b) <= 1e-9 * std::max(1.0, b); }
   static void autoRepeat(QWidget* w, Qt::Key key, Qt::KeyboardModifiers mods) {
@@ -38,29 +40,36 @@ class MainWindowGuiTest : public QObject {
     QTRY_VERIFY2(near(win.canvas->getScale(), 2.0 / stencil::core::ZOOM_CLICK_FACTOR_BIG), "Alt+Shift+↓ steps ÷2");
   }
 
+  // On stepped frames the hold is the held rate at the frame clock's time on every frame: nothing at the keydown
+  // itself, no jump on the first frame, and not one step past the keyup.
   void holdingAZoomKeyZoomsOnUntilTheKeyup() {
     MainWindow win(nullptr, /*restoreLast=*/false);
     QVERIFY(openLoaded(win) && win.canvas->hasImage());
     settleLayout(&win, 150);
     win.canvas->setFocus();
     win.setZoom(0.5);
-    QElapsedTimer held;
+    const SteppedFrames frames;
+    const qint64 t0 = FramePulse::now();
+    const auto onRate = [t0] { return 0.5 * std::pow(stencil::core::ZOOM_HOLD_RATE, (FramePulse::now() - t0) / 1000.0); };
     QTest::keyPress(win.canvas, Qt::Key_Up, Qt::AltModifier);
-    held.start();
-    QTest::qWait(60);
-    const double early = win.canvas->getScale();
-    QVERIFY2(early < 0.5 * stencil::core::ZOOM_CLICK_FACTOR, qPrintable(QStringLiteral("a jump at the keydown: %1").arg(early)));
-    while (held.elapsed() < 700) {
-      autoRepeat(win.canvas, Qt::Key_Up, Qt::AltModifier);
-      QTest::qWait(33);
-    }
-    const double lo = 0.5 * std::pow(stencil::core::ZOOM_HOLD_RATE, (held.elapsed() - 40) / 1000.0);
+    QCOMPARE(win.canvas->getScale(), 0.5);
+    int beats = 0;
+    QStringList off;
+    double first = 0;
+    const auto sampler = SteppedFrames::eachFrame([&] {
+      const double z = win.canvas->getScale();
+      if (++beats == 1) first = z;
+      if (!near(z, onRate()) && off.size() < 5) off << QStringLiteral("frame %1: %2 for %3").arg(beats).arg(z).arg(onRate());
+      if (beats % 2 == 0) autoRepeat(win.canvas, Qt::Key_Up, Qt::AltModifier);
+    });
+    QVERIFY(QTest::qWaitFor([&] { return FramePulse::now() - t0 >= 700; }, 30000));
+    QVERIFY2(first > 0.5 && first < 0.5 * stencil::core::ZOOM_CLICK_FACTOR, qPrintable(QStringLiteral("a jump at the keydown: %1").arg(first)));
+    QVERIFY2(off.isEmpty(), qPrintable(off.join(QStringLiteral("; "))));
     QTest::keyRelease(win.canvas, Qt::Key_Up, Qt::AltModifier);
-    const double hi = 0.5 * std::pow(stencil::core::ZOOM_HOLD_RATE, (held.elapsed() + 40) / 1000.0);
     const double stopped = win.canvas->getScale();
-    QVERIFY2(stopped > lo * 0.97 && stopped < hi * 1.03,
-             qPrintable(QStringLiteral("the hold reached %1, not ×2/s (%2–%3)").arg(stopped).arg(lo).arg(hi)));
-    QTest::qWait(250);
+    QVERIFY2(near(stopped, onRate()), qPrintable(QStringLiteral("the hold reached %1, not ×2/s (%2)").arg(stopped).arg(onRate())));
+    const int at = beats;
+    QVERIFY(QTest::qWaitFor([&] { return beats >= at + 10; }, 10000));
     QCOMPARE(win.canvas->getScale(), stopped);
   }
 

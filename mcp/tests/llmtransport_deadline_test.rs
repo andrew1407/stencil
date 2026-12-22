@@ -41,13 +41,13 @@ fn server(
     (format!("http://{addr}"), receiver)
 }
 
-/// Every single read beats the per-read timeout, yet the whole reply would take seconds:
+/// Every single read beats the per-read timeout, yet the whole reply would take a minute:
 /// the overall deadline is what ends it.
 #[test]
 fn a_slow_drip_is_cut_off_at_the_overall_deadline() {
     let (base, _) = server(
-        "HTTP/1.1 200 OK\r\nContent-Length: 40\r\n\r\n",
-        b"0123456789012345678901234567890123456789",
+        "HTTP/1.1 200 OK\r\nContent-Length: 400\r\n\r\n",
+        &[b'7'; 400],
         Duration::from_millis(150),
     );
     let started = Instant::now();
@@ -55,7 +55,8 @@ fn a_slow_drip_is_cut_off_at_the_overall_deadline() {
         .post_json(&format!("{base}/slow"), &[], "{}")
         .expect_err("the drip outlasts the deadline");
 
-    assert!(started.elapsed() < Duration::from_secs(3), "took {:?}", started.elapsed());
+    // The whole drip takes 60 s: anything near the 0.9 s deadline, however loaded the runner, is the cut.
+    assert!(started.elapsed() < Duration::from_secs(20), "took {:?}", started.elapsed());
     assert!(matches!(error, LlmError::Io(_)), "got {error:?}");
 }
 
@@ -95,7 +96,7 @@ fn an_abort_ends_the_exchange_in_flight_and_refuses_the_next() {
     let aborted_at = Instant::now();
     transport.abort();
     assert!(exchange.join().unwrap().is_err(), "an aborted exchange is no reply");
-    assert!(aborted_at.elapsed() < Duration::from_secs(2), "took {:?}", aborted_at.elapsed());
+    assert!(aborted_at.elapsed() < Duration::from_secs(20), "took {:?}", aborted_at.elapsed()); // the deadline is 60 s
 
     let refused = transport.post_json(&format!("{base}/api/chat"), &[], "{}").unwrap_err();
     assert!(refused.to_string().contains("cancelled"), "got {refused:?}");

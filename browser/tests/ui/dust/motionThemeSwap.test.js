@@ -60,6 +60,10 @@ test('themeSwap spawns the wake once the transition is ready, in the OLD palette
   let pending = null;
   globalThis.requestAnimationFrame = (cb) => { pending = cb; return 1; };
   globalThis.cancelAnimationFrame = () => { pending = null; };
+  // The wake's clock stands still: each frame's age is the timestamp handed to it, never the test's own pace.
+  const priorNow = performance.now;
+  const t0 = priorNow.call(performance);
+  performance.now = () => t0;
   try {
     themeSwap(() => {}, { x: 150, y: 200 });
     await Promise.resolve();   // let `ready` deliver
@@ -73,7 +77,6 @@ test('themeSwap spawns the wake once the transition is ready, in the OLD palette
 
     // Mid-wake grains come from the palette resolved BEFORE the flip, so the stub yields
     // color-mix() strings.
-    const t0 = performance.now();
     pending(t0 + THEME_SWAP_MS / 2);
     const lit = stage.fills.filter((f) => f.arcs > 0);
     assert.ok(lit.reduce((n, f) => n + f.arcs, 0) > 30, 'a field of grains');
@@ -92,6 +95,7 @@ test('themeSwap spawns the wake once the transition is ready, in the OLD palette
     assert.ok(stage.removed, 'the stage clears itself off the page');
   } finally {
     clearTimeout(root._swapDustTimer);   // reap the layer's own timer — tests must not linger
+    performance.now = priorNow;
     globalThis.window = priorWin;
     globalThis.getComputedStyle = priorCS;
     globalThis.document = priorDoc;

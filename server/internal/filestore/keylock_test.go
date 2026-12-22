@@ -30,7 +30,7 @@ func TestKeyLockSerialisesOneKeyOnly(t *testing.T) {
 	go func() { k.Lock("p_2")(); close(other) }()
 	select {
 	case <-other:
-	case <-time.After(time.Second):
+	case <-time.After(10 * time.Second): // a hang cap: p_1 stays held until after this wait
 		t.Fatal("another key waited on p_1")
 	}
 	held()

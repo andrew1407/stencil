@@ -110,7 +110,7 @@ test('arrow keys walk the context menu instead of panning the canvas', async ({ 
   await expect(page.locator('#ctx-tooltip-sub')).toHaveClass(/ctx-sub-visible/);
   await page.keyboard.press('ArrowRight');
   await expect.poll(focusedId).toBe('ctx-tt-enabled');
-  expect(await page.locator('#ctx-tt-enabled').evaluate((el) => getComputedStyle(el).boxShadow)).not.toBe('none');
+  await expect.poll(() => page.locator('#ctx-tt-enabled').evaluate((el) => getComputedStyle(el).boxShadow)).not.toBe('none');
 
   await page.keyboard.press('Escape');
   await expect(menu).not.toHaveClass(/ctx-open/);

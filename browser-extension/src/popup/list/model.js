@@ -2,7 +2,9 @@ import { sourceOf } from '../../lib/image/model.js';
 import { listEl } from '../panelDom.js';
 
 // `mode` 'editor': the panel stands on the Stencil editor and the scan follows `sourceTabId`.
-export const state = { all: [], filtered: [], mode: 'page', sourceTabId: null, editorTabId: null, activeTabId: null, activeUrl: '', markOpened: true, openedFirst: true, showPinned: true, hoverHighlight: false, connections: [], shared: [], openIn: { desktopScheme: 'stencil', telegramBotUsername: '' } };
+// `unread`: the last scan read no page, so the status line's note is the panel's one message.
+// `scanNote`: the status line the last scan leaves standing, over any rows ('' = none).
+export const state = { all: [], filtered: [], unread: false, scanNote: '', mode: 'page', sourceTabId: null, editorTabId: null, activeTabId: null, activeUrl: '', markOpened: true, openedFirst: true, showPinned: true, hoverHighlight: false, connections: [], shared: [], openIn: { desktopScheme: 'stencil', telegramBotUsername: '' } };
 
 // The tab the user is LOOKING at: anything that mounts UI on a page must target this one,
 // or in editor mode it lands on a background tab.

@@ -1,6 +1,7 @@
 // MainWindow GUI e2e — The close button's flight from every area, the mouse drag, and the placement state.
 // Shared ground (helpers, the loaded window, the motion pins) is in MainWindow.gui.hpp.
 #include "../../MainWindow.gui.hpp"
+#include "../../steppedFrames.gui.hpp"
 
 class MainWindowGuiTest : public QObject {
   Q_OBJECT
@@ -12,6 +13,7 @@ class MainWindowGuiTest : public QObject {
   // edge, a float flies into the icon — from all four areas plus floating, transcript kept.
   void chatCloseButtonAnimatesFromEveryDockArea() {
     const auto motion = withMotion();
+    const SteppedFrames frames;   // mid-slide stays mid-slide between two looks, however loaded the machine
     MainWindow win(nullptr, false);
     win.resize(1200, 820);
     win.show();
@@ -30,7 +32,7 @@ class MainWindowGuiTest : public QObject {
     // The float's exit is a cloud of its own pixels flown inside the main window, every
     // mote pouring back into the icon.
     const auto flight = [&win] { return surfaceFlight(&win); };
-    const auto settle = [&win] { awaitAnim(win.parts.chatDockHost.chatAnim); awaitFlights(&win); };
+    const auto settle = [&win] { awaitAnim(win.parts.chatDockHost.chatAnim, 20000); awaitFlights(&win, 20000); };
 
     struct Area { Qt::DockWidgetArea area; const char* name; };
     const QVector<Area> areas{{Qt::LeftDockWidgetArea, "left"},
@@ -60,9 +62,9 @@ class MainWindowGuiTest : public QObject {
       QTRY_VERIFY2_WITH_TIMEOUT(dock->isVisible() && extent() < before,
                                 qPrintable(QString("%1: the %2 never shrank from %3")
                                                .arg(a.name, horiz ? "width" : "height")
-                                               .arg(before)), 1500);
+                                               .arg(before)), 10000);
       QTRY_VERIFY2_WITH_TIMEOUT(!dock->isVisible(),
-                                qPrintable(QString("%1: it never finished closing").arg(a.name)), 3000);
+                                qPrintable(QString("%1: it never finished closing").arg(a.name)), 10000);
       QVERIFY2(!win.acts.chat->isChecked(),
                qPrintable(QString("%1: the toolbar toggle stayed lit").arg(a.name)));
       settle();

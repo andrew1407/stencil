@@ -91,7 +91,9 @@ test.describe('extension UI pins', () => {
     // fixture coming to front is what fills its list.
     await host.bringToFront();
     await panel.waitForFunction(() => document.querySelectorAll('.row').length > 0, null, { timeout: 15_000 });
+    // Its own tab coming to front re-scans that, which can't be scanned: the settled empty panel is the pin.
     await panel.bringToFront();
+    await expect(panel.locator('#status')).toHaveText('This page can’t be scanned.');
     await parkedPin(panel, { name: 'side-panel', root: 'body' });
     await panel.close();
 

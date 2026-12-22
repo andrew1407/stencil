@@ -153,8 +153,9 @@ async fn a_request_of_ours_is_answered_by_the_client() {
 }
 
 /// Closing the input answers a call that finishes within the grace; one still running after it
-/// is cancelled and never answered, and the session ends.
-#[tokio::test]
+/// is cancelled and never answered, and the session ends. Paused time: the grace and the slow
+/// call's sleep elapse in order, never against a loaded machine's clock.
+#[tokio::test(start_paused = true)]
 async fn the_end_of_input_answers_calls_finishing_in_the_grace_and_cancels_the_rest() {
     let mut client = Client::start();
     client.send(r#"{"jsonrpc":"2.0","id":9,"method":"hang"}"#).await;

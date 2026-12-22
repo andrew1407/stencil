@@ -7,6 +7,7 @@
 
 #include <QContextMenuEvent>
 #include <QMenu>
+#include <utility>
 
 class MainWindowGuiTest : public QObject {
   Q_OBJECT
@@ -82,8 +83,8 @@ class MainWindowGuiTest : public QObject {
     QTRY_VERIFY(win.parts.fullscreen.state.active);
     QVERIFY(!win.parts.fullscreen.state.inWindow);
     win.parts.fullscreen.toggleFullscreen();
-    QTRY_VERIFY(!win.parts.fullscreen.state.active);
-    QTRY_VERIFY(!(win.windowState() & Qt::WindowFullScreen));   // the screen's own state lands late under load
+    QVERIFY(!win.parts.fullscreen.state.active);
+    QTRY_VERIFY(!(win.windowState() & Qt::WindowFullScreen));
 
     for (QEvent::Type t : {QEvent::MouseButtonPress, QEvent::MouseButtonRelease, QEvent::MouseButtonDblClick,
                            QEvent::MouseButtonRelease})
@@ -91,6 +92,56 @@ class MainWindowGuiTest : public QObject {
     QVERIFY(win.parts.fullscreen.state.active && win.parts.fullscreen.state.inWindow);
     QTest::qWait(stencil::support::uiTimings().doubleClickMs + 50);
     QVERIFY2(win.parts.fullscreen.state.active && win.parts.fullscreen.state.inWindow, "the double never also fires the single");
+    win.parts.fullscreen.toggleFullscreen();
+  }
+
+  // The platform's word on a switch lands a loop turn or more after it: the entry's, landing after a quick exit,
+  // is the app's own echo, never the system taking the screen.
+  void aLateEchoOfTheAppsOwnSwitchIsNotFollowed() {
+    MainWindow win(nullptr, /*restoreLast=*/false);
+    win.resize(1000, 760);
+    win.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&win));
+    StateEchoes echoes;
+    win.windowHandle()->installEventFilter(&echoes);
+    win.parts.fullscreen.toggleFullscreen();
+    win.parts.fullscreen.toggleFullscreen();
+    QCOMPARE(echoes.n, 0);
+    QTRY_VERIFY(echoes.n >= 2);
+    bool turned = false;   // queued behind anything the echoes queued
+    QTimer::singleShot(0, &win, [&turned] { turned = true; });
+    QTRY_VERIFY(turned);
+    QVERIFY2(!win.parts.fullscreen.state.active, "the entry's late echo re-entered fullscreen");
+    QTRY_VERIFY(!(win.windowState() & Qt::WindowFullScreen));
+    QVERIFY(win.tools.headerToolbar->isVisible());
+  }
+
+  // Back in between the two late echoes, where the first has left the window reading as fullscreen already.
+  void aSwitchBetweenTheEchoesStillReachesTheScreen() {
+    MainWindow win(nullptr, /*restoreLast=*/false);
+    win.resize(1000, 760);
+    win.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&win));
+    struct Reenter : QObject {
+      MainWindow* win = nullptr;
+      bool done = false;
+      bool eventFilter(QObject*, QEvent* e) override {
+        if (e->type() != QEvent::WindowStateChange || !e->spontaneous() || std::exchange(done, true)) return false;
+        win->parts.fullscreen.toggleFullscreen();
+        return false;
+      }
+    } reenter;
+    reenter.win = &win;
+    win.installEventFilter(&reenter);
+    StateEchoes echoes;
+    win.windowHandle()->installEventFilter(&echoes);
+    win.parts.fullscreen.toggleFullscreen();
+    win.parts.fullscreen.toggleFullscreen();
+    QTRY_VERIFY(reenter.done && echoes.n >= 2);   // both late echoes, the exit's last
+    QVERIFY(win.parts.fullscreen.state.active && !win.parts.fullscreen.state.inWindow);
+    QTRY_VERIFY2(win.windowHandle()->windowStates() & Qt::WindowFullScreen, "the mode is on the screen, the window not");
+    QVERIFY(win.windowState() & Qt::WindowFullScreen);
+    win.removeEventFilter(&reenter);
     win.parts.fullscreen.toggleFullscreen();
   }
 
@@ -113,7 +164,7 @@ class MainWindowGuiTest : public QObject {
       QApplication::sendEvent(menu, &up);
       QTRY_VERIFY(!menu->isVisible());
       QTest::qWait(30);
-      QCOMPARE(win.parts.fullscreen.state.active, onRow);   // off the list: closed, nothing chosen
+      QTRY_COMPARE(win.parts.fullscreen.state.active, onRow);   // off the list: closed, nothing chosen
       if (onRow) QVERIFY(win.parts.fullscreen.state.inWindow);
       send(btn, QEvent::MouseButtonRelease);   // the button's own copy of the release is swallowed
       QTest::qWait(stencil::support::uiTimings().doubleClickMs + 50);

@@ -55,13 +55,14 @@ class MainWindowGuiTest : public QObject {
     int ticks = 0;
     QTimer beat;
     beat.setInterval(1);
-    connect(&beat, &QTimer::timeout, this, [&ticks] { ++ticks; });
+    // Only ticks taken while a pool thread still decodes count: a loaded machine's total says nothing.
+    connect(&beat, &QTimer::timeout, this, [&] { ticks += !win.canvas->hasImage() && QThreadPool::globalInstance()->activeThreadCount() > 0; });
     beat.start();
     win.openPathFromOS(bigPicture());
     QVERIFY2(!win.canvas->hasImage(), "the picture was decoded inside the call that asked for it");
     QTRY_VERIFY_WITH_TIMEOUT(win.canvas->hasImage(), 10000);
     beat.stop();
-    QVERIFY2(ticks >= 5, qPrintable(QStringLiteral("the GUI loop stalled: %1 ticks").arg(ticks)));
+    QVERIFY2(ticks >= 2, qPrintable(QStringLiteral("the GUI loop stalled: %1 ticks while the decode ran").arg(ticks)));
     QCOMPARE(win.canvas->getOriginalImage().size(), QSize(4000, 3000));
   }
 

@@ -96,6 +96,7 @@ class MainWindowGuiTest : public QObject {
     QTest::qWait(300);
     win.centralLayout->setContentsMargins(0, 10, 0, 0);   // down 10px, the same size: no resize reaches the view
     QTest::qWait(300);
+    settleLayout(&win, 10000);
     const QPoint rest = at();
     const int foot = win.chatDock->mapTo(&win, QPoint(0, win.chatDock->height())).y();
     win.parts.fullscreen.state.pointer = win.mapToGlobal(QPoint(win.width() / 2, foot + 4));

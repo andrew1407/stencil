@@ -48,7 +48,7 @@ class MainWindowGuiTest : public QObject {
     stencil::gui::ConsoleWindow* console = win.parts.console.consoleWindow();
     QVERIFY(console);
     QTest::qWait(100);
-    QVERIFY2(console->height() >= win.height() * 7 / 10 - 1 || console->height() == 560, qPrintable(QString::number(console->height())));
+    QTRY_VERIFY2(console->height() >= win.height() * 7 / 10 - 1 || console->height() == 560, qPrintable(QString::number(console->height())));
     const QFont title = console->findChild<QLabel*>(QStringLiteral("modalTitle"))->font();
     QCOMPARE(title.capitalization(), QFont::AllUppercase);
     QVERIFY2(QFontInfo(title).family() != QLatin1String("Menlo"), qPrintable(QFontInfo(title).family()));

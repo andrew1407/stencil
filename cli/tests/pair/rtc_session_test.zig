@@ -58,7 +58,7 @@ test "pair rtc: a second answer to a spent invite is refused and leaves the firs
     defer p.stop();
     var again: pair.Accepted = .{};
     try testing.expectError(error.NoInvite, p.host.accept(p.code, &again));
-    try io.sleep(.fromMilliseconds(300), .awake);
+    try io.sleep(.fromMilliseconds(300), .awake); // an absence wait: a slow machine can only miss a late drop
     try testing.expectEqual(@as(usize, 1), p.host.status().guests().len);
     try testing.expectEqual(pair.pairing.State.joined, p.guest.status().state);
 }

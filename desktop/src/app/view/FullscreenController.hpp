@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <climits>
 #include <cmath>
+#include <deque>
 #include <optional>
 
 class QToolBar;
@@ -49,6 +50,20 @@ namespace stencil::gui {
     bool tickQueued = false;
     bool tickAfterDrag = false;   // a tick waits for the live icon drag's drop
     ChatFullscreen* chat = nullptr;   // the chat's pin and its reveal; owned by the window
+    // The screen states asked of the platform whose echo has not landed, oldest first.
+    std::deque<bool> asked;
+    void noteAsk(bool screen) {
+      asked.push_back(screen);
+      if (asked.size() > ASK_CAP) asked.pop_front();
+    }
+    // The platform says the window does (`screen`) or does not take the screen: true when that is an ask's echo,
+    // dropped with every older ask it overtook; false (and every ask void) when the system switched on its own.
+    bool takeEcho(bool screen) {
+      const auto at = std::find(asked.begin(), asked.end(), screen);
+      if (at == asked.end()) { asked.clear(); return false; }
+      asked.erase(asked.begin(), at + 1);
+      return true;
+    }
     QVariantAnimation* zoomAnim = nullptr;
     QSize zoomFromViewport;               // viewport size captured before the show/showNormal
     int zoomWaits = 0;                    // ticks spent waiting for the new geometry
@@ -122,6 +137,7 @@ namespace stencil::gui {
       if (r < 0.05 || r > 20.0 || std::abs(r - 1.0) < 0.01) return std::nullopt;
       return r;
     }
+    static constexpr size_t ASK_CAP = 8;   // a platform that drops echoes leaves no more than this behind
     static constexpr int ZOOM_WAIT_LIMIT = 12;   // bounded, so a WM that never resizes just skips
   };
 

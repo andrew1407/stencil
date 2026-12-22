@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { installVscodeStub, makeVscode } from '../../helpers/vscodeStub.js';
+import { settled } from '../../helpers/settled.js';
 
 const APP = 'http://localhost:8080/';
 
@@ -89,11 +90,17 @@ test('evaluate goes out as one repl request, and is bounded', async () => {
 
 /* The bug a live run found: js-debug's LAUNCHER is the active session first and answers an
  * evaluate never — not an error, nothing — while the page arrives later as its child. */
-test('the page is found even though the launcher answers nothing', async () => {
-  // childDelayMs: the page really does arrive after the launcher, so prove the wait too.
+test('the page is found even though the launcher answers nothing', async (t) => {
+  // childDelayMs: the page really does arrive after the launcher, so prove the wait too. The probes, polls and
+  // deadline run on a mocked clock moved 10 ms a step: the outcome is the clock's, never the machine's pace.
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
   await withHost({ debugAnswers: [{ result: "'object'" }], childDelayMs: 40 },
     async ({ calls, vscode, webConsole }) => {
-      const { session: page, reason } = await webConsole.pageSession(vscode, APP, { timeoutMs: 3000 });
+      let found = null;
+      webConsole.pageSession(vscode, APP, { timeoutMs: 3000 }).then((r) => { found = r; });
+      for (let ms = 0; ms <= 3000 && !found; ms += 10) { await settled(() => found); t.mock.timers.tick(10); }
+      await settled(() => found);
+      const { session: page, reason } = found;
       assert.equal(reason, undefined);
       assert.ok(page, 'the child session answered');
       assert.match(page.name, /page/);

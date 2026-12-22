@@ -1,15 +1,29 @@
 // The server's live feed, black-boxing the running binary over both transports: a hello with no
 // projectId opens the global /events feed (created/updated/deleted), and a hello that names a
 // project, or carries a bad token, is refused with an error frame and closed.
-import { setTimeout as sleep } from 'node:timers/promises';
 import { test, expect } from '@playwright/test';
 import { issueToken, createProject, listProjects, bearer, SERVER_URL, stackEnabled } from '../../helpers/server/api.js';
 import { dialWS, dialTCP, T } from '../../helpers/server/wire.js';
 
+// The feed acknowledges no hello, so it is live once it reports a project made after it: a probe each turn
+// until one is heard (each probe deleted after), since an event raised before the subscription is never sent.
+async function feedLive(request, token, ev) {
+  const probes = [];
+  try {
+    await expect.poll(async () => {
+      const probe = await createProject(request, token, { name: 'evt-probe' });
+      probes.push(probe.id);
+      return ev.readWhere(T.projectEvent, (m) => m.project?.id === probe.id, 1000).then(() => true, () => false);
+    }, { timeout: 15_000, message: 'the feed reports a project made after the hello' }).toBe(true);
+  } finally {
+    for (const id of probes) await request.delete(`${SERVER_URL}/projects/${id}`, { headers: bearer(token) });
+  }
+}
+
 // Drives one feed client through a project's lifecycle and asserts the three events, in order.
 async function expectLifecycle(request, token, ev) {
   ev.send({ type: T.hello, token });                     // no projectId: the global feed
-  await sleep(200);          // let the feed subscription settle
+  await feedLive(request, token, ev);
 
   const project = await createProject(request, token, { name: 'evt' });
   const created = await ev.readWhere(T.projectEvent, (m) => m.project?.id === project.id);

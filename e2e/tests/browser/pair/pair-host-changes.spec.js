@@ -83,7 +83,7 @@ test('the Host tab offers one invite at a time: its card lets the guest in, then
   await newInvite.click();
   await expect(cards).toHaveCount(1);
   await expect(newInvite).toBeDisabled();
-  expect(await newInvite.getAttribute('data-tip')).toContain('Finish the open invite first');
+  await expect(newInvite).toHaveAttribute('data-tip', /Finish the open invite first/);
   const code = await host.evaluate(() => document.querySelector('#pair-invites .pair-invite .pair-code-out').value);
   // Enter does what the button beside the field does: Join on the guest, Let in on the host's card.
   const guest = await gotoApp(await (await browser.newContext({ permissions: ['clipboard-read', 'clipboard-write'] })).newPage());

@@ -85,7 +85,7 @@ for (const motion of ['particles', 'slide', 'transition', 'none']) {
 
     await host.locator('#pair-chat-share').uncheck();
     await expect.poll(() => rows(guest), { timeout: 10_000 }).toEqual(['my own note']);
-    expect(await guest.evaluate(() => document.getElementById('chat-settings-btn').disabled), 'its own settings are its own again').toBe(false);
+    await expect.poll(() => guest.evaluate(() => document.getElementById('chat-settings-btn').disabled), 'its own settings are its own again').toBe(false);
     await expect.poll(() => unsettled(guest), { timeout: 5_000 }).toBe(0);
     await host.evaluate(() => window.stencil.pair.leave());
   });

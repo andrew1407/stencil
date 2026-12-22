@@ -43,7 +43,11 @@ const picture = () => {
 };
 const runFrames = () => frames.splice(0).forEach((fn) => fn(performance.now() + 120));
 
-test('every cloud in the app is built behind the dust gate, and the strokes behind the drawing one', () => {
+test('every cloud in the app is built behind the dust gate, and the strokes behind the drawing one', (t) => {
+  // The clouds' clock stands still, so a frame is always 120 ms into its flight however slow the test runs.
+  const priorNow = performance.now, still = priorNow.call(performance);
+  performance.now = () => still;
+  t.after(() => { performance.now = priorNow; });
   for (const [mode, flies] of [['particles', true], ['water', true], ['fire', true], ['slide', false], ['transition', false], ['none', false]]) {
     setMotionPrefs({ mode });
     const el = sized(createStubElement('div'), 200, 100);

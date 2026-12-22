@@ -172,6 +172,28 @@ class MainWindowGuiTest : public QObject {
     win.showNormal();
     QTRY_VERIFY(!win.parts.fullscreen.state.active);
     QTRY_VERIFY(win.tools.headerToolbar->isVisible());
+    // From the platform's side alone, as the green button comes: only its late, spontaneous word reaches the window.
+    win.windowHandle()->setWindowStates(Qt::WindowFullScreen);
+    QVERIFY(!win.parts.fullscreen.state.active);
+    QTRY_VERIFY(win.parts.fullscreen.state.active && !win.parts.fullscreen.state.inWindow);
+    QTRY_VERIFY(!win.tools.headerToolbar->isVisible());
+    win.windowHandle()->setWindowStates(Qt::WindowNoState);
+    QTRY_VERIFY(!win.parts.fullscreen.state.active);
+    QTRY_VERIFY(win.tools.headerToolbar->isVisible());
+    QVERIFY(!(win.windowState() & Qt::WindowFullScreen));
+  }
+  // The system taking the screen from the in-window kind is adopted, not left.
+  void theSystemsScreenIsAdoptedFromTheInWindowKind() {
+    MainWindow win(nullptr, /*restoreLast=*/false);
+    win.resize(1000, 760);
+    win.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&win));
+    win.acts.fullscreenWindow->trigger();
+    win.windowHandle()->setWindowStates(Qt::WindowFullScreen);
+    QTRY_VERIFY(!win.parts.fullscreen.state.inWindow);
+    QVERIFY(win.parts.fullscreen.state.active && !win.tools.headerToolbar->isVisible());
+    win.parts.fullscreen.toggleFullscreen();
+    QTRY_VERIFY(!(win.windowState() & Qt::WindowFullScreen));
   }
 };
 

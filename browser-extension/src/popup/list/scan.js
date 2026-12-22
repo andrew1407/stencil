@@ -5,7 +5,7 @@ import { scanPageForImages, mergeScanFrames, MAX_IMAGES, BLOCKED_SCHEMES, SCAN_F
 import { executeWithKit } from '../../lib/pageKit/inject.js';
 import { isEditorTab } from '../../lib/menu/editorTabs.js';
 import { sourceOf, pinnable } from '../../lib/image/model.js';
-import { statusEl, IS_DEVTOOLS } from '../panelDom.js';
+import { statusEl, clearStatus, IS_DEVTOOLS } from '../panelDom.js';
 import { state, rowResource } from './model.js';
 import { filterUi, applyFilters } from './filters.js';
 import { clearRows } from './rows.js';
@@ -14,6 +14,18 @@ import { editorMode } from '../editor/handle.js';
 import { createScanTurns } from './scanTurns.js';
 
 const scanTurns = createScanTurns();
+
+// A scan that reads no page draws through applyFilters, the one renderer, so a later redraw agrees;
+// `unread` leaves the list blank, the note its one message. No page read = no page to pin onto or mount on.
+const showUnread = (note) => {
+  state.all = [];
+  state.unread = true;
+  state.activeTabId = null;
+  state.activeUrl = '';
+  state.scanNote = note;
+  applyFilters();
+  statusEl.textContent = note;
+};
 
 // A DevTools panel is pinned to the tab it inspects, regardless of focus.
 const getTargetTab = async () => {
@@ -61,18 +73,20 @@ export const scan = async () => {
   statusEl.textContent = 'Scanning…';
   // The format checkboxes render up front so they exist even on an unscannable page.
   state.all = [];
+  state.unread = false;
+  state.scanNote = '';
   filterUi.populateFormats(state.all);
   const tabs = await resolveScanTab(isCurrent);
   if (!tabs) return;
   if (!tabs.length) {
-    statusEl.textContent = state.mode === 'editor'
+    showUnread(state.mode === 'editor'
       ? 'Tick a page in “Images from another page” to list its images.'
-      : 'This page can’t be scanned.';
+      : 'This page can’t be scanned.');
     return;
   }
   const scannable = tabs.filter(t => t && !BLOCKED_SCHEMES.some(s => (t.url || '').startsWith(s)));
   if (!scannable.length) {
-    statusEl.textContent = 'This page can’t be scanned.';
+    showUnread('This page can’t be scanned.');
     return;
   }
   // The FIRST scanned page is the one the highlight / hover controls act on.
@@ -99,10 +113,11 @@ export const scan = async () => {
   });
   if (!images.length && failed.length) {
     const squeeze = (t) => (t.length <= 40 ? t : t.slice(0, 19) + '…' + t.slice(-19));
-    statusEl.textContent = `Could not read ${failed.map(squeeze).join(', ')}.`;
+    showUnread(`Could not read ${failed.map(squeeze).join(', ')}.`);
     return;
   }
-  if (failed.length) statusEl.textContent = `Couldn’t read ${failed.length} of the ticked pages.`;
+  state.scanNote = failed.length ? `Couldn’t read ${failed.length} of the ticked pages.` : '';
+  if (state.scanNote) statusEl.textContent = state.scanNote;
   state.all = images.map(it => ({
     ...it,
     // A video is named from its media URL; its still is an opaque data URL.
@@ -113,6 +128,7 @@ export const scan = async () => {
   if (!isCurrent()) return;
   startSharedPolling();
   filterUi.populateFormats(state.all);
+  if (!state.scanNote) clearStatus();   // a list with no rows to draw would leave “Scanning…” standing
   applyFilters();
 };
 

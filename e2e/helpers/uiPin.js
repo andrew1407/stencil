@@ -95,12 +95,21 @@ const readPin = async (page, { root, props }) => {
   return out.nodes.map(maskVersion);
 };
 
+// Resolves once the page has rendered `frames` frames and `ms` of its own time has passed: two reads
+// with no frame between them agree even mid-motion, as a starved renderer leaves them.
+const framesApart = (page, ms, frames = 2) => page.evaluate(([gap, want]) => new Promise((done) => {
+  const t0 = performance.now();
+  let n = 0;
+  const tick = () => { n += 1; if (n >= want && performance.now() - t0 >= gap) done(); else requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+}), [ms, frames]);
+
 // Capture, then re-capture until two consecutive reads agree: the app moves a lot (dust
 // clouds, modal flights), and motion is frozen per-state rather than per-property.
 export async function capturePin(page, { name, root, props = PIN_PROPS, tries = 10, gapMs = 120 }) {
   let last = await readPin(page, { root, props });
   for (let i = 0; i < tries; i++) {
-    await page.waitForTimeout(gapMs);
+    await framesApart(page, gapMs);
     const next = await readPin(page, { root, props });
     if (JSON.stringify(next) === JSON.stringify(last)) return { name, root, nodes: next };
     last = next;

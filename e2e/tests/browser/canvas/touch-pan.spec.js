@@ -38,9 +38,9 @@ test.describe('canvas: one-finger touch pan', () => {
     await f.down(cx, cy);
     await f.glide(cx, cy, cx - 120, cy - 40);
     await f.up(cx - 120, cy - 40);
-    const after = await scroll(page);
-    expect(after.left - before.left).toBeGreaterThan(100);
-    expect(after.top - before.top).toBeGreaterThan(30);
+    // The pan is the compositor's scroll, which lands on the page a frame or more after the touch.
+    await expect.poll(async () => (await scroll(page)).left - before.left).toBeGreaterThan(100);
+    await expect.poll(async () => (await scroll(page)).top - before.top).toBeGreaterThan(30);
     expect(await page.evaluate(() => window.stencil.lines.length)).toBe(0);
   });
 });

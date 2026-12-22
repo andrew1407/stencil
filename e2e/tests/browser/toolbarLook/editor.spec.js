@@ -19,11 +19,11 @@ test.describe('Top menu look', () => {
     await drag(page, item(page, 'console'), board(page).locator('.tl-new'));
     await expect(section(page, 'custom1').locator('.tl-sec-title')).toHaveText('New Section');
     await drag(page, item(page, 'chat'), item(page, 'console'), 'left');
-    expect(await section(page, 'custom1').locator('.tl-item').evaluateAll((els) => els.map((e) => e.dataset.item))).toEqual(['chat', 'console']);
+    await expect.poll(() => section(page, 'custom1').locator('.tl-item').evaluateAll((els) => els.map((e) => e.dataset.item))).toEqual(['chat', 'console']);
     await drag(page, item(page, 'script'), board(page).locator('.tl-new'));
     await expect(section(page, 'custom2').locator('.tl-sec-title')).toHaveText('New Section 1');
     await drag(page, section(page, 'settings'), section(page, 'image'), 'left', 'corner');
-    expect(await board(page).locator('.tl-section').first().getAttribute('data-section')).toBe('settings');
+    await expect(board(page).locator('.tl-section').first()).toHaveAttribute('data-section', 'settings');
     await section(page, 'formula').locator('.tl-sec-head').click({ position: { x: 8, y: 8 } });   // on its caption
     await expect(section(page, 'formula')).toHaveClass(/tl-off/);
 
@@ -43,7 +43,7 @@ test.describe('Top menu look', () => {
     expect(shaped).toContain('Talk & tools: chat-btn,console-btn');
     expect(shaped).toContain('New Section 1: script-btn');
     expect(shaped.join('|')).not.toContain('allow-formulas');
-    expect(await page.locator('#rotate-left').isVisible()).toBe(false);
+    await expect(page.locator('#rotate-left')).toBeHidden();
     expect(shaped).not.toEqual(built);
 
     // A fresh tab of the same browser: gotoApp's start-clean script belongs to the first page only.
@@ -63,7 +63,7 @@ test.describe('Top menu look', () => {
     await openEditor(page);
     await drag(page, item(page, 'flip'), board(page).locator('.tl-new'));
     await page.locator('#tl-save').click();
-    expect(await sectionOf(page, 'flip-horizontal')).toBe('New Section');
+    await expect.poll(() => sectionOf(page, 'flip-horizontal')).toBe('New Section');
 
     await openEditor(page);
     await page.locator('#tl-reset').click();
@@ -74,15 +74,15 @@ test.describe('Top menu look', () => {
     await page.locator('#confirm-modal-confirm').click();
     await expect(section(page, 'custom1')).toHaveCount(0);
     await page.locator('#tl-save').click();
-    expect(await toolbarShape(page)).toEqual(built);
-    expect(await page.evaluate(() => localStorage.getItem('drawingApp_toolbarLayout'))).toBeNull();
+    await expect.poll(() => toolbarShape(page)).toEqual(built);
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('drawingApp_toolbarLayout'))).toBeNull();
   });
 
   test('an image-only icon moved out of Image still waits for an image', async ({ page }) => {
     await openEditor(page);
     await drag(page, item(page, 'saveImage'), item(page, 'console'), 'left');
     await page.locator('#tl-save').click();
-    expect(await sectionOf(page, 'save-image')).toBe('Data');
+    await expect.poll(() => sectionOf(page, 'save-image')).toBe('Data');
     await expect(page.locator('#save-image')).toBeHidden();
     await page.evaluate(() => window.stencil.blank('#ffffff', { size: { width: 200, height: 150 } }));
     await expect(page.locator('#save-image')).toBeVisible();

@@ -122,7 +122,7 @@ class MainWindowGuiTest : public QObject {
     QApplication::sendEvent(tool(win), &esc);
     iconMouse(tool(win), QEvent::MouseButtonRelease, iconCentre(win.tools.headerToolbar));
     QTest::qWait(400);
-    QCOMPARE(dropGlows(win, DROP_GLOW_NAME), 0);
+    QTRY_COMPARE(dropGlows(win, DROP_GLOW_NAME), 0);
     QVERIFY2(!tool(win)->popupWindow()->isVisible(), "a press that lifted opens no list");
     QCOMPARE(styles(win), QStringList({"solid", "dotted"}));
   }
