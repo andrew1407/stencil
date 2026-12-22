@@ -140,19 +140,20 @@ namespace stencil::gui {
                                               settings.customPageWidth,
                                               settings.customPageHeight);
     canvas->setPageCm(page.width, page.height);
-    // Mirror and rotation apply before the crop (the crop lives in rotated-original space).
+    // Mirror and rotation apply before the crop (the crop lives in rotated-original space), the turn after.
     int lw = 0, lh = 0;
     core::CropRect crop;
     int rot = 0;
     bool mirrored = false;
-    core::Lines lines = fileStore::parseLayoutJson(layout, lw, lh, &crop, &rot, &mirrored);
+    core::Turn turn;
+    core::Lines lines = fileStore::parseLayoutJson(layout, lw, lh, &crop, &rot, &mirrored, &turn);
     // An empty layout resets to "none" + the default tint, so a prior filter never bleeds in; it
     // lands before the picture, so the stack the load starts carries it.
     QString filter, tint;
     parseLayoutFilter(layout, settings.filterColor, filter, tint);
     applyTintColor(QColor(tint), /*asUndoStep=*/false);
     applyImageFilter(filter, false);
-    canvas->loadFromImage(img, crop, rot, mirrored);
+    canvas->loadFromImage(img, crop, rot, mirrored, turn);
     if (!lines.empty()) canvas->setLines(lines);
   }
 

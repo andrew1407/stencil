@@ -82,7 +82,12 @@ const holdDrawClass = (mod) => {
 };
 
 // Snapshots cross as the flat (nums, text) pair from linesCodec.js, in both directions; a memento's
-// view as [x, y, width, height, quarters, mirrored] (width 0 = no crop yet), its filter and fit as strings.
+// view as [x, y, width, height, quarters, mirrored, turn degrees, dx, dy] (width 0 = no crop yet), its
+// filter and fit as strings.
+const VIEW = 9;
+const viewOf = ({ cropRect: r, rotationQuarters, mirrored, imageTurn: t }) => [
+  ...(r ? [r.x, r.y, r.width, r.height] : [0, 0, 0, 0]), rotationQuarters ?? 0, mirrored ? 1 : 0,
+  t?.degrees ?? 0, t?.dx ?? 0, t?.dy ?? 0];
 const historyClass = (mod) => {
   const NUM = 'number', STR = 'string';
   const c = {
@@ -106,15 +111,11 @@ const historyClass = (mod) => {
     const isMemento = !Array.isArray(snapshot);
     const { nums, text } = encodeLines(isMemento ? snapshot.lines : snapshot);
     const [numsPtr, textPtr, viewPtr = 0] = heapAllocAll(mod,
-      [Math.max(1, nums.length * F64), Math.max(1, text.length), ...(isMemento ? [6 * F64] : [])]);
+      [Math.max(1, nums.length * F64), Math.max(1, text.length), ...(isMemento ? [VIEW * F64] : [])]);
     try {
       new Float64Array(mod.HEAPF64.buffer, numsPtr, nums.length).set(nums);
       mod.HEAPU8.set(text, textPtr);
-      if (isMemento) {
-        const r = snapshot.cropRect;
-        const view = r ? [r.x, r.y, r.width, r.height] : [0, 0, 0, 0];
-        new Float64Array(mod.HEAPF64.buffer, viewPtr, 6).set([...view, snapshot.rotationQuarters ?? 0, snapshot.mirrored ? 1 : 0]);
-      }
+      if (isMemento) new Float64Array(mod.HEAPF64.buffer, viewPtr, VIEW).set(viewOf(snapshot));
       const strs = isMemento ? [snapshot.filter, snapshot.filterColor, snapshot.pageFit] : ['', '', ''];
       return withHeapStrings(mod, strs, (...ptrs) => use(numsPtr, nums.length, textPtr, text.length, viewPtr, ...ptrs));
     } finally {
@@ -167,14 +168,15 @@ const historyClass = (mod) => {
       if (!ok) return null;
       const numsLen = mod.getValue(this.#sizes, 'i32');
       const textLen = mod.getValue(this.#sizes + I32, 'i32');
-      const [numsPtr, textPtr, viewPtr] = heapAllocAll(mod, [Math.max(1, numsLen * F64), Math.max(1, textLen), 6 * F64]);
+      const [numsPtr, textPtr, viewPtr] = heapAllocAll(mod, [Math.max(1, numsLen * F64), Math.max(1, textLen), VIEW * F64]);
       try {
         c.read(this.#handle, numsPtr, textPtr);
         const lines = decodeLines(new Float64Array(mod.HEAPF64.buffer, numsPtr, numsLen),
                                   mod.HEAPU8.subarray(textPtr, textPtr + textLen));
         if (!c.readView(this.#handle, viewPtr)) return lines;
-        const [x, y, width, height, rotationQuarters, mirrored] = new Float64Array(mod.HEAPF64.buffer, viewPtr, 6);
+        const [x, y, width, height, rotationQuarters, mirrored, degrees, dx, dy] = new Float64Array(mod.HEAPF64.buffer, viewPtr, VIEW);
         const m = { lines, cropRect: width > 0 ? { x, y, width, height } : null, rotationQuarters, mirrored: mirrored === 1 };
+        if (degrees || dx || dy) m.imageTurn = { degrees, dx, dy };
         ['filter', 'filterColor', 'pageFit'].forEach((k, i) => { const v = c.readFilter(this.#handle, i); if (v) m[k] = v; });
         return m;
       } finally {

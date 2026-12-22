@@ -89,6 +89,7 @@ impl<'a> TryFrom<&'a EditParams> for Source<'a> {
         if let Some(turns) = p.rotate.filter(|r| r.abs() > 3) {
             return Err(EditError::RotateOutOfRange(turns));
         }
+        p.check_tilt()?;
         let frame = p.layout_frame.as_deref();
         if let Some(frame) = frame.filter(|f| !matches!(*f, "current" | "source")) {
             return Err(EditError::UnknownLayoutFrame(frame.to_string()));
@@ -183,9 +184,18 @@ pub fn build_argv(
     if let Some(rotate) = params.rotate {
         b.opt(FLAG_ROTATE, rotate.to_string());
     }
+    // f64's Display is the shortest round-trip form the CLI contract asks for (7.5, 30, -12.25).
+    if let Some(degrees) = params.tilt {
+        b.opt(FLAG_TILT, degrees.to_string());
+        if let Some(at) = &params.tilt_at {
+            b.opt(FLAG_TILT_AT, format!("{},{}", at.x, at.y));
+        }
+    }
     if let Some(path) = layout_path {
         b.opt(FLAG_LAYOUT, path.to_string());
-        // Only meaningful alongside a layout; omitted = the CLI's `current` default.
+    }
+    // The frame of a layout's points and a tilt's pivot; omitted = the CLI's `current` default.
+    if layout_path.is_some() || params.tilt_at.is_some() {
         if let Some(frame) = &params.layout_frame {
             b.opt(FLAG_LAYOUT_FRAME, frame.clone());
         }

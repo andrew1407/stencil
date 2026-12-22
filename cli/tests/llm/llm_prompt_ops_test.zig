@@ -176,3 +176,38 @@ test "renderVariant: a filter op recolours the picture, not the lines already dr
     try testing.expectEqual(out.pixels[bg], out.pixels[bg + 1]);
     try testing.expectEqual(out.pixels[bg + 1], out.pixels[bg + 2]);
 }
+
+test "renderVariant: a tilt's pivot maps through the plan's frame steps like a layout point (§1)" {
+    const a = testing.allocator;
+    var quiet: u8 = 0;
+    logo.setSink(swallowPrint, &quiet);
+    defer logo.clearSink();
+    var threaded = std.Io.Threaded.init(a, .{});
+    defer threaded.deinit();
+    const io = threaded.io();
+    var session = Session{ .gpa = a };
+    defer session.deinit();
+    const px = try a.alloc(u8, 16 * 12 * 4);
+    for (px, 0..) |*b, i| b.* = @intCast((i * 7) % 251);
+    for (0..16 * 12) |i| px[i * 4 + 3] = 255;
+    try session.loadImage(.{ .width = 16, .height = 12, .pixels = px }, "test", true, .png, null);
+
+    // (12, 6) in the frame the model saw, before a crop at x 4, is the centre (8, 6) of the view.
+    var pivoted = [_]llm.Action{.{ .tilt = .{ .degrees = 30, .at = .{ 12, 6 } } }};
+    const crop = [_]layout_mod.FrameStep{.{ .crop = .{ .x = 4, .y = 0 } }};
+    renderVariant(&session, io, .{ .label = "p", .actions = &pivoted }, "tiltpivot", &crop);
+    var centred = [_]llm.Action{.{ .tilt = .{ .degrees = 30, .at = null } }};
+    renderVariant(&session, io, .{ .label = "c", .actions = &centred }, "tiltcentre", &.{});
+
+    const dir = std.Io.Dir.cwd();
+    defer dir.deleteFile(io, "variant-tiltpivot.png") catch {};
+    defer dir.deleteFile(io, "variant-tiltcentre.png") catch {};
+    var got: [2]image.Rgba8 = undefined;
+    for ([_][]const u8{ "variant-tiltpivot.png", "variant-tiltcentre.png" }, 0..) |name, i| {
+        const bytes = try dir.readFileAlloc(io, name, a, .limited(1 << 20));
+        defer a.free(bytes);
+        got[i] = try image.decode(a, bytes);
+    }
+    defer for (&got) |*g| g.deinit(a);
+    try testing.expectEqualSlices(u8, got[1].pixels, got[0].pixels);
+}

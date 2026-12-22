@@ -9,6 +9,7 @@ import { loadImageFromFile } from '../image/loadFlow.js';
 import { newEditor } from '../launch/openFlow.js';
 import { landZoom } from '../zoom/pan.js';
 import { endDragPreview } from '../app/dragPreview.js';
+import { readTurn } from '../image/turn.js';
 
 // The shape projectFile.buildProjectFile wants; JSON/IO live in ExportService + file.js.
 export const projectFileState = (app, { includeTheme = true } = {}) => {
@@ -81,6 +82,7 @@ export const applyProjectFileInPlace = (app, project, opts = {}) => {
   app.lines = opts.mergeLines ? capLayoutPoints(mergeLines(verdict.lines, app.lines)) : verdict.lines;
   if (Number.isInteger(layout.rotationQuarters)) app.rotationQuarters = layout.rotationQuarters;
   app.mirrored = layout.mirrored === true;
+  app.imageTurn = readTurn(layout.imageTurn);
   const crop = normalizeCropRect(layout.cropRect);
   if (crop) app.cropRect = app.imageModel.roundRect(crop);
   app.imageModel.rebuildCroppedImage();

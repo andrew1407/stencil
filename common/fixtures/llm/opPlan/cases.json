@@ -5966,6 +5966,95 @@
    },
    "expect": "invalid",
    "reason": "\"color\" must be #rrggbb or a CSS color name; five hex digits are neither"
+  },
+  {
+   "file": "308-tilt-about-centre.json",
+   "name": "tilt-about-centre",
+   "profiles": [
+    "editor",
+    "console",
+    "bot",
+    "mcp"
+   ],
+   "input": {
+    "version": 1,
+    "reply": "ok",
+    "actions": [
+     {
+      "op": "tilt",
+      "degrees": 7.5
+     }
+    ]
+   },
+   "expect": "valid"
+  },
+  {
+   "file": "309-tilt-about-pixel.json",
+   "name": "tilt-about-pixel",
+   "profiles": [
+    "editor",
+    "console",
+    "bot",
+    "mcp"
+   ],
+   "input": {
+    "version": 1,
+    "reply": "ok",
+    "actions": [
+     {
+      "op": "tilt",
+      "degrees": -30,
+      "x": 120,
+      "y": 80
+     }
+    ]
+   },
+   "expect": "valid"
+  },
+  {
+   "file": "310-tilt-pivot-half-invalid.json",
+   "name": "tilt-pivot-half-invalid",
+   "profiles": [
+    "editor",
+    "console",
+    "bot",
+    "mcp"
+   ],
+   "input": {
+    "version": 1,
+    "reply": "ok",
+    "actions": [
+     {
+      "op": "tilt",
+      "degrees": 10,
+      "x": 120
+     }
+    ]
+   },
+   "expect": "invalid",
+   "reason": "\"x\" and \"y\" ride together: a pivot needs both"
+  },
+  {
+   "file": "311-tilt-out-of-range-invalid.json",
+   "name": "tilt-out-of-range-invalid",
+   "profiles": [
+    "editor",
+    "console",
+    "bot",
+    "mcp"
+   ],
+   "input": {
+    "version": 1,
+    "reply": "ok",
+    "actions": [
+     {
+      "op": "tilt",
+      "degrees": 400
+     }
+    ]
+   },
+   "expect": "invalid",
+   "reason": "\"degrees\" is at most 360 either way"
   }
  ]
 }

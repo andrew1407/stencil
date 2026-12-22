@@ -54,6 +54,7 @@ pub fn apply(
             edited.* = true;
             ui.ack(session, "rotated");
         },
+        .tilt => |t| return planOps.planTilt(session, t, edited, frame_steps),
         .filter => |f| {
             const mode = filterArg(f);
             if (!handlers.applyFilterArg(session, mode)) {
@@ -151,8 +152,7 @@ pub fn apply(
             };
             // loadImage takes the pixels + a private copy of the encoded source (so the
             // attachment stays available for a later `image` op, or a second save).
-            const label = at.label;
-            session.loadImage(img, label, at.temp, at.fmt, bytes) catch return false;
+            session.loadImage(img, at.label, at.temp, at.fmt, bytes) catch return false;
             frame_steps.clearRetainingCapacity(); // a fresh picture = a fresh coordinate frame
             active.* = im.index;
             edited.* = true;

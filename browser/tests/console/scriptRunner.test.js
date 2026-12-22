@@ -25,6 +25,7 @@ const fakeStencil = (over = {}) => {
     setLines(lines, opts) { calls.push(['setLines', lines, opts]); return self; },
     applyLayout(data, opts) { calls.push(['applyLayout', data, opts]); return self; },
     undo() { calls.push(['undo']); return self; },
+    tilt(deg, at) { calls.push(['tilt', deg, at]); return self; },
     redo() { calls.push(['redo']); return self; },
     async load(url, opts) { calls.push(['load', url, opts]); return self; },
     async save() { calls.push(['save']); return self; },
@@ -147,9 +148,9 @@ test('every op kind the core emits has a runner branch', async () => {
   const { parseScript } = await import('../../js/core/script.js');
   const { OP_KINDS } = await import('../../js/core/script/types.js');
   const text = '@source https://example.com/a.mp4:\n  @frame 3\n  @crop 10%\n  @filter bw\n  @line (1,1) (2,2)\n'
-    + '  @rect (3,3) (4,4)\n  @undo\n  @layout https://example.com/l.json\n  @fit fit-portrait\n  @save out';
+    + '  @rect (3,3) (4,4)\n  @tilt 5\n  @undo\n  @layout https://example.com/l.json\n  @fit fit-portrait\n  @save out';
   const REACHES = { open: 'load', frame: 'load', crop: 'crop', filter: 'apply', line: 'setLines', rect: 'setLines',
-    layout: 'applyLayout', save: 'save', undo: 'undo', fit: null };   // fit sets a property, read below
+    layout: 'applyLayout', save: 'save', undo: 'undo', fit: null, tilt: 'tilt' };   // fit sets a property, read below
   const emitted = new Set(parseScript(text).ops.map((op) => op.kind));
   assert.deepEqual([...emitted].sort(), OP_KINDS.filter((k) => k !== 'redo').sort(), 'the script covers every kind');
   assert.deepEqual(Object.keys(REACHES).sort(), [...emitted].sort());
@@ -188,4 +189,11 @@ test('a page fit never moves a cm line: it changes the readouts, not an edit', a
   const fitted = fakeStencil({ pageFit: 'fitPortrait', page2Px });
   await runScript('@line (1cm, 1cm) (2cm, 2cm)', fitted);
   assert.ok(Math.abs(fitted.calls[0][1][0].points[0].x - 96 / 2.54) < 1e-9);
+});
+
+test('a tilt op turns about its pivot in pixels, the centre without an at', async () => {
+  const s = fakeStencil();
+  await runScript('@tilt 7.5\n@tilt -30 at (10%, 20)', s);
+  assert.deepEqual(s.calls.filter((c) => c[0] === 'tilt'),
+    [['tilt', 7.5, { x: 100, y: 50 }], ['tilt', -30, { x: 20, y: 20 }]]);
 });

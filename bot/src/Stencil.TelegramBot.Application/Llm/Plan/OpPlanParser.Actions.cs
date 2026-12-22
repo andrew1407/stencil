@@ -13,6 +13,9 @@ public static partial class OpPlanParser
         ["crop"] = static v => new CropAction(string.Join(' ', v.GetProperty("spec").EnumerateObject()
             .Where(static p => p.Value.ValueKind == JsonValueKind.String).Select(static p => $"{p.Name}={p.Value.GetString()}"))),
         ["rotate"] = static v => new RotateAction(must(v, "dir"), mustInt(v, "times")),
+        // The registry's `together` keeps x and y paired.
+        ["tilt"] = static v => new TiltAction(number(v, "degrees") ?? throw new PlanException("\"degrees\" is missing"),
+            number(v, "x"), number(v, "y")),
         ["filter"] = static v => new FilterAction(must(v, "mode"), str(v, "tint")),
         ["layout"] = static v => new LayoutAction([.. v.GetProperty("lines").EnumerateArray().Select(mapLine)]),
         ["formula"] = static v => boolean(v, "enabled") is bool enabled

@@ -62,6 +62,21 @@ TEST_CASE("rotatePoints rotates about a pivot by the standard matrix") {
   CHECK(atPivot[0].y == doctest::Approx(5.0));
 }
 
+// Edge stop — port of transforms.js clampRotationAngle.
+TEST_CASE("clampRotation stops a sweep where a point would leave the image") {
+  const std::vector<Point> pts{{50, 50}, {90, 50}};
+  // (90,50) about (50,50) reaches y = 80 when sin(a) = 0.75.
+  CHECK(clampRotation(pts, 50, 50, 1.5, 100, 80) == doctest::Approx(std::asin(0.75)).epsilon(1e-6));
+  CHECK(clampRotation(pts, 50, 50, -1.5, 100, 80) == doctest::Approx(-1.5));
+  CHECK(clampRotation(pts, 50, 50, 0.1, 100, 80) == doctest::Approx(0.1));
+  // A point already outside is not held; no image means no bounds.
+  CHECK(clampRotation({{150, 50}}, 50, 50, 1.0, 100, 80) == doctest::Approx(1.0));
+  CHECK(clampRotation(pts, 50, 50, 1.5, 0, 0) == doctest::Approx(1.5));
+  // Past a full turn the sweep stops at the first exit; nothing leaving keeps the whole angle.
+  CHECK(clampRotation(pts, 50, 50, 1e9, 100, 80) == doctest::Approx(std::asin(0.75)).epsilon(1e-6));
+  CHECK(clampRotation({{50, 50}}, 50, 50, 1e9, 100, 80) == doctest::Approx(1e9));
+}
+
 // Mirror math — port of #flipSelectedLine.
 TEST_CASE("flipPoints reflects each point about the pivot on one axis") {
   // Horizontal flip about cx=5: x=2 -> 8, x=8 -> 2; y is untouched.

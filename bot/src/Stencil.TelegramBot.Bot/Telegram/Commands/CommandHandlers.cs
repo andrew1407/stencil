@@ -38,6 +38,7 @@ public sealed class CommandHandlers
     private readonly ProjectMetaCommands _meta;
     private readonly DrawCommands _draw;
     private readonly EditCommands _edits;
+    private readonly TurnCommands _turns;
     private readonly HistoryCommands _history;
     private readonly PageFitCommands _pageFit;
     private readonly ScriptCommands _script;
@@ -71,6 +72,7 @@ public sealed class CommandHandlers
         _meta = new ProjectMetaCommands(store, servers, bot, sync);
         _draw = new DrawCommands(store, bot, editing, _results);
         _edits = new EditCommands(store, bot, editing, options, layoutFetcher, _results);
+        _turns = new TurnCommands(bot, editing, _results);
         _history = new HistoryCommands(store, bot, editing, prompts, _results);
         _pageFit = new PageFitCommands(store, bot, editing);
         _script = new ScriptCommands(store, bot, options, script, logger, _results);
@@ -111,8 +113,9 @@ public sealed class CommandHandlers
         ["sourceupload"] = (h, u, c, cmd, ct) => h._sources.SourceUploadAsync(u, c, cmd, ct),
         ["frame"] = (h, u, c, cmd, ct) => h._edits.FrameAsync(u, c, cmd, ct),
         ["crop"] = (h, u, c, cmd, ct) => h._edits.CropAsync(u, c, cmd, ct),
-        ["rotate"] = (h, u, c, cmd, ct) => h._edits.RotateAsync(u, c, cmd, ct),
-        ["flip"] = (h, u, c, _, ct) => h._edits.FlipAsync(u, c, ct),
+        ["rotate"] = (h, u, c, cmd, ct) => h._turns.RotateAsync(u, c, cmd, ct),
+        ["tilt"] = (h, u, c, cmd, ct) => h._turns.TiltAsync(u, c, cmd, ct),
+        ["flip"] = (h, u, c, _, ct) => h._turns.FlipAsync(u, c, ct),
         ["filter"] = (h, u, c, cmd, ct) => h._edits.FilterAsync(u, c, cmd, ct),
         ["draw"] = (h, u, c, cmd, ct) => h._draw.DrawAsync(u, c, cmd, ct),
         ["line"] = (h, u, c, cmd, ct) => h._draw.DrawShapeAsync(u, c, "line", cmd.Args, ct),

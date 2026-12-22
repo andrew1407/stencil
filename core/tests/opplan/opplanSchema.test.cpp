@@ -30,8 +30,8 @@ TEST_CASE("opplan schema: each surface registers its profile's ops, in prompt or
   REQUIRE(cli.error.empty());
   CHECK(cli.profile == "console");
   CHECK(names(cli) == std::vector<std::string>{
-                          "crop", "rotate", "filter", "layout", "formula", "page", "pageFit", "blank",
-                          "undo", "redo", "reset", "frame", "image", "save", "accent", "connect", "disconnect",
+                          "crop", "rotate", "tilt", "filter", "layout", "formula", "page", "pageFit",
+                          "blank", "undo", "redo", "reset", "frame", "image", "save", "accent", "connect", "disconnect",
                           "reconnect", "delete", "openFile", "openUrl", "copy", "clear", "clearChat"});
   CHECK(cli.find("copy")->keys->keys.empty());
   CHECK(cli.find("openFile")->topLevelOnly);

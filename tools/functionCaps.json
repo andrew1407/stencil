@@ -114,7 +114,6 @@
     "cli/src/app/logo/mark.zig#emitBanner": 83,
     "cli/src/bench/raster.zig#run": 92,
     "cli/src/console/dispatch.zig#handle": 88,
-    "cli/src/console/handlers/edit.zig#runAction": 95,
     "cli/src/console/llm/edits.zig#ArrayList": 157,
     "cli/src/console/llm/plan.zig#runPlanOutcome": 82,
     "cli/src/console/llm/run.zig#promptTurn": 151,

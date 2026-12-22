@@ -4,6 +4,7 @@
 // Browser twin: js/console/shell/gate.js and the facade calls the handlers make.
 #include "consoleReply.hpp"
 #include <QColor>
+#include <QPointF>
 #include <QSizeF>
 #include <QPointer>
 #include <QString>
@@ -110,6 +111,7 @@ namespace stencil::gui {
     double speed() const;
     void runScript(const QString& text, support::ConsoleDone done);
     void rotate(int quarters);
+    double tilt(double degrees, std::optional<QPointF> at);   // about picture px `at`, the centre when absent; the degrees applied
     void flip();
     bool step(bool redo);
     int undoAll();

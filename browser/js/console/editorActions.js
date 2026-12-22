@@ -5,6 +5,15 @@ import { assertEditable } from '../core/app/viewerLock.js';
 // ── window.stencil's chainable editor actions ────────────────────────────────
 // Transforms, the draw/voice toggles, viewport pan/zoom, and the bulk apply() that
 // fans one object out over the settings namespace and these same members.
+// Any angle, clockwise, about `at` in picture px (the centre when absent); lines turn along.
+const tiltImage = (app, degrees, at) => {
+  assertEditable(app);
+  const deg = Number(degrees);
+  if (!Number.isFinite(deg) || Math.abs(deg) > 360) throw new Error('tilt takes at most 360 degrees either way — e.g. stencil.tilt(7.5)');
+  if (at != null && !(Number.isFinite(at.x) && Number.isFinite(at.y))) throw new Error('tilt pivot takes {x, y} in picture px — e.g. stencil.tilt(7.5, {x: 120, y: 80})');
+  app.imageModel.turnImage(deg, at ?? null);
+};
+
 export const createEditorActions = ({ app }) => {
   let stencil;   // the frozen facade, handed over by setFacade after the guard
 
@@ -12,10 +21,10 @@ export const createEditorActions = ({ app }) => {
     // ── Editor actions (chainable) ──
     rotateLeft() { assertEditable(app); app.imageModel.rotateImage(-1); return stencil; },
     rotateRight() { assertEditable(app); app.imageModel.rotateImage(1); return stencil; },
+    tilt(degrees, at) { tiltImage(app, degrees, at); return stencil; },
     // Mirror the whole picture left↔right; the crop window and every line follow.
     flipImage() { assertEditable(app); app.imageModel.flipImage(); return stencil; },
-    // Transform the SELECTED line about its bbox centre (same pivot as the per-line rotate) —
-    // flip left↔right / top↔bottom, or rotate a quarter turn ±90. No selection is a no-op.
+    // The SELECTED line about its bbox centre: flip, or a quarter turn ±90. No selection is a no-op.
     flipH() { assertEditable(app); flipSelectedLine(app, true); return stencil; },
     flipV() { assertEditable(app); flipSelectedLine(app, false); return stencil; },
     rotate90() { assertEditable(app); rotateSelectedLineQuarter(app, 1); return stencil; },

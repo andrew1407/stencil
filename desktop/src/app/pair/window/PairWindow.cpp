@@ -47,6 +47,7 @@ namespace stencil::gui {
       p.cropRect = canvas.getCropRect();
       p.rotationQuarters = canvas.getRotationQuarters();
       p.mirrored = canvas.getMirrored();
+      p.imageTurn = canvas.getImageTurn();
       p.meta.updatedAt = QDateTime::currentMSecsSinceEpoch();
     }
 
@@ -95,7 +96,7 @@ namespace stencil::gui {
       if (!QFileInfo(p->imagePath).suffix().isEmpty()) ext = QFileInfo(p->imagePath).suffix().toLower();
       e.layout = fileStore::buildLayoutJson(p->meta.imageW, p->meta.imageH, p->lines, hooks.settings->imageFilter,
                                             hooks.settings->filterColor, p->cropRect, p->rotationQuarters,
-                                            hooks.currentLayoutMeta(), p->mirrored);
+                                            hooks.currentLayoutMeta(), p->mirrored, p->imageTurn);
     }
     if (!bytes.isEmpty()) {
       e.files.insert(QStringLiteral("original"), pair::PairFile{bytes, ext});
@@ -107,8 +108,7 @@ namespace stencil::gui {
   }
 
   void PairWindow::setup() {
-    // The pairing ended with the editor on a shared project: it is that local project again, at the
-    // last state the pairing accepted.
+    // The pairing ended on a shared project: the editor is that local project again, as the pairing last accepted it.
     const auto keepPairedCanvas = [this](const QString& localId) {
       Project* p = hooks.projectHost->findProject(localId.toStdString());
       if (!p || hooks.projectHost->incognito) return;

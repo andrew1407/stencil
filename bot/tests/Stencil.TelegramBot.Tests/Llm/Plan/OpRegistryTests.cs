@@ -9,7 +9,7 @@ public sealed class OpRegistryTests
 {
     /// <summary>The §2 core ops of the bot's §4 "Available ops" list, per the contract.</summary>
     private static readonly string[] _contractCoreOps =
-        ["crop", "rotate", "filter", "layout", "formula", "page", "pageFit", "blank",
+        ["crop", "rotate", "tilt", "filter", "layout", "formula", "page", "pageFit", "blank",
          "undo", "redo", "frame", "image", "save"];
 
     /// <summary>The §10 bot profile ops (§13 pin (a)): connect/disconnect plus the bot's carried set.</summary>
@@ -47,6 +47,7 @@ public sealed class OpRegistryTests
         {
             ["crop"] = "NEVER derive ratio tokens yourself",
             ["rotate"] = "quarter turns only",
+            ["tilt"] = "drawn lines turn along, stopping where one",
             ["filter"] = "\"custom\" is a duotone tint and requires \"tint\"",
             ["layout"] = "array REMOVES every drawn line",
             ["formula"] = "{\"op\":\"formula\",\"enabled\":false} switches formulas OFF",

@@ -4,8 +4,9 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 
 use super::crop::Crop;
+use super::errors::EditError;
 use crate::config::{parse_surfaces, Surface};
-use crate::layout::Layout;
+use crate::layout::{Layout, Point};
 
 /// Parameters for the `stencil_edit` tool — one transform of one image/video to one file.
 #[derive(Debug, Default, Deserialize, JsonSchema)]
@@ -42,6 +43,16 @@ pub struct EditParams {
     /// `1` is 90°, `2` is 180°. Degrees are refused.
     #[serde(default)]
     pub rotate: Option<i32>,
+
+    /// Tilt by any angle in degrees, -360..360 (fractions allowed, clockwise > 0), after the
+    /// rotation: the size is kept and the uncovered corners turn transparent.
+    #[serde(default)]
+    pub tilt: Option<f64>,
+
+    /// The tilt's pivot in pixels of the picture after crop/flip/rotate; the centre when
+    /// omitted. Needs `tilt`.
+    #[serde(default)]
+    pub tilt_at: Option<Point>,
 
     /// Layout to draw onto the image: a path/URL string, an inline layout object, or that
     /// object as a JSON string.
@@ -101,7 +112,6 @@ pub struct EditParams {
     #[serde(default)]
     pub surface: Option<SurfaceArg>,
 
-
     /// Connect to a collaboration server at this `http(s)://` URL — one the operator
     /// allowlisted — and treat `input` as the name of a project on it. Requires `input`;
     /// incompatible with `blank`.
@@ -142,6 +152,21 @@ impl EditParams {
             Some(SurfaceArg::Many(list)) => parse_surfaces(&list.join(",")),
         }
     }
+
+    /// The CLI's own `--tilt` range, and `tilt_at` only beside a `tilt`.
+    pub(super) fn check_tilt(&self) -> Result<(), EditError> {
+        if let Some(degrees) = self.tilt.filter(|d| !(-360.0..=360.0).contains(d)) {
+            return Err(EditError::Refused(format!(
+                "`tilt` {degrees} is out of range — pass degrees in -360..360 (clockwise > 0)"
+            )));
+        }
+        if self.tilt_at.is_some() && self.tilt.is_none() {
+            return Err(EditError::Refused(
+                "`tilt_at` needs `tilt` — pass the angle to turn about that pivot".to_string(),
+            ));
+        }
+        Ok(())
+    }
 }
 
 /// A blank-canvas spec. Provide `width` and `height` together, or a `page` format name,
@@ -170,13 +195,6 @@ pub enum LayoutArg {
     Inline(Layout),
 }
 
-/// Parameters for the `stencil_probe` tool — read an image's size, format and alpha.
-#[derive(Debug, Deserialize, JsonSchema)]
-pub struct ProbeParams {
-    /// Image source: a local path or an `http(s)://` URL.
-    pub input: String,
-}
-
 /// Parameters for the `stencil_prompt` tool — hand a natural-language request to the
 /// configured LLM (`llm-contract.md`) and execute the op-plan it returns.
 #[derive(Debug, Deserialize, JsonSchema)]
@@ -201,30 +219,4 @@ pub struct PromptParams {
     /// Also return each model picture (an MP4/WebM clip: its first frame) as a PNG thumbnail ≤ 512 px.
     #[serde(default)]
     pub preview: bool,
-}
-
-/// Parameters for the `stencil_projects` tool — list the projects on a collaboration server,
-/// or read one project's metadata.
-#[derive(Debug, Default, Deserialize, JsonSchema)]
-pub struct ProjectsParams {
-    /// The server: one of the operator's allowlisted origins. May be omitted when exactly one
-    /// server is allowed.
-    #[serde(default)]
-    pub server: Option<String>,
-
-    /// A project id to read (metadata only). Omit to list projects instead.
-    #[serde(default)]
-    pub id: Option<String>,
-
-    /// Projects per page when listing, 1–500. Defaults to 50.
-    #[serde(default)]
-    pub limit: Option<u32>,
-
-    /// The `next_cursor` of a previous page, to continue a listing.
-    #[serde(default)]
-    pub after: Option<String>,
-
-    /// With `id`: also list the files the project stores, each kind with its format.
-    #[serde(default)]
-    pub files: bool,
 }

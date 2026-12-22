@@ -51,6 +51,12 @@ public sealed class SharedArgvFixturesTests
             string? word(string key) => b.TryGetProperty(key, out JsonElement v) ? v.GetString() : null;
             blank = new BlankSpec(dim("width"), dim("height"), word("color"), word("page"));
         }
+        TiltSpec? tilt = null;
+        if (r.TryGetProperty("tilt", out JsonElement t))
+        {
+            double? at(string key) => t.TryGetProperty(key, out JsonElement v) ? v.GetDouble() : null;
+            tilt = new TiltSpec(t.GetProperty("degrees").GetDouble(), at("x"), at("y"));
+        }
         return new EditRequest
         {
             Input = text("input"),
@@ -60,6 +66,7 @@ public sealed class SharedArgvFixturesTests
             Landscape = flag("landscape"),
             Flip = flag("flip"),
             Rotate = number("rotate"),
+            Tilt = tilt,
             LayoutPath = text("layout"),
             Filter = text("filter"),
             PageFit = text("pageFit"),

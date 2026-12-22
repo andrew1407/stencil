@@ -36,10 +36,11 @@ namespace stencil::gui {
     emit selectionChanged();
   }
 
-  bool CanvasWidget::commitLayout(const core::Lines& lines, const core::CropRect& crop, int quarters, int mirrored) {
+  bool CanvasWidget::commitLayout(const core::Lines& lines, const core::CropRect& crop, int quarters, int mirrored,
+                                  const core::Turn* turn) {
     if (gesture.dragging()) cancelGesture();
     resetStrokeFx();
-    const bool rebuilt = CanvasScene::commitLayout(lines, crop, quarters, mirrored);
+    const bool rebuilt = CanvasScene::commitLayout(lines, crop, quarters, mirrored, turn);
     clearHoverCache();
     selectedPoint = -1;
     selectedLineIdx = -1;

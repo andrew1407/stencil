@@ -45,6 +45,15 @@ namespace stencil::llm::opdetail {
       return true;
     }
 
+    // The registry took x and y together or neither.
+    bool fillTilt(const QJsonObject& n, Action& a) {
+      a.degrees = n.value(QLatin1String("degrees")).toDouble();
+      a.pivotSet = present(n, "x");
+      a.pivotX = n.value(QLatin1String("x")).toDouble();
+      a.pivotY = n.value(QLatin1String("y")).toDouble();
+      return true;
+    }
+
     // A LOCAL file (the registry rejects URL schemes) in a format this app
     // opens; whether the USER wrote it is the executor's echo guard.
     bool fillOpenFile(const QJsonObject& n, Action& a, QString* e) {
@@ -152,6 +161,7 @@ namespace stencil::llm::opdetail {
           a.rotateLeft = r.str("dir") == QLatin1String("left");
           a.times = r.integer("times");
           break;
+        case OpKind::TILT: return fillTilt(n, a);
         case OpKind::FILTER:
           a.mode = r.str("mode");
           a.tint = r.str("tint");

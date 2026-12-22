@@ -37,6 +37,24 @@ test('rotate turns a quarter at a time, a full turn changes nothing, a non-integ
   assert.throws(() => rig().h.rotate('1'), /no image loaded/);
 });
 
+test('tilt turns about the centre or a pixel, says where the edge stopped it, and refuses a non-number', () => {
+  const { app, h } = rig({ image: { width: 4, height: 2 } });
+  let stop = Infinity;   // stands in for the edge: the most degrees one tilt may turn
+  app.imageModel.turnImage = (deg, at) => {
+    app.calls.push(['turnImage', deg, at]);
+    const applied = Math.sign(deg) * Math.min(Math.abs(deg), stop);
+    app.imageTurn = { degrees: (app.imageTurn?.degrees ?? 0) + applied, dx: 0, dy: 0 };
+  };
+  assert.equal(h.tilt('7.5'), 'tilted 7.5°');
+  assert.deepEqual(lastCall(app, 'turnImage'), ['turnImage', 7.5, null]);
+  assert.equal(h.tilt('-30 1 2'), 'tilted -30°');
+  assert.deepEqual(lastCall(app, 'turnImage'), ['turnImage', -30, { x: 1, y: 2 }]);
+  stop = 4;
+  assert.equal(h.tilt('10'), 'tilted 4° (stopped at the edge)');
+  for (const bad of ['', '  ', 'x', '400', '5 1', '5 1 2 3']) assert.throws(() => h.tilt(bad), /tilt takes degrees/);
+  assert.throws(() => rig().h.tilt('1'), /no image loaded/);
+});
+
 test('theme: dark/light/auto set the mode, anything else the accent, and a bad accent throws', () => {
   const { app, h, stencil } = rig();
   assert.equal(h.theme('dark'), 'theme: dark');

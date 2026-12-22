@@ -30,6 +30,7 @@ export const captureEditorState = (stencil, editorHistory) => {
       cropRect: cropOf(stencil.cropRect),
       rotationQuarters: mark?.memento?.rotationQuarters ?? 0,
       mirrored: mark?.memento?.mirrored ?? false,
+      imageTurn: mark?.memento?.imageTurn ?? null,
       imageFilter: stencil.filter,
       filterColor: stencil.filterColor,
     }),

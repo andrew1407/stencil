@@ -11,6 +11,8 @@ const commands = @import("../commands.zig");
 const llm = @import("../../llm.zig");
 const Session = @import("../session.zig").Session;
 const handlers = @import("../handlers.zig");
+const ui = @import("../ui.zig");
+const layout_mod = @import("../../media/layout.zig");
 
 /// A plan `connect`: resolve ONLY against servers this session already connected to (§10 — the model
 /// can never introduce a host). A known disconnected one reconnects through doConnect.
@@ -128,6 +130,24 @@ fn looksLikeFilePath(path: []const u8) bool {
 pub fn rotateQuarters(dir: llm.Dir, times: u8) i32 {
     const n: i32 = times;
     return if (dir == .right) n else -n;
+}
+
+/// A plan tilt, the `/tilt` path: its pivot and applied angle become a frame step, so a later
+/// layout's snapshot-frame points turn with the picture. False only when the edit failed.
+pub fn planTilt(session: *Session, t: anytype, edited: *bool, frame_steps: *std.ArrayList(layout_mod.FrameStep)) bool {
+    const view = session.current();
+    const p = layout_mod.pivotOf(frame_steps.items, t.at, @floatFromInt(view.width), @floatFromInt(view.height));
+    const applied = session.applyTilt(t.degrees, p) catch return false;
+    var buf: [64]u8 = undefined;
+    const reply = handlers.tiltReply(&buf, t.degrees, applied);
+    if (applied == 0) {
+        logo.print("{s}\n", .{reply});
+        return true;
+    }
+    frame_steps.append(session.gpa, .{ .turn = .{ .degrees = applied, .px = p[0], .py = p[1] } }) catch return false;
+    edited.* = true;
+    ui.ack(session, reply);
+    return true;
 }
 
 /// The `/filter`-style argument for a plan filter op (`custom` passes the tint colour as

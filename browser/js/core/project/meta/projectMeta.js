@@ -17,6 +17,8 @@ export const buildLayoutState = (app) => {
     rotationQuarters: app.rotationQuarters || 0,
     // The original mirrored left-right BEFORE the turn; true only, so an unflipped layout reads as before.
     mirrored: app.mirrored || undefined,
+    // The image turn over the cropped picture; absent when unturned.
+    imageTurn: app.imageTurn || undefined,
     lines: app.lines,
     pageSize: app.pageSize,
     customPageWidth: app.customPageWidth,
@@ -69,6 +71,7 @@ export const currentLayoutPayload = (app) => buildLayoutPayload({
   cropRect: wireCropRect(app.cropRect),
   rotationQuarters: app.rotationQuarters,
   mirrored: app.mirrored || undefined,
+  imageTurn: app.imageTurn || undefined,
   pageSize: app.pageSize,
   customPageWidth: app.customPageWidth,
   customPageHeight: app.customPageHeight,

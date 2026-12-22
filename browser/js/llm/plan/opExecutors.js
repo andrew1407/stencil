@@ -41,6 +41,20 @@ const IMAGE_RUN = {
       }
     }
   },
+  tilt: (a, { stencil, frame }) => {
+    const size = stencil.imageSize;
+    const was = stencil.imageTurn?.degrees ?? 0;
+    // §1: a pivot the model named is in the frame it saw, so it maps through the plan so far, unclamped.
+    const p = a.x != null ? (frame ? mapFramePoint(frame, { x: a.x, y: a.y }) : { x: a.x, y: a.y })
+      : (size ? { x: size.width / 2, y: size.height / 2 } : null);
+    stencil.tilt(a.degrees, p);
+    // The plan's later coordinates turn with the picture: the angle applied, about the same pivot.
+    const th = ((stencil.imageTurn?.degrees ?? 0) - was) * Math.PI / 180;
+    if (frame && p && th) {
+      const cos = Math.cos(th), sin = Math.sin(th);
+      composeFrame(frame, { a: cos, b: -sin, c: sin, d: cos, tx: p.x - cos * p.x + sin * p.y, ty: p.y - sin * p.x - cos * p.y });
+    }
+  },
   filter: (a, { stencil }) => {
     stencil.apply(a.mode === 'custom' ? { filter: 'custom', filterColor: a.tint } : { filter: a.mode });
   },

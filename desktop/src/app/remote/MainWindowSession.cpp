@@ -40,6 +40,7 @@ namespace stencil::gui {
     s.cropRect = canvas->getCropRect();
     s.rotationQuarters = canvas->getRotationQuarters();
     s.mirrored = canvas->getMirrored();
+    s.imageTurn = canvas->getImageTurn();
     s.activeProjectId = projectHost.activeProjectId;
     fileStore::saveSession(s);
   }
@@ -78,7 +79,8 @@ namespace stencil::gui {
     pf.layout = fileStore::buildLayoutJson(
         canvas->imageWidth(), canvas->imageHeight(), canvas->allLines(),
         settings.imageFilter, settings.filterColor,
-        canvas->getCropRect(), canvas->getRotationQuarters(), currentLayoutMeta(), canvas->getMirrored());
+        canvas->getCropRect(), canvas->getRotationQuarters(), currentLayoutMeta(), canvas->getMirrored(),
+        canvas->getImageTurn());
     pf.hasTheme = true;
     // "system" reads the shade last painted: resolving it again runs gdbus/gsettings on Linux.
     const bool painterFollowsMode = painted.done && !support::forcedDark();

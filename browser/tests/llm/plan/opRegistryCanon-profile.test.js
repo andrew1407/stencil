@@ -28,7 +28,7 @@ test('editor profile matches the live browser OPS keys, with drift entries note-
       assert.ok(notes[name], `editor op "${name}" is not in the browser OPS — it must carry a drift note`);
     }
   }
-  assert.equal(Object.keys(OPS).length, 37, 'the browser registers 37 ops today');
+  assert.equal(Object.keys(OPS).length, 38, 'the browser registers 38 ops today');
 });
 
 test('browser-baselined entries carry the live bullets, also-lines, flags and requires', () => {

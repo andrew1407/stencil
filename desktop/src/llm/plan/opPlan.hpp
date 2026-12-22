@@ -13,7 +13,7 @@ namespace stencil::llm {
 
   // §2 image ops + §10 editor-settings ops (banned in variants) + §2 history + §2.1 multi-image.
   enum class OpKind {
-    CROP, ROTATE, FILTER, LAYOUT, FORMULA, PAGE, PAGE_FIT, BLANK, FRAME,
+    CROP, ROTATE, TILT, FILTER, LAYOUT, FORMULA, PAGE, PAGE_FIT, BLANK, FRAME,
     OPEN_URL, OPEN_FILE, THEME, ACCENT, LINE_STYLE, UNITS, VIEW, CLEAR, CONNECT, DISCONNECT, COPY,
     REMOVE_PROJECT, CLEAR_PROJECTS,
     COMPARE, ZOOM, RENAME_PROJECT, PROJECT_COLOR, BLANK_COLOR, OPEN_PROJECT, INCOGNITO, COPY_PROJECT,
@@ -44,6 +44,9 @@ namespace stencil::llm {
     QString aspect;
     bool rotateLeft = false;
     int times = 1;  // 1..3
+    // tilt: degrees clockwise (-360..360) about (pivotX, pivotY) in current-picture px, the centre unless pivotSet
+    double degrees = 0, pivotX = 0, pivotY = 0;
+    bool pivotSet = false;
     // filter (`mode` doubles as the theme op's "light"|"dark")
     QString mode;  // none|bw|sepia|invert|contour|custom
     QString tint;  // "#rrggbb", present iff mode == custom
@@ -160,6 +163,7 @@ namespace stencil::llm {
       switch (a.op) {
         case OpKind::CROP:
         case OpKind::ROTATE:
+        case OpKind::TILT:
         case OpKind::FILTER:
         case OpKind::LAYOUT:
         case OpKind::FORMULA:

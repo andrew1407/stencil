@@ -84,6 +84,13 @@ namespace stencil::llm {
           c = -m.a; d = -m.b; ty = w - m.tx;
         }
       }
+      // A turn by `rad` clockwise on screen about (px, py), as core::rotatePoints turns the lines.
+      void composeTurn(double rad, double px, double py) {
+        const FrameMap m = *this;
+        const double cs = std::cos(rad), sn = std::sin(rad);
+        a = cs * m.a - sn * m.c; b = cs * m.b - sn * m.d; tx = cs * (m.tx - px) - sn * (m.ty - py) + px;
+        c = sn * m.a + cs * m.c; d = sn * m.b + cs * m.d; ty = sn * (m.tx - px) + cs * (m.ty - py) + py;
+      }
       core::Point map(const core::Point& p) const {
         return {a * p.x + b * p.y + tx, c * p.x + d * p.y + ty};
       }

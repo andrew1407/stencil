@@ -8,9 +8,9 @@ use stencil_mcp::registry::{descriptor, forbidden_ops, is_forbidden, limit, op_r
 
 /// The contract's mcp surface: core §2 + §2.1 in §2 order, minus `undo`/`redo`/`reset` — a
 /// one-shot headless tool has no edit history to step.
-const MCP_SURFACE: [&str; 11] = [
-    "crop", "rotate", "filter", "layout", "formula", "page", "pageFit", "blank", "frame", "image",
-    "save",
+const MCP_SURFACE: [&str; 12] = [
+    "crop", "rotate", "tilt", "filter", "layout", "formula", "page", "pageFit", "blank", "frame",
+    "image", "save",
 ];
 
 // ── §13(a): registered op NAMES == the contract's mcp surface ──

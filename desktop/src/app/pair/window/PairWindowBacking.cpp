@@ -59,7 +59,7 @@ namespace stencil::gui {
       adoptRecord(p, rec);
       int w = 0, h = 0;
       if (layout.isObject())
-        p.lines = fileStore::parseLayoutJson(layout.toObject(), w, h, &p.cropRect, &p.rotationQuarters, &p.mirrored);
+        p.lines = fileStore::parseLayoutJson(layout.toObject(), w, h, &p.cropRect, &p.rotationQuarters, &p.mirrored, &p.imageTurn);
       hooks.projectHost->projectList.push_back(p);
       SharedState::instance().saveProjects(&this->w);
     };
@@ -69,7 +69,7 @@ namespace stencil::gui {
       if (!p) return;
       int w = 0, h = 0;
       if (layout.isObject())
-        p->lines = fileStore::parseLayoutJson(layout.toObject(), w, h, &p->cropRect, &p->rotationQuarters, &p->mirrored);
+        p->lines = fileStore::parseLayoutJson(layout.toObject(), w, h, &p->cropRect, &p->rotationQuarters, &p->mirrored, &p->imageTurn);
       adoptRecord(*p, rec);
       SharedState::instance().saveProjects(&this->w);
       if (id == hooks.projectHost->activeProjectId) hooks.projectTitle()->updateProjectTitle();

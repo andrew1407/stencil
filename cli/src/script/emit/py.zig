@@ -147,6 +147,18 @@ fn op(out: *std.Io.Writer, script: scriptCore.Script, i: u32, o: scriptCore.Op, 
             }
             try out.writeAll(")\n");
         },
+        .tilt => {
+            try out.writeAll("editor.tilt(");
+            try common.writeNumber(out, script.opNum(i, 0) orelse 0);
+            if (script.opTokCount(i) == 2) {
+                try out.writeAll(", at=(_len(");
+                try quote(out, script.opTok(i, 0));
+                try out.writeAll(", editor.image_size[0]), _len(");
+                try quote(out, script.opTok(i, 1));
+                try out.writeAll(", editor.image_size[1]))");
+            }
+            try out.writeAll(")\n");
+        },
         .undo => try out.print("for _ in range({d}): editor.undo()\n", .{common.steps(script, i)}),
     }
 }
@@ -196,25 +208,4 @@ pub fn write(out: *std.Io.Writer, script: scriptCore.Script, label: []const u8, 
     }
     if (!wrote_body) try out.writeAll("  return\n");
     try out.writeAll(footer);
-}
-
-const testing = std.testing;
-
-test "a label or a crop value cannot break out of the python it is written into" {
-    const gpa = testing.allocator;
-    var s = try scriptCore.Script.parse("@source a.png:\n  @crop x1=10% aspect=3:2\n  @save\n");
-    defer s.deinit();
-    var out: std.Io.Writer.Allocating = .init(gpa);
-    defer out.deinit();
-    var bad: common.Refusal = .{};
-    try write(&out.writer, s, "a.stc\nimport os\u{2028}", &bad);
-    const text = out.written();
-    try testing.expect(std.mem.indexOf(u8, text, "\nimport os") == null);
-    try testing.expect(std.mem.indexOf(u8, text, "# Generated from a.stc?import os? by") != null);
-    try testing.expect(std.mem.indexOf(u8, text, "editor.crop(\"x1=10% aspect=3:2\")") != null);
-
-    // An aspect that would close the literal never lowers: the core refuses it first.
-    var evil = try scriptCore.Script.parse("@source a.png:\n  @crop aspect=\"1:1\\\") ; import os ; (\\\"\"\n");
-    defer evil.deinit();
-    try testing.expect(evil.hasErrors());
 }

@@ -37,7 +37,7 @@ export const endDragPreview = (app) => { app?.endDragPreview?.(); };
 
 const take = (app) => ({
   lines: app.lines, pageFit: app.pageFit,
-  view: { cropRect: app.cropRect, rotationQuarters: app.rotationQuarters, mirrored: !!app.mirrored },
+  view: { cropRect: app.cropRect, rotationQuarters: app.rotationQuarters, mirrored: !!app.mirrored, imageTurn: app.imageTurn },
   flags: Object.fromEntries(FLAGS.map((k) => [k, app[k]])),
   marks: Object.fromEntries(MARKS.map((k) => [k, app[k]])),
   anchor: app.zoomPan?.viewAnchor?.() ?? null,

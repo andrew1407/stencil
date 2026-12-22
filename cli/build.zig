@@ -10,6 +10,7 @@ const core_sources = [_][]const u8{
     "geometry/cropGeometry.cpp",
     "geometry/cropSnap.cpp",
     "geometry/lineChain.cpp",
+    "geometry/turnGeometry.cpp",
     "color/color.cpp",
     "color/colorNames.cpp",
     "raster/imageOps.cpp",

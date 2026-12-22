@@ -1,4 +1,5 @@
-"""Every ctypes signature in ``_ffi/bindings.py`` against its C declaration in core/cliApi.h.
+"""Every ctypes signature in ``_ffi/bindings.py`` against its C declaration in core/cliApi.h
+(and core/abi/cliScriptApi.h, which it includes).
 
 test_build.py's AbiBindingTests hold the NAMES in step; this holds the arity and each type.
 ctypes converts a Python value by the declared argtype, so a missing parameter or an int
@@ -15,7 +16,7 @@ import unittest
 from pystencil._ffi.bindings import bind
 from tests import _PKG_ROOT
 
-_HEADER = _PKG_ROOT.parent / "core" / "cliApi.h"
+_HEADERS = [_PKG_ROOT.parent / "core" / name for name in ("cliApi.h", "abi/cliScriptApi.h")]
 
 _SCALARS = {"int": ctypes.c_int, "double": ctypes.c_double}
 _POINTEES = {
@@ -39,7 +40,7 @@ class _Lib:
 
 
 def _declarations():
-  text = _HEADER.read_text(encoding="utf-8")
+  text = "\n".join(h.read_text(encoding="utf-8") for h in _HEADERS)
   text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
   text = re.sub(r"//[^\n]*|^\s*#[^\n]*", "", text, flags=re.M)
   found = dict()

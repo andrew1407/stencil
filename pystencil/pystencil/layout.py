@@ -12,7 +12,7 @@ from typing import Any
 
 from ._ffi.types import NoneType
 from .core import get_core
-from ._ffi.coerce import _as_float, _as_int, _as_str, _opt_bool, _opt_float, _opt_int, _opt_str
+from ._ffi.coerce import _as_float, _as_int, _as_str, _opt_bool, _opt_float, _opt_int, _opt_str, _opt_turn
 
 
 # Per-line defaults, shared by the dataclass fields and from_dict so they cannot drift.
@@ -153,6 +153,7 @@ class Layout:
   allow_formulas: (bool | NoneType) = None
   formula_x: (str | NoneType) = None
   formula_y: (str | NoneType) = None
+  image_turn: (dict | NoneType) = None  # {degrees, dx, dy} over the cropped picture; None untilted
 
   def to_dict(self) -> dict:
     """Serialize, omitting optional fields that are ``None``."""
@@ -174,6 +175,7 @@ class Layout:
     if self.formula_x is not None: out["formulaX"] = self.formula_x
     if self.formula_y is not None: out["formulaY"] = self.formula_y
     if self.mirrored: out["mirrored"] = True
+    if self.image_turn is not None: out["imageTurn"] = dict(self.image_turn)
     return out
 
   def to_json(self, indent: (int | NoneType) = None) -> str:
@@ -203,6 +205,7 @@ class Layout:
       formula_x=_opt_str(d.get("formulaX")),
       formula_y=_opt_str(d.get("formulaY")),
       mirrored=True if d.get("mirrored") is True else None,
+      image_turn=_opt_turn(d.get("imageTurn")),
     )
 
   @classmethod

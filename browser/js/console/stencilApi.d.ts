@@ -6,6 +6,7 @@ import type { ConsoleUi } from './apiPart.js';
 import type { CodecLine } from '../core/line/linesCodec.js';
 import type { CopyProjectRequest } from '../core/project/copy/options.js';
 import type { LayoutPayload, WireCropRect } from '../core/layout.js';
+import type { StencilSettings } from './apiSettings.js';
 import type {
   TooltipSections, Point, Line, Project, LlmFacade, ChatTurnResult, ChatFacade, StencilServers, CropSpec,
   LoadOptions, ApplyOptions, LayoutInstallOptions, ExtensionEditorApi,
@@ -31,70 +32,7 @@ export type ChatDock = 'left' | 'right' | 'top' | 'bottom' | 'float';
 export type EasterEggsFacade = { readonly [show: string]: (() => Stencil) | boolean } & { [mode: `${string}Mode`]: boolean }
   & { readonly what: () => readonly string[]; readonly of: (word: string) => Stencil; readonly close: () => Stencil };
 
-export interface StencilSettings {
-  lineColor: ColorInput;
-  /** '' = points follow lineColor. */
-  pointColor: ColorInput;
-  thickness: number;
-  pointSize: number;
-  lineStyle: LineStyle;
-  /** Alias of showPoints. */
-  pointStyle: boolean;
-  showPoints: boolean;
-  showLines: boolean;
-  filter: ImageFilter;
-  compareMode: CompareMode;
-  /** Divider position 0..1 for the split modes. */
-  compareSplit: number;
-  filterColor: ColorInput;
-  unit: Unit;
-  /** Case-insensitive ISO name ('a3', 'B5', 'c10') or 'custom'. */
-  pageSize: string;
-  /** cm; applies when pageSize === 'custom'. */
-  pageWidth: number;
-  pageHeight: number;
-  /** How the pixels map onto the page (case-insensitive); the canvas never stretches. */
-  pageFit: 'crop' | 'fitPortrait' | 'fitLandscape' | 'placePortrait' | 'placeLandscape';
-  /** Where a place* fit sets the image on its page. */
-  pageAnchor: 'center' | 'bottomLeft' | 'bottomRight' | 'topLeft' | 'topRight' | 'bottomCenter' | 'topCenter' | 'leftCenter' | 'rightCenter';
-  darkTheme: boolean;
-  /** A preset key persists + syncs; a hex is a custom accent for THIS page only. */
-  mainTheme: string;
-  readonly mainThemes: string[];
-  /** Active project's accent colour; '' = neutral. Throws without an active project. */
-  projectColor: string;
-  description: string;
-  /** Read: string[]. Write an array entry per keyword, or one comma/newline separated string. */
-  keywords: string[] | string;
-  drawMode: DrawMode;
-  /** ms, clamped 100–3000. */
-  holdDrawDelay: number;
-  allowFormulas: boolean;
-  formulaX: string;
-  formulaY: string;
-  /** How a stroke draws: 'particles' (the default), 'neon', 'transition' or 'none'; true / false set the default / 'none'. */
-  drawingAnimations: 'particles' | 'neon' | 'transition' | 'none' | boolean;
-  readonly drawingStyles: ('particles' | 'neon' | 'transition' | 'none')[];
-  motionMode: MotionMode;
-  readonly motionModes: MotionMode[];
-  /** How fast the interface animates, 0.1–1 (clamped); 0.37, the default, is the tuned pace. */
-  motionSpeed: number;
-  /** How fast the consoles reveal new output, 0.01–1 (clamped); 1 shows it at once. */
-  consoleSpeed: number;
-  /** Many windows open at once: no backdrop, and a click outside closes none. Off, one window
-   *  at a time dims and blurs the page behind it. */
-  multiWindow: boolean;
-  /** Where a notice shows: in the app, or the browser's own once its permission is granted. */
-  notifyChannel: NotifyChannel;
-  fillColor: ColorInput;
-  selectionGlow: ColorInput;
-  hoverRing: ColorInput;
-  focusRing: ColorInput;
-  /** 'default' (English) or a BCP-47 tag. */
-  voiceInputLanguage: string;
-  /** ms, clamped 500–10000. */
-  voiceSilenceMs: number;
-}
+export type { StencilSettings } from './apiSettings.js';
 
 export type {
   TooltipSections, Point, Line, ExpiryInput, Project, LlmFacade, ChatTurnResult, ChatFacade, PairFacade, StencilServers,
@@ -115,6 +53,7 @@ export interface Stencil extends StencilSettings, StencilServers {
   readonly imageSize: Size | undefined;
   /** Rotated-original px, {x,y,w,h}; null before an image loads. */
   readonly cropRect: (Required<WireCropRect>) | null;
+  readonly imageTurn: { degrees: number; dx: number; dy: number } | null;
   /** True while the picture is shown mirrored left↔right (stencil.flipImage() toggles it). */
   readonly mirrored: boolean;
   promoteIncognito(): string | null;
@@ -170,6 +109,7 @@ export interface Stencil extends StencilSettings, StencilServers {
   // Editor actions
   rotateLeft(): Stencil;
   rotateRight(): Stencil;
+  tilt(degrees: number, at?: { x: number; y: number } | null): Stencil;
   /** Mirrors the whole picture left↔right (one undo step); flipH/flipV act on the selected line. */
   flipImage(): Stencil;
   flipH(): Stencil;

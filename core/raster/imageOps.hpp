@@ -1,10 +1,11 @@
 #pragma once
 #include <cstddef>
 #include <cstdint>
+#include "turnGeometry.hpp"
 
 // Whole-image RGBA8 transforms for the headless pipeline over caller-owned buffers
 // (the Zig CLI allocates them); byte order R,G,B,A like imageFilter.hpp. Twin of the canvas
-// turn, mirror and crop in browser/js/core/image/model.js rebuildCroppedImage.
+// turns, mirror and crop in browser/js/core/image/model.js rebuildCroppedImage.
 namespace stencil::core {
 
   // Signed quarter-turn count -> 0..3 clockwise (-1 -> 3, 5 -> 1).
@@ -32,6 +33,12 @@ namespace stencil::core {
   // half-open [y0, y1) slicing as the rest.
   void mirrorImageRGBA(const std::uint8_t* src, int w, int h, std::uint8_t* dst);
   void mirrorImageRows(const std::uint8_t* src, int w, int h, std::uint8_t* dst, int y0, int y1);
+
+  // The image turn at the buffer's own size: each pixel bilinear-sampled from the source point
+  // turnSource names, outside the source transparent; dst must not alias src, no turn copies.
+  void turnImageRGBA(const std::uint8_t* src, int w, int h, const Turn& t, std::uint8_t* dst);
+  void turnImageRows(const std::uint8_t* src, int w, int h, const Turn& t, std::uint8_t* dst,
+                     int y0, int y1);
 
   void fillRGBA(std::uint8_t* dst, std::size_t pixelCount, int r, int g, int b, int a);
 

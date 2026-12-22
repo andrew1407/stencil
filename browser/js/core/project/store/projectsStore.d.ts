@@ -48,6 +48,7 @@ export interface ProjectLayout {
   cropRect?: { x: number; y: number; w?: number; h?: number; width?: number; height?: number } | null;
   rotationQuarters?: number;
   mirrored?: boolean;
+  imageTurn?: { degrees: number; dx: number; dy: number } | null;
   [field: string]: unknown;
 }
 

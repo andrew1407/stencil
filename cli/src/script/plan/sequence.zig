@@ -144,6 +144,14 @@ const Sequence = struct {
         self.dy += @floatFromInt(r.y);
     }
 
+    /// `@tilt`: the shown lines turn as the executor turns them; a named pivot with no size to resolve against refuses.
+    fn tilt(self: *Sequence, op: u32, t: [3]f64, named: bool) !void {
+        if (named and self.dims == null) return self.refuse(op, "E_PLAN_SOURCE_UNREADABLE", "the tilt's pivot needs the picture's size, which could not be read", .{});
+        try self.edit(&.{try actions.tiltAction(self.a, t[0], if (named) .{ t[1] + self.dx, t[2] + self.dy } else null)});
+        self.drawn = if (self.dims) |d| (if (self.drawn) |set| try lines.tilted(self.a, set, t[0], t[1], t[2], d.w, d.h) else null) else null;
+        try self.cut();
+    }
+
     /// `@layout`: the document's lines over what shows, or alone for "replace", as one layout.
     fn document(self: *Sequence, op: u32, l: decode.Layout) !void {
         if (l.kind != .url and self.env.remote)
@@ -206,6 +214,7 @@ pub fn build(
                 try seq.push(try actions.saveAction(a, edit.?.save));
             },
             .undo => try seq.undo(edit.?.steps),
+            .tilt => try seq.tilt(i, if (edit) |e| .{ e.tilt.degrees, e.tilt.px, e.tilt.py } else .{ script.opNum(i, 0) orelse 0, 0, 0 }, script.opTokCount(i) != 0),
             .redo => {}, // never emitted: the lowerer resolves every @redo (§7)
         }
     }

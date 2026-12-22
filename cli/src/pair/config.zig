@@ -82,7 +82,7 @@ pub const token_random_bytes: usize = t.int("token", "randomBytes");
 pub const token_max_per_link: usize = t.int("token", "maxPerLink");
 
 /// `chat.guestOps` (§6c): the only assistant ops a guest's message may run.
-pub const chat_guest_ops = [_][]const u8{ "crop", "rotate", "filter", "layout", "formula", "page", "undo", "redo" };
+pub const chat_guest_ops = [_][]const u8{ "crop", "rotate", "tilt", "filter", "layout", "formula", "page", "undo", "redo" };
 
 /// `chat.imageTypes` (§6c): the pictures a shared chat carries, in that order.
 pub const ImageType = enum {

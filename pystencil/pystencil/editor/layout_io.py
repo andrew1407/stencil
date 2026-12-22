@@ -29,6 +29,10 @@ def _crop_rect(cr) -> (tuple[int, int, int, int] | NoneType):
   return tuple(int(v) for v in rect)
 
 
+def _turn_of(t: (dict | NoneType)) -> (tuple[float, float, float] | NoneType):
+  return (t["degrees"], t["dx"], t["dy"]) if t else None
+
+
 class _LayoutApi:
   def draw(self, layout: LayoutLike, combine: bool = True) -> "Editor":
     """Draw a layout's lines (``session.addLines``): appended after the drawn ones and cut at the
@@ -44,7 +48,7 @@ class _LayoutApi:
     return self
 
   def apply_layout(self, layout: LayoutLike) -> "Editor":
-    """ADOPT a layout's rotation, crop, filter and lines wholesale (``adoptServerLayout``), as
+    """ADOPT a layout's rotation, crop, image turn, filter and lines wholesale (``adoptServerLayout``), as
     when reopening a peer's stored project."""
     self._require_original()
     core = self._get_core()
@@ -56,6 +60,7 @@ class _LayoutApi:
       filter_mode=L.image_filter or "",
       filter_color=L.filter_color or "",
       lines=list(L.lines),
+      turn=_turn_of(L.image_turn),
     )
     # The page format is project-level: adopt it raw and unvalidated, exactly like
     # the CLI session's adoptLayoutMeta (an unknown stored name round-trips as-is).
@@ -119,6 +124,7 @@ class _LayoutApi:
       allow_formulas=True if self._allow_formulas else None,
       formula_x=self._formula_x or None,
       formula_y=self._formula_y or None,
+      image_turn=self.image_turn,
     )
 
   def save_layout(self, path: (str | NoneType) = None) -> str:

@@ -152,4 +152,38 @@ namespace stencil::core::script {
     return true;
   }
 
+  bool argsTilt(const Stmt& st, const EvalState& state, Op& op, std::vector<Diagnostic>& diags) {
+    if (st.args.empty() || st.args[0].kind != TokenKind::NUMBER) {
+      diags.push_back(makeDiag(Severity::ERROR, "E_ARG_COUNT", argErrorToken(st),
+                               "@tilt needs degrees, e.g. '@tilt 7.5' or '@tilt -30 at (120, 80)'"));
+      return false;
+    }
+    const double degrees = numberValue(st.args[0].text);
+    if (!(degrees >= -360.0 && degrees <= 360.0)) {
+      diags.push_back(makeDiag(Severity::ERROR, "E_BAD_TOKEN", st.args[0],
+                               "a tilt is at most 360 degrees either way"));
+      return false;
+    }
+    ArgCursor c{&st.args, 1};
+    std::vector<std::string> pivot;
+    if (!c.atEnd()) {
+      if (c.peek().kind != TokenKind::IDENT || toLowerAscii(c.peek().text) != "at") {
+        diags.push_back(makeDiag(Severity::ERROR, "E_BAD_TOKEN", c.peek(),
+                                 "@tilt takes degrees and an optional 'at (x, y)'"));
+        return false;
+      }
+      const Token at = c.peek();
+      ++c.i;
+      if (!readPointList(c, state.unit, pivot, diags)) return false;
+      if (pivot.size() != 2) {
+        diags.push_back(makeDiag(Severity::ERROR, "E_BAD_TOKEN", at,
+                                 "'at' takes exactly one point (x, y)"));
+        return false;
+      }
+    }
+    op.toks = std::move(pivot);
+    op.nums.assign(1, degrees);
+    return true;
+  }
+
 }  // namespace stencil::core::script

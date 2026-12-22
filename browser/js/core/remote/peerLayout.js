@@ -6,6 +6,7 @@ import { editorMemento } from '../historyStack.js';
 import { CHANGE, changed } from '../app/changes.js';
 import { sha256 } from '../sha256.js';
 import { endDragPreview } from '../app/dragPreview.js';
+import { readTurn } from '../image/turn.js';
 
 // What identifies the server's picture: the SHA-256 the server took of its stored original, and a
 // blank's fill. A layout push or a result upload changes neither; a record with no hash names none.
@@ -31,7 +32,7 @@ export const withOriginal = (sig, hash, blankColor = null) => {
   return imageSignature({ hasImage: true, originalHash: hash ?? was, blankColor: blankColor ?? fill });
 };
 
-// The layout's crop, quarter turn and mirror over the original on screen, snapped as a load snaps them; null
+// The layout's crop, quarter turn, mirror and image turn over the original on screen, snapped as a load snaps them; null
 // for a layout without a crop rect, which reloads.
 const peerView = (app, layout) => {
   const o = app.originalImage;
@@ -39,7 +40,9 @@ const peerView = (app, layout) => {
   if (!o || !crop) return null;
   const q = Number.isInteger(layout.rotationQuarters) ? layout.rotationQuarters : 0;
   const [iw, ih] = q % 2 ? [o.height, o.width] : [o.width, o.height];
-  return { cropRect: app.imageModel.roundRect(crop, iw, ih), rotationQuarters: q, mirrored: layout.mirrored === true };
+  const imageTurn = readTurn(layout.imageTurn);
+  return { cropRect: app.imageModel.roundRect(crop, iw, ih), rotationQuarters: q, mirrored: layout.mirrored === true,
+    ...(imageTurn ? { imageTurn } : {}) };
 };
 
 // Lines land only when they differ, and a crop or turn is re-derived from the original as undo does.

@@ -3,6 +3,7 @@
     ["Ctrl + wheel", "Zoom in / out toward the cursor (Shift = larger steps)."],
     ["Alt + wheel", "Change thickness of the line under the cursor (or hovered point’s line)."],
     ["Ctrl + Shift + wheel", "Rotate the selected line around its center — or the focused point if one is selected."],
+    ["Ctrl + Alt + wheel", "Turn the selected lines about the cursor, stopping where a point meets the image edge; with nothing selected, tilt the picture about the cursor."],
     ["Alt + drag", "Pan the canvas; over a point/segment it drags that instead."],
     ["Alt + Shift + drag", "Move a whole line."],
     ["Alt + Ctrl + drag", "Pull a NEW point out of the line under the cursor and drag it; on a closed area the same pull breaks it open at that spot."],
@@ -27,6 +28,7 @@
     ["Click a line or point", "Select the line and focus the clicked point."],
     ["Delete / Backspace", "Delete the selected line(s)."],
     ["Alt + Delete (⌥⌫)", "Delete only the focused point; with no point focused, the selected line."],
+    ["Alt + R / Alt + T + ← →", "Turn the selection 3° about its center (R) or about the cursor (T); with nothing selected, Alt + T + ← → tilts the picture about the cursor."],
     ["Selection panel", "Edit color, thickness, point size and style; locked areas also get a fill option."],
     ["Locked-area fill", "Pick a fill color for a selected closed area; the ✕ button clears it back to transparent."],
     ["Points table", "Edit point coordinates (double-click) or remove points."]

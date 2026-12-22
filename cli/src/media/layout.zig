@@ -79,11 +79,12 @@ pub fn parseCapped(gpa: std.mem.Allocator, bytes: []const u8, caps: core.LayoutC
 
 /// One frame-changing edit, in application order: a crop subtracts its RESOLVED origin;
 /// a mirror reflects across the `w`-wide frame; a rotate applies clockwise quarter-turns of the
-/// pre-rotate `w`×`h` frame.
+/// pre-rotate `w`×`h` frame; a turn rotates `degrees` clockwise about the pivot (px, py).
 pub const FrameStep = union(enum) {
     crop: struct { x: f64, y: f64 },
     mirror: struct { w: f64 },
     rotate: struct { quarters: i32, w: f64, h: f64 },
+    turn: struct { degrees: f64, px: f64, py: f64 },
 };
 
 pub const Point = struct { x: f64, y: f64 };
@@ -98,6 +99,10 @@ pub fn mapPoint(steps: []const FrameStep, p: Point) Point {
             out.y -= cr.y;
         },
         .mirror => |m| out.x = m.w - out.x,
+        .turn => |t| {
+            const r = core.turn.rotatePoint(out.x, out.y, t.degrees, t.px, t.py);
+            out = .{ .x = r[0], .y = r[1] };
+        },
         .rotate => |r| {
             var w = r.w;
             var h = r.h;
@@ -117,6 +122,14 @@ pub fn mapPoint(steps: []const FrameStep, p: Point) Point {
     return out;
 }
 
+/// A tilt's pivot named in the snapshot frame (llm-contract §1), mapped through `steps` and unclamped;
+/// the `w`×`h` picture's centre when none is named.
+pub fn pivotOf(steps: []const FrameStep, at: ?[2]f64, w: f64, h: f64) [2]f64 {
+    const p = at orelse return .{ w / 2, h / 2 };
+    const m = mapPoint(steps, .{ .x = p[0], .y = p[1] });
+    return .{ m.x, m.y };
+}
+
 /// Clamp a point into a `w`×`h` image's bounds ([0,w]×[0,h] — the same clamp the
 /// browser's mapPointsHome uses).
 pub fn clampPoint(p: Point, w: usize, h: usize) Point {
@@ -126,11 +139,17 @@ pub fn clampPoint(p: Point, w: usize, h: usize) Point {
     };
 }
 
-/// Map + clamp a flat x,y pair slice in place (a LineDraw's points).
-pub fn remapPoints(pts: []f64, steps: []const FrameStep, w: usize, h: usize) void {
+/// Map + clamp in place as the editors land a layout drawn before a tilt: clamped into the picture
+/// before each turn step as well as after the last (a tilt keeps the `w`×`h` size).
+pub fn remapPointsLanded(pts: []f64, steps: []const FrameStep, w: usize, h: usize) void {
     var i: usize = 0;
     while (i + 1 < pts.len) : (i += 2) {
-        const p = clampPoint(mapPoint(steps, .{ .x = pts[i], .y = pts[i + 1] }), w, h);
+        var p: Point = .{ .x = pts[i], .y = pts[i + 1] };
+        for (steps, 0..) |s, k| {
+            if (s == .turn) p = clampPoint(p, w, h);
+            p = mapPoint(steps[k .. k + 1], p);
+        }
+        p = clampPoint(p, w, h);
         pts[i] = p.x;
         pts[i + 1] = p.y;
     }

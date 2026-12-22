@@ -1,5 +1,5 @@
 {
-  "_comment": "Shared request -> argv cases for the two adapters that build a CLI edit command line: mcp (mcp/src/args/argv.rs build_argv; walker mcp/tests/argv_fixtures_test.rs) and bot (bot/src/Stencil.TelegramBot.Infrastructure/Cli/CliArgvBuilder.cs; walker bot/tests/Stencil.TelegramBot.Tests/Cli/SharedArgvFixturesTests.cs). The flags are cli/CONTRACT.md section 1. 'request' is surface-neutral: input, blank {page, width, height, color}, frame, crop (the -c spec string), landscape, flip, rotate, layout (the resolved -l path), filter, pageFit, pageAnchor, output. 'argv' is the command line up to and including the positional output; each adapter's own switches outside the request are not in it (bot puts --confine-output right before the output, mcp's with_no_clobber puts --no-clobber there), and a walker drops exactly that token after checking its place. 'refused' replaces 'argv' on a request both refuse: a substring both refusals carry. Only requests both builders express and agree on are here; the corpus never changes to fit a surface.",
+  "_comment": "Shared request -> argv cases for the two adapters that build a CLI edit command line: mcp (mcp/src/args/argv.rs build_argv; walker mcp/tests/argv_fixtures_test.rs) and bot (bot/src/Stencil.TelegramBot.Infrastructure/Cli/CliArgvBuilder.cs; walker bot/tests/Stencil.TelegramBot.Tests/Cli/SharedArgvFixturesTests.cs). The flags are cli/CONTRACT.md section 1. 'request' is surface-neutral: input, blank {page, width, height, color}, frame, crop (the -c spec string), landscape, flip, rotate, tilt ({degrees} or {degrees, x, y}: --tilt, and --tilt-at x,y for a pivot), layout (the resolved -l path), filter, pageFit, pageAnchor, output. 'argv' is the command line up to and including the positional output; each adapter's own switches outside the request are not in it (bot puts --confine-output right before the output, mcp's with_no_clobber puts --no-clobber there), and a walker drops exactly that token after checking its place. 'refused' replaces 'argv' on a request both refuse: a substring both refusals carry. Only requests both builders express and agree on are here; the corpus never changes to fit a surface.",
   "cases": [
     {
       "name": "minimal input and output",
@@ -866,6 +866,88 @@
         "output": "o.png"
       },
       "refused": "middle"
+    },
+    {
+      "name": "tilt about the centre",
+      "request": {
+        "input": "a.png",
+        "tilt": {
+          "degrees": 7.5
+        },
+        "output": "out.png"
+      },
+      "argv": [
+        "-i",
+        "a.png",
+        "--tilt",
+        "7.5",
+        "out.png"
+      ]
+    },
+    {
+      "name": "tilt about a pivot with fractions",
+      "request": {
+        "input": "a.png",
+        "tilt": {
+          "degrees": -12.25,
+          "x": 120.5,
+          "y": 80
+        },
+        "output": "out.png"
+      },
+      "argv": [
+        "-i",
+        "a.png",
+        "--tilt",
+        "-12.25",
+        "--tilt-at",
+        "120.5,80",
+        "out.png"
+      ]
+    },
+    {
+      "name": "tilt after the rotate and before the layout and filter",
+      "request": {
+        "input": "photo.jpg",
+        "crop": "x1=10%",
+        "rotate": 1,
+        "tilt": {
+          "degrees": 30,
+          "x": 40,
+          "y": -6.5
+        },
+        "layout": "/tmp/layout.json",
+        "filter": "sepia",
+        "output": "out.png"
+      },
+      "argv": [
+        "-i",
+        "photo.jpg",
+        "-c",
+        "x1=10%",
+        "-r",
+        "1",
+        "--tilt",
+        "30",
+        "--tilt-at",
+        "40,-6.5",
+        "-l",
+        "/tmp/layout.json",
+        "--filter",
+        "sepia",
+        "out.png"
+      ]
+    },
+    {
+      "name": "tilt past a full turn refused",
+      "request": {
+        "input": "a.png",
+        "tilt": {
+          "degrees": 400
+        },
+        "output": "o.png"
+      },
+      "refused": "400"
     }
   ]
 }

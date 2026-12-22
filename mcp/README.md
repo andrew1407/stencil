@@ -143,7 +143,7 @@ STENCIL_CLI=/path/to/stencil claude mcp add stencil -- /path/to/stencil-mcp
 <!-- generated from toolDescriptions.json — rewrite with `MCP_UPDATE_PROSE=1 cargo test` -->
 | Tool | Purpose | Key parameters |
 |---|---|---|
-| `stencil_edit` | Run the full pipeline, write a file, deliver to surface(s), optionally fetch/publish on a collaboration server | `input` \| `blank`, `crop`, `rotate`, `layout`, `layout_frame`, `filter`, `page_fit`, `page_anchor`, `frame`, `output`, `overwrite`, `preview`, `surface`, `server`, `remote_update`, `remote`, `remote_name` |
+| `stencil_edit` | Run the full pipeline, write a file, deliver to surface(s), optionally fetch/publish on a collaboration server | `input` \| `blank`, `crop`, `rotate`, `tilt`, `tilt_at`, `layout`, `layout_frame`, `filter`, `page_fit`, `page_anchor`, `frame`, `output`, `overwrite`, `preview`, `surface`, `server`, `remote_update`, `remote`, `remote_name` |
 | `stencil_probe` | Read an image's pixel size, format, alpha and byte size, or a video's length | `input` |
 | `source_site` | Scrape a web page and download its matching media into a **directory** | `source_site`, `output`, `count`, `group`, `filter`, `format`, `min_width`/`max_width`/`min_height`/`max_height` |
 | `stencil_prompt` | Ask a configured LLM to plan edits from natural language and run them (see [LLM assistant](#llm-assistant-stencil_prompt)) | `prompt`, `input`, `output_dir`, `model` override, `preview` |
@@ -162,8 +162,8 @@ annotated read-only or destructive, and open-world where they reach the network.
 that sends a progress token receives a progress notification per written file, scrape step
 and LLM round; a cancelled call stops at once and takes its CLI run with it.
 
-`stencil_edit` maps directly onto the CLI (`source → crop → rotate → filter → layout →
-encode`):
+`stencil_edit` maps directly onto the CLI (`source → crop → rotate → tilt → filter → layout
+→ encode`):
 
 - **`input`** — a local path or `http(s)://` URL to an image or video. Mutually exclusive
   with **`blank`** (`{ page?, width?, height?, color? }`; `page` is an ISO format name,
@@ -174,10 +174,15 @@ encode`):
   derives a missing axis from the page proportion.
 - **`rotate`** — quarter-turns clockwise, `-3`…`3` (`1` = 90°, `-1` = −90°, `2` = 180°).
   A value in degrees is refused with the quarter-turn count it meant.
+- **`tilt`** — any angle in degrees, `-360`…`360` (fractions allowed, clockwise > 0), applied
+  after the rotation about the centre, or about **`tilt_at`** `{ x, y }` (pixels of the
+  picture after crop and rotate, or of the input under `layout_frame: "source"`). The size is
+  kept; the uncovered corners turn transparent.
 - **`layout`** — a path/URL string, an inline layout object (same schema the browser
   exports), or that object as a JSON string; coordinates are image pixels.
 - **`layout_frame`** — `"current"` (default: the image after crop and rotate) or `"source"`
-  (the input as loaded; the CLI re-maps the lines through the crop and rotation).
+  (the input as loaded; the CLI re-maps the lines and `tilt_at` through the crop and rotation,
+  and the lines through the tilt too).
 - **`filter`** — `bw`, `sepia`, `invert`, `contour`, or a CSS color / `#hex` (duotone
   tint); overrides a filter baked into the layout.
 - **`page_fit`** — how the image maps onto the page in cm: `crop` (default), `fitPortrait`,

@@ -6,6 +6,8 @@
 
 #include <QRegularExpression>
 
+#include <cmath>
+
 namespace stencil::gui {
 
   using support::ConsoleOutput;
@@ -30,6 +32,24 @@ namespace stencil::gui {
       }
       Q_UNUSED(ctx);
       done(lineOf(QStringLiteral("%1: %2").arg(what, get())));
+    }
+
+    // `/tilt <degrees> [x y]`: the reply names the degrees applied, short of the asked when the edge stopped it.
+    void tiltCommand(ConsoleContext& ctx, const QString& arg, support::ConsoleDone done) {
+      if (!needImage(ctx, done)) return;
+      static const QRegularExpression SPACE(QStringLiteral("\\s+"));
+      const QStringList words = arg.trimmed().split(SPACE, Qt::SkipEmptyParts);
+      bool okD = false, okX = true, okY = true;
+      const double deg = words.value(0).toDouble(&okD);
+      const QPointF at(words.value(1).toDouble(&okX), words.value(2).toDouble(&okY));
+      const bool hasPivot = words.size() == 3;
+      const bool isDegreesValid = okD && std::isfinite(deg) && std::abs(deg) <= 360;
+      const bool isPivotValid = !hasPivot || (okX && okY && std::isfinite(at.x()) && std::isfinite(at.y()));
+      if (!isDegreesValid || !isPivotValid || (words.size() != 1 && !hasPivot))
+        return done(ConsoleOutput::error(QStringLiteral("tilt takes degrees — e.g. '/tilt 7.5', '/tilt -30 120 80'")));
+      const double applied = ctx.host.tilt(deg, hasPivot ? std::optional<QPointF>(at) : std::nullopt);
+      if (std::abs(applied - deg) < 1e-6) return done(lineOf(QStringLiteral("tilted %1°").arg(deg)));
+      done(lineOf(QStringLiteral("tilted %1° (stopped at the edge)").arg(std::round(applied * 100.0) / 100.0)));
     }
 
     // What brings a picture in, and the transforms.
@@ -69,6 +89,7 @@ namespace stencil::gui {
         ctx.host.rotate(turns);
         done(lineOf(QStringLiteral("rotated %1°").arg(n * 90)));
       });
+      t.insert(QStringLiteral("tilt"), tiltCommand);
       t.insert(QStringLiteral("flip"), [](ConsoleContext& ctx, const QString&, support::ConsoleDone done) {
         if (!needImage(ctx, done)) return;
         ctx.host.flip();

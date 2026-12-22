@@ -8,6 +8,7 @@ const formula = @import("core/formula.zig");
 const crop = @import("core/crop.zig");
 const lines = @import("core/lines.zig");
 pub const pageFit = @import("core/pageFit.zig");
+pub const turn = @import("core/turn.zig");
 
 const c = @import("core/cApi.zig");
 
@@ -224,4 +225,5 @@ test {
     _ = crop;
     _ = lines;
     _ = pageFit;
+    _ = turn;
 }

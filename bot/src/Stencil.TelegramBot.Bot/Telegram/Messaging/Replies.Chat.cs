@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using Stencil.TelegramBot.Domain.Llm;
 
@@ -73,6 +74,14 @@ public static partial class Replies
     public static string FilterVariants() => BotStrings.Reply("filterVariants");
 
     public static string RotateVariants() => BotStrings.Reply("rotateVariants");
+
+    public static string TiltUsage() => BotStrings.Reply("tiltUsage");
+
+    public static string TiltNone() => BotStrings.Reply("tiltNone");
+
+    // The degrees the edge let the tilt turn, short of the ones asked.
+    public static string TiltStopped(double applied) =>
+        BotStrings.Reply("tiltStopped", applied.ToString("0.##", CultureInfo.InvariantCulture));
 
     public static string CropUsage() => BotStrings.Reply("cropUsage");
 

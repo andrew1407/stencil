@@ -156,6 +156,7 @@ Image commands:
 /frame [n] — grab frame n of the loaded video (needs ffmpeg)
 /crop <spec> [landscape] — crop, e.g. x1=10% x2=90% y1=10% y2=90%
 /rotate <n> — rotate n quarter-turns clockwise, e.g. /rotate -1
+/tilt <degrees> [x y] — tilt by any angle about the centre or pixel x,y, e.g. /tilt 7.5
 /flip — mirror the image left-right
 /filter <bw|sepia|invert|contour|none|color> — recolour / tint (a colour = duotone)
 /undo · /redo — step back / forward one edit   /reset — clear all edits
@@ -376,6 +377,13 @@ Live sync OFF. Use /save to push changes manually.
 
 == ThisImage()
 this image
+
+== TiltNone()
+nothing tilted: a line already sits at the edge, or the turn would leave the picture only shifted
+
+== TiltUsage()
+tilt takes degrees — e.g. '/tilt 7.5', '/tilt -30 120 80'
+/tilt <degrees> [x y] — turn the picture by any angle (clockwise > 0, up to ±360) about its centre, or about pixel x,y; the drawn lines turn along
 
 == TintHelp()
 Tint with a custom colour: /filter <colour>, e.g. /filter #ff5623 or /filter teal. (B&W, Sepia, Invert and Contour have their own buttons; None clears it.)

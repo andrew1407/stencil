@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using Stencil.TelegramBot.Domain.Editing;
 using Stencil.TelegramBot.Domain.Layout;
@@ -77,6 +78,10 @@ public static partial class Replies
         if (edits.Rotate != 0)
         {
             parts.Add($"rotate {edits.Rotate * 90}°");
+        }
+        if (edits.Turn is ImageTurn turn)
+        {
+            parts.Add($"tilt {turn.Degrees.ToString("0.##", CultureInfo.InvariantCulture)}°");
         }
         if (edits.Filter is not null)
         {

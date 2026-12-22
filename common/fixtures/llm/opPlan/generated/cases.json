@@ -392,6 +392,253 @@
    "reason": "\"times\" must be an integer"
   },
   {
+   "name": "gen-tilt-minimal",
+   "generated": true,
+   "profiles": [
+    "editor",
+    "console",
+    "bot",
+    "mcp"
+   ],
+   "input": {
+    "version": 1,
+    "reply": "ok",
+    "actions": [
+     {
+      "op": "tilt",
+      "degrees": -360
+     }
+    ]
+   },
+   "expect": "valid",
+   "reason": "the smallest action the registry admits"
+  },
+  {
+   "name": "gen-tilt-unknown-field",
+   "generated": true,
+   "profiles": [
+    "editor",
+    "console",
+    "bot",
+    "mcp"
+   ],
+   "input": {
+    "version": 1,
+    "reply": "ok",
+    "actions": [
+     {
+      "op": "tilt",
+      "degrees": -360,
+      "zzzCanary": 1
+     }
+    ]
+   },
+   "expect": "invalid",
+   "reason": "an undeclared field on a known op fails the plan (§1)"
+  },
+  {
+   "name": "gen-tilt-together-x-alone",
+   "generated": true,
+   "profiles": [
+    "editor",
+    "console",
+    "bot",
+    "mcp"
+   ],
+   "input": {
+    "version": 1,
+    "reply": "ok",
+    "actions": [
+     {
+      "op": "tilt",
+      "degrees": -360,
+      "x": 1
+     }
+    ]
+   },
+   "expect": "invalid",
+   "reason": "x and y ride together"
+  },
+  {
+   "name": "gen-tilt-degrees-missing",
+   "generated": true,
+   "profiles": [
+    "editor",
+    "console",
+    "bot",
+    "mcp"
+   ],
+   "input": {
+    "version": 1,
+    "reply": "ok",
+    "actions": [
+     {
+      "op": "tilt"
+     }
+    ]
+   },
+   "expect": "invalid",
+   "reason": "\"degrees\" is required"
+  },
+  {
+   "name": "gen-tilt-degrees-wrong-type",
+   "generated": true,
+   "profiles": [
+    "editor",
+    "console",
+    "bot",
+    "mcp"
+   ],
+   "input": {
+    "version": 1,
+    "reply": "ok",
+    "actions": [
+     {
+      "op": "tilt",
+      "degrees": {}
+     }
+    ]
+   },
+   "expect": "invalid",
+   "reason": "\"degrees\" must be a number"
+  },
+  {
+   "name": "gen-tilt-degrees-min-ok",
+   "generated": true,
+   "profiles": [
+    "editor",
+    "console",
+    "bot",
+    "mcp"
+   ],
+   "input": {
+    "version": 1,
+    "reply": "ok",
+    "actions": [
+     {
+      "op": "tilt",
+      "degrees": -360
+     }
+    ]
+   },
+   "expect": "valid",
+   "reason": "\"degrees\" at its lower bound -360"
+  },
+  {
+   "name": "gen-tilt-degrees-below-min",
+   "generated": true,
+   "profiles": [
+    "editor",
+    "console",
+    "bot",
+    "mcp"
+   ],
+   "input": {
+    "version": 1,
+    "reply": "ok",
+    "actions": [
+     {
+      "op": "tilt",
+      "degrees": -361
+     }
+    ]
+   },
+   "expect": "invalid",
+   "reason": "\"degrees\" must be a number >= -360"
+  },
+  {
+   "name": "gen-tilt-degrees-max-ok",
+   "generated": true,
+   "profiles": [
+    "editor",
+    "console",
+    "bot",
+    "mcp"
+   ],
+   "input": {
+    "version": 1,
+    "reply": "ok",
+    "actions": [
+     {
+      "op": "tilt",
+      "degrees": 360
+     }
+    ]
+   },
+   "expect": "valid",
+   "reason": "\"degrees\" at its upper bound 360"
+  },
+  {
+   "name": "gen-tilt-degrees-above-max",
+   "generated": true,
+   "profiles": [
+    "editor",
+    "console",
+    "bot",
+    "mcp"
+   ],
+   "input": {
+    "version": 1,
+    "reply": "ok",
+    "actions": [
+     {
+      "op": "tilt",
+      "degrees": 361
+     }
+    ]
+   },
+   "expect": "invalid",
+   "reason": "\"degrees\" must be a number <= 360"
+  },
+  {
+   "name": "gen-tilt-x-wrong-type",
+   "generated": true,
+   "profiles": [
+    "editor",
+    "console",
+    "bot",
+    "mcp"
+   ],
+   "input": {
+    "version": 1,
+    "reply": "ok",
+    "actions": [
+     {
+      "op": "tilt",
+      "degrees": -360,
+      "x": {},
+      "y": 1
+     }
+    ]
+   },
+   "expect": "invalid",
+   "reason": "\"x\" must be a number"
+  },
+  {
+   "name": "gen-tilt-y-wrong-type",
+   "generated": true,
+   "profiles": [
+    "editor",
+    "console",
+    "bot",
+    "mcp"
+   ],
+   "input": {
+    "version": 1,
+    "reply": "ok",
+    "actions": [
+     {
+      "op": "tilt",
+      "degrees": -360,
+      "x": 1,
+      "y": {}
+     }
+    ]
+   },
+   "expect": "invalid",
+   "reason": "\"y\" must be a number"
+  },
+  {
    "name": "gen-filter-minimal",
    "generated": true,
    "profiles": [

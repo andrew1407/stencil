@@ -8,3 +8,4 @@ export type PageOpName =
   'rotatePoints' | 'flipPoints' | 'boundingBoxCenter';
 
 export declare const buildPageOps: (core: unknown, m: CoreMarshal) => Pick<CoreOps, PageOpName>;
+export declare const buildRotationClampOps: (core: unknown, m: CoreMarshal) => Pick<CoreOps, 'clampRotation'>;

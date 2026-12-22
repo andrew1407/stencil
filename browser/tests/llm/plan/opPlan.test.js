@@ -15,7 +15,7 @@ const flat = (s) => String(s || '').replace(/\s+/g, ' ');
 test('§13: the registered op names are exactly the contract browser surface set, in prompt order', () => {
   assert.deepStrictEqual(Object.keys(OPS), [
     // §2 core ops + §2.1 multi-image, in "Available ops" bullet order
-    'crop', 'rotate', 'filter', 'layout', 'formula', 'page', 'pageFit', 'blank',
+    'crop', 'rotate', 'tilt', 'filter', 'layout', 'formula', 'page', 'pageFit', 'blank',
     'undo', 'redo', 'frame', 'image', 'save',
     // §10 editor-settings profile, in settings-block bullet order
     'theme', 'accent', 'lineStyle', 'units', 'view', 'clear', 'openUrl',
@@ -45,6 +45,7 @@ test('§13: every bullet keeps its key semantic phrase', () => {
   const phrases = {
     crop: 'NEVER derive ratio tokens yourself',
     rotate: 'quarter turns only',
+    tilt: 'Quarter turns are the rotate op',
     filter: '"custom" is a duotone tint and requires "tint"',
     layout: 'An empty "lines" array REMOVES every drawn line',
     formula: '{"op":"formula","enabled":false} switches formulas OFF entirely',

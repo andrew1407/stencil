@@ -48,6 +48,7 @@ internal sealed class VariantRenderer
     {
         CropAction crop => foldCrop(edits, crop, session, mapper),
         RotateAction rotate => foldRotate(edits, rotate, mapper),
+        TiltAction tilt => foldTilt(edits, tilt, session, mapper),
         FilterAction filter => edits with { Filter = ActionValues.FilterValue(filter) },
         LayoutAction layout => edits with { Layout = ActionValues.BuildLayout(new LayoutAction(mapper.MapLines(layout.Lines)), session) },
         FormulaAction formula => foldFormula(edits, formula),
@@ -83,7 +84,16 @@ internal sealed class VariantRenderer
     private static EditState foldRotate(EditState edits, RotateAction rotate, PlanFrameMapper mapper)
     {
         mapper.RecordRotate(ActionValues.Turns(rotate));
-        return edits with { Rotate = ((edits.Rotate + ActionValues.Turns(rotate)) % 4 + 4) % 4 };
+        return EditingService.Turned(edits, ActionValues.Turns(rotate));
+    }
+
+    private static EditState foldTilt(EditState edits, TiltAction tilt, UserSession session, PlanFrameMapper mapper)
+    {
+        var (w, h) = edits.ViewSize(session.OriginalWidth, session.OriginalHeight);
+        LayoutPoint? at = EditActions.PivotOf(tilt, mapper);
+        var (tilted, applied) = edits.WithTilt(tilt.Degrees, at?.X, at?.Y, session.OriginalWidth, session.OriginalHeight);
+        mapper.RecordTilt(applied, at?.X ?? w / 2.0, at?.Y ?? h / 2.0);
+        return tilted;
     }
 
     private static string sanitizeLabel(string label, int number)

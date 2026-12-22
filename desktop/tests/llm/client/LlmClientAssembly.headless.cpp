@@ -14,6 +14,10 @@ static const char LEGACY_CORE_OPS_BLOCK[] =
   so NEVER derive ratio tokens yourself; combine it with edge tokens when a specific
   region should be kept.
 - {"op":"rotate","dir":"left"|"right","times":1..3} — quarter turns only.
+- {"op":"tilt","degrees":7.5} or {"op":"tilt","degrees":-30,"x":120,"y":80} — tilt the
+  picture by any angle (clockwise > 0) about its centre, or about the picture pixel x,y; it keeps
+  its size, the uncovered corners go transparent, and drawn lines turn along, stopping where one
+  would leave the picture. Quarter turns are the rotate op.
 - {"op":"filter","mode":"none"|"bw"|"sepia"|"invert"|"contour"|"custom","tint":"#rrggbb"}
   — "custom" is a duotone tint and requires "tint"; "contour" is edge detection.
 - {"op":"layout","lines":[{"points":[{"x":0,"y":0},...],"color":"#FFFF00","thickness":2,

@@ -39,6 +39,13 @@ pub fn action_json(a: &Action) -> Value {
             o.insert("dir".into(), if *dir == Dir::Left { "left" } else { "right" }.into());
             o.insert("times".into(), (*times).into());
         }
+        Action::Tilt { degrees, at } => {
+            o.insert("degrees".into(), json!(degrees));
+            if let Some((x, y)) = at {
+                o.insert("x".into(), json!(x));
+                o.insert("y".into(), json!(y));
+            }
+        }
         Action::Filter { mode, tint } => {
             o.insert("mode".into(), format!("{mode:?}").to_lowercase().into());
             some(&mut o, "tint", tint);

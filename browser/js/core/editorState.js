@@ -15,6 +15,8 @@ export const createEditorState = () => ({
   rotationQuarters: 0,
 // The original is mirrored left-right BEFORE the turn: the shown picture is turn(mirror(original)).
   mirrored: false,
+// The image turn over the cropped picture (core/image/turn.js), null when unturned.
+  imageTurn: null,
 // `imageSource` = the image/video's own URL, `imageResource` = the web page it came from.
 // Persisted in the layout and mirrored into project meta.
   imageSource: null,

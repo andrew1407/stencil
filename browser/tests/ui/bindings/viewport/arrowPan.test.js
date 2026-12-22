@@ -1,6 +1,6 @@
 // The arrow keys over the canvas (js/ui/bindings/viewport/arrowPan.js): with nothing selected a held arrow pans the
 // viewport every frame (Shift faster, opposing arrows cancel) until let go or the window loses focus; with a line
-// selected an arrow nudges it 1 px (Shift 10) and Alt+R+←/→ turns it 3°. A comparison view nudges nothing, a field
+// selected an arrow nudges it 1 px (Shift 10), Alt+R+←/→ turns it 3° and Alt+T+←/→ 3° about the cursor. A comparison view nudges nothing, a field
 // keeps its arrows, and the other Alt/Ctrl/Meta chords pass by. A scroll of the viewport asks for a save.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -16,6 +16,7 @@ const vp = doc.getElementById('canvas-viewport');
 const app = {
   lines: [{ points: [{ x: 0, y: 0 }, { x: 100, y: 0 }] }], selectedLines: [], selectedLineIdx: -1, coordLineIdx: -1, focusedPtIdx: -1,
   isReadOnly: false, compareReadOnly: () => app.isReadOnly, renderer: { requestRedraw() {} }, coordTable: { update() {} },
+  canvas: { width: 200, height: 52, style: {}, getBoundingClientRect: () => ({ left: 0, top: 0, width: 200, height: 52 }) },
   saveHistory() {}, saves: 0, storage: { saveSoon: () => { app.saves += 1; } },
 };
 wireArrowPan(app);
@@ -30,6 +31,7 @@ const runFrames = (n) => { for (let i = 0; i < n && frames.length; i++) frames.s
 const at = () => [vp.scrollLeft, vp.scrollTop];
 const reset = () => {
   for (const k of ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Shift', 'r']) key('keyup', k);
+  key('keyup', '†', { code: 'KeyT' });
   runFrames(5);
   Object.assign(vp, { scrollLeft: 0, scrollTop: 0 });
   Object.assign(app, { selectedLines: [], selectedLineIdx: -1, isReadOnly: false });
@@ -95,6 +97,21 @@ test('Alt+R+→ turns the selected line 3° clockwise about its middle; R let go
   assert.equal(JSON.stringify(app.lines[0].points), before);
 });
 
+test('Alt+T+→ turns the selection about the cursor and stops where a point meets the image edge', () => {
+  reset();
+  Object.assign(app, { selectedLineIdx: 0, lastMouseClientX: 50, lastMouseClientY: 50 });
+  app.lines[0].points = [{ x: 50, y: 50 }, { x: 90, y: 50 }];
+  assert.equal(key('keydown', '†', { code: 'KeyT', altKey: true }).prevented, true, 'Option+T types nothing');
+  assert.equal(key('keydown', 'ArrowRight', { altKey: true }).prevented, true);
+  const [a, b] = app.lines[0].points;
+  assert.deepEqual(a, { x: 50, y: 50 }, 'the point under the cursor stays put');
+  assert.ok(Math.abs(b.y - 52) < 1e-6, `stopped at the bottom edge, y ${b.y}`);
+  key('keydown', 'ArrowLeft', { altKey: true });
+  const turned = Math.atan2(app.lines[0].points[1].y - 50, app.lines[0].points[1].x - 50);
+  assert.ok(Math.abs(turned - (Math.asin(0.05) - Math.PI / 60)) < 1e-6, 'back the other way, a whole 3°');
+  delete app.lastMouseClientX;
+});
+
 test('a comparison view nudges and turns nothing: the arrows pan instead', () => {
   reset();
   Object.assign(app, { selectedLineIdx: 0, isReadOnly: true });
@@ -110,4 +127,19 @@ test('each scroll of the viewport asks the store for a save', () => {
   vp.dispatch('scroll', {});
   vp.dispatch('scroll', {});
   assert.equal(app.saves, 2);
+});
+
+test('Alt+T+←/→ with nothing selected tilts the picture 3° about the cursor; Alt+R alone does nothing', () => {
+  reset();
+  const tilts = [];
+  Object.assign(app, { image: {}, lastMouseClientX: 40, lastMouseClientY: 20,
+    imageModel: { turnImage: (deg, at, opts) => tilts.push([deg, at, opts]) } });
+  key('keydown', 'r');
+  assert.equal(key('keydown', 'ArrowLeft', { altKey: true }).prevented, false, 'Alt+R turns lines only');
+  key('keyup', 'r');
+  key('keydown', '†', { code: 'KeyT', altKey: true });
+  key('keydown', 'ArrowLeft', { altKey: true });
+  assert.deepEqual(tilts, [[-3, { x: 40, y: 20 }, { burst: true }]]);
+  delete app.image;
+  delete app.imageModel;
 });

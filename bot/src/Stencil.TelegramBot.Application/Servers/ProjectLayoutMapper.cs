@@ -33,6 +33,7 @@ public static class ProjectLayoutMapper
             Filter = readFilter(layout),
             Rotate = rotate,
             Flip = flip,
+            Turn = readTurn(layout),
             CropSpec = readCrop(layout, rotate, flip, originalWidth, originalHeight),
             PageFit = PageFits.TryMode(readString(layout, "pageFit"), out string fit) && fit != PageFits.DefaultMode ? fit : null,
             PageAnchor = PageFits.TryAnchor(readString(layout, "pageAnchor"), out string anchor)
@@ -102,6 +103,19 @@ public static class ProjectLayoutMapper
         }
         int quarters = (int)Math.Round(q.GetDouble());
         return (((quarters % 4) + 4) % 4);
+    }
+
+    // Only an object of three finite numbers is a turn; anything else, or an identity, is none.
+    private static ImageTurn? readTurn(JsonElement layout)
+    {
+        if (!layout.TryGetProperty("imageTurn", out var t) || t.ValueKind != JsonValueKind.Object
+            || readDouble(t, "degrees") is not double degrees || readDouble(t, "dx") is not double dx
+            || readDouble(t, "dy") is not double dy)
+        {
+            return null;
+        }
+        ImageTurn turn = new(ImageTurn.NormalizeDegrees(degrees), dx, dy);
+        return turn.IsTurned ? turn : null;
     }
 
     // cropRect is in rotated-image space ({x,y,w,h}, or the legacy {width,height} older projects carry); null = no

@@ -24,6 +24,7 @@ namespace stencil::core {
       f.crop = m.crop;
       f.quarters = m.quarters;
       f.mirrored = m.mirrored;
+      f.turn = m.turn;
       f.filter = m.filter;
       f.filterColor = m.filterColor;
       f.pageFit = m.pageFit;

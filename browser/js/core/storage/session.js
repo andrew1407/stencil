@@ -4,6 +4,7 @@ import { ProjectsStore, addPeriod, DEFAULT_PERIOD } from '../project/store/proje
 import { getProjectsBackend } from '../project/store/projectsBackend.js';
 import { markProjectOpened } from '../project/meta/projectOpened.js';
 import { core } from '../abi/stencilCore.js';
+import { flushCommits } from '../app/pendingCommit.js';
 
 export { markProjectOpened };
 
@@ -42,6 +43,7 @@ export const autoRefreshOnOpen = (storage, id) => {
 
 // A temp editor received its first image → a real project. The caller then calls save().
 export const promoteTemporary = (storage) => {
+  flushCommits(storage.app);
   storage.activeId = storage.store.createId();
   storage.temporary = false;
   storage.app.activeProjectId = storage.activeId;

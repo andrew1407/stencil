@@ -1,13 +1,14 @@
 using Stencil.TelegramBot.Application.Editing;
 using Stencil.TelegramBot.Domain.Abstractions;
 using Stencil.TelegramBot.Domain.Editing;
+using Stencil.TelegramBot.Domain.Layout;
 using Stencil.TelegramBot.Domain.Llm;
 using Stencil.TelegramBot.Domain.Sessions;
 using Stencil.TelegramBot.Application.Llm.Plan;
 
 namespace Stencil.TelegramBot.Application.Llm.Prompt;
 
-// The §2 pixel ops: crop, rotate, filter, layout, page, page fit, blank, frame, reset and formula.
+// The §2 pixel ops: crop, rotate, tilt, filter, layout, page, page fit, blank, frame, reset and formula.
 internal sealed class EditActions
 {
     private readonly EditingService _editing;
@@ -32,6 +33,18 @@ internal sealed class EditActions
         ctx.Mapper.RecordRotate(ActionValues.Turns(rotate));
         await _editing.RotateAsync(ctx.UserId, ActionValues.Turns(rotate), ct);
     }
+
+    // Later plan coordinates turn with the picture: about the same pivot, by the degrees applied.
+    internal async Task ApplyTiltAsync(ActionContext ctx, TiltAction tilt, CancellationToken ct)
+    {
+        LayoutPoint? at = PivotOf(tilt, ctx.Mapper);
+        TiltOutcome outcome = await _editing.TiltAsync(ctx.UserId, tilt.Degrees, at?.X, at?.Y, ct);
+        ctx.Mapper.RecordTilt(outcome.Applied, outcome.Px, outcome.Py);
+    }
+
+    // §1: a named pivot is in the frame the model saw, mapped through the plan so far.
+    internal static LayoutPoint? PivotOf(TiltAction tilt, PlanFrameMapper mapper) =>
+        tilt.X is double x && tilt.Y is double y ? mapper.MapUnclamped(new LayoutPoint(x, y)) : null;
 
     internal Task ApplyFilterAsync(ActionContext ctx, FilterAction filter, CancellationToken ct) =>
         _editing.SetFilterAsync(ctx.UserId, ActionValues.FilterValue(filter), ct);

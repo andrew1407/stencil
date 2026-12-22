@@ -1,8 +1,8 @@
 import { perFrame } from '../../utils.js';
-import { bboxCenterOf, rotatePointsAbout, flipPointsAbout } from '../line/transforms.js';
-import constants from '../../../../common/config/constants.json' with { type: 'json' };
+import { bboxCenterOf, rotatePointsAbout, flipPointsAbout, clampRotationAngle } from '../line/transforms.js';
 import { selectedIndices } from '../line/selection.js';
 import { viewerRefuses } from '../app/viewerLock.js';
+import { commitLater } from '../app/pendingCommit.js';
 
 // Rotate / flip / quarter-turn / nudge over the selection: which pivot, which lines, and
 // the one debounced history save a burst collapses into (the point maths is transforms.js).
@@ -20,10 +20,7 @@ const refreshShown = (app, li) => {
 };
 
 // A burst of key-repeats or wheel steps collapses into a single undo step / persist.
-const scheduleTransformSave = (app) => {
-  clearTimeout(app.rotateSaveTimer);
-  app.rotateSaveTimer = setTimeout(() => { app.saveHistory(); app.storage.saveSoon(); }, constants.DEBOUNCE.editCommitMs);
-};
+const scheduleTransformSave = (app) => commitLater(app, 'transform', () => { app.saveHistory(); app.storage.saveSoon(); });
 
 // Apply `op(points, cx, cy)` about the selection's bounding-box centre (≥2 selected →
 // combined centre). No-op when empty or a single line has fewer than 2 points.
@@ -66,6 +63,20 @@ export const rotateSelectedLine = (app, angle) => {
   }
   rotatePointsAbout(line.points, cx, cy, angle);
   refreshShown(app, app.selectedLineIdx);
+  scheduleTransformSave(app);
+};
+
+// The selection turned about an image-px pivot (the cursor), stopped where a point meets the image edge.
+export const rotateSelectionAbout = (app, cx, cy, angle) => {
+  if (viewerRefuses(app)) return;
+  const sel = selectedIndices(app);
+  const lines = sel.map((i) => app.lines[i]).filter((l) => l && l.points.length);
+  if (!lines.length) return;
+  const allowed = clampRotationAngle(lines.flatMap((l) => l.points), cx, cy, angle,
+    app.canvas?.width || 0, app.canvas?.height || 0);
+  if (!allowed) return;
+  for (const l of lines) rotatePointsAbout(l.points, cx, cy, allowed);
+  refreshShown(app, sel.length >= 2 ? -1 : sel[0]);
   scheduleTransformSave(app);
 };
 

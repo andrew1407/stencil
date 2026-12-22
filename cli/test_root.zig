@@ -13,6 +13,7 @@ test {
     _ = @import("tests/pipeline/thumbnail_test.zig");
     _ = @import("tests/pipeline/pipeline_run_test.zig");
     _ = @import("tests/pipeline/remote_update_test.zig");
+    _ = @import("tests/pipeline/tilt_run_test.zig");
     _ = @import("tests/inspect/merge_lines_test.zig");
     _ = @import("tests/net/net_guard_test.zig");
     _ = @import("tests/net/hosts_fixtures_test.zig");
@@ -51,6 +52,8 @@ test {
         _ = @import("tests/console/pair_chat_pictures_test.zig");
     }
     _ = @import("tests/console/server_crop_test.zig");
+    _ = @import("tests/console/layout_json_test.zig");
+    _ = @import("tests/console/tilt_test.zig");
     _ = @import("tests/imageHeader/sniff_fixtures_test.zig");
     _ = @import("tests/scrape/one_test.zig");
     if (builtin.os.tag != .windows) {
@@ -94,9 +97,13 @@ test {
     _ = @import("tests/scrape/scrape_fixtures_test.zig");
     _ = @import("tests/pipeline/outcome_fixtures_test.zig");
     _ = @import("tests/script/emit_test.zig");
+    _ = @import("tests/script/emit_facades_test.zig");
     _ = @import("tests/core_test.zig");
+    _ = @import("tests/turn_fixtures_test.zig");
+    _ = @import("tests/script/tilt_test.zig");
     _ = @import("tests/console/ui_test.zig");
     _ = @import("tests/media/image_test.zig");
+    _ = @import("tests/media/image_rows_test.zig");
     _ = @import("tests/media/decode_guard_test.zig");
     _ = @import("tests/media/gif_video_test.zig");
     _ = @import("tests/scrape/filter_test.zig");

@@ -63,7 +63,7 @@ Open an image, **Start** drawing (`Alt+A`, or press `~` twice; the same key stop
 polyline points, right-click (or `Shift+F10`) for the canvas context menu. The status bar shows
 the cursor's pixel and page (cm) coordinates. Hold-to-draw, rectangles, per-line style,
 filters (none / B&W / sepia / invert / contour / tint — `Alt+B` cycles them), crop, flip, rotate,
-zoom, undo/redo and the ISO A/B/C page formats (searchable toolbar selector, plus a custom
+tilt (`Ctrl+Alt`+wheel or `Alt+T`+←/→ with no line selected turns the picture about the cursor), zoom, undo/redo and the ISO A/B/C page formats (searchable toolbar selector, plus a custom
 size) work as in the browser app, with the same keyboard shortcuts.
 
 - **Light / dark theme** — `Ctrl+D` or Settings; a per-project accent colour can be set from

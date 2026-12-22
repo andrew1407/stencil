@@ -166,3 +166,5 @@ int STENCIL_ABI(logoBanner, logoBanner)(const char* mark, int compact, int boxed
   if (out && cap >= needed) std::memcpy(out, text.c_str(), static_cast<std::size_t>(needed));
   return needed;
 }
+
+#include "turnShared.inc"

@@ -45,6 +45,23 @@ pub fn recropped(a: std.mem.Allocator, set: Lines, old: core.Rect, new: core.Rec
     return out;
 }
 
+/// `set` after a tilt of a `w`×`h` picture about (px, py), the angle stopped as core's turnEdit
+/// stops it, which the executor's own tilt repeats.
+pub fn tilted(a: std.mem.Allocator, set: Lines, degrees: f64, px: f64, py: f64, w: f64, h: f64) !Lines {
+    var flat: std.ArrayList(f64) = .empty;
+    for (set) |line| try flat.appendSlice(a, line.points);
+    var t = core.turn.Turn{};
+    _ = core.turn.edit(flat.items, &t, degrees, px, py, w, h);
+    const out = try a.alloc(core.LineDraw, set.len);
+    var at: usize = 0;
+    for (set, out) |line, *moved| {
+        moved.* = line;
+        moved.points = flat.items[at .. at + line.points.len];
+        at += line.points.len;
+    }
+    return out;
+}
+
 /// A layout document's lines, or why they did not load: read, or fetched through the guard
 /// `--script` fetches it with (`strict` refusing loopback too), then parsed as `--script` does.
 pub const Doc = union(enum) { lines: Lines, failed: []const u8 };
@@ -72,4 +89,7 @@ test "a crop scales the lines by the width ratio, and a landscape/portrait flip 
     try testing.expectEqual(@as(f64, 2), pts[0]); // the set it was given is left alone
     const flipped = try recropped(arena.allocator(), &set, .{ .x = 0, .y = 0, .w = 16, .h = 12 }, .{ .x = 0, .y = 0, .w = 6, .h = 12 });
     try testing.expectEqual(@as(usize, 0), flipped.len);
+    const turned = try tilted(arena.allocator(), &set, 90, 2, 4, 16, 12);
+    try testing.expectApproxEqAbs(@as(f64, 0), turned[0].points[2], 1e-9); // (8,6) about (2,4) by 90°
+    try testing.expectApproxEqAbs(@as(f64, 10), turned[0].points[3], 1e-9);
 }

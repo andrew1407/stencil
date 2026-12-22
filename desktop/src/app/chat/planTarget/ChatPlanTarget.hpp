@@ -92,6 +92,8 @@ namespace stencil::gui {
     core::PageSize pageCm() const override;
     bool applyCropRect(const core::CropRect& rect) override;
     void rotateQuarter(bool clockwise) override;
+    double tiltImage(double degrees, double px, double py) override;
+    void setImageTurn(const core::Turn& turn) override;
     void setImageFilter(const QString& mode, const QString& tintHex) override;
     void setLayoutLines(const core::Lines& lines) override;
     void commitLayoutLines(const core::Lines& lines) override;

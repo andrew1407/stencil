@@ -54,6 +54,10 @@ pub fn fill(a: std.mem.Allocator, name: []const u8, n: ObjectMap) error{OutOfMem
             .dir = std.meta.stringToEnum(Dir, strOpt(n, "dir").?).?,
             .times = @intFromFloat(numOpt(n, "times").?),
         } },
+        .tilt => {
+            const at: ?[2]f64 = if (numOpt(n, "x")) |x| (if (numOpt(n, "y")) |y| .{ x, y } else null) else null;
+            return .{ .tilt = .{ .degrees = numOpt(n, "degrees").?, .at = at } };
+        },
         .filter => return .{ .filter = .{
             .mode = std.meta.stringToEnum(FilterMode, strOpt(n, "mode").?).?,
             .tint = strOpt(n, "tint") orelse "",

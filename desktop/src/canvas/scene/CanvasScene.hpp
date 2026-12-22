@@ -8,6 +8,7 @@
 #include <QColor>
 #include <QImage>
 #include <memory>
+#include <optional>
 
 class QPainter;
 class QPolygonF;
@@ -38,10 +39,11 @@ namespace stencil::gui {
     // The original with the mirror and rotation baked in — the pixel space cropRect lives in.
     QImage effectiveOriginalImage() const;
     core::CropRect getCropRect() const { return cropRect; }
-    // Quarter-turns (0..3, clockwise) applied to the original before the crop.
+    // The shown picture is tilt(crop(quarters(mirror(original)))): quarter turns 0..3 clockwise, the
+    // mirror left-right, the image turn last at the crop's size (what it uncovers transparent).
     int getRotationQuarters() const { return rotationQuarters; }
-    // The original mirrored left-right BEFORE the turn: the shown picture is turn(mirror(original)).
     bool getMirrored() const { return mirrored; }
+    const core::Turn& getImageTurn() const { return turn; }
     // Natural page size in cm (NOT orientation-swapped) and the page fit: the two shape the default crop.
     void setPageCm(double widthCm, double heightCm);
     void setPageFit(const QString& fit) { pageFit = fit; }
@@ -61,24 +63,26 @@ namespace stencil::gui {
     // The step on screen: the lines, the crop and turn they sit on, and the filter over them.
     core::EditorMemento memento() const;
 
-    // The document's own edits; CanvasWidget's same-named ones add the view and the signals.
-    // Rotation is applied FIRST, then the crop (rotated-original space); a zero-width crop default-crops.
+    // The document's own edits (CanvasWidget's add the view and the signals). The quarter turns apply
+    // before the crop (rotated-original space), the turn after; a zero-width crop default-crops.
     void loadFromImage(const QImage& img, const core::CropRect& cropRect, int rotationQuarters,
-                       bool mirrored = false);
+                       bool mirrored = false, const core::Turn& turn = {});
     // Pixels are adopted only under a path and never decoded here: `decoded` is read off the GUI thread.
     void restore(const QString& path, const core::Lines& lines, const core::CropRect& cropRect,
-                 int rotationQuarters, const QImage& decoded, bool mirrored = false);
+                 int rotationQuarters, const QImage& decoded, bool mirrored = false, const core::Turn& turn = {});
     void rotateImage(bool clockwise);
     // A left-right flip of the shown picture; the crop window and the lines follow — one undo step.
     void flipImage();
-    // `recalc`: lines are cleared on an orientation flip, else rescaled.
-    void applyCrop(const core::CropRect& rect, bool recalc);
+    // `degrees` clockwise about `at` (shown px; the centre when absent), the lines along, stopped where one
+    // would leave the picture; the degrees applied. `step` false leaves the undo step to the caller.
+    double tiltImage(double degrees, std::optional<core::Point> at = std::nullopt, bool step = true);
+    void applyCrop(const core::CropRect& rect, bool recalc);   // recalc: lines cleared on an orientation flip, else rescaled
     void setLines(const core::Lines& lines);     // replace all, reset the history
     void commitLines(const core::Lines& lines);  // replace all, push ONE undo step
-    // Lines, crop and turn as ONE undo step, the picture rebuilt from the original as a restored
-    // step's is; true when the crop or turn moved.
-    // `mirrored` -1 keeps the mirror on screen, else 0/1 sets it.
-    bool commitLayout(const core::Lines& lines, const core::CropRect& crop, int quarters, int mirrored = -1);
+    // Lines, crop and turns as ONE undo step, rebuilt from the original as a restored step's is; true when
+    // the view moved. `mirrored` -1 and a null `turn` keep the ones on screen.
+    bool commitLayout(const core::Lines& lines, const core::CropRect& crop, int quarters, int mirrored = -1,
+                      const core::Turn* turn = nullptr);
     bool undo();
     bool redo();
 
@@ -96,8 +100,7 @@ namespace stencil::gui {
 
     // image filters (port of browser/js/core/draw/renderer.js)
     void setImageFilter(const QString& mode, const QColor& tint);
-    // A committed pick: ONE undo step when mode or tint differ from the step on screen's; none
-    // without a picture.
+    // A committed pick: ONE undo step when mode or tint differ from the step on screen's; none without a picture.
     bool commitFilter(const QString& mode, const QColor& tint);
     const QString& getImageFilter() const { return imageFilter; }
     const QColor& getFilterColor() const { return filterColor; }
@@ -118,8 +121,7 @@ namespace stencil::gui {
     bool isViewOnly() const { return viewOnly; }
     // True where the EDITED image shows — the only place the layout is drawn; gates the hover tip.
     bool compareShowsEdited(double imageX, double imageY) const;
-    // The logo drag's clean view, a view flag: the live paint shows the bare picture and every
-    // setting stays; renderToImage and renderCopy never read it.
+    // The logo drag's clean view: the live paint shows the bare picture; renderToImage and renderCopy never read it.
     void setCleanPreview(bool on);
     bool getCleanPreview() const { return cleanPreview; }
 
@@ -127,8 +129,7 @@ namespace stencil::gui {
     // rotation only, "tint" filter only, "split" the composite (`withDivider` bakes the bar in).
     QImage renderToImage(const QString& variant, bool withDivider = false) const;
     QImage renderToImage(bool withOverlay) const;
-    // What renderToImage reads, copied to render on another thread: the picture and its filter, the
-    // lines and their look, and the palette resolved on this one. QImage copies share their pixels.
+    // What renderToImage reads (the palette resolved here), copied to render on another thread; QImages share pixels.
     std::shared_ptr<CanvasScene> renderCopy() const;
     // A drag's preview (CanvasWidget::previewEdit): a render copy at the step one undo (`step` -1) or redo (+1)
     // would show, null without one; paintPreview draws a copy at `scale`, its picture, filter and lines, no rings.
@@ -144,7 +145,7 @@ namespace stencil::gui {
     // Under `fit` (empty: pageFit): crop → the page's aspect centred on the rotated original, else all of it.
     core::CropRect defaultCropRect(const QString& fit = {}) const;
     bool reframe(const QString& fromFit);   // a crop at fromFit's default takes pageFit's; lines stay on the picture
-    void rebuildCroppedFromOriginal();       // image <- rotated original ∩ cropRect
+    void rebuildCroppedFromOriginal(bool turnOnly = false);   // image <- rotated original ∩ cropRect, turned
     void rebuildFilteredImage();
     // The filter's pixels for a picture; GUI-free, so a pool thread may run it.
     static QImage filteredPixels(const QImage& image, core::FilterMode filterMode, const QColor& filterColor);
@@ -152,12 +153,10 @@ namespace stencil::gui {
     // Every undo step is taken here, so a filter pick is measured against the step on screen.
     void pushStep();
     void resetSteps();
-    // True when the step's crop or turn differed from the one on screen and was rebuilt. By value:
-    // an undo hands its step over, so the lines are moved in, not copied a second time.
+    // True when the step's view differed from the one on screen and was rebuilt; by value, its lines are moved in.
     bool restoreMemento(core::EditorMemento m);
 
-    // Scale 1.0 for renderToImage, scale live. `highlight` rings are never baked into exports and
-    // need `live`, the live view's marks; without them nothing is in flight.
+    // Scale 1.0 for renderToImage, scale live; `highlight` rings need `live`, the live view's marks, never in exports.
     void drawLineScaled(QPainter& p, const core::Line& line, int lineIdx, double scale,
                         bool highlight, const LiveMarks* live) const;
     // Compare split (renderer.js drawCompareSplit); the divider hit-test stays in widget space.
@@ -166,10 +165,11 @@ namespace stencil::gui {
     const QImage& compareBaseImage() const;
     CompareMode effectiveCompareMode() const { return compareHoldOriginal ? CompareMode::ORIGINAL : compareMode; }
 
-    QImage image, originalImage;   // the cropped region, the untouched original
+    QImage image, originalImage, untilted;   // the shown crop, the untouched original, the crop before the turn
     core::CropRect cropRect;       // width 0 = no crop yet
     int rotationQuarters = 0;
     bool mirrored = false;
+    core::Turn turn;               // the image turn, applied after the crop
     double pageWidthCm = 29.7, pageHeightCm = 42.0;
     QString pageFit = QStringLiteral("crop");   // constants.json PAGE_FIT key the default crop frames for
     QString imagePath;

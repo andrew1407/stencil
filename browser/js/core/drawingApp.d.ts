@@ -41,6 +41,7 @@ export declare class DrawingApp {
   cropRect: CropRect | null;
   rotationQuarters: 0 | 1 | 2 | 3;
   mirrored: boolean;
+  imageTurn: import('./parse/turnGeometry.js').ImageTurn | null;
   imageSource: string | null;
   imageResource: string | null;
   imageDataUrl?: string | null;

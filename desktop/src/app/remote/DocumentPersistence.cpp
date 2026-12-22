@@ -60,7 +60,8 @@ namespace stencil::gui {
     const auto land = [this, s, reveal](const QImage& decoded) {
       const core::PageSize page = naturalPageCm(s.pageSize, s.customPageWidth, s.customPageHeight);
       hooks.canvas()->setPageCm(page.width, page.height);
-      hooks.canvas()->restore(s.imagePath, s.lines, s.scale, s.cropRect, s.rotationQuarters, decoded, s.mirrored);
+      hooks.canvas()->restore(s.imagePath, s.lines, s.scale, s.cropRect, s.rotationQuarters, decoded, s.mirrored,
+                              s.imageTurn);
       // Re-bind so removing that project empties the editor instead of orphaning its picture.
       if (!s.activeProjectId.isEmpty() && hooks.projects->findProject(s.activeProjectId.toStdString())) {
         hooks.projects->activeProjectId = s.activeProjectId;

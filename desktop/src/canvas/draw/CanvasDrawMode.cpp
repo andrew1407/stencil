@@ -144,15 +144,24 @@ namespace stencil::gui {
     if (refit) emit fitRequested();
   }
 
+  // A wheel or key run still inside its debounce is a step of its own before undo or redo moves past it.
+  void CanvasWidget::flushEditCommit() {
+    if (!editCommitTimer.isActive()) return;
+    editCommitTimer.stop();
+    commitHistory();
+  }
+
   void CanvasWidget::undo() {
     if (compareReadOnly()) return;   // read-only compare view
     resetStrokeFx();
+    flushEditCommit();
     takeHistoryStep(history.undo());
   }
 
   void CanvasWidget::redo() {
     if (compareReadOnly()) return;   // read-only compare view
     resetStrokeFx();
+    flushEditCommit();
     takeHistoryStep(history.redo());
   }
 

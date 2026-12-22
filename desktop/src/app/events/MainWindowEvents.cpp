@@ -5,6 +5,7 @@
 #include "CanvasWidget.hpp"
 
 #include <QApplication>
+#include <QCursor>
 #include <QKeyEvent>
 #include <QWindow>
 #include <QWindowStateChangeEvent>
@@ -19,6 +20,8 @@
 namespace stencil::gui {
 
   namespace {
+    constexpr double ROT_STEP = 3.14159265358979323846 / 60.0;   // 3° a press (matches wheel rotate)
+
     // The key left of 1 (` / ~): Qt's key under a Latin layout, macOS's kVK_ANSI_Grave under any other.
     bool isTildeKey(const QKeyEvent* e) {
       if (e->key() == Qt::Key_QuoteLeft || e->key() == Qt::Key_AsciiTilde) return true;
@@ -42,12 +45,17 @@ namespace stencil::gui {
       }
     }
 
-    // The selection's turn chords; true when one ran. Both need a selection and no read-only compare view.
-    bool turnSelection(CanvasWidget* canvas, int key, Qt::KeyboardModifiers mods, bool rHeld) {
-      if (canvas->selectionCount() < 1 || canvas->compareReadOnly()) return false;
+    // The selection's turn chords; true when one ran. All need no read-only compare view, all but Alt+T a selection.
+    bool turnSelection(CanvasWidget* canvas, int key, Qt::KeyboardModifiers mods, const HeldKeys& held) {
+      if (!canvas->hasImage() || canvas->compareReadOnly()) return false;
+      // Alt+T + ←/→ turns the selection, or with none the image, 3°/press about the cursor, stopped at the edge.
+      if ((mods & Qt::AltModifier) && held.t && (key == Qt::Key_Left || key == Qt::Key_Right)) {
+        canvas->rotateSelectedLine((key == Qt::Key_Left ? -ROT_STEP : ROT_STEP), canvas->mapFromGlobal(QCursor::pos()));
+        return true;
+      }
+      if (canvas->selectionCount() < 1) return false;
       // Alt+R + ←/→ rotates the selection 3°/press (browser chord).
-      if ((mods & Qt::AltModifier) && rHeld && (key == Qt::Key_Left || key == Qt::Key_Right)) {
-        constexpr double ROT_STEP = 3.14159265358979323846 / 60.0;  // 3° (matches wheel rotate)
+      if ((mods & Qt::AltModifier) && held.r && (key == Qt::Key_Left || key == Qt::Key_Right)) {
         canvas->rotateSelectedLine((key == Qt::Key_Left ? -ROT_STEP : ROT_STEP));
         return true;
       }
@@ -131,6 +139,7 @@ namespace stencil::gui {
 
     // R held for the Alt+R+←/→ chord (browser #rHeld).
     if (key == Qt::Key_R) { held.r = true; QMainWindow::keyPressEvent(event); return; }
+    if (key == Qt::Key_T) { held.t = true; QMainWindow::keyPressEvent(event); return; }
 
     // Alt+Shift+O peek needs key-up, so not a QAction; auto-repeat is ignored.
     if (key == Qt::Key_O && (mods & Qt::AltModifier) && (mods & Qt::ShiftModifier) &&
@@ -143,7 +152,7 @@ namespace stencil::gui {
       return;
     }
 
-    if (turnSelection(canvas, key, mods, held.r)) {
+    if (turnSelection(canvas, key, mods, held)) {
       event->accept();
       return;
     }
@@ -181,6 +190,7 @@ namespace stencil::gui {
   // Clear the held flags on release (or focus loss) so the chord and the pan never stick.
   void MainWindow::keyReleaseEvent(QKeyEvent* event) {
     if (event->key() == Qt::Key_R) held.r = false;
+    if (event->key() == Qt::Key_T) held.t = false;
     if (!event->isAutoRepeat()) arrowPan->release(event->key());
     if (!event->isAutoRepeat() && canvas->getCompareHoldOriginal() &&
         (event->key() == Qt::Key_O || event->key() == Qt::Key_Alt ||

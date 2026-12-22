@@ -83,14 +83,14 @@ namespace stencil::gui {
     });
   }
 
-  // A project that is not open, drawn off-screen by the editor's own scene: turned, mirrored, cropped, under
+  // A project that is not open, drawn off-screen by the editor's own scene: turned, mirrored, cropped, tilted, under
   // its filter (a server row's own, else this window's) and, for "current", this window's show settings.
   QImage ProjectCopy::renderSource(const CopySource& src, const QImage& original, const QString& variant) const {
     if (original.isNull()) return QImage();
     QString filter = w.settings.imageFilter, tint = w.settings.filterColor;
     if (!src.layout.isEmpty()) parseLayoutFilter(src.layout, tint, filter, tint);
     CanvasScene scene;
-    scene.loadFromImage(original, src.crop, src.quarters, src.mirrored);
+    scene.loadFromImage(original, src.crop, src.quarters, src.mirrored, src.turn);
     scene.setLines(src.lines);
     scene.setShowPoints(w.settings.showPoints);
     scene.setShowLines(w.settings.showLines);

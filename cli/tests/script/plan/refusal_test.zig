@@ -1,5 +1,5 @@
 //! What `--script-plan` refuses rather than plan wrong: a `@layout` that does not load, a local
-//! one under the bot's url-only surface, a URL source that must be sized and does not fetch, and
+//! one under the bot's url-only surface, a URL source or tilt pivot that must be sized and is not, and
 //! more lines than one layout carries. Each is an error diagnostic spanning the directive.
 const std = @import("std");
 const testing = std.testing;
@@ -40,6 +40,11 @@ test "the bot's url-only surface never has a local layout read" {
 
 test "a URL source whose lines need its size, and which does not fetch, is refused at the first" {
     try refused("@source http://127.0.0.1:1/a.png:\n  @filter bw\n  @line (0,0) (1,1)\n", .{}, "E_PLAN_SOURCE_UNREADABLE", 3, 5);
+}
+
+test "a tilt pivot with no size to resolve against is refused, never planned about (0, 0)" {
+    try refused("@source http://127.0.0.1:1/a.png:\n  @filter bw\n  @tilt 10 at (50%, 50%)\n", .{}, "E_PLAN_SOURCE_UNREADABLE", 3, 5);
+    try refused("@source clip.mp4:\n  @tilt 10 at (5, 5)\n", .{}, "E_PLAN_SOURCE_UNREADABLE", 2, 5);
 }
 
 test "more lines than one layout carries refuse the script, the shape named" {

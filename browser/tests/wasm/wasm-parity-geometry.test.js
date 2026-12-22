@@ -39,6 +39,15 @@ wtest('rotatePoints + boundingBoxCenter: wasm matches JS rotation (in/out array 
   });
 });
 
+wtest('clampRotation: wasm matches the JS sweep that stops at the image edge', async () => {
+  const { clampRotationAngleJS } = await import('../../js/core/line/transforms.js');
+  const clampRotation = core.op('clampRotation');
+  const pts = [{ x: 50, y: 50 }, { x: 90, y: 50 }, { x: 10, y: 70 }];
+  for (const [ang, w, h] of [[1.5, 100, 80], [-1.5, 100, 80], [0.05, 100, 80], [3, 120, 90], [1, 0, 0]]) {
+    assert.ok(Math.abs(clampRotation(pts, 50, 50, ang, w, h) - clampRotationAngleJS(pts, 50, 50, ang, w, h)) < 1e-9, `${ang} ${w}x${h}`);
+  }
+});
+
 wtest('flipPoints: wasm matches JS reflection about the bbox centre (int flag marshalling)', () => {
   const flipPoints = core.op('flipPoints');
   const pts = [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }, { x: 0, y: 10 }];

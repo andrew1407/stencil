@@ -164,7 +164,7 @@ pub fn applyPlanAction(
     active: *?usize,
 ) bool {
     switch (a) {
-        .crop, .rotate, .filter, .layout => if (!session.hasImage()) {
+        .crop, .rotate, .tilt, .filter, .layout => if (!session.hasImage()) {
             ui.noImage();
             return false;
         },
@@ -172,7 +172,7 @@ pub fn applyPlanAction(
     }
     return switch (a) {
         .page_fit => |pf| edits.applyFit(session, pf.fit, pf.anchor, edited),
-        .crop, .rotate, .filter, .layout, .formula, .page, .blank, .image, .save => edits.apply(session, io, a, edited, frame_steps, active),
+        .crop, .rotate, .tilt, .filter, .layout, .formula, .page, .blank, .image, .save => edits.apply(session, io, a, edited, frame_steps, active),
         else => settings.apply(session, io, a, edited, frame_steps, active),
     };
 }

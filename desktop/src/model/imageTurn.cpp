@@ -3,23 +3,41 @@
 #include "imageOps.hpp"   // core/: this file is the seam that may include it
 
 #include <QColorSpace>
+#include <QSysInfo>
+#include <QThread>
 #include <QTransform>
+
+#include <algorithm>
+#include <thread>
+#include <vector>
 
 namespace stencil::model {
 
   namespace {
+    constexpr int TILT_BAND_MIN_PX = 512 * 512;   // below it a thread costs more than the rows it turns
+
     // A pixel is four bytes in every depth-32 format, which is all core's kernels assume.
     bool fourBytes(const QImage& img) {
       return img.depth() == 32 && img.bytesPerLine() == img.width() * 4;
     }
 
-    QImage blankLike(const QImage& from, const QSize& size) {
-      QImage out(size, from.format());
+    QImage blankLike(const QImage& from, const QSize& size, QImage::Format format) {
+      QImage out(size, format);
       out.setDotsPerMeterX(from.dotsPerMeterX());
       out.setDotsPerMeterY(from.dotsPerMeterY());
       out.setColorSpace(from.colorSpace());
       return out;
     }
+
+    QImage blankLike(const QImage& from, const QSize& size) { return blankLike(from, size, from.format()); }
+
+    // Joins every band on the way out, a failed spawn included: a joinable std::thread destroyed terminates.
+    struct BandJoin {
+      std::vector<std::thread> pool;
+      ~BandJoin() {
+        for (std::thread& th : pool) th.join();
+      }
+    };
   }  // namespace
 
   QSize turnedSize(const QSize& size, int quarters) {
@@ -69,6 +87,30 @@ namespace stencil::model {
     core::cropImageRows(original.constBits(), original.width(), original.height(), src.x(), src.y(),
                         src.width(), src.height(), piece.bits(), 0, src.height());
     return turn(piece, q);
+  }
+
+  // The kernel weighs byte 3 as alpha and the other three alike, so little-endian ARGB32 or RGB32 (B,G,R,A|FF)
+  // runs as it stands; anything else goes through RGBA8888. The result is non-premultiplied ARGB32 either way.
+  QImage tilt(const QImage& picture, const core::Turn& t) {
+    if (picture.isNull() || !core::isTurned(t)) return picture;
+    const QImage::Format f = picture.format();
+    const bool direct = (f == QImage::Format_ARGB32 || f == QImage::Format_RGB32) && fourBytes(picture) &&
+                        QSysInfo::ByteOrder == QSysInfo::LittleEndian;
+    const QImage src = direct ? picture : picture.convertToFormat(QImage::Format_RGBA8888);
+    QImage out = blankLike(src, src.size(), direct ? QImage::Format_ARGB32 : src.format());
+    const int w = src.width(), h = src.height();
+    // Row bands write disjoint rows, so the threads change no pixel; a small picture stays on one.
+    const int bands = w * h < TILT_BAND_MIN_PX ? 1 : std::clamp(QThread::idealThreadCount(), 1, std::max(1, h / 64));
+    std::uint8_t* dst = out.bits();
+    {
+      BandJoin join;
+      join.pool.reserve(static_cast<std::size_t>(bands - 1));
+      for (int b = 1; b < bands; ++b)
+        join.pool.emplace_back(core::turnImageRows, src.constBits(), w, h, std::cref(t), dst, h * b / bands,
+                               h * (b + 1) / bands);
+      core::turnImageRows(src.constBits(), w, h, t, dst, 0, h / bands);
+    }
+    return direct ? out : out.convertToFormat(QImage::Format_ARGB32);
   }
 
 }  // namespace stencil::model

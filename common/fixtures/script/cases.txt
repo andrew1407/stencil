@@ -1308,3 +1308,36 @@ block 0 file "a.png"
   op open "a.png" 1
 --- diagnostics
 2:13:6: error: 'b"w' is not a filter mode or a colour [E_UNKNOWN_FILTER]
+=== tilt
+--- script
+@source a.png:
+    @tilt 7.5
+    @use cm
+    @tilt -30 at (2, 1.5)
+    @tilt 3/4 at (10%, -10%)
+    @undo @tilt -30 at (2, 1.5)
+--- dump
+block 0 file "a.png"
+  op open "a.png" 1
+  op tilt edit=1 7.5
+  op tilt edit=2 [2cm 1.5cm] -30
+  op tilt edit=3 [10% -10%] 0.75
+  op undo 2
+  op tilt edit=3 [10% -10%] 0.75
+=== err-tilt
+--- script
+@source a.png:
+    @tilt
+    @tilt 400
+    @tilt 10 about (1, 2)
+    @tilt 10 at (1, 2) (3, 4)
+    @tilt 10 at 5
+--- dump
+block 0 file "a.png"
+  op open "a.png" 1
+--- diagnostics
+2:5:5: error: @tilt needs degrees, e.g. '@tilt 7.5' or '@tilt -30 at (120, 80)' [E_ARG_COUNT]
+3:11:3: error: a tilt is at most 360 degrees either way [E_BAD_TOKEN]
+4:14:5: error: @tilt takes degrees and an optional 'at (x, y)' [E_BAD_TOKEN]
+5:14:2: error: 'at' takes exactly one point (x, y) [E_BAD_TOKEN]
+6:17:1: error: expected a point '(x, y)', found '5' [E_BAD_TOKEN]

@@ -1,4 +1,5 @@
 #pragma once
+#include "turnGeometry.hpp"
 #include <QImage>
 #include <QRect>
 #include <QSize>
@@ -22,5 +23,9 @@ namespace stencil::model {
   // `crop` (in turned space, clipped to it) of the turned picture: only that piece is copied
   // and turned, so a small crop of a large picture never turns the rest.
   QImage turnAndCrop(const QImage& original, int quarters, const QRect& crop);
+
+  // The image turn over the shown picture at its own size (core::turnImageRGBA): what it uncovers
+  // is transparent; an unturned picture comes back as it is.
+  QImage tilt(const QImage& picture, const core::Turn& t);
 
 }  // namespace stencil::model

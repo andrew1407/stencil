@@ -5,6 +5,7 @@ import { CHAT_ATTACHMENTS_EVENT } from '../chat/controller.js';
 import { publish } from '../../eventBus/appBus.js';
 import { uniqueProjectName } from '../projectNames.js';
 import { editorMemento } from '../../core/historyStack.js';
+import { flushCommits } from '../../core/app/pendingCommit.js';
 export const editorAdapters = (app) => ({
   onAttachmentsChanged: () => {
     publish(CHAT_ATTACHMENTS_EVENT);
@@ -24,6 +25,7 @@ export const editorAdapters = (app) => ({
   // A sandboxed preview's way back: the undo stack, its cursor and floor, and the view on screen.
   editorHistory: {
     mark: () => {
+      flushCommits(app);
       const h = app.history;
       return { steps: h.history.slice(), step: h.historyStep, floor: h.floor, memento: structuredClone(editorMemento(app)),
         picked: [app.selectedLineIdx, [...(app.selectedLines ?? [])], app.coordLineIdx] };

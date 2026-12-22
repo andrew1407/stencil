@@ -84,10 +84,10 @@ test "§13 registry: op name set matches the contract's cli-console profile" {
     // Core §2 ops (incl. §2.1 image/save and the history ops) plus the cli-console profile — table order
     // IS prompt order, nothing more, nothing less, and never a forbidden name.
     const expected = [_][]const u8{
-        "crop",   "rotate",  "filter",     "layout",    "formula", "page",     "pageFit",
-        "blank",  "undo",    "redo",       "reset",     "frame",   "image",    "save",
-        "accent", "connect", "disconnect", "reconnect", "delete",  "openFile", "openUrl",
-        "copy",   "clear",   "clearChat",
+        "crop",      "rotate",     "tilt",      "filter", "layout",   "formula", "page", "pageFit",
+        "blank",     "undo",       "redo",      "reset",  "frame",    "image",   "save", "accent",
+        "connect",   "disconnect", "reconnect", "delete", "openFile", "openUrl", "copy", "clear",
+        "clearChat",
     };
     try testing.expect(op_registry.len == expected.len);
     try testing.expect(op_registry.len == @typeInfo(std.meta.Tag(Action)).@"enum".field_names.len);

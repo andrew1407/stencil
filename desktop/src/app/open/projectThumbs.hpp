@@ -40,6 +40,7 @@ namespace stencil::gui::projectThumbs {
     int rotation = 0;
     QString key;
     bool mirrored = false;
+    core::Turn turn;
   };
 
   // The cache key of a stored project: its id, update stamp, image file, geometry and lines.

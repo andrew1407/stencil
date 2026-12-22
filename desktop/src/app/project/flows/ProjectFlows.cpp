@@ -60,14 +60,15 @@ namespace stencil::gui {
       if (id == host.activeProjectId && w.canvas->hasImage()) {
         missing.push_back({id, w.canvas->getImagePath(), w.canvas->getOriginalImage(), w.canvas->allLines(),
                            w.canvas->getCropRect(), w.canvas->getRotationQuarters(), QString(),
-                           w.canvas->getMirrored()});
+                           w.canvas->getMirrored(), w.canvas->getImageTurn()});
         continue;
       }
       if (pr.imagePath.isEmpty()) continue;
       const QString key = projectThumbs::keyOf(pr, look);
       const QPixmap hit = projectThumbs::cached(key);
       if (!hit.isNull()) thumbs.insert(id, hit);
-      else missing.push_back({id, pr.imagePath, QImage(), pr.lines, pr.cropRect, pr.rotationQuarters, key, pr.mirrored});
+      else missing.push_back({id, pr.imagePath, QImage(), pr.lines, pr.cropRect, pr.rotationQuarters, key, pr.mirrored,
+                              pr.imageTurn});
     }
     ProjectsDialog dlg(host.projectList, nowMs(), w.remote.conns(), thumbs,
                        w.window, host.activeProjectId, accentPrimary(w.settings.accentColor));

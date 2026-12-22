@@ -13,7 +13,7 @@ namespace llmclient {
     for (const OpDescriptor& e : opRegistry()) names.insert(QString::fromUtf8(e.name));
     const QSet<QString> expected = {
         // §2 core image ops
-        "crop", "rotate", "filter", "layout", "formula", "page", "pageFit", "blank", "frame",
+        "crop", "rotate", "tilt", "filter", "layout", "formula", "page", "pageFit", "blank", "frame",
         // §2 history + §2.1 multi-image ops
         "undo", "redo", "image", "save",
         // §10 editor-settings ops
@@ -22,7 +22,7 @@ namespace llmclient {
         "compare", "zoom", "renameProject", "projectColor", "blankColor",
         "openProject", "incognito", "copyProject", "chatPanel", "dialog", "clearChat"};
     check(names == expected, "registry op-name set == the contract's desktop surface");
-    check(opRegistry().size() == 37, "one registry entry per OpKind (37)");
+    check(opRegistry().size() == 38, "one registry entry per OpKind (38)");
 
     // A KNOWN op with an unknown field fails the plan while an UNKNOWN op is only skipped with
     // a warning, so every registered name must be known to the opPlan parser.

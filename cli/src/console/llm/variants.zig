@@ -102,6 +102,7 @@ pub fn renderVariant(session: *Session, io: std.Io, v: llm.Variant, stem: []cons
             const turn: layout_mod.FrameStep = .{ .rotate = .{ .quarters = rotateQuarters(r.dir, r.times), .w = @floatFromInt(pre_w), .h = @floatFromInt(pre_h) } };
             steps.append(gpa, turn) catch return;
         },
+        .tilt => |t| tiltVariant(gpa, variantImage(&img, stem) orelse return, t, &steps) catch return,
         .filter => |f| {
             const cur = variantImage(&img, stem) orelse return;
             pipeline.applyFilterMode(gpa, cur, filterArg(f));
@@ -166,6 +167,17 @@ fn variantImage(img: *?image.Rgba8, stem: []const u8) ?*image.Rgba8 {
     if (img.*) |*m| return m;
     logo.err("variant \"{s}\" needs a working image — nothing loaded\n", .{stem});
     return null;
+}
+
+/// A variant tilt about its pivot (the centre when none); the lines it carries go on afterwards,
+/// so none stops the angle.
+fn tiltVariant(gpa: std.mem.Allocator, cur: *image.Rgba8, t: anytype, steps: *std.ArrayList(layout_mod.FrameStep)) !void {
+    const w: f64 = @floatFromInt(cur.width);
+    const h: f64 = @floatFromInt(cur.height);
+    const p = layout_mod.pivotOf(steps.items, t.at, w, h);
+    try steps.ensureUnusedCapacity(gpa, 1);
+    try pipeline.applyTurn(gpa, cur, core.turn.about(.{}, t.degrees, p[0], p[1], w, h));
+    steps.appendAssumeCapacity(.{ .turn = .{ .degrees = t.degrees, .px = p[0], .py = p[1] } });
 }
 
 /// Rasterize a JSON lines ARRAY onto a variant image — the variant-side twin of the session's own

@@ -38,13 +38,14 @@ namespace stencil::llm {
 
     virtual bool applyCropRect(const core::CropRect& rect) = 0;
     virtual void rotateQuarter(bool clockwise) = 0;
+    // `degrees` clockwise about (px, py), working px, the lines along, stopped at the edge; the degrees applied.
+    virtual double tiltImage(double degrees, double px, double py) = 0;
+    virtual void setImageTurn(const core::Turn& turn) = 0;   // restoreEdit's: the turn as it was, one step
     virtual void setImageFilter(const QString& mode, const QString& tintHex) = 0;
     virtual void setLayoutLines(const core::Lines& lines) = 0;
-    // Installs `lines` and commits ONE undo step; setLayoutLines replaces AND resets the
-    // history, which a scripted edit must never do to the user's stack.
+    // Installs `lines` as ONE undo step; setLayoutLines also resets the history, never right for a scripted edit.
     virtual void commitLayoutLines(const core::Lines& lines) { setLayoutLines(lines); }
-    // The checkpoint a .stc `undo` reverts to (contracts/stc §7), the step on screen; nullopt =
-    // this surface keeps none.
+    // The step on screen, the checkpoint a .stc `undo` reverts to (contracts/stc §7); nullopt = none kept here.
     virtual std::optional<core::EditorMemento> captureEdit() const { return std::nullopt; }
     // Puts a checkpoint back — turn, crop, filter and lines — without stepping the user's history.
     void restoreEdit(const core::EditorMemento& state);
@@ -151,6 +152,8 @@ namespace stencil::llm {
     core::PageSize pageCm() const override { return page; }
     bool applyCropRect(const core::CropRect& rect) override;
     void rotateQuarter(bool clockwise) override;
+    double tiltImage(double degrees, double px, double py) override;
+    void setImageTurn(const core::Turn& turn) override;
     void setImageFilter(const QString& mode, const QString& tintHex) override;
     void setLayoutLines(const core::Lines& lines) override;
     void commitLayoutLines(const core::Lines& lines) override;
@@ -196,10 +199,7 @@ namespace stencil::llm {
     double compareSplit = 0;
     int zoomPercent = 0;
     bool zoomFit = false;
-    bool cleared = false;
-    bool chatCleared = false;
-    bool copied = false;
-    bool copiedLayout = false;
+    bool cleared = false, chatCleared = false, copied = false, copiedLayout = false;
 
    private:
     std::unique_ptr<gui::CanvasScene> canvas;

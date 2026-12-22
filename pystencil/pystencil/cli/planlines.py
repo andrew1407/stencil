@@ -47,3 +47,16 @@ def document(src: str, is_url: bool) -> tuple:
   except (ValueError, TypeError, KeyError, AttributeError):
     return None, "it is not layout JSON"
   return [shape_of(line) for line in layout.lines], ""
+
+
+def tilted(lines: list, core, degrees: float, px: float, py: float, dims: tuple) -> list:
+  """``lines`` after a tilt about (px, py) of the ``dims`` picture: turned by the angle the
+  executor's edge stop leaves (core::turnEdit), every line's points along."""
+  flat = [(ln["points"][k], ln["points"][k + 1]) for ln in lines for k in range(0, len(ln["points"]) - 1, 2)]
+  _, moved, _ = core.turn_edit(flat, None, degrees, px, py, float(dims[0]), float(dims[1]))
+  out, at = list(), 0
+  for ln in lines:
+    n = len(ln["points"]) // 2
+    out.append(dict(ln, points=[v for xy in moved[at:at + n] for v in xy]))
+    at += n
+  return out

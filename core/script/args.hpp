@@ -14,6 +14,9 @@ namespace stencil::core::script {
   // @crop: the key form, or 1/2/4 positional insets.
   bool argsCrop(const Stmt& st, const EvalState& state, Op& op, std::vector<Diagnostic>& diags);
 
+  // @tilt <degrees> [at (x,y)] -> toks{x, y} (none = the centre), nums{degrees}.
+  bool argsTilt(const Stmt& st, const EvalState& state, Op& op, std::vector<Diagnostic>& diags);
+
   // @filter <mode|colour> -> strs{mode, tint}.
   bool argsFilter(const Stmt& st, Op& op, std::vector<Diagnostic>& diags);
 

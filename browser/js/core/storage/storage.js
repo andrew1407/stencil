@@ -15,6 +15,8 @@ import { applyStoredPage, applyStoredDrawing, applyStoredProvenance, applyStored
          applyStoredImage, applyImagelessPayload, refuseOversizedImage, adoptStoredLines } from './storedLayout.js';
 import { CHANGE, changed } from '../app/changes.js';
 import { settleReplacedLines } from '../line/selection.js';
+import { adoptOrientation } from '../image/turn.js';
+import { flushCommits } from '../app/pendingCommit.js';
 
 // A fit is saved as no zoom (projectMeta.js buildLayoutState) and reopens as the fit, following the room as the page
 // settles; a number is a zoom the user chose and is kept, unless it is this frame's fit.
@@ -108,10 +110,9 @@ export class Storage {
   loadProject(id) {
     const proj = this.store.get(id);
     if (!proj) return false;
-    this.app.remoteSync?.flushResult?.();
+    flushCommits(this.app); this.app.remoteSync?.flushResult?.();
     this.app.remoteSync?.detach?.();
-    this.saveSoon.flush();
-    this.thumbs.flush();
+    this.saveSoon.flush(); this.thumbs.flush();
     this.activeId = id;
     this.temporary = false;
     this.incognito = false;
@@ -157,8 +158,7 @@ export class Storage {
           // The user may have switched projects mid-load.
           if (this.activeId !== targetId || refuseOversizedImage(this, this.app.originalImage, layout)) return;
           // Rotation first: defaultCropRect and rebuild both read it.
-          this.app.rotationQuarters = layout.rotationQuarters || 0;
-          this.app.mirrored = layout.mirrored === true;
+          adoptOrientation(this.app, layout);
           this.app.cropRect = normalizeCropRect(layout.cropRect) || this.app.imageModel.defaultCropRect();
           this.app.imageModel.rebuildCroppedImage();
           adoptStoredLines(this.app, layout.lines);
@@ -197,7 +197,7 @@ export class Storage {
   // `keepChat`: the assistant resetting MID-TURN keeps the exchange that asked for it. `incognito`: an emptied
   // incognito editor stays incognito. `replacing`: a decoded picture takes the canvas at once, so none is copied.
   newTemporary({ keepChat = false, incognito = false, replacing = false } = {}) {
-    this.app.remoteSync?.flushResult?.();
+    flushCommits(this.app); this.app.remoteSync?.flushResult?.();
     this.app.remoteSync?.detach?.();
     this.saveSoon.flush(); this.thumbs.flush();
     this.activeId = null;

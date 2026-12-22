@@ -5,7 +5,8 @@ using Stencil.TelegramBot.Domain.Sessions;
 namespace Stencil.TelegramBot.Application.Llm.Plan;
 
 // Re-maps plan layout coordinates from the snapshot frame the model saw into the frame after the plan's
-// earlier crop/rotate steps (§1): subtract crop origins, turn through quarter rotations, clamp.
+// earlier crop/rotate/tilt steps (§1): subtract crop origins, turn through quarter rotations and
+// about each tilt's pivot by the degrees it applied, clamp.
 public sealed class PlanFrameMapper
 {
     private abstract record Step;
@@ -14,6 +15,9 @@ public sealed class PlanFrameMapper
 
     // With the PRE-rotate frame dims they turn within.
     private sealed record RotateStep(int Quarters, double W, double H) : Step;
+
+    // Radians clockwise about (Px, Py); a tilt keeps the frame's size.
+    private sealed record TiltStep(double Radians, double Px, double Py) : Step;
 
     private readonly List<Step> _steps = new();
 
@@ -31,17 +35,7 @@ public sealed class PlanFrameMapper
     // odd rotation. Nothing else in an EditState resizes the picture.
     public static PlanFrameMapper ForSession(UserSession session)
     {
-        double w = session.OriginalWidth;
-        double h = session.OriginalHeight;
-        if (session.Edits.CropSpec is string spec
-            && CropSpecResolver.Resolve(spec, w, h, session.Edits.Landscape) is CropRect rect)
-        {
-            (w, h) = (rect.Width, rect.Height);
-        }
-        if (session.Edits.Rotate % 2 != 0)
-        {
-            (w, h) = (h, w);
-        }
+        var (w, h) = session.Edits.ViewSize(session.OriginalWidth, session.OriginalHeight);
         return new PlanFrameMapper(w, h);
     }
 
@@ -80,7 +74,18 @@ public sealed class PlanFrameMapper
         }
     }
 
-    public LayoutPoint Map(LayoutPoint point)
+    public void RecordTilt(double appliedDegrees, double px, double py)
+    {
+        if (appliedDegrees != 0.0)
+        {
+            _steps.Add(new TiltStep(appliedDegrees * Math.PI / 180.0, px, py));
+        }
+    }
+
+    public LayoutPoint Map(LayoutPoint point) => Clamp(MapUnclamped(point), Width, Height);
+
+    // A tilt's pivot: the same re-mapping, never clamped, since a pivot may lie outside the picture.
+    public LayoutPoint MapUnclamped(LayoutPoint point)
     {
         double x = point.X;
         double y = point.Y;
@@ -103,9 +108,13 @@ public sealed class PlanFrameMapper
                         (w, h) = (h, w);
                     }
                     break;
+                case TiltStep tilt:
+                    LayoutPoint turned = TurnLines.Rotate(new LayoutPoint(x, y), tilt.Px, tilt.Py, tilt.Radians);
+                    (x, y) = (turned.X, turned.Y);
+                    break;
             }
         }
-        return Clamp(new LayoutPoint(x, y), Width, Height);
+        return new LayoutPoint(x, y);
     }
 
     public IReadOnlyList<LayoutLine> MapLines(IReadOnlyList<LayoutLine> lines) =>

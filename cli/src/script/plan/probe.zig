@@ -31,12 +31,13 @@ fn local(gpa: std.mem.Allocator, io: std.Io, input: []const u8) ?Dims {
     return dimsOf(head[0..n]);
 }
 
-/// The first op that puts lines on the picture — a shape or a layout document — if any.
+/// The first op that needs the picture's size — a shape, a layout document or a tilt pivot — if any.
 fn firstDraw(script: scriptCore.Script, block: scriptCore.Block) ?u32 {
     var i: u32 = block.op_start;
     while (i < block.op_start + block.op_count) : (i += 1) {
         const op = script.op(i) orelse continue;
         if (op.kind == .line or op.kind == .rect or op.kind == .layout) return i;
+        if (op.kind == .tilt and script.opTokCount(i) != 0) return i;
     }
     return null;
 }

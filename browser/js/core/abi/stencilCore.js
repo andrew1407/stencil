@@ -5,7 +5,7 @@ import { buildStateOps } from './coreHandles.js';
 import { RUNTIME_EXPORTS, missingExports, droppedParityOps } from './coreExports.js';
 import { createMarshal, guardHeapOps, withJsFallback } from './coreMarshal.js';
 import { buildScalarOps, buildFormulaPointOps } from './coreScalarOps.js';
-import { buildPageOps } from './corePageOps.js';
+import { buildPageOps, buildRotationClampOps } from './corePageOps.js';
 import { buildPageFitOps } from './corePageFitOps.js';
 import { buildImageOps } from './coreImageOps.js';
 import { buildCropOps } from './coreCropOps.js';
@@ -77,7 +77,7 @@ class StencilCore {
     return [
       'parseHex', 'distToSegment', 'formulaValidate', 'formulaApply',
       'formulaValidateCtx', 'formulaApplyCtx', 'formulaApplyPoints', 'parseDuration',
-      'pageDimensions', 'pageFitDimensions', 'pageMapping', 'pageFormats', 'pixelToPageRaw', 'rotatePoints', 'flipPoints', 'boundingBoxCenter',
+      'pageDimensions', 'pageFitDimensions', 'pageMapping', 'pageFormats', 'pixelToPageRaw', 'rotatePoints', 'clampRotation', 'flipPoints', 'boundingBoxCenter',
       'clampScale', 'zoomStepAt', 'zoomMin', 'zoomMax', 'rectZoom', 'shouldCloseShape', 'applyFilterRGBA', 'applyContourRGBA',
       'isLandscapeOrientation', 'cropAspect', 'centeredCrop', 'resizeCropFromCorner',
       'moveCropClamped', 'scaleCropCentered', 'swapCropOrientation', 'cropResizeScale', 'cropChange',
@@ -110,6 +110,7 @@ class StencilCore {
       ...buildScalarOps(core, m),
       ...buildFormulaPointOps(core, m),
       ...buildPageOps(core, m),
+      ...buildRotationClampOps(core, m),
       ...buildPageFitOps(core, m),
       ...buildImageOps(core, m),
       ...buildCropOps(core, m),

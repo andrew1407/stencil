@@ -29,6 +29,48 @@ export const rotatePointsAbout = (pts, cx, cy, angle) => {
   });
 };
 
+const EDGE_EPS = 1e-6;              // image px of float slack at the edge
+const SWEEP_STEP = Math.PI / 180;   // 1°
+const BISECT_STEPS = 40;
+const FULL_TURN = 2 * Math.PI;
+const inBounds = (x, y, w, h) => x >= -EDGE_EPS && x <= w + EDGE_EPS && y >= -EDGE_EPS && y <= h + EDGE_EPS;
+const staysInside = (pts, cx, cy, angle, w, h) => {
+  const cos = Math.cos(angle);
+  const sin = Math.sin(angle);
+  for (const p of pts) {
+    if (!inBounds(p.x, p.y, w, h)) continue;
+    const dx = p.x - cx;
+    const dy = p.y - cy;
+    if (!inBounds(cx + dx * cos - dy * sin, cy + dx * sin + dy * cos, w, h)) return false;
+  }
+  return true;
+};
+
+// The part of `angle` (same sign) that sweeps no point from inside [0, w] × [0, h] out of it.
+export const clampRotationAngleJS = (pts, cx, cy, angle, w, h) => {
+  if (!(w > 0) || !(h > 0) || !Number.isFinite(angle) || angle === 0) return angle;
+  // Rotation is periodic: a point that leaves does so within the first full turn.
+  const sweep = Math.abs(angle) > FULL_TURN ? Math.sign(angle) * FULL_TURN : angle;
+  const n = Math.max(1, Math.ceil(Math.abs(sweep) / SWEEP_STEP));
+  for (let k = 1; k <= n; k++) {
+    let hi = sweep * k / n;
+    if (staysInside(pts, cx, cy, hi, w, h)) continue;
+    let lo = sweep * (k - 1) / n;
+    for (let i = 0; i < BISECT_STEPS; i++) {
+      const mid = (lo + hi) / 2;
+      if (staysInside(pts, cx, cy, mid, w, h)) lo = mid;
+      else hi = mid;
+    }
+    return lo;
+  }
+  return angle;
+};
+
+export const clampRotationAngle = (pts, cx, cy, angle, w, h) => {
+  const clamp = core.op('clampRotation');
+  return clamp ? clamp(pts, cx, cy, angle, w, h) : clampRotationAngleJS(pts, cx, cy, angle, w, h);
+};
+
 // Horizontal flips x' = 2cx - x, vertical y' = 2cy - y.
 export const flipPointsAbout = (pts, horizontal, cx, cy) => {
   const flip = core.op('flipPoints');

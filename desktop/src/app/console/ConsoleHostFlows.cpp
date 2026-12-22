@@ -73,6 +73,10 @@ namespace stencil::gui {
     if (q == 3 && hooks.acts->rotateLeft) return hooks.acts->rotateLeft->trigger();
     for (int i = 0; i < q; ++i) hooks.acts->rotateRight->trigger();
   }
+  double ConsoleHost::tilt(double degrees, std::optional<QPointF> at) {
+    if (!at) return hooks.canvas()->tiltImage(degrees);
+    return hooks.canvas()->tiltImage(degrees, core::Point{at->x(), at->y()});
+  }
   void ConsoleHost::flip() { hooks.acts->flipImage->trigger(); }
 
   bool ConsoleHost::step(bool redo) {

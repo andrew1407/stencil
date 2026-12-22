@@ -7,6 +7,7 @@ commands:
   /fit [mode [anchor]]   list the page fits / pick how the image maps onto the page (cm only)
   /crop <spec> [landscape]  crop, e.g. x1=10% x2=90% y1=10% y2=90%
   /rotate <int>          rotate int×90° (aliases: rot, turn)
+  /tilt <degrees> [x y]  tilt by any angle about the centre, or about pixel x y
   /flip                  mirror the image left-right (crop and lines follow)
   /filter <mode>         bw | sepia | invert | contour | none | colour (also: /bw /sepia /none /tint)
   /apply <path|url>      draw a layout JSON onto the image (alias: draw)

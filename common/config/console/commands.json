@@ -117,6 +117,17 @@
       ]
     },
     {
+      "name": "tilt",
+      "aliases": [],
+      "arg": "<degrees> [x y]",
+      "help": "tilt by any angle about the centre, or about pixel x y (lines turn along)",
+      "section": "Edit",
+      "surfaces": [
+        "browser",
+        "desktop"
+      ]
+    },
+    {
       "name": "flip",
       "aliases": [
         "mirror"

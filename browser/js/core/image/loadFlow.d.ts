@@ -12,6 +12,7 @@ export interface CropRectInput { x: number; y: number; width: number; height: nu
 export interface RemoteLayout {
   rotationQuarters?: number;
   mirrored?: boolean;
+  imageTurn?: { degrees: number; dx: number; dy: number } | null;
   cropRect?: WireCropRect;
   lines?: Partial<CodecLine>[];
   [field: string]: unknown;

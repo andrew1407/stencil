@@ -77,6 +77,15 @@ export const resolveShape = (op, { width, height, pxPerCm = PX_PER_CM, pxPerCmX 
   };
 };
 
+// A tilt's degrees and pivot in pixels against the CURRENT size — the centre without an 'at'.
+export const resolveTilt = (op, { width, height, pxPerCm = PX_PER_CM, pxPerCmX = pxPerCm, pxPerCmY = pxPerCm }) => {
+  if (op.kind !== 'tilt') return null;
+  if (op.toks.length < 2) return { degrees: op.nums[0] ?? 0, x: width / 2, y: height / 2 };
+  const x = resolveAxisPx(op.toks[0], { lengthPx: width, pxPerCm: pxPerCmX });
+  const y = resolveAxisPx(op.toks[1], { lengthPx: height, pxPerCm: pxPerCmY });
+  return x === null || y === null ? null : { degrees: op.nums[0] ?? 0, x, y };
+};
+
 // The crop edges as a spec object `stencil.crop` accepts; '' means "leave this edge".
 export const cropSpecOf = (op) => {
   const [x1, x2, y1, y2] = op.toks;

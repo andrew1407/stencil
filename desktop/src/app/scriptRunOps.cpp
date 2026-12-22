@@ -1,5 +1,5 @@
 // The .stc ops that apply at once, each onto the SAME PlanTarget the assistant's op plans drive:
-// crop, filter, the shapes, undo, save and the page fit (contracts/stc §3, §7).
+// crop, tilt, filter, the shapes, undo, save and the page fit (contracts/stc §3, §7).
 #include "scriptRunParts.hpp"
 
 namespace stencil::gui::scriptrun {
@@ -11,7 +11,7 @@ namespace stencil::gui::scriptrun {
   bool isEdit(ScriptOpKind kind) {
     return kind == ScriptOpKind::CROP || kind == ScriptOpKind::FILTER ||
            kind == ScriptOpKind::LINE || kind == ScriptOpKind::RECT ||
-           kind == ScriptOpKind::LAYOUT;
+           kind == ScriptOpKind::LAYOUT || kind == ScriptOpKind::TILT;
   }
 
   void fail(RunState& r, const QString& message, const ScriptOp& op) {
@@ -67,6 +67,12 @@ namespace stencil::gui::scriptrun {
       case ScriptOpKind::FILTER: {
         const QString mode = strAt(op, 0);
         r.target.setImageFilter(mode, mode == QStringLiteral("custom") ? strAt(op, 1) : QString());
+        return true;
+      }
+      case ScriptOpKind::TILT: {
+        const QVector<double> t = ScriptDoc::resolve(op, r.target.workingSize());
+        if (t.size() < 3) { fail(r, QStringLiteral("this tilt resolves to nothing"), op); return false; }
+        r.target.tiltImage(t[0], t[1], t[2]);
         return true;
       }
       case ScriptOpKind::LINE:

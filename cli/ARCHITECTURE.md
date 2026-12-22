@@ -102,7 +102,7 @@ classDiagram
 | `Rgba8` (`media/image.zig`) | A decoded RGBA8 buffer, the only pixel type the core transforms | The caller's allocator | Read by every step |
 | `Layout` (`media/layout.zig`) | A parsed layout document: dims, filter, page, lines held to core's layout caps | Its own arena, per run | The browser's layout payload is canonical |
 | `Session` (`console/session.zig`) | The console's working document: original, undo stack, view, servers, LLM `Config`, attachments, chat | The console or the one-shot front, for the process | Holds `EditState`, `Client`, `EditConn`, `Config` |
-| `EditState` (`console/session/state.zig`) | One undoable snapshot: rotation, crop, filter, lines JSON | `Session.history`, capped | The browser layout model is canonical |
+| `EditState` (`console/session/state.zig`) | One undoable snapshot: mirror, rotation, crop, tilt, filter, lines JSON | `Session.history`, capped | The browser layout model is canonical |
 | `Command` (`console/commands.zig`) | A parsed console line, yielding a `Verb` or a transform | One dispatch | Routed into `handlers/` |
 | `Plan` (`llm/plan/model.zig`) | A validated op plan: reply, actions, variants, ask, warnings | Its own arena, one turn | `common/config/llm/opRegistry.json` is canonical |
 | `Action` (`llm/plan/model.zig`) | One normalized op, one union variant per registered op | Its `Plan`'s arena | Pinned 1:1 onto the registry at comptime |
@@ -129,7 +129,7 @@ classDiagram
 | Repository | `project.loadInto` / `saveInto`; the `Client` project calls | Persistence behind one bridge, shared by console and one-shot |
 | Chain of Responsibility | `net.request`; `safety/confine.zig` | One guard per concern, in a fixed order |
 | Adapter | `media/layout.zig`, `server/payload.zig`, `media/image.zig` over stb | The CLI never edits the layout schema, it translates to and from it |
-| Pipeline | `pipeline/steps.zig` | acquire → crop → rotate → filter → layout → thumbnail → encode; the console drives the same steps one at a time |
+| Pipeline | `pipeline/steps.zig`, `pipeline/tilt.zig` | acquire → crop → flip → rotate → tilt → filter → layout → thumbnail → encode; the console drives the same steps one at a time |
 | Validator in core | `core/opplan.zig` over `cliApi.h`; `registry/table.zig` | core judges the reply against the embedded `opRegistry.json` and its messages print as they are; a comptime check pins one descriptor per `Action` variant |
 | Traits table | `app/skin.zig` `Traits`, one row per `Skin` | Every consumer reads a field, none switches on the skin |
 | Frame buffer | `console/screen/frame.zig` | A frame is one synchronized `write` |
@@ -140,8 +140,10 @@ classDiagram
 - **A script run.** `--script` hands the file (or stdin) to the core and runs nothing if a
   diagnostic is an error. A block replays over each input its spec expands to, lengths
   resolving against the image as it stands. `@line`/`@rect`/`@layout` place `Marks` that stay
-  vectors: a `@crop` rescales them (`core.cropChange`) and a `@save` draws them onto a copy, so
-  a later `@filter` never recolours them.
+  vectors: a `@crop` rescales them (`core.cropChange`), a `@tilt` composes into the one turn they
+  carry and turns them along, and a `@filter` is held there too. A `@save` draws onto a copy in
+  the editors' order — the crop, the turn, the filters, then the lines — so the picture is resampled
+  once and a later `@filter` never recolours a line.
 - **A script plan.** `--script-plan` lowers the same stream into the `CONTRACT.md` §4.3
   envelope on stdout: `opRegistry.json` actions with lengths resolved as `--script` resolves
   them, so replaying them leaves what `--script` saves. The planner tracks the executor's
@@ -152,6 +154,11 @@ classDiagram
   `/undo` takes the whole script back; a failing op stops the run with nothing applied.
 - **A report.** `Mode.inspect` writes the `CONTRACT.md` §6 document (`--probe`, the project
   modes), each record cut to whitelisted fields.
+- **A tilt** (the layout's `imageTurn`). `EditState.turn` is `{degrees, dx, dy}` over the cropped
+  view, applied last at the view's own size (`core/turn.zig`, rows banded in `media/imageRows.zig`).
+  `/tilt`, the plan's `tilt`, `@tilt` and `--tilt` turn the lines with it through core's `turnEdit`,
+  which stops the angle at the edge; a quarter turn or a flip carries the turn (`turnQuarter`,
+  `turnMirror`), a crop keeps it, and the layout writes it only when the view is tilted.
 - **A one-shot run.** `pipeline.run` acquires an `Rgba8` (a file, `net.fetch`, a video frame, a
   blank page or a server download) and runs the Pipeline; the `wrote …` line goes through
   `report.print`, the one exit below the presentation layer.
@@ -164,7 +171,7 @@ classDiagram
   the container demuxers alone, so a playlist or concat script posing as a clip reads no other file.
 - **A console turn.** The console is POSIX-only; a Windows build ships every one-shot mode.
   A transform pushes a copy of the current `EditState` and rebuilds the view
-  (`derivedView.Base` caches rotate → crop → filter). Lines live in view coordinates and follow
+  (`derivedView.Base` caches mirror → rotate → crop → tilt → filter). Lines live in view coordinates and follow
   a rotate or crop through core. A recorded edit marks the session dirty and `flushSync`
   uploads at the prompt boundary.
 - **A secret skin.** A skin word is caught before `verbOf`, so it has no `Verb`; it is global

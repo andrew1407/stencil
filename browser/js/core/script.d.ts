@@ -22,4 +22,8 @@ export const scriptDiagnostics: (program: ScriptProgram) => string;
 export const resolveShape: (
   op: ScriptOp, size: { width: number; height: number; pxPerCm?: number; pxPerCmX?: number; pxPerCmY?: number },
 ) => ResolvedShape | null;
+/** A tilt's degrees and pivot px against the current size; the centre without an 'at'. */
+export const resolveTilt: (
+  op: ScriptOp, size: { width: number; height: number; pxPerCm?: number; pxPerCmX?: number; pxPerCmY?: number },
+) => { degrees: number; x: number; y: number } | null;
 export const cropSpecOf: (op: ScriptOp) => CropSpec;

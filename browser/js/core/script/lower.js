@@ -1,6 +1,6 @@
 // Port of core/script/lower.cpp — statements to the flat op stream.
 import { argsFilter, argsFrame, argsLayout, argsSetting, argsShape } from './args.js';
-import { argsCrop } from './crop.js';
+import { argsCrop, argsTilt } from './crop.js';
 import { hasErrors, makeDiag, noteCallSite, tokenOfStmt } from './diagnostics.js';
 import { argsUse } from './lineStyle.js';
 import { expandStencilUse, reportUnusedTemplates, templateIndex } from './templates.js';
@@ -18,6 +18,7 @@ const EDIT_OPS = {
   layout: { kind: 'layout', read: (st, state, op, diags) => argsLayout(st, op, diags) },
   line: { kind: 'line', read: (st, state, op, diags) => argsShape(st, state, false, op, diags) },
   rect: { kind: 'rect', read: (st, state, op, diags) => argsShape(st, state, true, op, diags) },
+  tilt: { kind: 'tilt', read: (st, state, op, diags) => argsTilt(st, state, op, diags) },
 };
 
 // What `@undo @line …` matches on: the directive plus its argument words.

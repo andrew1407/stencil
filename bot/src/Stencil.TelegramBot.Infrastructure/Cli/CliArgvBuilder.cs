@@ -1,3 +1,4 @@
+using System.Globalization;
 using Stencil.TelegramBot.Domain.Editing;
 using Stencil.TelegramBot.Domain.Exceptions;
 
@@ -16,6 +17,8 @@ public static partial class CliArgvBuilder
     private const string _flagLandscape = "--landscape";
     private const string _flagRotate = "-r";
     private const string _flagFlip = "--flip";
+    private const string _flagTilt = "--tilt";
+    private const string _flagTiltAt = "--tilt-at";
     private const string _flagLayout = "-l";
     private const string _flagFilter = "--filter";
     private const string _flagPageFit = "--page-fit";
@@ -124,6 +127,8 @@ public static partial class CliArgvBuilder
             argv.AddRange([_flagRotate, rotate.ToString()]);
         }
 
+        addTilt(argv, req.Tilt);
+
         if (req.LayoutPath is not null)
         {
             argv.AddRange([_flagLayout, req.LayoutPath]);
@@ -142,6 +147,26 @@ public static partial class CliArgvBuilder
         argv.Add(req.Output);
         return argv;
     }
+
+    // Numbers in their shortest round-trip form (7.5, 30, -12.25), as mcp writes them.
+    private static void addTilt(List<string> argv, TiltSpec? tilt)
+    {
+        if (tilt is null)
+        {
+            return;
+        }
+        if (!(tilt.Degrees is >= -360 and <= 360))
+        {
+            throw new StencilCliException($"`tilt` {number(tilt.Degrees)} is out of range — pass degrees in -360..360");
+        }
+        argv.AddRange([_flagTilt, number(tilt.Degrees)]);
+        if (tilt.X is double x && tilt.Y is double y)
+        {
+            argv.AddRange([_flagTiltAt, $"{number(x)},{number(y)}"]);
+        }
+    }
+
+    private static string number(double v) => v.ToString("R", CultureInfo.InvariantCulture);
 
     // The CLI refuses an unknown value, so it is refused here first, like a bad colour.
     private static void addPageFit(List<string> argv, string? fit, string? anchor)

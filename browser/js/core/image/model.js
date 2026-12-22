@@ -1,14 +1,17 @@
 import { notify } from '../../utils.js';
 import { editorMemento } from '../historyStack.js';
+import { dropCommits } from '../app/pendingCommit.js';
 import { keepLineSelection } from '../line/selection.js';
 import { pageNaturalSize } from '../settings/units.js';
 import { cropAspect, centeredCrop, cropChange, isLandscapeOrientation, scaleLinePoints, snapCropRect, rotateEditQuarter, mirrorEdit } from '../parse/cropGeometry.js';
 import { context2d } from './decodeLimit.js';
 import { viewerRefuses, viewerLocked } from '../app/viewerLock.js';
 import { normalizePageFit } from '../parse/pageFit.js';
+import { turnQuarter, turnMirror, NO_TURN } from '../parse/turnGeometry.js';
+import { applyTurnTransform, readTurn, sameTurn, turnImageEdit, turnOrNull } from './turn.js';
 
-// Non-destructive crop + mirror + quarter-turn rotation over `originalImage` (never modified);
-// `cropRect` is in rotated-original pixels. Geometry: cropGeometry.js (wasm/JS twin).
+// Non-destructive crop + mirror + quarter-turn rotation over `originalImage` (never modified), then
+// the image turn (`imageTurn`, turn.js); `cropRect` is in rotated-original pixels. Geometry: cropGeometry.js.
 export class ImageModel {
   constructor(app) {
     this.app = app;
@@ -75,6 +78,7 @@ export class ImageModel {
     c.width = r.width;
     c.height = r.height;
     const ctx = context2d(c);
+    applyTurnTransform(ctx, app.imageTurn, r.width, r.height);
     if (q === 0 && !app.mirrored) ctx.drawImage(img, r.x, r.y, r.width, r.height, 0, 0, r.width, r.height);
     else {
       const { width: rw, height: rh } = this.rotatedOriginalDims();
@@ -84,8 +88,12 @@ export class ImageModel {
       ctx.drawImage(img, -img.width / 2, -img.height / 2);
     }
     app.image = c;
-    app.canvas.width = r.width;
-    app.canvas.height = r.height;
+    // A same-size reset clears it and its state as a resize does, without a new backing store.
+    if (app.canvas.width === r.width && app.canvas.height === r.height && typeof app.ctx?.reset === 'function') app.ctx.reset();
+    else {
+      app.canvas.width = r.width;
+      app.canvas.height = r.height;
+    }
   }
 
 // An undo step's crop and turn, when they differ from the ones on screen; false when they match
@@ -96,9 +104,11 @@ export class ImageModel {
     if (!app.originalImage || !r) return false;
     const q = m.rotationQuarters ?? 0;
     const mirrored = !!m.mirrored;
-    if (q === app.rotationQuarters && mirrored === !!app.mirrored && c && r.x === c.x && r.y === c.y && r.width === c.width && r.height === c.height) return false;
+    const turn = readTurn(m.imageTurn);
+    if (q === app.rotationQuarters && mirrored === !!app.mirrored && sameTurn(turn, app.imageTurn) && c && r.x === c.x && r.y === c.y && r.width === c.width && r.height === c.height) return false;
     app.rotationQuarters = q;
     app.mirrored = mirrored;
+    app.imageTurn = turn;
     app.cropRect = { x: r.x, y: r.y, width: r.width, height: r.height };
     this.rebuildCroppedImage();
     return true;
@@ -106,6 +116,7 @@ export class ImageModel {
 
 // After rotate or crop: one undo step, then the view settles.
   #afterImageGeometryChange(anchor) {
+    dropCommits(this.app);
     this.app.history.push(editorMemento(this.app));
     this.settleView({ anchor });
   }
@@ -128,9 +139,17 @@ export class ImageModel {
 
 // dir < 0 rotates left (CCW), dir > 0 right (CW); the crop window and every line follow.
   rotateImage(dir, opts) {
-    this.#reorient(this.app.quarterTurn, (img) =>
-      rotateEditQuarter(this.app.lines, this.app.cropRect, this.app.rotationQuarters, img.width, img.height, dir > 0), dir,
+    this.#reorient(this.app.quarterTurn, (img) => {
+      this.app.imageTurn = turnOrNull(turnQuarter(this.app.imageTurn ?? NO_TURN, dir > 0));
+      return rotateEditQuarter(this.app.lines, this.app.cropRect, this.app.rotationQuarters, img.width, img.height, dir > 0);
+    }, dir,
     (a, w, h) => (dir > 0 ? { ...a, x: h - a.y, y: a.x } : { ...a, x: a.y, y: w - a.x }), opts);
+  }
+
+// `degrees` (clockwise) about `pivot` in shown px, the centre when absent; lines turn along, stopped where
+// one would leave the picture. The degrees applied.
+  turnImage(degrees, pivot, opts) {
+    return turnImageEdit(this, degrees, pivot, opts, { after: (a) => this.#afterImageGeometryChange(a), show: (a) => this.#showView(a) });
   }
 
 // A left-right flip of the shown picture; the crop window and every line follow.
@@ -138,6 +157,7 @@ export class ImageModel {
     this.#reorient(this.app.mirrorFlip, (img) => {
       const flip = mirrorEdit(this.app.lines, this.app.cropRect, this.app.rotationQuarters, img.width, img.height);
       this.app.mirrored = !this.app.mirrored;
+      this.app.imageTurn = turnOrNull(turnMirror(this.app.imageTurn ?? NO_TURN));
       return flip;
     }, 0, (a, w) => ({ ...a, x: w - a.x }), opts);
   }

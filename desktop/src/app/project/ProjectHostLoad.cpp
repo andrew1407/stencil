@@ -44,7 +44,7 @@ namespace stencil::gui {
             w.canvas->setPageCm(page.width, page.height);
           }
           w.canvas->restore(pr->imagePath, pr->lines, w.canvas->getScale(), pr->cropRect,
-                           pr->rotationQuarters, decoded, pr->mirrored);
+                           pr->rotationQuarters, decoded, pr->mirrored, pr->imageTurn);
           // Mirrors the browser storage.loadProject snap; keep-forever (expiresAt 0) is untouched.
           if (pr->meta.autoRefresh && pr->meta.expiresAt != 0) {
             pr->meta.expiresAt = core::ProjectsStore::addPeriod(nowMs(), pr->meta.refreshPeriod);

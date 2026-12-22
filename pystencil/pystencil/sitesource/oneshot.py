@@ -1,0 +1,90 @@
+"""The source-site scrape's one-shot flags and run: fetch, filter, download, and the §3 stderr
+lines (``cli/CONTRACT.md``). Twin of the scrape half of ``cli/src/scrape.zig``.
+"""
+
+from __future__ import annotations
+
+import argparse
+import re
+import urllib.parse
+from typing import TextIO
+
+from .._severity import emit_error
+from . import download_media, scan_page
+
+
+def add_scrape_args(p: argparse.ArgumentParser) -> None:
+  """Source-site scrape mode, mutually exclusive with --input/--blank."""
+  p.add_argument("--source-site", dest="source_site", metavar="URL",
+                 help="scrape a web page's media into the output DIRECTORY (activates scrape mode)")
+  p.add_argument(
+    "--source-count", dest="source_count", type=int, default=None,
+    help="items per page/group (default 5; 0 = all)",
+  )
+  p.add_argument("--group", dest="group", type=int, default=0, help="0-based page index")
+  p.add_argument(
+    "--source-filter", dest="source_filter", default="all",
+    help="category tokens |-joined: img|video|background|poster (all = every category)",
+  )
+  p.add_argument(
+    "--source-format", dest="source_format", default="all",
+    help="format tokens |-joined, e.g. png|jpg|webp|mp4 (all = every format)",
+  )
+  p.add_argument(
+    "--source-name", dest="source_name", default=None,
+    help="regex (case-insensitive) matched against each media URL",
+  )
+  p.add_argument("--source-min-width", dest="source_min_width", type=int, default=0,
+         help="inclusive min width in px (0 = unset)")
+  p.add_argument("--source-max-width", dest="source_max_width", type=int, default=0,
+         help="inclusive max width in px (0 = unset)")
+  p.add_argument("--source-min-height", dest="source_min_height", type=int, default=0,
+         help="inclusive min height in px (0 = unset)")
+  p.add_argument("--source-max-height", dest="source_max_height", type=int, default=0,
+         help="inclusive max height in px (0 = unset)")
+
+
+def _unset0(v: int) -> int:
+  """Map a CLI dimension flag (``0`` = unset) to the scan_page convention (``-1``)."""
+  return v if v and v > 0 else -1
+
+
+def run_scrape(args: argparse.Namespace, err: TextIO) -> int:
+  """Execute source-site scrape mode: fetch/filter/download; print the §3 stderr lines."""
+  # Scrape mode is mutually exclusive with the editing sources (mirror DuplicateSource).
+  if args.input is not None or args.blank is not None:
+    emit_error(err, "--source-site cannot be combined with --input or --blank")
+    return 2
+  url = args.source_site
+  out_dir = args.output or "."
+  host = urllib.parse.urlparse(url).hostname or ""
+  # The user-facing --source-count default (parity with the Zig CLI's scrape.effectiveCount):
+  # absent = 5, 0 = all (None), N = N.
+  sc = args.source_count
+  count = 5 if sc is None else (None if sc == 0 else sc)
+  # Mirrors the Zig CLI's scrape.run leading line; it carries none of the parsed prefixes,
+  # so the mcp/bot adapters ignore it.
+  err.write("scraping %s…\n" % url)
+  try:
+    items = scan_page(
+      url,
+      category=args.source_filter or "all",
+      formats=args.source_format or "all",
+      name=args.source_name,
+      min_width=_unset0(args.source_min_width),
+      max_width=_unset0(args.source_max_width),
+      min_height=_unset0(args.source_min_height),
+      max_height=_unset0(args.source_max_height),
+      count=count,
+      group=args.group or 0,
+    )
+  except re.error:
+    # Mirror the Zig CLI's fail-fast on a bad --source-name pattern.
+    emit_error(err, "invalid --source-name regex '%s'" % args.source_name)
+    return 1
+  paths = download_media(items, out_dir, host=host, err=err)
+  if not paths:
+    emit_error(err, "no media matched at %s" % url)
+    return 1
+  err.write("scraped %d file(s) from %s into %s\n" % (len(paths), host, out_dir))
+  return 0

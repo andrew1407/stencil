@@ -1,28 +1,31 @@
-"""One-shot mode: the argparse surface and the two non-interactive pipelines
-(edit-and-write, and source-site scrape).
+"""One-shot mode: the argparse surface and the edit-and-write pipeline; the source-site
+scrape's flags and run are ``sitesource/oneshot.py``.
 """
 
 from __future__ import annotations
 
 import argparse
-import re
-import urllib.parse
+import math
 from typing import TextIO
 
 from .. import codecs
 from .._severity import emit_error
+from .._ffi.types import NoneType
 from .._ffi.pagefit import PAGE_ANCHORS, PAGE_FIT_MODES, anchor_name, fit_name
 from ..editor import Editor
-from ..sitesource import download_media, scan_page
+from ..sitesource.oneshot import add_scrape_args
 from .blank import BlankSpec
 from .launch.link import expand_args
+
+# Flags whose value may start with a dash yet is no negative number (a pivot "x,y").
+DASH_VALUE_FLAGS = frozenset(("--tilt", "--tilt-at"))
+
 
 def _resolve_output(out: str) -> tuple[str, str]:
   """Return (path, fmt): fill in a ``.png`` extension when one is missing/unknown."""
   fmt = codecs.format_from_ext(out)
   if fmt is None: return (out + ".png", "png")
   return (out, fmt)
-
 
 def _build_parser() -> argparse.ArgumentParser:
   """Construct the argparse parser for the one-shot + console modes."""
@@ -45,6 +48,8 @@ def _build_parser() -> argparse.ArgumentParser:
   p.add_argument("--landscape", action="store_true", help="derive the missing crop axis from the page")
   p.add_argument("--flip", action="store_true", help="mirror left-right (after the crop, before the rotation)")
   p.add_argument("-r", "--rotate", type=int, default=0, help="rotate by N quarter-turns (N×90°)")
+  p.add_argument("--tilt", metavar="DEG", help="tilt by any angle in [-360, 360] (after the rotation)")
+  p.add_argument("--tilt-at", dest="tilt_at", metavar="X,Y", help="the tilt's pivot in pixels (default: the centre)")
   p.add_argument("-l", "--layout", help="layout JSON (path or URL) to DRAW onto the image")
   p.add_argument("--page-fit", dest="page_fit", metavar="MODE",
                  help="how pixels map onto the page cm: " + " | ".join(PAGE_FIT_MODES))
@@ -74,7 +79,7 @@ def _build_parser() -> argparse.ArgumentParser:
     "--confine-output", dest="confine_output", action="store_true",
     help="refuse a @save that lands outside the working directory",
   )
-  _add_source_site_args(p)
+  add_scrape_args(p)
   p.add_argument(
     "--console",
     "--repl",
@@ -84,37 +89,6 @@ def _build_parser() -> argparse.ArgumentParser:
   )
   p.add_argument("output", nargs="?", help="result image path (extension auto-filled to .png)")
   return p
-
-
-def _add_source_site_args(p: argparse.ArgumentParser) -> None:
-  """Source-site scrape mode, mutually exclusive with --input/--blank."""
-  p.add_argument("--source-site", dest="source_site", metavar="URL",
-                 help="scrape a web page's media into the output DIRECTORY (activates scrape mode)")
-  p.add_argument(
-    "--source-count", dest="source_count", type=int, default=None,
-    help="items per page/group (default 5; 0 = all)",
-  )
-  p.add_argument("--group", dest="group", type=int, default=0, help="0-based page index")
-  p.add_argument(
-    "--source-filter", dest="source_filter", default="all",
-    help="category tokens |-joined: img|video|background|poster (all = every category)",
-  )
-  p.add_argument(
-    "--source-format", dest="source_format", default="all",
-    help="format tokens |-joined, e.g. png|jpg|webp|mp4 (all = every format)",
-  )
-  p.add_argument(
-    "--source-name", dest="source_name", default=None,
-    help="regex (case-insensitive) matched against each media URL",
-  )
-  p.add_argument("--source-min-width", dest="source_min_width", type=int, default=0,
-         help="inclusive min width in px (0 = unset)")
-  p.add_argument("--source-max-width", dest="source_max_width", type=int, default=0,
-         help="inclusive max width in px (0 = unset)")
-  p.add_argument("--source-min-height", dest="source_min_height", type=int, default=0,
-         help="inclusive min height in px (0 = unset)")
-  p.add_argument("--source-max-height", dest="source_max_height", type=int, default=0,
-         help="inclusive max height in px (0 = unset)")
 
 
 def _run_pipeline(args: argparse.Namespace, err: TextIO) -> int:
@@ -155,10 +129,14 @@ def _run_pipeline(args: argparse.Namespace, err: TextIO) -> int:
   if args.page_fit: editor.set_page_fit(args.page_fit)
   if args.page_anchor: editor.set_page_anchor(args.page_anchor)
 
-  # 2) crop → flip → 3) rotate.
+  # 2) crop → flip → 3) rotate → tilt.
   if args.crop: editor.crop(args.crop, landscape=args.landscape)
   if args.flip: editor.flip()
   if args.rotate: editor.rotate(args.rotate)
+  if args.tilt is not None or args.tilt_at is not None:
+    tilt = _tilt_args(args.tilt, args.tilt_at, err)
+    if tilt is None: return 2
+    editor.tilt(*tilt)
 
   # 4) filter (explicit --filter; raises on an unrecognized value). It belongs to the
   #    picture — Editor.result() always renders the lines over it, whatever the order.
@@ -183,47 +161,37 @@ def _run_pipeline(args: argparse.Namespace, err: TextIO) -> int:
   return 0
 
 
-def __unset0(v: int) -> int:
-  """Map a CLI dimension flag (``0`` = unset) to the scan_page convention (``-1``)."""
-  return v if v and v > 0 else -1
+def _tilt_args(deg: (str | NoneType), at: (str | NoneType), err: TextIO) -> (tuple | NoneType):
+  """``(degrees, pivot)`` from ``--tilt`` / ``--tilt-at``, or None once an error is printed."""
+  nums = _numbers(deg) if deg is not None else None
+  if not nums or len(nums) != 1 or abs(nums[0]) > 360:
+    emit_error(err, "--tilt-at needs --tilt" if deg is None else "--tilt expects degrees in [-360, 360], got '%s'" % deg)
+    return None
+  pivot = _numbers(at, ",") if at is not None else None
+  if at is not None and (not pivot or len(pivot) != 2):
+    emit_error(err, "--tilt-at expects <x>,<y> in pixels, got '%s'" % at)
+    return None
+  return nums[0], (tuple(pivot) if pivot else None)
 
 
-def _run_scrape(args: argparse.Namespace, err: TextIO) -> int:
-  """Execute source-site scrape mode: fetch/filter/download; print the §3 stderr lines."""
-  # Scrape mode is mutually exclusive with the editing sources (mirror DuplicateSource).
-  if args.input is not None or args.blank is not None:
-    emit_error(err, "--source-site cannot be combined with --input or --blank")
-    return 2
-  url = args.source_site
-  out_dir = args.output or "."
-  host = urllib.parse.urlparse(url).hostname or ""
-  # The user-facing --source-count default (parity with the Zig CLI's scrape.effectiveCount):
-  # absent = 5, 0 = all (None), N = N.
-  sc = args.source_count
-  count = 5 if sc is None else (None if sc == 0 else sc)
-  # Mirrors the Zig CLI's scrape.run leading line; it carries none of the parsed prefixes,
-  # so the mcp/bot adapters ignore it.
-  err.write("scraping %s…\n" % url)
+def join_dash_values(argv: list[str]) -> list[str]:
+  """``--tilt-at -10,20`` as ``--tilt-at=-10,20``: argparse reads a dash-led value as a flag
+  unless it is a plain negative number, while the Zig CLI takes the next token whatever it is."""
+  out, i = list(), 0
+  while i < len(argv):
+    if argv[i] in DASH_VALUE_FLAGS and i + 1 < len(argv):
+      out.append("%s=%s" % (argv[i], argv[i + 1]))
+      i += 2
+      continue
+    out.append(argv[i])
+    i += 1
+  return out
+
+
+def _numbers(text: str, sep: (str | NoneType) = None) -> (list | NoneType):
+  if "_" in text: return None   # float() reads 1_0 as 10; the Zig CLI's number() refuses it
   try:
-    items = scan_page(
-      url,
-      category=args.source_filter or "all",
-      formats=args.source_format or "all",
-      name=args.source_name,
-      min_width=__unset0(args.source_min_width),
-      max_width=__unset0(args.source_max_width),
-      min_height=__unset0(args.source_min_height),
-      max_height=__unset0(args.source_max_height),
-      count=count,
-      group=args.group or 0,
-    )
-  except re.error:
-    # Mirror the Zig CLI's fail-fast on a bad --source-name pattern.
-    emit_error(err, "invalid --source-name regex '%s'" % args.source_name)
-    return 1
-  paths = download_media(items, out_dir, host=host, err=err)
-  if not paths:
-    emit_error(err, "no media matched at %s" % url)
-    return 1
-  err.write("scraped %d file(s) from %s into %s\n" % (len(paths), host, out_dir))
-  return 0
+    vals = [float(t) for t in text.split(sep)]
+  except ValueError:
+    return None
+  return vals if all(math.isfinite(v) for v in vals) else None

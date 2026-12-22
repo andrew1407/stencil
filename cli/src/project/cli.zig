@@ -75,40 +75,24 @@ pub fn runWith(gpa: std.mem.Allocator, io: std.Io, opts: args.Options, llm_env: 
         return error.NoSource;
     }
 
-    // Extra flag edits ON TOP of the source, in pipeline order (crop → flip → rotate → layout → filter).
+    // Extra flag edits ON TOP of the source, in pipeline order (crop → flip → rotate → tilt → layout → filter).
     // --layout-frame source records crop/flip/rotate as frame steps for the re-map (llm-contract.md §1).
     var steps_buf: [3]layout_mod.FrameStep = undefined;
-    var n_steps: usize = 0;
     adoptFitFlags(&sess, opts);
-    if (opts.crop) |spec| {
-        const rect = pipeline.resolveCropSpec(sess.current().width, sess.current().height, spec, opts.landscape) orelse return error.BadCrop;
-        try sess.applyCrop(rect);
-        steps_buf[n_steps] = .{ .crop = .{ .x = @floatFromInt(rect.x), .y = @floatFromInt(rect.y) } };
-        n_steps += 1;
-    }
-    if (opts.flip) {
-        steps_buf[n_steps] = .{ .mirror = .{ .w = @floatFromInt(sess.current().width) } };
-        n_steps += 1;
-        try sess.applyFlip();
-    }
-    if (@mod(opts.rotate, 4) != 0) {
+    const n_steps = try orientFlags(&sess, opts, &steps_buf);
+    // A source-frame layout lands before the tilt, so its lines turn along and stop the angle at the
+    // edge as one-shot's do; a current-frame layout is drawn over the tilted picture as it stands.
+    const lb: ?[]u8 = if (opts.layout) |src| try pipeline.loadText(gpa, io, src) else null;
+    defer if (lb) |b| gpa.free(b);
+    const source_frame = opts.layout_frame == .source;
+    if (lb) |b| if (source_frame) {
         const cur = sess.current().*;
-        steps_buf[n_steps] = .{ .rotate = .{ .quarters = opts.rotate, .w = @floatFromInt(cur.width), .h = @floatFromInt(cur.height) } };
-        n_steps += 1;
-        try sess.applyRotate(opts.rotate);
-    }
-    if (opts.layout) |src| {
-        const lb = try pipeline.loadText(gpa, io, src);
-        defer gpa.free(lb);
-        if (opts.layout_frame == .source) {
-            const cur = sess.current().*;
-            const remapped = try layout_mod.remapLayoutDocAlloc(gpa, lb, steps_buf[0..n_steps], cur.width, cur.height);
-            defer gpa.free(remapped);
-            try sess.addLines(remapped);
-        } else {
-            try sess.addLines(lb);
-        }
-    }
+        const remapped = try layout_mod.remapLayoutDocAlloc(gpa, b, steps_buf[0..n_steps], cur.width, cur.height);
+        defer gpa.free(remapped);
+        try sess.addLines(remapped);
+    };
+    try tiltFlag(&sess, opts, steps_buf[0..n_steps]);
+    if (lb) |b| if (!source_frame) try sess.addLines(b);
     if (opts.filter) |f| {
         const mc = filterModeColor(f);
         try sess.setFilter(mc.mode, mc.color);
@@ -134,6 +118,37 @@ pub fn runWith(gpa: std.mem.Allocator, io: std.Io, opts: args.Options, llm_env: 
         defer gpa.free(page_label);
         try pipeline.writeOutputLabeled(gpa, io, sess.current().*, out, sess.default_fmt, page_label);
     }
+}
+
+/// The crop, flip and rotate flags as session edits, each recorded as a frame step.
+fn orientFlags(sess: *Session, opts: args.Options, steps_buf: *[3]layout_mod.FrameStep) !usize {
+    var n_steps: usize = 0;
+    if (opts.crop) |spec| {
+        const rect = pipeline.resolveCropSpec(sess.current().width, sess.current().height, spec, opts.landscape) orelse return error.BadCrop;
+        try sess.applyCrop(rect);
+        steps_buf[n_steps] = .{ .crop = .{ .x = @floatFromInt(rect.x), .y = @floatFromInt(rect.y) } };
+        n_steps += 1;
+    }
+    if (opts.flip) {
+        steps_buf[n_steps] = .{ .mirror = .{ .w = @floatFromInt(sess.current().width) } };
+        n_steps += 1;
+        try sess.applyFlip();
+    }
+    if (@mod(opts.rotate, 4) != 0) {
+        const cur = sess.current().*;
+        steps_buf[n_steps] = .{ .rotate = .{ .quarters = opts.rotate, .w = @floatFromInt(cur.width), .h = @floatFromInt(cur.height) } };
+        n_steps += 1;
+        try sess.applyRotate(opts.rotate);
+    }
+    return n_steps;
+}
+
+/// The tilt flag as a session edit: the lines the session holds turn along and stop the angle.
+fn tiltFlag(sess: *Session, opts: args.Options, prior: []const layout_mod.FrameStep) !void {
+    const deg = opts.tilt orelse return;
+    const cur = sess.current().*;
+    const p = pipeline.tiltPivotIn(opts, prior) orelse [2]f64{ @as(f64, @floatFromInt(cur.width)) / 2, @as(f64, @floatFromInt(cur.height)) / 2 };
+    _ = try sess.applyTilt(deg, p);
 }
 
 /// The flags win over a loaded project's pageFit / pageAnchor, and ride the saved one.

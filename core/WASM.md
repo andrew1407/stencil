@@ -60,6 +60,7 @@ into `browser/js/wasm/`.
 | `renderer.js` `drawImageWithFilter` (custom duotone) | `stencil_applyFilterRGBA` |
 | `renderer.js` `drawImageWithFilter` (contour) / `contourFilter.js` | `stencil_applyContourRGBA` |
 | `drawingApp.js` `#rotateSelectedLine` rotation + bbox pivot | `stencil_rotatePoints`, `stencil_boundingBoxCenter` |
+| `core/line/transforms.js` `clampRotationAngle` — the rotate-about-cursor sweep stopped at the image edge | `stencil_clampRotation` |
 | `zoom/pan.js` `clampScale` | `stencil_clampScale` |
 | `zoom/pan.js` `zoomStepAt` — the zoom step, as given up to 100%, proportional above it | `stencil_zoomStepAt` |
 | `zoom/pan.js` `rectZoom` — the zoom-to-rect fit, desktop's `core::rectZoom` | `stencil_rectZoom` |

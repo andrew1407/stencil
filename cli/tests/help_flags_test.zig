@@ -12,6 +12,7 @@ const parser_srcs = [_][]const u8{
     @embedFile("../src/params/scrape.zig"),
     @embedFile("../src/params/inspect.zig"),
     @embedFile("../src/params/plan.zig"),
+    @embedFile("../src/params/orient.zig"),
 };
 const help_text = @embedFile("../src/help.txt");
 

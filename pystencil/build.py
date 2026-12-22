@@ -21,7 +21,6 @@ import os
 import platform
 from pathlib import Path
 
-
 # Repo layout: this file is pystencil/build.py, so the C++ core is two levels up under core/.
 _HERE = Path(__file__).resolve().parent
 _REPO_ROOT = _HERE.parent
@@ -48,6 +47,7 @@ STENCIL_CORE_SOURCES = [
   "geometry/cropGeometry.cpp",
   "geometry/cropSnap.cpp",
   "geometry/lineChain.cpp",
+  "geometry/turnGeometry.cpp",
   "color/color.cpp",
   "color/colorNames.cpp",
   "raster/imageOps.cpp",

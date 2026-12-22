@@ -21,13 +21,14 @@ export const TOKEN_KINDS = Object.freeze([
 
 export const OP_KINDS = Object.freeze([
   'open', 'frame', 'crop', 'filter', 'line', 'rect', 'layout', 'save', 'undo', 'redo', 'fit',
+  'tilt',
 ]);
 
 export const SOURCE_KINDS = Object.freeze(['project', 'file', 'url', 'dir', 'glob']);
 
 export const DIRECTIVES = Object.freeze([
   'source', 'stencil', 'use', 'crop', 'filter', 'line', 'rect', 'layout', 'save', 'frame',
-  'undo', 'redo', 'fit', 'page-fit', 'page-anchor',
+  'undo', 'redo', 'fit', 'page-fit', 'page-anchor', 'tilt',
 ]);
 
 // The style `@use line` accumulates, applied to every @line / @rect after it.
@@ -44,7 +45,7 @@ export const defaultLineStyle = () => ({
 export const isFitDirective = (d) => d === 'fit' || d === 'page-fit' || d === 'page-anchor';
 
 export const isEditDirective = (d) =>
-  d === 'crop' || d === 'filter' || d === 'line' || d === 'rect' || d === 'layout';
+  d === 'crop' || d === 'filter' || d === 'line' || d === 'rect' || d === 'layout' || d === 'tilt';
 
 // A `@source` spec, classified for whichever adapter opens it.
 export const classifySource = (spec) => {

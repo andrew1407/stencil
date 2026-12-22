@@ -10,6 +10,9 @@ for what the console looks like, [`usecases/docs/cli/USECASES.md`](../usecases/d
 
 ```bash
 stencil -i photo.jpg -c "x1=10% x2=90% y1=10% y2=90%" -r 1 out.png
+
+# Straighten a scan tilted a few degrees, turning it about a corner pixel
+stencil -i scan.png --tilt -3.5 --tilt-at 0,0 out.png
 stencil --blank 800 600 red --layout notes.json --filter sepia out
 stencil -i clip.mp4 -f 24 frame.png
 # a launch link stands for its flags: here -i https://x/clip.mp4 -f 24 -l https://x/clip.json
@@ -101,6 +104,8 @@ stencil [options] <output>
 | `--landscape` | When only one crop axis is given, derive the other from the page proportion |
 | `--flip` | Mirror the image left-right (after the crop, before the rotation) |
 | `-r, --rotate <int>` | Rotate `int × 90°` (e.g. `-1` = −90°, `3` = 270°) |
+| `--tilt <deg>` | Tilt by any angle in [−360, 360], clockwise when positive (e.g. `7.5`), after the rotation; the size is kept and the uncovered corners turn transparent |
+| `--tilt-at <x>,<y>` | The tilt's pivot in pixels of the rotated image (default: its centre) |
 | `-l, --layout <path\|url>` | Layout JSON to draw onto the image (same schema the browser exports) |
 | `--filter <bw\|sepia\|invert\|contour\|color>` | Apply an image filter (`invert` = negative, `contour` = edge detection). A colour name/`#hex` makes a duotone tint. Overrides the layout's filter if both are present. |
 | `--page-fit <crop\|fitPortrait\|fitLandscape\|placePortrait\|placeLandscape>` | How the image maps onto the page when the CLI reports in cm (the `wrote` line's page label); a cm crop edge resolves the same under every fit. `crop` (default) orients the page to the image and stretches each axis; `fit*` stretch onto a forced portrait/landscape page; `place*` keep the aspect inside the forced page. The pixels are never resampled. Overrides a layout's `pageFit`; a non-crop fit is named at the end of the page label. |
@@ -356,9 +361,10 @@ monochrome.
 | `/apply <file.json>` | Draw a layout JSON onto the image. Alias: `draw`. |
 | `/crop <spec> [landscape]` | Crop, e.g. `x1=10% x2=90% y1=10% y2=90%`. Bare prints the spec vocabulary. |
 | `/rotate <int>` | Rotate `int × 90°`. Aliases: `rot`, `turn`. |
+| `/tilt <degrees> [x y]` | Tilt by any angle about the centre, or about pixel `x y`; the size is kept, the lines turn along, and the angle stops where a line would leave the picture. |
 | `/flip` | Mirror the image left-right; the crop and the lines follow. Alias: `mirror`. |
 | `/filter <mode>` | `bw` \| `sepia` \| `invert` \| `contour` \| `none` \| a colour (duotone tint). Shorthands: `/bw`, `/sepia`, `/invert`, `/contour`, `/tint <color>`. |
-| `/exec <action> ...` | Run a transform by name (`crop` \| `rotate` \| `flip` \| `filter` \| `apply`). Aliases: `do`, `run`. |
+| `/exec <action> ...` | Run a transform by name (`crop` \| `rotate` \| `tilt` \| `flip` \| `filter` \| `apply`). Aliases: `do`, `run`. |
 | `/undo` `/redo` | Step back / forward through edits. Aliases: `u`, `r`. |
 | `/reset` | Revert to the original, dropping all edits. Alias: `revert`. |
 | `/save [path]` | Write the working image to a file (`~` expanded; only `..` traversal is refused). Bare `/save` pushes the current result to the active server project. Alias: `write`. |

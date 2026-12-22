@@ -60,6 +60,15 @@ public static class ProjectLayoutWriter
         {
             root.Remove("mirrored");
         }
+        // Absent when untilted, never written as zeros.
+        if (edits.Turn is { IsTurned: true } turn)
+        {
+            root["imageTurn"] = new JsonObject { ["degrees"] = turn.Degrees, ["dx"] = turn.Dx, ["dy"] = turn.Dy };
+        }
+        else
+        {
+            root.Remove("imageTurn");
+        }
         root["imageWidth"] = resultWidth;
         root["imageHeight"] = resultHeight;
         return root;

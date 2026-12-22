@@ -1,9 +1,10 @@
-// Port of core/script/crop.cpp — the two `@crop` forms, keys and positional insets.
+// Port of core/script/crop.cpp — the two `@crop` forms, keys and positional insets, and `@tilt`.
 import { whereOf } from './args.js';
 import { makeDiag } from './diagnostics.js';
 import { asciiLower, unquoteWord } from './types.js';
 import {
-  cursorOf, isMalformedNumber, isPunct, malformedNumberMessage, readLength, skipPunct,
+  cursorOf, isMalformedNumber, isPunct, malformedNumberMessage, numberValue, readLength, readPointList,
+  skipPunct,
 } from './values.js';
 
 const CROP_KEYS = Object.freeze(['x1', 'x2', 'y1', 'y2', 'aspect']);
@@ -117,5 +118,39 @@ export const argsCrop = (st, state, op, diags) => {
   op.strs = [aspect];
   op.toks = edges;
   op.nums = [landscape];
+  return true;
+};
+
+// @tilt <degrees> [at (x,y)] -> toks [x, y] (none = the centre), nums [degrees].
+export const argsTilt = (st, state, op, diags) => {
+  if (st.args.length === 0 || st.args[0].kind !== 'number') {
+    diags.push(makeDiag('error', 'E_ARG_COUNT', whereOf(st, '@tilt'),
+      "@tilt needs degrees, e.g. '@tilt 7.5' or '@tilt -30 at (120, 80)'"));
+    return false;
+  }
+  const degrees = numberValue(st.args[0].text);
+  if (!(degrees >= -360 && degrees <= 360)) {
+    diags.push(makeDiag('error', 'E_BAD_TOKEN', st.args[0], 'a tilt is at most 360 degrees either way'));
+    return false;
+  }
+  const c = cursorOf(st.args);
+  c.i = 1;
+  let pivot = [];
+  if (c.i < c.args.length) {
+    const at = c.args[c.i];
+    if (at.kind !== 'ident' || asciiLower(at.text) !== 'at') {
+      diags.push(makeDiag('error', 'E_BAD_TOKEN', at, "@tilt takes degrees and an optional 'at (x, y)'"));
+      return false;
+    }
+    c.i += 1;
+    pivot = readPointList(c, state.unit, diags);
+    if (!pivot) return false;
+    if (pivot.length !== 2) {
+      diags.push(makeDiag('error', 'E_BAD_TOKEN', at, "'at' takes exactly one point (x, y)"));
+      return false;
+    }
+  }
+  op.toks = pivot;
+  op.nums = [degrees];
   return true;
 };

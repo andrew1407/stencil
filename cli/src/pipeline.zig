@@ -10,6 +10,7 @@ const sources = @import("pipeline/sources.zig");
 const steps = @import("pipeline/steps.zig");
 const oneshot = @import("pipeline/oneshot.zig");
 const output = @import("pipeline/output.zig");
+const tilt = @import("pipeline/tilt.zig");
 
 pub const Source = steps.Source;
 pub const run = oneshot.run;
@@ -22,6 +23,8 @@ pub const resolveCropSpec = steps.resolveCropSpec;
 pub const cropToRect = steps.cropToRect;
 pub const applyRotateBy = steps.applyRotateBy;
 pub const applyMirror = steps.applyMirror;
+pub const applyTurn = steps.applyTurn;
+pub const tiltPivotIn = tilt.pivotIn;
 pub const loadLayoutDoc = steps.loadLayoutDoc;
 pub const drawLayoutDoc = steps.drawLayoutDoc;
 pub const applyFilterMode = steps.applyFilterMode;
@@ -43,4 +46,5 @@ test {
     _ = steps;
     _ = oneshot;
     _ = output;
+    _ = tilt;
 }

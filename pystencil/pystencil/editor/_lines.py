@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 
+from .._ffi.turn import turn_or_none
 from ..layout import Line, Point
 
 Rect = tuple[int, int, int, int]
@@ -49,3 +50,15 @@ def recrop_lines(lines: list[Line], old: Rect, new: Rect) -> list[Line]:
   if flipped: return list()
   if scale == 1: return list(lines)
   return [replace(ln, points=[Point(p.x * scale, p.y * scale) for p in ln.points]) for ln in lines]
+
+
+def tilt_lines(core, lines: list[Line], turn, degrees: float, px: float, py: float, w: int, h: int):
+  """``(applied, lines, turn)`` of a tilt about (px, py) of the shown w x h picture: every line's
+  points turn along, the angle stopped where an in-bounds point would leave (core::turnEdit)."""
+  flat = [(p.x, p.y) for ln in lines for p in ln.points]
+  applied, moved, nxt = core.turn_edit(flat, turn, degrees, px, py, float(w), float(h))
+  out, k = list(), 0
+  for ln in lines:
+    out.append(replace(ln, points=[Point(x, y) for x, y in moved[k:k + len(ln.points)]]))
+    k += len(ln.points)
+  return applied, out, turn_or_none(nxt)

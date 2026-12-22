@@ -60,6 +60,7 @@ export const buildPageOps = (core, { F64, allocPoints }) => {
       }
     },
 
+
     // `horizontal` crosses the ABI as an int (1/0), like the other flag args.
     flipPoints(points, horizontal, cx, cy) {
       if (points.length === 0) return;
@@ -81,6 +82,18 @@ export const buildPageOps = (core, { F64, allocPoints }) => {
       } finally {
         core._free(out);
       }
+    },
+  };
+};
+
+// The share of a turn that keeps every in-bounds point on the image (radians).
+export const buildRotationClampOps = (core, { allocPoints }) => {
+  const cClampRot = core.cwrap('stencil_clampRotation', 'number', ['number', 'number', 'number', 'number', 'number', 'number', 'number']);
+  return {
+    clampRotation(points, cx, cy, angle, w, h) {
+      if (points.length === 0) return angle;
+      const { ptr, n } = allocPoints(points);
+      try { return cClampRot(ptr, n, cx, cy, angle, w, h); } finally { core._free(ptr); }
     },
   };
 };

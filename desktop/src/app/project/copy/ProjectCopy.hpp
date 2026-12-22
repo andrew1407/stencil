@@ -50,6 +50,7 @@ namespace stencil::gui {
     core::CropRect crop;
     int quarters = 0;
     bool mirrored = false;
+    core::Turn turn;
     QJsonObject layout;  // a server row's own layout (its filter and page), used as it is
     QJsonObject chat;
     QString server;

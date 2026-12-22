@@ -906,6 +906,18 @@ interface Stencil extends StencilSettings, StencilServers {
    */
   readonly cropRect: (Required<WireCropRect>) | null;
   /**
+   * How far the picture is tilted, or null when it is not.
+   *
+   * Degrees run clockwise; dx and dy are the shift the pivot left behind, in picture pixels (stencil.tilt() sets it).
+   *
+   * ```js
+   * const deg = stencil.imageTurn?.degrees ?? 0;
+   * ```
+   *
+   * [Stencil console API](https://github.com/andrew1407/stencil/blob/main/browser/README.md#console-api)
+   */
+  readonly imageTurn: { degrees: number; dx: number; dy: number } | null;
+  /**
    * Whether the picture is shown mirrored left to right.
    *
    * True while the picture is shown mirrored left↔right (stencil.flipImage() toggles it).
@@ -1357,6 +1369,18 @@ interface Stencil extends StencilSettings, StencilServers {
    * [Stencil console API](https://github.com/andrew1407/stencil/blob/main/browser/README.md#console-api)
    */
   rotateRight(): Stencil;
+  /**
+   * Tilt the whole picture by any angle, clockwise for a positive one.
+   *
+   * Turns about `at` in picture pixels, or the centre. The picture keeps its size, what the turn uncovers goes transparent, and the lines turn along, stopping where one would leave the picture: one undo step. Hands the facade back, so calls chain.
+   *
+   * ```js
+   * stencil.tilt(7.5).tilt(-30, { x: 120, y: 80 });
+   * ```
+   *
+   * [Stencil console API](https://github.com/andrew1407/stencil/blob/main/browser/README.md#console-api)
+   */
+  tilt(degrees: number, at?: { x: number; y: number } | null): Stencil;
   /**
    * Mirror the whole picture left to right.
    *

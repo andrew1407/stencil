@@ -164,8 +164,7 @@ pub const Session = struct {
     pub const consumeAttachments = @import("session/attachments.zig").consumeAttachments;
     pub const clearAttachments = @import("session/attachments.zig").clearAttachments;
 
-    /// The most images one line can hold markers for — the editor caps at its own (smaller)
-    /// number; this is just the bound the fixed-size handoff buffers below are sized to.
+    /// The bound the handoff buffers below are sized to; the editor caps a line's markers lower.
     pub const max_pending = 8;
     pub const addPending = @import("session/attachments.zig").addPending;
     pub const keepPending = @import("session/attachments.zig").keepPending;
@@ -194,6 +193,7 @@ pub const Session = struct {
     pub const pushState = @import("session/history.zig").pushState;
     pub const applyRotate = @import("session/orient.zig").applyRotate;
     pub const applyFlip = @import("session/orient.zig").applyFlip;
+    pub const applyTilt = @import("session/orient.zig").applyTilt;
     pub const applyCrop = @import("session/edits.zig").applyCrop;
     pub const setFilter = @import("session/edits.zig").setFilter;
     pub const addLines = @import("session/edits.zig").addLines;

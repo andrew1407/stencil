@@ -1,9 +1,8 @@
 """One block's lowered ops as the plans an executor replays. A ``layout`` sets the drawn lines
 (llm-contract §2), so each carries every line that should show — the marks before it, moved by
-the crops since — in the §1 frame its plan started in. At most MAX_ACTIONS a plan; an ``undo``
-steps the history entries actions pushed, never script edits, and ends its plan. Twin of
-``cli/src/script/plan/sequence.zig``.
-"""
+the crops and tilts since — in the §1 frame its plan started in. At most MAX_ACTIONS a plan; an
+``undo`` steps the entries actions pushed, never script edits, and ends its plan. Twin of
+``cli/src/script/plan/sequence.zig``."""
 
 from __future__ import annotations
 
@@ -15,8 +14,7 @@ from .._ffi.types import NoneType
 from . import planactions as acts
 from . import planlines
 
-# Copies of the registry's limits.MAX_ACTIONS and MAX_UNDO_STEPS, pinned against it by
-# tests/test_canonical_drift.py and tests/script/test_script_cli.py.
+# limits.MAX_ACTIONS and MAX_UNDO_STEPS copies, pinned by tests/test_canonical_drift.py and tests/script/test_script_cli.py.
 MAX_ACTIONS = 16
 _MAX_STEPS = 20
 _TOO_MANY = ("more than %d lines would show at once, and a plan's layout carries at most %d "
@@ -196,6 +194,17 @@ def _plan_shape(seq, program, op, ctx) -> None:
   else: seq.edit([])
 
 
+def _plan_tilt(seq, program, op, ctx) -> None:
+  """Its pivot in the shown picture's pixels; what shows turns along, and the next plan starts in the turned frame."""
+  r, dims = program.resolve(op.index, *(seq.dims or (0.0, 0.0))), seq.dims
+  if op.toks and not dims: raise PlanRefused(op, "E_PLAN_SOURCE_UNREADABLE", "the tilt's pivot needs the picture's size, which could not be read")
+  seq.flush()
+  drawn = seq.drawn and (planlines.tilted(seq.drawn, seq.core, r[0], r[1], r[2], dims) if dims else None)
+  seq.edit([dict({"op": "tilt", "degrees": acts.num(r[0])}, **({"x": acts.num(r[1] + seq.dx), "y": acts.num(r[2] + seq.dy)} if op.toks else {}))])
+  seq.drawn = drawn
+  seq.cut()
+
+
 def _plan_save(seq, program, op, ctx) -> None:
   seq.flush()
   seq.push(acts.save_action(op.str_at(0)))
@@ -204,7 +213,7 @@ def _plan_save(seq, program, op, ctx) -> None:
 ACTIONS = {
   "open": _plan_open, "frame": _plan_frame, "crop": _plan_crop, "filter": _plan_filter,
   "line": _plan_shape, "rect": _plan_shape, "layout": lambda seq, program, op, ctx: seq.document(op),
-  "save": _plan_save, "fit": _plan_fit, "undo": lambda seq, program, op, ctx: seq.undo(max(1, int(op.num_at(0, 1.0)))),
+  "save": _plan_save, "fit": _plan_fit, "tilt": _plan_tilt, "undo": lambda seq, program, op, ctx: seq.undo(max(1, int(op.num_at(0, 1.0)))),
 }  # no "redo": stc-contract §7 resolves every @redo statically
 
 

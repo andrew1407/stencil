@@ -1,0 +1,168 @@
+{
+  "_comment": "The image turn (core/geometry/turnGeometry, browser/js/core/parse/turnGeometry.js): walked by core, browser, cli, pystencil and bot. Numbers compare within 1e-6 (an edit's degrees come out of a bisection).",
+  "normalize": [
+    [0, 0],
+    [180, 180],
+    [-180, 180],
+    [190, -170],
+    [-190, 170],
+    [540, 180],
+    [725, 5],
+    [-1e-10, 0]
+  ],
+  "about": [
+    {
+      "turn": { "degrees": 0, "dx": 0, "dy": 0 },
+      "degrees": 30,
+      "pivot": { "x": 50, "y": 40 },
+      "w": 100,
+      "h": 80,
+      "expect": { "degrees": 30.0, "dx": 0.0, "dy": 0.0 }
+    },
+    {
+      "turn": { "degrees": 0, "dx": 0, "dy": 0 },
+      "degrees": -90,
+      "pivot": { "x": 0, "y": 0 },
+      "w": 100,
+      "h": 80,
+      "expect": { "degrees": -90.0, "dx": -10.0, "dy": -90.0 }
+    },
+    {
+      "turn": { "degrees": 10, "dx": 3, "dy": -4 },
+      "degrees": 25,
+      "pivot": { "x": 20, "y": 70 },
+      "w": 100,
+      "h": 80,
+      "expect": { "degrees": 35.0, "dx": 14.277177871393235, "dy": 13.131937878196986 }
+    },
+    {
+      "turn": { "degrees": 170, "dx": 0, "dy": 0 },
+      "degrees": 20,
+      "pivot": { "x": 50, "y": 40 },
+      "w": 100,
+      "h": 80,
+      "expect": { "degrees": -170.0, "dx": 0.0, "dy": 0.0 }
+    },
+    {
+      "turn": { "degrees": 30, "dx": 5, "dy": 5 },
+      "degrees": -30,
+      "pivot": { "x": 10, "y": 10 },
+      "w": 200,
+      "h": 100,
+      "expect": { "degrees": 0.0, "dx": 14.772413359521678, "dy": -48.52885682970025 }
+    }
+  ],
+  "quarter": [
+    {
+      "turn": { "degrees": 12, "dx": 3, "dy": -4 },
+      "clockwise": true,
+      "expect": { "degrees": 12, "dx": 4, "dy": 3 }
+    },
+    {
+      "turn": { "degrees": 12, "dx": 3, "dy": -4 },
+      "clockwise": false,
+      "expect": { "degrees": 12, "dx": -4, "dy": -3 }
+    },
+    {
+      "turn": { "degrees": -45, "dx": 0, "dy": 7 },
+      "clockwise": true,
+      "expect": { "degrees": -45, "dx": -7, "dy": 0 }
+    },
+    {
+      "turn": { "degrees": -45, "dx": 0, "dy": 7 },
+      "clockwise": false,
+      "expect": { "degrees": -45, "dx": 7, "dy": 0.0 }
+    }
+  ],
+  "mirror": [
+    {
+      "turn": { "degrees": 12, "dx": 3, "dy": -4 },
+      "expect": { "degrees": -12.0, "dx": -3, "dy": -4 }
+    },
+    {
+      "turn": { "degrees": -45, "dx": 0, "dy": 7 },
+      "expect": { "degrees": 45.0, "dx": 0.0, "dy": 7 }
+    }
+  ],
+  "source": [
+    {
+      "turn": { "degrees": 0, "dx": 0, "dy": 0 },
+      "x": 10,
+      "y": 20,
+      "w": 100,
+      "h": 80,
+      "expect": { "x": 10.0, "y": 20.0 }
+    },
+    {
+      "turn": { "degrees": 90, "dx": 0, "dy": 0 },
+      "x": 50,
+      "y": 40,
+      "w": 100,
+      "h": 80,
+      "expect": { "x": 50.0, "y": 40.0 }
+    },
+    {
+      "turn": { "degrees": 90, "dx": 0, "dy": 0 },
+      "x": 60,
+      "y": 40,
+      "w": 100,
+      "h": 80,
+      "expect": { "x": 50.0, "y": 30.0 }
+    },
+    {
+      "turn": { "degrees": -30, "dx": 4, "dy": -2 },
+      "x": 13,
+      "y": 71,
+      "w": 100,
+      "h": 80,
+      "expect": { "x": -2.0070415551619902, "y": 48.078838324886476 }
+    }
+  ],
+  "edit": [
+    {
+      "points": [
+        { "x": 50, "y": 40 },
+        { "x": 90, "y": 40 }
+      ],
+      "turn": { "degrees": 0, "dx": 0, "dy": 0 },
+      "degrees": 45,
+      "pivot": { "x": 50, "y": 40 },
+      "w": 100,
+      "h": 60,
+      "expectDegrees": 30.00000165398615,
+      "expectTurn": { "degrees": 30.00000165398615, "dx": 5.000000249999914, "dy": 1.3397461064931377 },
+      "expectPoints": [
+        { "x": 50.0, "y": 40.0 },
+        { "x": 84.64101557402745, "y": 60.00000099999967 }
+      ]
+    },
+    {
+      "points": [
+        { "x": 50, "y": 40 },
+        { "x": 60, "y": 40 }
+      ],
+      "turn": { "degrees": 5, "dx": 1, "dy": 1 },
+      "degrees": 20,
+      "pivot": { "x": 50, "y": 40 },
+      "w": 100,
+      "h": 80,
+      "expectDegrees": 20,
+      "expectTurn": { "degrees": 25.0, "dx": 0.5976724774602431, "dy": 1.2817127641115746 },
+      "expectPoints": [
+        { "x": 50.0, "y": 40.0 },
+        { "x": 59.39692620785908, "y": 43.420201433256686 }
+      ]
+    },
+    {
+      "points": [],
+      "turn": { "degrees": 0, "dx": 0, "dy": 0 },
+      "degrees": 75,
+      "pivot": { "x": 10, "y": 10 },
+      "w": 100,
+      "h": 80,
+      "expectDegrees": 75,
+      "expectTurn": { "degrees": 75.0, "dx": -58.62501298457122, "dy": 16.401604404638356 },
+      "expectPoints": []
+    }
+  ]
+}

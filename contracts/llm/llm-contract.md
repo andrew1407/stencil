@@ -66,9 +66,9 @@ and nothing else — `{"version":1, "reply":…, "actions":[…], "variants":[{"
 - `actions` mutate the working image in place → at most one updated result.
 - **Coordinate re-mapping (executor-side).** Every coordinate in a plan is in the frame of the
   working image the model was shown (the §7 snapshot). When earlier actions in the same plan
-  change that frame — `crop`, `rotate` — the CLIENT re-maps later actions' coordinates through
-  those edits with exact arithmetic (subtract the resolved crop origin; rotate quarter-turned
-  points) and clamps layout points into the working image's bounds before drawing. The model
+  change that frame — `crop`, `rotate`, `tilt` — the CLIENT re-maps later actions' coordinates
+  through those edits with exact arithmetic (subtract the resolved crop origin; rotate
+  quarter-turned points; turn points about the tilt's pivot by the degrees it applied) — a later `tilt`'s own `x`,`y` pivot too, never clamped — and clamps layout points into the working image's bounds before drawing. The model
   never does frame math (§4 says so). Headless surfaces that collapse a plan into one CLI
   invocation pass `--layout-frame source`, which makes the pipeline perform the same re-mapping
   (default `current` keeps plain CLI usage unchanged).
@@ -124,7 +124,9 @@ executors and the one native rule (`cropAspectFold`). What every entry shares:
 
 - **Core ops** (every plan-executing surface — membership in `profiles`, schemas in each entry):
   `crop`'s `aspect` is resolved client-side by core's cropSpec logic (the model states the ratio,
-  never computes tokens); `rotate` is quarter turns only; a `layout` sets the drawn lines to
+  never computes tokens); `rotate` is quarter turns only; `tilt` turns the picture by any angle
+  about its centre or the pixel `x`,`y`, at its own size with transparent corners, its lines
+  turning along and the angle stopping where one would leave the picture; a `layout` sets the drawn lines to
   exactly its `lines` — it replaces them, so a model redraws an outline rather than adding a
   copy — as one history entry, and an empty `lines` array removes every drawn line; a `crop`
   cuts the current view, so it composes with an earlier crop, and the drawn lines scale by

@@ -64,10 +64,11 @@ TEST_CASE("editor history: the floor clears the lines but keeps the view the sta
   CHECK(f->quarters == 2);
 }
 
-TEST_CASE("editor history: the floor keeps every view field, the mirror, the filter and the fit included") {
+TEST_CASE("editor history: the floor keeps every view field, the mirror, the turn, the filter and the fit included") {
   EditorHistory h;
   EditorMemento m = at(3, 1, 4);
   m.mirrored = true;
+  m.turn = Turn{15, 1, 2};
   m.filter = "tint";
   m.filterColor = "#336699";
   m.pageFit = "placePortrait";
@@ -80,6 +81,9 @@ TEST_CASE("editor history: the floor keeps every view field, the mirror, the fil
   CHECK(f->crop.width == 50);
   CHECK(f->quarters == 1);
   CHECK(f->mirrored);
+  CHECK(f->turn.degrees == 15);
+  CHECK(f->turn.dx == 1);
+  CHECK(f->turn.dy == 2);
   CHECK(f->filter == "tint");
   CHECK(f->filterColor == "#336699");
   CHECK(f->pageFit == "placePortrait");

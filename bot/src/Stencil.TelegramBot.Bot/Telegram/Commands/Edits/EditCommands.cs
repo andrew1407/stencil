@@ -13,8 +13,8 @@ using Stencil.TelegramBot.Bot.Telegram.Messaging;
 
 namespace Stencil.TelegramBot.Bot.Telegram.Commands.Edits;
 
-// The commands that change the picture: /layout, /blank, /format, /crop, /frame, /rotate, /flip,
-// /filter.
+// The commands that change the picture: /layout, /blank, /format, /crop, /frame, /filter; the turns
+// are TurnCommands.
 public sealed class EditCommands
 {
     private readonly ISessionStore _store;
@@ -183,23 +183,6 @@ public sealed class EditCommands
             frame = n;
         }
         await _editing.ExtractFrameAsync(userId, frame, ct);
-        await _results.RenderAndSendAsync(userId, chatId, ct);
-    }
-
-    public async Task RotateAsync(long userId, long chatId, BotCommand cmd, CancellationToken ct)
-    {
-        if (cmd.Args.Count == 0 || !int.TryParse(cmd.Args[0], out int turns))
-        {
-            await _bot.SendMessage(chatId, Replies.RotateVariants(), cancellationToken: ct);
-            return;
-        }
-        await _editing.RotateAsync(userId, turns, ct);
-        await _results.RenderAndSendAsync(userId, chatId, ct);
-    }
-
-    public async Task FlipAsync(long userId, long chatId, CancellationToken ct)
-    {
-        await _editing.FlipAsync(userId, ct);
         await _results.RenderAndSendAsync(userId, chatId, ct);
     }
 

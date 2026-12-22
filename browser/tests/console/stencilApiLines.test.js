@@ -2,6 +2,7 @@
 // per-point writes and the individual setters that commit each change.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { flushCommits } from '../../js/core/app/pendingCommit.js';
 import { createStencil, makeApp, called, lastCall } from '../helpers/stencilApiRig.js';
 
 // ── Lines ───────────────────────────────────────────────────────────────────────
@@ -42,7 +43,7 @@ test('flipH/flipV/rotate90/rotateMinus90 route to the selected-line transforms (
   assert.deepEqual(at(), [[3, 7], [7, -3]], 'a quarter turn clockwise');
   assert.equal(stencil.rotateMinus90(), stencil);
   assert.deepEqual(at(), [[10, 4], [0, 0]], 'and back');
-  clearTimeout(app.rotateSaveTimer);   // the burst's one debounced commit
+  flushCommits(app);   // the burst's one debounced commit
 });
 
 test('line.apply batch-updates style props and normalizes color/fillColor', () => {

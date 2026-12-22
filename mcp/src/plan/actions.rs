@@ -49,6 +49,20 @@ fn page_fit(op: &str, v: &JsonObject) -> Result<Action, OpPlanError> {
     Ok(Action::PageFit { fit: need(op, "fit", owned(v, "fit"))?, anchor: owned(v, "anchor") })
 }
 
+fn rotate(op: &str, v: &JsonObject) -> Result<Action, OpPlanError> {
+    let dir = match need(op, "dir", str_of(v, "dir"))? {
+        "left" => Dir::Left,
+        _ => Dir::Right,
+    };
+    Ok(Action::Rotate { dir, times: need(op, "times", num_of(v, "times"))? as u32 })
+}
+
+/// The registry's `together` keeps x and y paired; neither is the centre.
+fn tilt(op: &str, v: &JsonObject) -> Result<Action, OpPlanError> {
+    let degrees = need(op, "degrees", num_of(v, "degrees"))?;
+    Ok(Action::Tilt { degrees, at: num_of(v, "x").zip(num_of(v, "y")) })
+}
+
 pub(super) fn lower(v: &JsonObject) -> Result<Action, OpPlanError> {
     let op = str_of(v, "op").unwrap_or_default();
     Ok(match op {
@@ -62,13 +76,8 @@ pub(super) fn lower(v: &JsonObject) -> Result<Action, OpPlanError> {
                 aspect: owned(&spec, "aspect"),
             }
         }
-        "rotate" => Action::Rotate {
-            dir: match need(op, "dir", str_of(v, "dir"))? {
-                "left" => Dir::Left,
-                _ => Dir::Right,
-            },
-            times: need(op, "times", num_of(v, "times"))? as u32,
-        },
+        "rotate" => rotate(op, v)?,
+        "tilt" => tilt(op, v)?,
         "filter" => Action::Filter {
             mode: match need(op, "mode", str_of(v, "mode"))? {
                 "none" => FilterMode::None,

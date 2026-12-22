@@ -94,6 +94,21 @@ export const editHandlers = ({ app, stencil }) => ({
     if (turns === 3) stencil.rotateLeft(); else for (let i = 0; i < turns; i++) stencil.rotateRight();
     return `rotated ${n * 90}°`;
   },
+  tilt(arg) {
+    needImage(app);
+    const words = String(arg ?? '').trim().split(/\s+/).filter(Boolean);
+    const [deg, x, y, ...rest] = words.map(Number);
+    const usage = "tilt takes degrees — e.g. '/tilt 7.5', '/tilt -30 120 80'";
+    const hasPivot = x !== undefined;
+    const isValid = words.length > 0 && Number.isFinite(deg) && Math.abs(deg) <= 360 && rest.length === 0
+      && (!hasPivot || (Number.isFinite(x) && Number.isFinite(y)));
+    if (!isValid) throw new Error(usage);
+    const was = stencil.imageTurn?.degrees ?? 0;
+    stencil.tilt(deg, hasPivot ? { x, y } : null);
+    const turned = (stencil.imageTurn?.degrees ?? 0) - was;
+    if (Math.abs(((turned - deg) % 360 + 540) % 360 - 180) < 1e-6) return `tilted ${deg}°`;
+    return `tilted ${Math.round(turned * 100) / 100}° (stopped at the edge)`;
+  },
   flip() { needImage(app); stencil.flipImage(); return 'flipped'; },
   filter(arg) {
     needImage(app);

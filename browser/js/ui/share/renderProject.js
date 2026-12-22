@@ -4,6 +4,7 @@
 import { ImageFilterCanvas } from '../../core/image/filterCanvas.js';
 import { paintRestingLines, restingPainter } from '../../core/draw/restingPaint.js';
 import { sanitizeLines, normalizeCropRect } from '../../core/layout.js';
+import { applyTurnTransform, readTurn } from '../../core/image/turn.js';
 
 const DEFAULT_TINT = '#7c3aed';
 
@@ -18,7 +19,7 @@ export const pngOf = (canvas) => (typeof canvas.convertToBlob === 'function'
   ? canvas.convertToBlob({ type: 'image/png' })
   : new Promise((res, rej) => canvas.toBlob((b) => (b ? res(b) : rej(new Error('Image encode failed'))), 'image/png')));
 
-// The turn and the crop offset as one transform; no crop is the whole turned picture.
+// The image turn, then the quarter turn and the crop offset as one transform; no crop is the whole turned picture.
 export const orientedCrop = (img, layout = {}) => {
   const q = (((layout.rotationQuarters | 0) % 4) + 4) % 4;
   const rw = q % 2 ? img.height : img.width;
@@ -27,6 +28,7 @@ export const orientedCrop = (img, layout = {}) => {
   const r = crop && crop.width > 0 && crop.height > 0 ? crop : { x: 0, y: 0, width: rw, height: rh };
   const c = canvasOf(Math.round(r.width), Math.round(r.height));
   const ctx = c.getContext('2d');
+  applyTurnTransform(ctx, readTurn(layout.imageTurn), c.width, c.height);
   ctx.translate(rw / 2 - r.x, rh / 2 - r.y);
   ctx.rotate(q * Math.PI / 2);
   if (layout.mirrored) ctx.scale(-1, 1);

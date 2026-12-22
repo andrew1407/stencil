@@ -13,7 +13,7 @@ CropRect = tuple[int, int, int, int]
 
 class _DeriveApi:
   def result(self, with_lines: bool = True) -> Image:
-    """The current view: mirror → rotate → crop → filter → rasterize lines (``with_lines=False``
+    """The current view: mirror → rotate → crop → tilt → filter → rasterize lines (``with_lines=False``
     skips the lines). Memoized on :attr:`revision`; every caller gets its own buffer copy."""
     return self._view(with_lines).copy()
 
@@ -35,6 +35,7 @@ class _DeriveApi:
       cx, cy, cw, ch = self._clamp_rect(snap.crop, img.width, img.height)
       data = core.crop_image_rgba(img.data, img.width, img.height, cx, cy, cw, ch)
       img = Image(cw, ch, data)
+    if snap.turn: img = Image(img.width, img.height, core.turn_image_rgba(img.data, img.width, img.height, snap.turn))
     lines = snap.lines if with_lines else []
     filtered = bool(snap.filter_mode) and snap.filter_mode.lower() != "none"
     # Filters and lines draw in place; the steps above hand back fresh buffers.

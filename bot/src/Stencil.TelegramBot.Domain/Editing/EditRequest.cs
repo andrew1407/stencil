@@ -11,6 +11,9 @@ public sealed record EditRequest
     public int? Rotate { get; init; }
     public bool Flip { get; init; }
 
+    // After the rotate, before the layout and the filter (--tilt, --tilt-at).
+    public TiltSpec? Tilt { get; init; }
+
     public string? LayoutPath { get; init; }
     public string? Filter { get; init; }
 

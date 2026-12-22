@@ -15,6 +15,8 @@ export interface EditorMemento {
   rotationQuarters: number;
   /** The original mirrored left-right before the turn; absent reads as false. */
   mirrored?: boolean;
+  /** The image turn over the cropped picture; absent when unturned. */
+  imageTurn?: import('./parse/turnGeometry.js').ImageTurn;
   /** Absent or '' on a step that leaves the filter as it is. */
   filter?: string;
   filterColor?: string;
@@ -27,6 +29,7 @@ export type Snapshot = Partial<CodecLine>[] | EditorMemento;
 /** What a memento is read from: the app's own fields (its filter is `imageFilter`). */
 export interface MementoSource {
   lines: Partial<CodecLine>[]; cropRect: CropRect | null; rotationQuarters: number; mirrored?: boolean;
+  imageTurn?: import("./parse/turnGeometry.js").ImageTurn | null;
   imageFilter?: string; filterColor?: string; pageFit?: string;
 }
 

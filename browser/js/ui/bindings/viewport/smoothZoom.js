@@ -1,6 +1,24 @@
 import { canvasOrigin, zoomStepAt } from '../../../core/zoom/pan.js';
 import { selectedIndices } from '../../../core/line/selection.js';
-import { rotateSelectedLine } from '../../../core/draw/transformOps.js';
+import { rotateSelectedLine, rotateSelectionAbout } from '../../../core/draw/transformOps.js';
+import { canvasCoords } from '../../../core/pointer/canvasCoords.js';
+import { TILT_STEP_DEG } from '../../../core/image/turn.js';
+// 3° a tick over a selection: Ctrl/Cmd+Alt about the cursor, stopped at the image edge; Ctrl/Cmd+Shift
+// about its centre. With none, Ctrl/Cmd+Alt tilts the picture about the cursor. Read-only while comparing.
+const wheelTurn = (app, e) => {
+  if (!(e.ctrlKey || e.metaKey) || !(e.altKey || e.shiftKey)) return false;
+  if (app.compareReadOnly()) return false;
+  const lines = selectedIndices(app).length > 0;
+  if (!lines && !(e.altKey && app.image)) return false;
+  e.preventDefault();
+  const sign = e.deltaY > 0 ? 1 : -1;
+  if (!e.altKey) { rotateSelectedLine(app, sign * (Math.PI / 60)); return true; }
+  const { x, y } = canvasCoords(app, e.clientX, e.clientY);
+  if (lines) rotateSelectionAbout(app, x, y, sign * (Math.PI / 60));
+  else app.imageModel.turnImage(sign * TILT_STEP_DEG, { x, y }, { burst: true });
+  return true;
+};
+
 export function wireSmoothZoom(app) {
   // Rapid wheel events accumulate into one rAF loop. Add `zoom-no-transition` while it runs, or
   // the CSS width/height transition fights it and flickers.
@@ -61,20 +79,13 @@ export function wireSmoothZoom(app) {
     // No image → nothing to zoom: the empty canvas holds 100%, and the page does not zoom in its place.
     if (!app.image) { e.preventDefault(); return; }
 
+    if (wheelTurn(app, e)) return;
+
     // Alt+wheel → adjust thickness of the line under the cursor
     // (point's line if hovering a point, else the hovered line). Read-only while comparing.
     if (e.altKey && !e.ctrlKey && !e.metaKey && !app.compareReadOnly()) {
       e.preventDefault();
       app.adjustThicknessAtCursor(e);
-      return;
-    }
-
-    // Ctrl+Shift+wheel with a selection → rotate it. One line: around its centre (or the focused
-    // point). Multiple lines: all together around their combined centre. Read-only while comparing.
-    if ((e.ctrlKey || e.metaKey) && e.shiftKey && selectedIndices(app).length >= 1 && !app.compareReadOnly()) {
-      e.preventDefault();
-      const dir = e.deltaY > 0 ? 1 : -1;
-      rotateSelectedLine(app, dir * (Math.PI / 60)); // 3° per tick
       return;
     }
 

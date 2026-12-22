@@ -48,10 +48,13 @@ namespace stencil::gui {
     int lw = 0, lh = 0, rot = 0;
     bool mirrored = false;
     core::CropRect crop;
-    const core::Lines lines = fileStore::parseLayoutJson(layout, lw, lh, &crop, &rot, &mirrored);
+    core::Turn turn;
+    const core::Lines lines = fileStore::parseLayoutJson(layout, lw, lh, &crop, &rot, &mirrored, &turn);
     if (crop.width <= 0) return false;
     const core::CropRect cur = w.canvas->getCropRect();
-    const bool sameView = ((rot % 4) + 4) % 4 == w.canvas->getRotationQuarters() &&
+    const core::Turn& now = w.canvas->getImageTurn();
+    const bool sameTurn = turn.degrees == now.degrees && turn.dx == now.dx && turn.dy == now.dy;
+    const bool sameView = ((rot % 4) + 4) % 4 == w.canvas->getRotationQuarters() && sameTurn &&
                           mirrored == w.canvas->getMirrored() && crop.x == cur.x &&
                           crop.y == cur.y && crop.width == cur.width && crop.height == cur.height;
     adoptServerLayoutMeta(layout);
@@ -64,7 +67,7 @@ namespace stencil::gui {
     w.applyImageFilter(filter, false);
     // A filter-only edit is its own step, or undoing a later stroke would hand it back; a
     // result upload over the same layout pushes none.
-    if (!sameView) w.canvas->commitLayout(lines, crop, rot, mirrored);
+    if (!sameView) w.canvas->commitLayout(lines, crop, rot, mirrored, &turn);
     else if (!model::sameLines(lines, w.canvas->allLines())) w.canvas->commitLines(lines);
     else w.canvas->commitFilter(filter, w.tools.filterColorValue);
     return true;

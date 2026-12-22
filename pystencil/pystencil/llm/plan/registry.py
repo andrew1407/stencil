@@ -24,6 +24,7 @@ from .ops import (
   _apply_reset,
   _apply_rotate,
   _apply_save,
+  _apply_tilt,
 )
 
 
@@ -107,6 +108,7 @@ ENTRIES = __entries()
 _SURFACE_OPS: dict[str, tuple] = {
   "crop": (_apply_crop, __normalize_crop, "core"),
   "rotate": (_apply_rotate, None, "core"),
+  "tilt": (_apply_tilt, None, "core"),
   "filter": (_apply_filter, None, "core"),
   "layout": (_apply_layout, None, "core"),
   "formula": (_apply_formula, None, "core"),

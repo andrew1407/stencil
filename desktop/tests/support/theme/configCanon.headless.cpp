@@ -138,7 +138,7 @@ int main(int argc, char** argv) {
     meta.pageAnchor = "topLeft";
     const QJsonObject built = fileStore::buildLayoutJson(
         4, 3, stencil::core::Lines{}, "bw", "#7c3aed",
-        stencil::core::CropRect{1, 1, 2, 2}, 1, meta, /*mirrored=*/true);
+        stencil::core::CropRect{1, 1, 2, 2}, 1, meta, /*mirrored=*/true, stencil::core::Turn{5, 0, 0});
     QStringList got = built.keys();
     got.sort();
     want.sort();

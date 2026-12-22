@@ -125,7 +125,7 @@ classDiagram
 | `WindowParts` | The parts the window is composed of, one job each: builders, dispatchers and feature parts | `MainWindow::parts`, window lifetime | Every part but the two dispatchers through the `Hooks` its `MainWindow::*Seam()` builds (`PartSeams`): the owned parts (`HoverTip`, `ExportMenus`, `StyleControls`, `ChatAppliers`, `SettingsDialogs`, `ScriptHost`, `DocumentPersistence`, `PopoverController`, `ConsoleHost`, `FullscreenMode`, `ChatDockHost`, `CanvasContextMenu`, `DockChrome`, `SourceOpener`, `ThemePainter`, `EditorView`, `PairWindow`, `ActionGate`) and the builders (`ActionsBuilder`, `MenuBuilder`, `ToolbarBuilder`, seams in `app/actions/MainWindowBuilders.cpp`); `WindowAssembly` and `WindowEvents` hold the window by reference as its named friends |
 | `ChatSessionController` | One assistant conversation across dock and menu panel: the turn, history and attachments, the `planRunning` gate | `MainWindow::chatSession`, window lifetime | `ChatDock`, `ChatMenuPanel`, `LlmClient`; the window through `Hooks` |
 | `ProjectTitleController` | The project's name as the window wears it: title, name field, chips, rename in place | `MainWindow::projectTitle`, window lifetime | `ProjectNameBar`, `WindowActions`, `RemoteSession`; the window through `Hooks` |
-| `CanvasScene` | The document and its paint path, no widget: pixels, `core::Lines`, the `core::EditorHistory` of `EditorMemento`s, crop, rotation, look, filter, and a picture generation every replacement bumps | Base of `CanvasWidget`; alone, owned by a plan sandbox, a thumbnail batch or a co-edit result render | `LiveMarks`, `sceneChanged` |
+| `CanvasScene` | The document and its paint path, no widget: pixels, `core::Lines`, the `core::EditorHistory` of `EditorMemento`s, crop, rotation, image turn, look, filter, and a picture generation every replacement bumps | Base of `CanvasWidget`; alone, owned by a plan sandbox, a thumbnail batch or a co-edit result render | `LiveMarks`, `sceneChanged` |
 | `CanvasWidget` | The scene plus the pointer: selection, hover, the one `CanvasGesture`, zoom | `MainWindow`, window lifetime | Every edit applier, `SelectionPanel`, `ChatPlanTarget` |
 | `SharedState` | The project registry and the `Settings` every window of the process reads | Process-wide; loaded by the first window, written only through it | `fileStore`; every `MainWindow` saves through it and hears `changed` |
 | `Settings` | Persisted preferences and default visuals (`support/theme/defaultVisuals`) plus desktop-only keys | `SharedState::settings`; each window applies its own copy and saves through it | `LlmSettings` derives from its `llm*` fields |
@@ -193,6 +193,16 @@ classDiagram
   never a line the Lines tab's eye hid, which keeps its index and its row but is never painted;
   `commitHistory` pushes the memento, and `MainWindow::onCanvasChanged` refreshes the actions and
   `SelectionPanel` and schedules the session, remote and `.stencil` autosaves.
+- **The image tilt.** The shown picture is `tilt(crop(quarters(mirror(original))))`: the
+  `core::Turn` on `CanvasScene` is applied last by `model::tilt` (`core::turnImageRGBA`, the crop's
+  size kept, what it uncovers transparent, the rows in bands across threads) in
+  `rebuildCroppedFromOriginal`, so every paint, export and render copy carries it; the crop before
+  the turn is kept as `untilted`. `CanvasScene::tiltImage` (`scene/sceneTurns.cpp`) runs
+  `core::turnEdit` over the lines and the turn, stopped at the edge, and re-turns `untilted` alone, as one step; a quarter turn and a flip carry it
+  through `turnQuarter` / `turnMirror`, a crop keeps it, and the memento, layout (`imageTurn`, absent
+  when untilted, read through `io/fileStoreIo.hpp`), session, project and co-edit layouts hold it.
+  The `tilt` op, the `.stc` `@tilt`, `/tilt` and Ctrl+Alt+wheel / Alt+T+←/→ with no line selected
+  (3° a step, a run one step through the edit-commit debounce) all reach it.
 - **Running a script.** `ScriptDialog` and `ScriptMenuPanel` host a `ScriptEditorWidget` over the
   one `ScriptBuffer`; each keystroke re-parses through `ScriptDoc`, and diagnostics are reported
   only on Run. `ScriptHost::openScript` drives `runScriptThen` over a `ChatPlanTarget`, so a

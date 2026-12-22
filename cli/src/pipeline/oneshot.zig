@@ -14,6 +14,7 @@ const sources = @import("sources.zig");
 const steps_mod = @import("steps.zig");
 const output = @import("output.zig");
 const thumbnail = @import("../media/thumbnail.zig");
+const tilt = @import("tilt.zig");
 
 /// The server-delivery lines mcp and bot parse (common/fixtures/cli/outcome.json `remotes`).
 pub const line = struct {
@@ -23,10 +24,6 @@ pub const line = struct {
 
 const acquireInput = steps_mod.acquireInput;
 const acquireBlank = sources.acquireBlank;
-const resolveCropSpec = steps_mod.resolveCropSpec;
-const cropInPlace = steps_mod.cropInPlace;
-const applyRotateBy = steps_mod.applyRotateBy;
-const applyMirror = steps_mod.applyMirror;
 const applyFilterMode = steps_mod.applyFilterMode;
 const drawLayoutDoc = steps_mod.drawLayoutDoc;
 const writeOutputLabeled = output.writeOutputLabeled;
@@ -101,33 +98,22 @@ pub fn run(gpa: std.mem.Allocator, io: std.Io, opts: args.Options) !void {
     const orig_h: usize = img.height;
     if (opts.remote != null) original_bytes = try image.encode(gpa, img, default_fmt);
 
-    // Crop, mirror, then rotate by N quarter-turns. --layout-frame source records each as a frame-mapping
-    // step, so step 3 can re-map the layout's SOURCE-frame points (llm-contract.md §1).
-    var steps_buf: [3]layout_mod.FrameStep = undefined;
-    var n_steps: usize = 0;
-    if (opts.crop) |spec| {
-        const rect = resolveCropSpec(img.width, img.height, spec, opts.landscape) orelse return error.BadCrop;
-        try cropInPlace(gpa, &img, rect);
-        steps_buf[n_steps] = .{ .crop = .{ .x = @floatFromInt(rect.x), .y = @floatFromInt(rect.y) } };
-        n_steps += 1;
-    }
-    if (opts.flip) {
-        steps_buf[n_steps] = .{ .mirror = .{ .w = @floatFromInt(img.width) } };
-        n_steps += 1;
-        try applyMirror(gpa, &img);
-    }
-    if (@mod(opts.rotate, 4) != 0) {
-        // Record the PRE-rotate (post-crop) dims the point mapping turns within.
-        steps_buf[n_steps] = .{ .rotate = .{ .quarters = opts.rotate, .w = @floatFromInt(img.width), .h = @floatFromInt(img.height) } };
-        n_steps += 1;
-        try applyRotateBy(gpa, &img, opts.rotate);
-    }
+    // Crop, mirror, rotate by N quarter-turns, then tilt. --layout-frame source records each as a
+    // frame-mapping step, so step 5 re-maps the layout's SOURCE-frame points (llm-contract.md §1).
+    var steps_buf: [tilt.max_steps]layout_mod.FrameStep = undefined;
+    var n_steps = try tilt.orient(gpa, &img, opts, &steps_buf);
 
     // 3) Layout: load + parse it now, still undrawn, so the optional filter + page pick it
-    //    carries are known before step 4 touches a pixel.
+    //    carries are known before step 4 touches a pixel, and its source lines can stop the tilt.
     var doc: ?layout_mod.Layout = null;
     defer if (doc) |*d| d.deinit();
     if (opts.layout) |src| doc = try steps_mod.loadLayoutDoc(gpa, io, src);
+    if (opts.tilt) |deg| {
+        const lines = if (doc != null and opts.layout_frame == .source) doc.?.lines else null;
+        const at = tilt.pivotIn(opts, steps_buf[0..n_steps]);
+        steps_buf[n_steps] = try tilt.tiltStep(gpa, &img, deg, at, lines, steps_buf[0..n_steps]);
+        n_steps += 1;
+    }
 
     // 4) Filter — explicit --filter overrides the layout's filter. It runs on the picture
     //    alone; step 5 then draws the lines over it in their own colours.
@@ -221,6 +207,7 @@ fn baseName(path: []const u8) []const u8 {
 
 test {
     _ = thumbnail;
+    _ = tilt;
 }
 
 // steps (each usable standalone by console.zig)

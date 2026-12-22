@@ -11,6 +11,7 @@ import constants from '../../../../common/config/constants.json' with { type: 'j
 import { updateMultiSelectStatus, keepLineSelection } from '../line/selection.js';
 import { CHANGE, changed } from './changes.js';
 import { refusesEdit, viewerLocked } from './viewerLock.js';
+import { dropCommits, flushCommits } from './pendingCommit.js';
 import { layoutTooLarge, LAYOUT_TOO_LARGE } from '../layout.js';
 
 const { HIT } = constants;
@@ -132,6 +133,7 @@ export class EditingBase {
   }
 
   saveHistory() {
+    dropCommits(this);
     this.history.push(editorMemento(this));
     this.storage.saveSoon();    // trailing-edge: a stroke persists once, when it stops
     this.remoteSync.scheduleRemoteSync();
@@ -140,6 +142,7 @@ export class EditingBase {
 
   undo() {
     if (refusesEdit(this)) return;
+    flushCommits(this);   // a burst still collapsing is the step an undo or redo starts from
     if (this.isDrawing && this.currentLine) {
       if (this.currentLine.points.length > 0) {
         this.undonePoints.push(this.currentLine.points.pop());
@@ -159,6 +162,7 @@ export class EditingBase {
 
   redo() {
     if (refusesEdit(this)) return;
+    flushCommits(this);   // a burst still collapsing is the step an undo or redo starts from
     if (this.isDrawing && this.currentLine) {
       if (this.undonePoints?.length > 0) {
         this.currentLine.points.push(this.undonePoints.pop());

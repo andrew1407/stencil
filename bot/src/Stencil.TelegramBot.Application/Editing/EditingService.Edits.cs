@@ -16,11 +16,38 @@ public sealed partial class EditingService
 
     // Accumulates clockwise, normalised to 0..3.
     public Task<UserSession> RotateAsync(long userId, int quarterTurns, CancellationToken ct = default) =>
-        applyEditAsync(userId, edits => edits with { Rotate = ((((edits.Rotate + quarterTurns) % 4) + 4) % 4) }, ct);
+        applyEditAsync(userId, edits => Turned(edits, quarterTurns), ct);
 
-    // Flipping the shown view mirrors it and negates the turn: turn(q)·mirror = mirror·turn(−q).
+    // A quarter turn of the whole picture keeps the tilt's angle and turns its shift.
+    public static EditState Turned(EditState edits, int quarterTurns) => edits with
+    {
+        Rotate = (((edits.Rotate + quarterTurns) % 4) + 4) % 4,
+        Turn = edits.Turn?.Quarters(quarterTurns),
+    };
+
+    // Flipping the shown view mirrors it and negates the turn: turn(q)·mirror = mirror·turn(−q); a
+    // tilt mirrors to {−degrees, −dx, dy}.
     public Task<UserSession> FlipAsync(long userId, CancellationToken ct = default) =>
-        applyEditAsync(userId, edits => edits with { Flip = !edits.Flip, Rotate = (4 - edits.Rotate) % 4 }, ct);
+        applyEditAsync(userId, edits => edits with
+        {
+            Flip = !edits.Flip,
+            Rotate = (4 - edits.Rotate) % 4,
+            Turn = edits.Turn?.Mirror() is { IsTurned: true } mirrored ? mirrored : null,
+        }, ct);
+
+    // Tilts the view about picture pixel (x, y), the centre when null, the lines along; an angle the
+    // edge stopped at nothing adds no undo step.
+    public async Task<TiltOutcome> TiltAsync(long userId, double degrees, double? x, double? y, CancellationToken ct = default)
+    {
+        UserSession session = await _store.GetAsync(userId, ct);
+        var (w, h) = session.Edits.ViewSize(session.OriginalWidth, session.OriginalHeight);
+        var (tilted, applied) = session.Edits.WithTilt(degrees, x, y, session.OriginalWidth, session.OriginalHeight);
+        if (applied != 0.0)
+        {
+            await saveAsync(EditSessions.WithHistory(session, tilted), ct);
+        }
+        return new TiltOutcome(applied, x ?? w / 2.0, y ?? h / 2.0);
+    }
 
     // Null/empty/"none" clears it.
     public Task<UserSession> SetFilterAsync(long userId, string? filter, CancellationToken ct = default) =>

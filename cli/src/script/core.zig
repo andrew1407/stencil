@@ -1,4 +1,4 @@
-//! Typed Zig bridge over the core's .stc script ABI (../core/cliApi.h). `parse` hands the
+//! Typed Zig bridge over the core's .stc script ABI (../core/abi/cliScriptApi.h). `parse` hands the
 //! text through as ptr+len, so a script never needs core.zig's 4 KiB scratch. Every string
 //! handed back points into the handle and dies with it — copy before destroy.
 const std = @import("std");
@@ -31,6 +31,7 @@ pub const OpKind = enum(c_int) {
     undo = 8,
     redo = 9,
     fit = 10,
+    tilt = 11,
 };
 
 pub const SourceKind = enum(c_int) { project = 0, file = 1, url = 2, dir = 3, glob = 4 };

@@ -32,6 +32,7 @@ namespace stencil::gui {
     pr.cropRect = src.crop;
     pr.rotationQuarters = src.quarters;
     pr.mirrored = src.mirrored;
+    pr.imageTurn = src.turn;
     if (what != support::CopyScope::PROJECT) return pr;
     pr.meta.color = m.color;
     pr.meta.description = m.description;

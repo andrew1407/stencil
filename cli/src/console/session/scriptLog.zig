@@ -13,10 +13,11 @@ pub const Entry = union(enum) {
     filter: struct { mode: []u8, tint: []u8 },
     shape: []u8,
     layout: struct { doc: []u8, replace: bool },
+    tilt: [3]f64, // degrees, then the pivot in the view pixels it resolved against
 
     fn deinit(self: Entry, gpa: std.mem.Allocator) void {
         switch (self) {
-            .crop => {},
+            .crop, .tilt => {},
             .filter => |f| {
                 gpa.free(f.mode);
                 gpa.free(f.tint);
@@ -78,6 +79,7 @@ pub const Log = struct {
             .crop => |r| try session.applyCrop(r),
             .filter => |f| try session.setFilter(f.mode, f.tint),
             .layout => |l| if (l.replace) try session.setLines(l.doc) else try session.addLines(l.doc),
+            .tilt => |t| _ = try session.applyTilt(t[0], t[1..3].*),
             .shape => unreachable,
         }
     }

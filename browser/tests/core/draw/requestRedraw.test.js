@@ -3,6 +3,7 @@
 // go through the coalescer.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { flushCommits } from '../../../js/core/app/pendingCommit.js';
 import { Renderer } from '../../../js/core/draw/renderer.js';
 import { movePointTo } from '../../../js/core/touch/dragGestures.js';
 
@@ -68,7 +69,7 @@ test('a burst of nudges or rotates paints once and refreshes the points table on
     focusedPtIdx: -1, renderer, coordTable: { update(pts, i) { tables++; assert.equal(i, 0); } },
     saveHistory() {}, storage: { saveSoon() {} },
   };
-  t.after(() => clearTimeout(app.rotateSaveTimer));
+  t.after(() => flushCommits(app));
   for (let i = 0; i < 8; i++) nudgeSelected(app, 1, 0);
   assert.deepEqual(app.lines[0].points[0], { x: 8, y: 0 }, 'the points move inside the event');
   assert.deepEqual([paints, tables], [0, 0], 'nothing paints inside the burst');

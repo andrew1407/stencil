@@ -12,6 +12,7 @@ import { reportIncognitoSession } from '../launch/incognitoFlow.js';
 import { settleReplacedLines } from '../line/selection.js';
 import { viewerRefuses } from '../app/viewerLock.js';
 import { landZoom } from '../zoom/pan.js';
+import { readTurn } from './turn.js';
 
 // The second half of the load flow (loadFlow.js), once the original has decoded;
 // `plan` is what the first half worked out.
@@ -85,6 +86,7 @@ export const settleLoadedImage = async (app, file, opts, plan) => {
     ? remoteLayout.rotationQuarters
     : 0;
   app.mirrored = remoteLayout?.mirrored === true;
+  app.imageTurn = readTurn(remoteLayout?.imageTurn);
 // Pre-load edits from the load-by-URL modal: opts.page, opts.landscape, opts.noCrop.
   if (opts.page) {
     const n = normalizePageSize(opts.page);

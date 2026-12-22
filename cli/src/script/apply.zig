@@ -13,11 +13,13 @@ const decode = @import("decode.zig");
 
 pub const Error = error{ScriptOpFailed};
 
-/// The marks a block has placed, in the order the editors would stack them. They stay vectors over
-/// the picture as the editors' lines do: never burned in, so a later filter cannot recolour them.
+/// The marks a block has placed, in the order the editors would stack them, with the turn and the
+/// filters the pixels still owe. Drawn at a save in the editors' order: turn, filters, then the lines.
 pub const Marks = struct {
     arena: std.heap.ArenaAllocator,
     items: std.ArrayList(core.LineDraw) = .empty,
+    turn: core.turn.Turn = .{},
+    filters: std.ArrayList([]const u8) = .empty,
 
     pub fn init(gpa: std.mem.Allocator) Marks {
         return .{ .arena = .init(gpa) };
@@ -39,9 +41,22 @@ pub const Marks = struct {
         try self.items.append(a, copy);
     }
 
+    /// Drops the lines alone; the turn and the filters stay with the picture.
     pub fn clear(self: *Marks) void {
         self.items = .empty;
+    }
+
+    /// Back to the decoded picture: no line, no turn, no filter.
+    pub fn reset(self: *Marks) void {
+        self.items = .empty;
+        self.filters = .empty;
+        self.turn = .{};
         _ = self.arena.reset(.retain_capacity);
+    }
+
+    pub fn filter(self: *Marks, mode: []const u8) !void {
+        const a = self.arena.allocator();
+        try self.filters.append(a, try a.dupe(u8, mode));
     }
 
     /// A crop moved the window from `old` to `new`: the marks follow core.cropChange, the rule every
@@ -56,9 +71,26 @@ pub const Marks = struct {
         }
     }
 
-    /// `img` with every mark drawn over it, in order, as a new image the caller owns.
+    /// A tilt about (px, py) of a `w`×`h` picture, composed onto the turn so far as the editors compose
+    /// it: every mark turns along, the angle stopped where an in-bounds point would leave (core turnEdit).
+    pub fn spin(self: *Marks, degrees: f64, px: f64, py: f64, w: f64, h: f64) !void {
+        var flat: std.ArrayList(f64) = .empty;
+        defer flat.deinit(self.arena.child_allocator);
+        for (self.items.items) |line| try flat.appendSlice(self.arena.child_allocator, line.points);
+        _ = core.turn.edit(flat.items, &self.turn, degrees, px, py, w, h);
+        var at: usize = 0;
+        for (self.items.items) |line| {
+            @memcpy(@constCast(line.points), flat.items[at .. at + line.points.len]);
+            at += line.points.len;
+        }
+    }
+
+    /// `img` turned, filtered and with every mark drawn over it, in order, as a new image the caller owns.
     pub fn render(self: *const Marks, gpa: std.mem.Allocator, img: image.Rgba8) !image.Rgba8 {
-        const out: image.Rgba8 = .{ .width = img.width, .height = img.height, .pixels = try gpa.dupe(u8, img.pixels) };
+        var out: image.Rgba8 = .{ .width = img.width, .height = img.height, .pixels = try gpa.dupe(u8, img.pixels) };
+        errdefer out.deinit(gpa);
+        try pipeline.applyTurn(gpa, &out, self.turn);
+        for (self.filters.items) |mode| pipeline.applyFilterMode(gpa, &out, mode);
         const w: i32 = @intCast(img.width);
         const h: i32 = @intCast(img.height);
         for (self.items.items) |line| core.rasterizeLine(out.pixels, w, h, line);
@@ -115,8 +147,9 @@ pub fn applyOp(
             try pipeline.cropToRect(gpa, img, rect);
             marks.recrop(before, window(img));
         },
-        .filter => |f| pipeline.applyFilterMode(gpa, img, f.effective()),
+        .filter => |f| try marks.filter(f.effective()),
         .shape => |line| try marks.append(line),
+        .tilt => |t| try marks.spin(t.degrees, t.px, t.py, @floatFromInt(img.width), @floatFromInt(img.height)),
         .layout => |l| {
             const doc = layouts.get(gpa, io, l.src) catch {
                 report.err("line {d}: could not load the layout '{s}'\n", .{ op.line, l.src });

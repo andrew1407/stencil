@@ -1,5 +1,5 @@
 //! The session's state records: one undoable `EditState` snapshot (mirror + rotation + crop +
-//! filter + lines — the browser-compatible model) and one `Attachment` the turn will send.
+//! tilt + filter + lines — the browser-compatible model) and one `Attachment` the turn will send.
 const std = @import("std");
 const image = @import("../../media/image.zig");
 const core = @import("../../core.zig");
@@ -12,6 +12,7 @@ pub const EditState = struct {
     rotation: i32 = 0,
     mirrored: bool = false,
     crop: ?core.Rect = null,
+    turn: core.turn.Turn = .{}, // the tilt of the cropped view, last (layout `imageTurn`)
     filter_mode: []u8 = &.{},
     filter_color: []u8 = &.{},
     lines_json: []u8 = &.{},
@@ -25,7 +26,7 @@ pub const EditState = struct {
     }
 
     pub fn dupe(self: EditState, gpa: std.mem.Allocator) !EditState {
-        var out = EditState{ .rotation = self.rotation, .mirrored = self.mirrored, .crop = self.crop, .points = self.points };
+        var out = EditState{ .rotation = self.rotation, .mirrored = self.mirrored, .crop = self.crop, .turn = self.turn, .points = self.points };
         errdefer out.deinit(gpa);
         out.filter_mode = try gpa.dupe(u8, self.filter_mode);
         out.filter_color = try gpa.dupe(u8, self.filter_color);

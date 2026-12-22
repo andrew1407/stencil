@@ -76,6 +76,7 @@ a **file**. Resolving them — fetching, listing, globbing — is the adapter's 
 | `@layout <path\|url> [combine\|replace]` | draw a layout JSON, combining by default |
 | `@fit <mode> [anchor]` / `@page-fit <mode> [anchor]` | how the pixels map onto the page (below) |
 | `@page-anchor <anchor>` | where a place fit sits the picture, the fit kept (below) |
+| `@tilt <degrees> [at (x,y)]` | tilt the picture by any angle (below) |
 | `@frame <n>` | pick a video frame, and start a fresh set of edits |
 | `@save [target]` | write the result (below) |
 | `@undo [selectors…]` / `@redo [n]` | see §7 |
@@ -83,6 +84,12 @@ a **file**. Resolving them — fetching, listing, globbing — is the adapter's 
 **Crop insets.** One value insets all four sides; two inset x then y; four are read
 `x1 y1 x2 y2`. A leading `-` on a united value measures from the far edge, so an inset of
 `10%` becomes `x1=10% x2=-10%`. Mixing the key form and the positional form is an error.
+
+**`@tilt`.** A number of degrees, clockwise when positive, at most 360 either way (a fraction
+such as `3/4` is a number). The picture turns about the centre, or about the point after `at`,
+written like a `@line` point and resolved against the picture at that moment; it keeps its size,
+what the turn uncovers is transparent, and drawn lines turn along, the angle stopping where one
+would leave the picture. Quarter turns stay with the editors' rotate. An edit.
 
 **`@fit`.** `@page-fit` is the same directive under its long name. A mode from `PAGE_FIT` in
 `common/config/constants.json`, written in kebab case — `crop` (the default: each
@@ -330,6 +337,7 @@ host holds at that moment) and `nums` (plain numbers). `RECT` is a `LINE` with `
 | `UNDO` (8) | — | — | steps |
 | `REDO` (9) | reserved: §7 resolves every `@redo`, so the lowerer never emits one | | |
 | `FIT` (10) | mode, anchor (either `""` keeps the current one; `@page-anchor` leaves the mode `""`) | — | — |
+| `TILT` (11) | — | x, y (none: the centre) | degrees |
 
 `scriptOpResolve` writes, per kind:
 
@@ -338,6 +346,7 @@ host holds at that moment) and `nums` (plain numbers). `RECT` is a `LINE` with `
 | `CROP` | `[x, y, w, h]` |
 | `LINE` / `RECT` | `[x0, y0, …, thickness, pointSize]`; a two-point rect expands to four corners |
 | `FRAME` / `UNDO` | `[n]` |
+| `TILT` | `[degrees, x, y]`, the pivot the centre when the op carries none |
 | anything else | none (0) |
 
 An adapter executes this stream and never the grammar, which is what makes a script and a

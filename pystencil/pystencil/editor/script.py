@@ -77,6 +77,14 @@ def _op_crop(editor, program: Script, op: Op, ctx: _OpContext) -> int:
   return 1
 
 
+def _op_tilt(editor, program: Script, op: Op, ctx: _OpContext) -> int:
+  """``@tilt``: resolved as [degrees, px, py], the centre when no pivot was written. A tilt the
+  edge stopped whole still takes its history step, so an ``@undo`` counts it."""
+  r = program.resolve(op.index, *editor.image_size)
+  if editor.tilt_by(r[0], (r[1], r[2])) == 0: editor._push(editor._current().copy())
+  return 1
+
+
 def _op_filter(editor, program: Script, op: Op, ctx: _OpContext) -> int:
   mode, tint = op.str_at(0), op.str_at(1)
   editor.apply_filter(tint if mode == "custom" else mode)
@@ -117,7 +125,7 @@ def _op_undo(editor, program: Script, op: Op, ctx: _OpContext) -> int:
 HANDLERS = {
   "open": _op_header, "frame": _op_frame, "crop": _op_crop, "filter": _op_filter,
   "line": _op_shape, "rect": _op_shape, "layout": _op_layout, "save": _op_save,
-  "fit": _op_fit, "undo": _op_undo,  # no "redo": stc-contract §7 resolves every @redo statically
+  "fit": _op_fit, "undo": _op_undo, "tilt": _op_tilt,  # no "redo": stc-contract §7 resolves every @redo statically
 }
 
 

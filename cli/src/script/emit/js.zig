@@ -158,6 +158,18 @@ fn op(out: *std.Io.Writer, script: scriptCore.Script, i: u32, o: scriptCore.Op, 
             try quote(out, script.opStr(i, 0));
             try out.writeAll(";\n");
         },
+        .tilt => {
+            try out.writeAll("stencil.tilt(");
+            try common.writeNumber(out, script.opNum(i, 0) orelse 0);
+            if (script.opTokCount(i) == 2) {
+                try out.writeAll(", _pt(");
+                try quote(out, script.opTok(i, 0));
+                try out.writeAll(", ");
+                try quote(out, script.opTok(i, 1));
+                try out.writeAll(")");
+            }
+            try out.writeAll(");\n");
+        },
         .undo => try out.print("for (let i = 0; i < {d}; i += 1) stencil.undo();\n", .{common.steps(script, i)}),
         .redo => {}, // never emitted: the lowerer resolves every @redo (§7)
     }

@@ -1,10 +1,11 @@
-"""The chainable edits: rotation, flip, crop, filter/tint and the x/y coordinate formulas."""
+"""The chainable edits: rotation, tilt, flip, crop, filter/tint and the x/y coordinate formulas."""
 
 from __future__ import annotations
 
 from .._ffi.formula import FormulaContext
 from .._ffi.types import NoneType
-from ._lines import mirror_lines, recrop_lines, turn_lines
+from .._ffi.turn import turn_or_none
+from ._lines import mirror_lines, recrop_lines, tilt_lines, turn_lines
 
 
 class _EditApi:
@@ -22,6 +23,9 @@ class _EditApi:
         crop, q = core.rotate_edit_quarter(crop, q, orig.width, orig.height, True)
       nxt.crop = crop
     nxt.lines = turn_lines(cur.lines, quarters, *self._view_dims(cur))
+    for _ in range(core.normalize_quarters(quarters) if cur.turn else 0):
+      nxt.turn = core.turn_quarter(nxt.turn, True)
+    nxt.turn = turn_or_none(nxt.turn)
     nxt.rotation = core.normalize_quarters(cur.rotation + quarters)
     self._push(nxt)
     return self
@@ -37,10 +41,38 @@ class _EditApi:
     if cur.crop is not None:
       nxt.crop, _ = core.mirror_edit(cur.crop, cur.rotation, orig.width, orig.height)
     nxt.lines = mirror_lines(cur.lines, self._view_dims(cur)[0])
+    nxt.turn = turn_or_none(core.turn_mirror(cur.turn)) if cur.turn else None
     nxt.rotation = core.normalize_quarters(-cur.rotation)
     nxt.mirrored = not cur.mirrored
     self._push(nxt)
     return self
+
+  def tilt(self, degrees: float, at: (tuple[float, float] | NoneType) = None) -> "Editor":
+    """Tilt the shown picture by ``degrees`` (clockwise > 0) about ``at`` = (x, y) in its pixels,
+    the centre when ``None``; see :meth:`tilt_by`."""
+    self.tilt_by(degrees, at)
+    return self
+
+  def tilt_by(self, degrees: float, at: (tuple[float, float] | NoneType) = None) -> float:
+    """The tilt as one history step, returning the degrees applied: it keeps the picture's size,
+    the uncovered corners go transparent, and the drawn lines turn along — the angle stops where
+    an in-bounds line point would leave the picture. Nothing applied pushes nothing."""
+    self._require_original()
+    cur = self._current()
+    w, h = self._view_dims(cur)
+    px, py = (float(at[0]), float(at[1])) if at is not None else (w / 2, h / 2)
+    applied, lines, turn = tilt_lines(self._get_core(), cur.lines, cur.turn, float(degrees), px, py, w, h)
+    if applied == 0: return 0.0
+    nxt = cur.copy()
+    nxt.lines, nxt.turn = lines, turn
+    self._push(nxt)
+    return applied
+
+  @property
+  def image_turn(self) -> (dict | NoneType):
+    """The image turn as the layout's ``imageTurn`` carries it, or ``None`` when untilted."""
+    t = self._current().turn if self._original is not None else None
+    return {"degrees": t[0], "dx": t[1], "dy": t[2]} if t else None
 
   def rotate_left(self) -> "Editor":
     return self.rotate(-1)

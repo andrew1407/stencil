@@ -55,6 +55,7 @@ classDiagram
         +CropRect crop
         +int quarters
         +bool mirrored
+        +Turn turn
         +string filter, filterColor
     }
     class ProjectsStore {
@@ -86,7 +87,7 @@ classDiagram
 | `Point` (`models.hpp`) | one image-pixel coordinate | value; inside a `Line` or a flat `[x0,y0,…]` array | `Line` |
 | `Line` (`models.hpp`) | one drawn polyline or closed area; `Lines` is `vector<Line>` | value; snapshotted by the history, burned by `raster/rasterize` | `Point`, `CropRect` |
 | `SnapshotHistory<T>` (`state/HistoryStack.hpp`) | the undo/redo stack of whole snapshots, capped at `MAX_STEPS` and at `MAX_POINTS` points across them; `HistoryStack` over `Lines`, `EditorHistory` over `EditorMemento` | the GUI canvas, or a `HistorySlot` over wasm | `Line`, `EditorMemento` |
-| `EditorMemento` (`state/HistoryStack.hpp`) | one editor undo step: the lines and the view (crop, quarter turns, mirror, filter) | value inside an `EditorHistory` | `Line`, `CropRect` |
+| `EditorMemento` (`state/HistoryStack.hpp`) | one editor undo step: the lines and the view (crop, quarter turns, mirror, tilt, filter) | value inside an `EditorHistory` | `Line`, `CropRect` |
 | `HistorySlot` (`wasmHistoryApi.cpp`) | an `EditorHistory` plus the last undo/redo step, held until the host reads it | a `HandleTable` entry, created and destroyed by the host | `SnapshotHistory`, `HandleTable` |
 | `HandleTable<T>` (`abi/HandleTable.hpp`) | opaque int → owned instance; a stale or forged handle looks up to `nullptr` | one static table per stateful class | `HistorySlot`, `HoldDrawController`, `Schema`, `Result` |
 | `HoldDrawController` (`state/holdDraw.hpp`) | the hold-to-draw gesture machine; time-injected, host screen space | the GUI's pointer handler, or a wasm handle | `HoldEvent` |
@@ -134,6 +135,10 @@ classDiagram
 - **A CLI ABI call.** The adapter decodes the image and owns the RGBA8 buffer. A crop spec
   resolves through `parseCropSpec` → `resolveCropRect` to pixels; transforms write
   caller-sized buffers in place. Core never allocates, frees or retains caller memory.
+- **An image tilt.** A `Turn {degrees, dx, dy}` maps the cropped picture last, about its centre
+  plus the shift a pivot left; `turnEdit` clamps the angle by `clampRotation` so no in-bounds
+  line point leaves the picture, turns the lines and composes the turn; `turnImageRGBA` samples
+  it bilinearly, transparent outside. A quarter turn and a mirror carry the turn along.
 - **The C ABI contract.** `cliApi.h` trusts its buffers and bounds-checks nothing: a
   `w`×`h` pixel buffer is exactly `w*h*4` bytes (R,G,B,A, contiguous rows, no stride), a
   `pixelCount` buffer `pixelCount*4`, a `pts` array `2*nPts` doubles, a `luma` plane `w*h`

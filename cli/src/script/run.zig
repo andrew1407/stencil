@@ -57,7 +57,7 @@ const Canvas = struct {
             self.img = .{ .width = fresh.width, .height = fresh.height, .pixels = copy };
             self.original = fresh;
             self.fmt = src.default_fmt;
-            self.marks.clear();
+            self.marks.reset();
         }
         return &self.img.?;
     }
@@ -89,7 +89,7 @@ fn rewind(
         img.* = .{ .width = o.width, .height = o.height, .pixels = px };
     }
     @memcpy(img.pixels, o.pixels);
-    canvas.marks.clear();
+    canvas.marks.reset();
     for (canvas.edits.items[0..canvas.cursor]) |index| {
         const op = script.op(index) orelse continue;
         try apply.applyOp(gpa, io, script, index, op, img, &canvas.marks, layouts);

@@ -2,6 +2,8 @@
 #include "pointMath.hpp"
 #include "../../support/control/lineLimits.hpp"
 
+#include <QtMath>
+
 #include <algorithm>
 
 // Transforming a selection, and growing a line a point at a time.
@@ -65,9 +67,26 @@ namespace stencil::gui {
     scheduleEditCommit();
   }
 
-  // Ctrl+Shift+wheel / Alt+R+←/→: rotate the selected line(s) about the selection pivot.
-  // Port of #rotateSelectedLine (~1834).
-  void CanvasWidget::rotateSelectedLine(double angleRad) {
+  // About the selection pivot (Ctrl+Shift+wheel, Alt+R+←/→), or about the widget point `about` stopped at the image edge
+  // (Ctrl+Alt+wheel, Alt+T+←/→), the image itself when no line is selected. Port of transformOps.js rotateSelectedLine.
+  void CanvasWidget::rotateSelectedLine(double angleRad, std::optional<QPoint> about) {
+    if (about) {
+      if (compareReadOnly() || !hasImage()) return;
+      const core::Point pivot = toImageSpace(about->x(), about->y());
+      const auto sel = selectedIndices();
+      if (sel.empty()) { tiltImage(qRadiansToDegrees(angleRad), pivot, /*burst=*/true); return; }
+      std::vector<core::Point> all;
+      for (int i : sel) all.insert(all.end(), lines[i].points.begin(), lines[i].points.end());
+      if (all.empty()) return;
+      const double allowed = core::clampRotation(all, pivot.x, pivot.y, angleRad,
+                                                 imageWidth(), imageHeight());
+      if (allowed == 0.0) return;
+      for (int i : sel) core::rotatePoints(lines[i].points, pivot.x, pivot.y, allowed);
+      update();
+      emit selectionChanged();
+      scheduleEditCommit();
+      return;
+    }
     transformSelection([angleRad](std::vector<core::Point>& pts, double cx, double cy) {
       core::rotatePoints(pts, cx, cy, angleRad);
     });

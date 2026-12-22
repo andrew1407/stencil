@@ -1,6 +1,7 @@
 #pragma once
 #include "formulaContext.hpp"
 #include "models.hpp"
+#include "turnGeometry.hpp"
 #include <cstddef>
 #include <vector>
 
@@ -15,6 +16,15 @@ namespace stencil::core::abi {
     v.reserve(static_cast<std::size_t>(count));
     for (int i = 0; i < count; ++i) v.push_back(Point{pts[2 * i], pts[2 * i + 1]});
     return v;
+  }
+
+  // A turn crosses as {degrees, dx, dy}.
+  inline Turn toTurn(const double* t) { return Turn{t[0], t[1], t[2]}; }
+
+  inline void writeTurn(const Turn& turn, double* out) {
+    out[0] = turn.degrees;
+    out[1] = turn.dx;
+    out[2] = turn.dy;
   }
 
   // A formula context crosses as plain doubles: a non-finite one is "not supplied", which

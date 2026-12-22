@@ -30,6 +30,16 @@ pub const ops = [_]OpDescriptor{
         ,
     },
     .{
+        .name = "tilt",
+        .tag = .tilt,
+        .bullet =
+        \\- {"op":"tilt","degrees":7.5} or {"op":"tilt","degrees":-30,"x":120,"y":80} — tilt the
+        \\  picture by any angle (clockwise > 0) about its centre, or about the picture pixel x,y; it keeps
+        \\  its size, the uncovered corners go transparent, and drawn lines turn along, stopping where one
+        \\  would leave the picture. Quarter turns are the rotate op.
+        ,
+    },
+    .{
         .name = "filter",
         .tag = .filter,
         .bullet =

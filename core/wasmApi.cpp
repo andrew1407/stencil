@@ -9,6 +9,7 @@
 #include "formulaParser.hpp"
 #include "hitTest.hpp"
 #include "imageFilter.hpp"
+#include "imageOps.hpp"
 #include "lineMerge.hpp"
 #include "linesCodec.hpp"
 #include "logoBanner.hpp"
@@ -88,6 +89,13 @@ extern "C" {
       pts[2 * i] = v[i].x;
       pts[2 * i + 1] = v[i].y;
     }
+  }
+
+  // Radians; the share of `angle` that keeps every in-bounds point inside w x h.
+  double stencil_clampRotation(const double* pts, int count, double cx, double cy,
+                               double angle, double w, double h) {
+    if (!pts || count <= 0) return angle;
+    return clampRotation(toPoints(pts, count), cx, cy, angle, w, h);
   }
 
   // In place; horizontal != 0 reflects x, else y.

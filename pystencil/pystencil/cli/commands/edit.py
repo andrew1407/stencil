@@ -1,10 +1,13 @@
-"""The picture edits and the lines that report them: crop, rotate, flip, filter, layout
+"""The picture edits and the lines that report them: crop, rotate, tilt, flip, filter, layout
 and save, plus the status line most of them print.
 """
 
 from __future__ import annotations
 
+import math
+
 from ..oneshot import _resolve_output
+from ..planactions import decimal_text
 from ..registry import command
 
 
@@ -40,6 +43,21 @@ class _EditCommands:
   def _cmd_rotate(self, arg: str) -> None:
     self._editor.rotate(int(arg))
     self._say_status_brief("rotated")
+
+  @command("tilt", usage="/tilt <degrees> [x y]",
+      help="tilt by any angle about the centre, or about pixel x y")
+  def _cmd_tilt(self, arg: str) -> None:
+    try:
+      nums = [float(t) for t in arg.split()]
+    except ValueError:
+      nums = list()
+    if len(nums) not in (1, 3) or not all(math.isfinite(v) for v in nums) or abs(nums[0]) > 360:
+      raise ValueError("tilt takes degrees — e.g. '/tilt 7.5', '/tilt -30 120 80'")
+    applied = self._editor.tilt_by(nums[0], (nums[1], nums[2]) if len(nums) == 3 else None)
+    if abs(applied - nums[0]) < 1e-6:
+      self._say("tilted %s°" % decimal_text(nums[0]))
+    else:
+      self._say("tilted %s° (stopped at the edge)" % decimal_text(math.floor(applied * 100 + 0.5) / 100))
 
   @command("flip", "mirror", usage="/flip", help="mirror the image left-right (crop and lines follow)")
   def _cmd_flip(self, arg: str) -> None:

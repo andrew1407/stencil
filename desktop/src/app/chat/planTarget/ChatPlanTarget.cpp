@@ -34,6 +34,13 @@ namespace stencil::gui {
     return true;
   }
   void ChatPlanTarget::rotateQuarter(bool clockwise) { hooks.canvas()->rotateImage(clockwise); }
+  double ChatPlanTarget::tiltImage(double degrees, double px, double py) {
+    return hooks.canvas()->tiltImage(degrees, core::Point{px, py});
+  }
+  void ChatPlanTarget::setImageTurn(const core::Turn& turn) {
+    CanvasWidget* c = hooks.canvas();
+    c->commitLayout(c->getLines(), c->getCropRect(), c->getRotationQuarters(), -1, &turn);
+  }
   // Mode and tint land as ONE undo step, measured against the step on screen.
   void ChatPlanTarget::setImageFilter(const QString& mode, const QString& tintHex) {
     if (!tintHex.isEmpty()) hooks.applyTintColor(QColor(tintHex), /*asUndoStep=*/false);

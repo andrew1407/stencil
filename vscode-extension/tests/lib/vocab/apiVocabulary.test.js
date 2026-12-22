@@ -10,7 +10,8 @@ import * as api from '../../../src/lib/vocab/apiVocabulary.js';
 import TABLE from '../../../src/config/stencilApiVocabulary.json' with { type: 'json' };
 
 const DTS = readFileSync(new URL('../../../../browser/js/console/stencilApi.d.ts', import.meta.url), 'utf8')
-  + readFileSync(new URL('../../../../browser/js/console/apiShapes.d.ts', import.meta.url), 'utf8');
+  + readFileSync(new URL('../../../../browser/js/console/apiShapes.d.ts', import.meta.url), 'utf8')
+  + readFileSync(new URL('../../../../browser/js/console/apiSettings.d.ts', import.meta.url), 'utf8');
 
 // The body of one interface: from its declaration to the first line that closes it.
 const body = (pattern) => {

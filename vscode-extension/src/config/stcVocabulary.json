@@ -105,6 +105,13 @@
       "summary": "Move where a place fit sits the picture on the page, keeping the fit.",
       "detail": "Sets the anchor alone; it shows under a `place-*` fit and is kept, unused, under the others. Never an edit.",
       "example": "@page-fit place-portrait\n@page-anchor bottom-center"
+    },
+    "tilt": {
+      "group": "edit",
+      "signature": "@tilt <degrees> [at (x, y)]",
+      "summary": "Tilt the picture by any angle, clockwise for a positive one.",
+      "detail": "Turns about the centre, or about the point after `at`. The picture keeps its size and what the turn uncovers goes transparent; drawn lines turn along, stopping where one would leave the picture. At most 360 degrees either way.",
+      "example": "@tilt 7.5\n@tilt -30 at (50%, 20%)"
     }
   },
   "words": {

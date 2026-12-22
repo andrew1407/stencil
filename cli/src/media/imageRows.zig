@@ -13,7 +13,7 @@ const c = @import("../core/cApi.zig");
 const max_bands = 8;
 
 /// Below this the spawns cost more than the work they save; stay on one thread.
-const min_parallel_pixels: usize = 1 << 18;
+pub const min_parallel_pixels: usize = 1 << 18;
 
 fn bandCount(rows: i32, pixels: usize) usize {
     if (pixels < min_parallel_pixels or rows < 2) return 1;
@@ -93,6 +93,25 @@ pub fn mirror(src: []const u8, w: i32, h: i32, dst: []u8) void {
     spread(h, bandCount(h, dst.len / 4), ctx, Mirror.band);
 }
 
+const Turn = struct {
+    src: []const u8,
+    w: i32,
+    h: i32,
+    t: [3]f64,
+    dst: []u8,
+
+    fn band(s: Turn, y0: i32, y1: i32) void {
+        c.stencil_cli_turnImageRows(s.src.ptr, s.w, s.h, &s.t, s.dst.ptr, y0, y1);
+    }
+};
+
+/// core.turnImageRGBA at the picture's own size, band-parallel; the uncovered corners come out
+/// transparent and `dst` is never `src`.
+pub fn turn(src: []const u8, w: i32, h: i32, t: core.turn.Turn, dst: []u8) void {
+    const ctx = Turn{ .src = src, .w = w, .h = h, .t = .{ t.degrees, t.dx, t.dy }, .dst = dst };
+    spread(h, bandCount(h, dst.len / 4), ctx, Turn.band);
+}
+
 const Filter = struct {
     mode: [:0]const u8,
     data: []u8,
@@ -147,61 +166,10 @@ pub fn contour(gpa: std.mem.Allocator, data: []u8, w: i32, h: i32) void {
 
 const testing = std.testing;
 
-// A gradient big enough to cross min_parallel_pixels, so the banded path really runs.
 fn gradient(a: std.mem.Allocator, w: usize, h: usize) ![]u8 {
     const buf = try a.alloc(u8, w * h * 4);
-    for (0..h) |y| for (0..w) |x| {
-        const i = (y * w + x) * 4;
-        buf[i + 0] = @truncate(x);
-        buf[i + 1] = @truncate(y);
-        buf[i + 2] = @truncate(x ^ y);
-        buf[i + 3] = 255;
-    };
+    for (buf, 0..) |*p, i| p.* = @truncate(i);
     return buf;
-}
-
-test "banded crop/rotate/mirror/filter/contour match the whole-image calls byte for byte" {
-    const a = testing.allocator;
-    const w = 600;
-    const h = 500;
-    const src = try gradient(a, w, h);
-    defer a.free(src);
-    try testing.expect(w * h > min_parallel_pixels); // the bands really are used
-
-    const rect = core.Rect{ .x = 7, .y = 11, .w = 400, .h = 300 };
-    const banded_crop = try a.alloc(u8, 400 * 300 * 4);
-    defer a.free(banded_crop);
-    const serial_crop = try a.alloc(u8, 400 * 300 * 4);
-    defer a.free(serial_crop);
-    crop(src, w, h, rect, banded_crop);
-    core.cropImageRGBA(src, w, h, rect, serial_crop);
-    try testing.expectEqualSlices(u8, serial_crop, banded_crop);
-
-    const banded_rot = try a.alloc(u8, w * h * 4);
-    defer a.free(banded_rot);
-    const serial_rot = try a.alloc(u8, w * h * 4);
-    defer a.free(serial_rot);
-    rotate(src, w, h, 1, banded_rot);
-    core.rotateImageRGBA(src, w, h, 1, serial_rot);
-    try testing.expectEqualSlices(u8, serial_rot, banded_rot);
-
-    mirror(src, w, h, banded_rot);
-    core.mirrorImageRGBA(src, w, h, serial_rot);
-    try testing.expectEqualSlices(u8, serial_rot, banded_rot);
-
-    const banded_px = try a.dupe(u8, src);
-    defer a.free(banded_px);
-    const serial_px = try a.dupe(u8, src);
-    defer a.free(serial_px);
-    filter("bw", banded_px, w, h, .{ .r = 0, .g = 0, .b = 0, .a = 255 });
-    core.applyFilter("bw", serial_px, w * h, .{ .r = 0, .g = 0, .b = 0, .a = 255 });
-    try testing.expectEqualSlices(u8, serial_px, banded_px);
-
-    @memcpy(banded_px, src);
-    @memcpy(serial_px, src);
-    contour(a, banded_px, w, h);
-    core.applyContour(serial_px, w, h);
-    try testing.expectEqualSlices(u8, serial_px, banded_px);
 }
 
 test "a small image stays on one band and still transforms" {

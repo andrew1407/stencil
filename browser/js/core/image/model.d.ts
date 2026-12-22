@@ -29,6 +29,9 @@ export declare class ImageModel {
   settleView(opts?: { sync?: boolean; anchor?: ViewAnchor | null }): void;
   /** dir < 0 rotates left (CCW), dir > 0 right (CW); crop window and lines follow the picture — one undo step. */
   rotateImage(dir: number, opts?: ReorientOptions): void;
+  /** `degrees` clockwise about `pivot` (shown px, the centre when absent): the image turn, lines along and
+   *  stopped at the edge — one undo step, after the run with `burst`. The degrees applied. */
+  turnImage(degrees: number, pivot?: { x: number; y: number } | null, opts?: ReorientOptions & { burst?: boolean }): number;
   /** A left-right flip of the shown picture; crop window and lines follow — one undo step. */
   flipImage(opts?: ReorientOptions): void;
   /** With `recalc`, lines are cleared on an orientation flip or rescaled to the new size — one undo step. */

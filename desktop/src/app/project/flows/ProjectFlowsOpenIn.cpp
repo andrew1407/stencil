@@ -59,7 +59,7 @@ namespace stencil::gui {
       src.layout = fileStore::buildLayoutJson(
           w.canvas->imageWidth(), w.canvas->imageHeight(), w.canvas->allLines(),
           w.settings.imageFilter, w.settings.filterColor, w.canvas->getCropRect(),
-          w.canvas->getRotationQuarters(), w.currentLayoutMeta(), w.canvas->getMirrored());
+          w.canvas->getRotationQuarters(), w.currentLayoutMeta(), w.canvas->getMirrored(), w.canvas->getImageTurn());
     }
     src.startIncognito = host.incognito;
     return src;
@@ -200,7 +200,7 @@ namespace stencil::gui {
       ready.layout = fileStore::buildLayoutJson(ready.image.width(), ready.image.height(), now->lines,
                                                 w.settings.imageFilter, w.settings.filterColor,
                                                 now->cropRect, now->rotationQuarters, w.currentLayoutMeta(),
-                                                now->mirrored);
+                                                now->mirrored, now->imageTurn);
       dispatch(ready);
     };
     // The ORIGINAL bytes: lines, crop, rotation and mirror travel in the layout. A blank project has no file — it is its fill.

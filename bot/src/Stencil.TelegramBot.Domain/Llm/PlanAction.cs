@@ -2,8 +2,8 @@ using Stencil.TelegramBot.Domain.Layout;
 
 namespace Stencil.TelegramBot.Domain.Llm;
 
-// The op-plan action union (§2). No resize and no free-angle rotation, deliberately: core has
-// neither. "top-level" below means the op is rejected inside a variant.
+// The op-plan action union (§2). No resize, deliberately: core has none. "top-level" below means
+// the op is rejected inside a variant.
 public abstract record PlanAction
 {
     public abstract string Op { get; }
@@ -19,6 +19,12 @@ public sealed record CropAction(string Spec) : PlanAction
 public sealed record RotateAction(string Dir, int Times) : PlanAction
 {
     public override string Op => "rotate";
+}
+
+// Any angle, clockwise > 0, within ±360, about picture pixel (X, Y), the centre when both are null.
+public sealed record TiltAction(double Degrees, double? X = null, double? Y = null) : PlanAction
+{
+    public override string Op => "tilt";
 }
 
 // Mode is none/bw/sepia/invert/contour/custom; Tint rides custom only.

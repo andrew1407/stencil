@@ -142,7 +142,7 @@ pub fn currentLayoutJson(self: *Session) ![]u8 {
         .{ .x = c.x, .y = c.y, .w = c.w, .h = c.h }
     else
         .{ .x = 0, .y = 0, .w = @intCast(img.width), .h = @intCast(img.height) };
-    return server.buildLayout(self.gpa, @intCast(img.width), @intCast(img.height), st.lines(), st.filter_mode, st.filter_color, crop, st.rotation, st.mirrored, self.pageMeta());
+    return server.buildLayout(self.gpa, @intCast(img.width), @intCast(img.height), st.lines(), st.filter_mode, st.filter_color, crop, st.rotation, st.mirrored, .{ st.turn.degrees, st.turn.dx, st.turn.dy }, self.pageMeta());
 }
 
 /// Page-format label beside the px size, e.g. "A4 21×29.7cm" (or "custom <w>×<h>cm"). Shares the one

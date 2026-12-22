@@ -34,7 +34,8 @@ class _Snapshot:
   """One editing state, the twin of the Zig ``EditState``: ``mirrored`` mirrors the original
   left-right FIRST, then ``rotation`` turns it 0..3 clockwise quarters; ``crop`` is ``(x, y, w, h)``
   in rotated-original pixel space or ``None``; ``filter_mode`` is "none"|"bw"|"sepia"|"custom"|
-  "invert"|"contour", ``filter_color`` the custom hex."""
+  "invert"|"contour", ``filter_color`` the custom hex; ``turn`` is the image turn over the
+  cropped picture, ``(degrees, dx, dy)`` or ``None`` (``pystencil._ffi.turn``)."""
 
   rotation: int = 0
   mirrored: bool = False
@@ -42,6 +43,7 @@ class _Snapshot:
   filter_mode: str = ""
   filter_color: str = ""
   lines: list[Line] = field(default_factory=list)
+  turn: (tuple[float, float, float] | NoneType) = None
   #: The points ``lines`` holds, counted as the state is pushed (the history's points cap).
   points: int = field(default=0, compare=False, repr=False)
 
@@ -54,6 +56,7 @@ class _Snapshot:
       filter_mode=self.filter_mode,
       filter_color=self.filter_color,
       lines=list(self.lines),
+      turn=self.turn,
       points=self.points,
     )
 

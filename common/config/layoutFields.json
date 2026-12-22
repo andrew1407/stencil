@@ -39,5 +39,6 @@
   {"key":"selGlowColor"},
   {"key":"hoverRingColor"},
   {"key":"focusRingColor"},
-  {"key":"defaultFillColor"}
+  {"key":"defaultFillColor"},
+  {"key":"imageTurn","export":16}
 ]

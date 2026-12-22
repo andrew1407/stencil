@@ -40,6 +40,8 @@ export interface CoreOps extends LineOps {
   pixelToPageRaw(x: number, y: number, dims: { width: number; height: number }, cw: number, ch: number): XY;
   /** Mutates `points` in place. */
   rotatePoints(points: XY[], cx: number, cy: number, angle: number): void;
+  /** Radians: the share of `angle` that keeps every in-bounds point inside w × h. */
+  clampRotation(points: readonly XY[], cx: number, cy: number, angle: number, w: number, h: number): number;
   flipPoints(points: XY[], horizontal: boolean, cx: number, cy: number): void;
   boundingBoxCenter(points: readonly XY[]): XY;
   /** Mutates `data` in place; r/g/b tint the custom mode. */

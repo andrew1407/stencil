@@ -23,6 +23,11 @@ pub extern fn stencil_cli_thumbnailDims(w: c_int, h: c_int, maxSide: c_int, outW
 pub extern fn stencil_cli_downscaleRGBA(src: [*c]const u8, srcW: c_int, srcH: c_int, dst: [*c]u8, dstW: c_int, dstH: c_int) c_int;
 pub extern fn stencil_cli_cropImageRows(src: [*c]const u8, srcW: c_int, srcH: c_int, rx: c_int, ry: c_int, rw: c_int, rh: c_int, dst: [*c]u8, dy0: c_int, dy1: c_int) void;
 pub extern fn stencil_cli_rotateImageRows(src: [*c]const u8, w: c_int, h: c_int, quarters: c_int, dst: [*c]u8, oy0: c_int, oy1: c_int) void;
+pub extern fn stencil_cli_turnAbout(t: [*c]const f64, by: f64, px: f64, py: f64, w: f64, h: f64, out: [*c]f64) void;
+pub extern fn stencil_cli_turnQuarter(t: [*c]const f64, clockwise: c_int, out: [*c]f64) void;
+pub extern fn stencil_cli_turnMirror(t: [*c]const f64, out: [*c]f64) void;
+pub extern fn stencil_cli_turnEdit(pts: [*c]f64, count: c_int, t: [*c]f64, by: f64, px: f64, py: f64, w: f64, h: f64) f64;
+pub extern fn stencil_cli_turnImageRows(src: [*c]const u8, w: c_int, h: c_int, t: [*c]const f64, dst: [*c]u8, y0: c_int, y1: c_int) void;
 pub extern fn stencil_cli_applyFilterRows(mode: [*c]const u8, data: [*c]u8, width: c_int, y0: c_int, y1: c_int, tintR: c_int, tintG: c_int, tintB: c_int) void;
 pub extern fn stencil_cli_buildLumaRows(data: [*c]const u8, width: c_int, height: c_int, y0: c_int, y1: c_int, luma: [*c]u8) void;
 pub extern fn stencil_cli_sobelRows(luma: [*c]const u8, data: [*c]u8, width: c_int, height: c_int, y0: c_int, y1: c_int) void;

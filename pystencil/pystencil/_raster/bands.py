@@ -47,3 +47,8 @@ def contour(lib, data: bytearray, width: int, height: int) -> None:
   src, plane = _buf_view(data), _buf_view(bytearray(width * height))
   map_parallel(bands, lambda b: lib.stencil_cli_buildLumaRows(src, width, height, b[0], b[1], plane), MAX_BANDS)
   map_parallel(bands, lambda b: lib.stencil_cli_sobelRows(plane, src, width, height, b[0], b[1]), MAX_BANDS)
+
+
+def turn(lib, src, w: int, h: int, t, dst: bytearray) -> None:
+  s, d = _bytes_arg(src), _buf_view(dst)
+  map_parallel(row_bands(w, h), lambda b: lib.stencil_cli_turnImageRows(s, w, h, t, d, b[0], b[1]), MAX_BANDS)

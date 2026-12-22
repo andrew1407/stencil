@@ -55,6 +55,8 @@ that begins with `-` would misparse as a flag; adapters reject dash-leading outp
 | `-c`, `--crop` | `"<spec>"` value | Crop spec, e.g. `"x1=10% x2=90% y1=10% y2=90%"`. Each given edge must land inside the image (`[0, width]` / `[0, height]`): one outside it fails the run like a bad token (`error: could not parse crop spec …`, exit 1), and a spec that keeps nothing says so (`error: crop spec … leaves nothing of the …`). |
 | `--landscape` | switch | On a single-axis crop, derive the missing axis from the page proportion. |
 | `-r`, `--rotate` | `<i32>` value | Rotate `int × 90°` (negative = counter-clockwise). |
+| `--tilt` | `<degrees>` value | Tilt the picture by any angle, clockwise when positive, after the crop, `--flip` and `-r` and before the layout and the filter: a decimal number in `[-360, 360]` (a fraction such as `7.5` allowed). The output keeps its size and what the turn uncovers is transparent. The layout's lines are drawn as given; under `--layout-frame source` they are re-mapped through the tilt too, and one inside the picture stops the angle where it would leave it (core `turnEdit`). Anything else is refused before anything runs: `error: --tilt expects degrees in [-360, 360], got '{value}'`, the usage, exit 2. |
+| `--tilt-at` | `<x>,<y>` value | The tilt's pivot in pixels of the picture after the crop, flip and rotation (default: its centre); under `--layout-frame source` a point of the source image, re-mapped through them as the layout's points are and never clamped. Two decimal numbers, comma-joined: else `error: --tilt-at expects <x>,<y> in pixels, got '{value}'`; without `--tilt`, `error: --tilt-at needs --tilt`; each prints the usage, exit 2. |
 | `-l`, `--layout` | `<path\|url>` value | Layout JSON to draw onto the image. A document that is not a JSON object, or a line whose `points` is not an array or whose `thickness` / `pointSize` is a negative number (the op registry's layout rule: `>= 0`, `0` and fractions valid), fails before anything is drawn: `error: could not read layout '{path}' ({reason})` — e.g. `(not a JSON object)`, `(lines[2].thickness must be a number >= 0)` — exit 1. A `--script` `@layout` and the console's `/apply` refuse the same lines in the same words. |
 | `--filter` | `<mode>` value | `bw` \| `sepia` \| `invert` \| `contour` (any case) \| a color name/`#hex` (duotone tint). Overrides a layout-baked filter. Anything else, empty included, is refused before anything runs: `error: --filter expects bw, invert, contour, sepia, a colour name or #hex, got '{value}'`, the usage, exit 2. |
 | `--page-fit` | `<fit>` value | `crop` \| `fitPortrait` \| `fitLandscape` \| `placePortrait` \| `placeLandscape` (any case; `common/config/constants.json` `PAGE_FIT.modes`). How the image maps onto the page in the run's readouts — the `{page_label}` (§2.1); it never changes an edit (a cm, mm or in crop edge resolves as under `crop`), and the pixels are never resampled. Default `crop`, today's mapping. Overrides a layout's `pageFit`. Anything else is refused before anything runs: `error: --page-fit expects crop, fitPortrait, fitLandscape, placePortrait or placeLandscape, got '{value}'`, the usage, exit 2. |
@@ -193,7 +195,8 @@ falls back to A4/white with no error), the adapters validate them **before** bui
 The CLI parses order-independently, so argv order is cosmetic. Both adapters emit the same
 fixed layout for readability:
 `[--server <url>] -i <input|project> | --blank [page] [w] [h] [color]`, then
-`[-f <n>] [-c <spec>] [--landscape] [-r <n>] [-l <path>] [--filter <mode>]`, then
+`[-f <n>] [-c <spec>] [--landscape] [-r <n>] [--tilt <deg> [--tilt-at <x>,<y>]] [-l <path>]
+[--filter <mode>]`, then
 `[--remote-update] [--remote <url>] [--remote-name <name>]`, then `[--no-clobber]` (mcp only),
 then the positional `<output>`. Neither puts a token on argv: mcp hands the CLI its tokens in
 `STENCIL_SERVER_TOKENS`, and the bot passes none (its CLI runs self-issue a session).
@@ -485,7 +488,7 @@ error, **0** otherwise.
   an empty `reply`; a plan ends at the op-plan's own `limits.MAX_ACTIONS` (**16**) and after
   every `undo`. Every action is a validated op in the
   `common/config/llm/opRegistry.json` vocabulary — `openFile`/`openUrl`, `frame`, `crop`,
-  `filter`, `layout`, `save`, `undo` — so an adapter can feed a plan straight to its op-plan
+  `tilt`, `filter`, `layout`, `save`, `undo` — so an adapter can feed a plan straight to its op-plan
   executor, and the plans leave what a `--script` run saves. A `layout` sets the drawn lines
   to exactly its own (llm-contract §2), so **every `layout` carries every line that should
   show at that point**:
@@ -512,6 +515,10 @@ error, **0** otherwise.
     action, llm-contract §2 — and a `layout` it cuts into lands its surviving shapes again,
     over the lines shown before it.
   - A `@frame` drops the shapes still waiting, as `--script` decodes the frame afresh.
+  - A `@tilt` lands the waiting shapes, then is `{"op":"tilt","degrees":…}` with `"x"`, `"y"` —
+    the pivot resolved to pixels of the picture as it stands — only when the script wrote `at`.
+    The lines shown turn as the executor's tilt turns them (`core::turnEdit`, the angle stopped
+    at the edge), and the plan ends after it, so the next is written in the frame it leaves.
   - A `@fit` / `@page-fit` is a `pageFit` action (`{"op":"pageFit","fit":…}`, `anchor` beside a
     `place*` fit only), placed where it stands. A `@page-anchor` is the same action naming the
     fit the block last set, since a `pageFit` always names one. It never changes a length, and it is no edit: an
@@ -521,8 +528,9 @@ error, **0** otherwise.
     with `"blocks": []` and exit code 1. The codes: `E_PLAN_TOO_MANY_LINES` (more than
     `MAX_LAYOUT_LINES` lines would show at once), `E_PLAN_LAYOUT_UNREADABLE` (the document
     does not load: the file cannot be read, the fetch failed, or it is not layout JSON),
-    `E_PLAN_SOURCE_UNREADABLE` (a URL input whose block draws lines does not fetch as an
-    image; the first drawing directive is named), `E_PLAN_LINES_UNKNOWN` (with `dims`
+    `E_PLAN_SOURCE_UNREADABLE` (a URL input whose block draws lines or tilts about a named
+    pivot does not fetch as an image, the first such directive named; or a pivot with no size
+    to resolve against), `E_PLAN_LINES_UNKNOWN` (with `dims`
     `null` — a video — a `crop` moved lines a later `@layout` lands on), and
     `E_PLAN_ANCHOR_NO_FIT` (a `@page-anchor` with no `@fit` / `@page-fit` before it in the block).
   - `--plan-surface bot` plans for a url-only surface whose scripts come from chat users

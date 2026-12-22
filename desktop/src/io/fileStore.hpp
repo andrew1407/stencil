@@ -3,6 +3,7 @@
 #include "defaultVisuals.hpp"
 #include "../llm/client/llmSettings.hpp"
 #include "cropGeometry.hpp"
+#include "turnGeometry.hpp"
 #include "models.hpp"
 #include "ProjectsStore.hpp"
 #include <QByteArray>
@@ -19,8 +20,7 @@ namespace stencil::gui {
 
   // Persisted settings + default visuals (browser DEFAULT_VISUALS).
   struct Settings {
-    // Tri-state system|light|dark; the legacy `theme` key is migrated on load.
-    QString themeMode = "system";     // "system" | "light" | "dark"
+    QString themeMode = "system";     // "system" | "light" | "dark"; the legacy `theme` key migrates on load
     // Accent preset key (theme.hpp accentPresets); browser data-accent twin.
     QString accentColor = DEFAULT_ACCENT_KEY;
     bool autosave = true;
@@ -100,6 +100,7 @@ namespace stencil::gui {
     core::CropRect cropRect;
     int rotationQuarters = 0;
     bool mirrored = false;   // the original mirrored left-right before the turn
+    core::Turn imageTurn;    // the turn over the cropped picture
     // The project being edited (empty = unsaved), so a relaunch knows WHOSE pixels these are.
     QString activeProjectId;
   };
@@ -113,6 +114,7 @@ namespace stencil::gui {
     core::CropRect cropRect;
     int rotationQuarters = 0;
     bool mirrored = false;
+    core::Turn imageTurn;
     // llm-contract.md §12.1; empty = no saved chat.
     QJsonObject chat;
     // 0 = never saved → MainWindow falls back to fitToWindow() (browser `if (layout.zoom)` gate).
@@ -171,17 +173,16 @@ namespace stencil::gui {
       QString formulaY;
     };
 
-    // Browser layout.js buildLayoutPayload twin: cropRect, rotationQuarters and mirrored are omitted
-    // when empty/0/false so old exports stay byte-identical; parseLayoutJson leaves an absent out-pointer untouched.
+    // Browser layout.js buildLayoutPayload twin: cropRect, rotationQuarters, mirrored and imageTurn are omitted
+    // when empty/0/false/unturned so old exports stay byte-identical; parseLayoutJson leaves an absent out-pointer untouched.
     QJsonObject buildLayoutJson(int w, int h, const core::Lines& lines,
                                 const QString& imageFilter = "none",
                                 const QString& filterColor = DEFAULT_ACCENT_HEX,
-                                const core::CropRect& cropRect = {},
-                                int rotationQuarters = 0,
-                                const LayoutMeta& meta = {}, bool mirrored = false);
+                                const core::CropRect& cropRect = {}, int rotationQuarters = 0,
+                                const LayoutMeta& meta = {}, bool mirrored = false, const core::Turn& turn = {});
     LayoutMeta parseLayoutMeta(const QJsonObject& o);
     core::Lines parseLayoutJson(const QJsonObject& o, int& wOut, int& hOut, core::CropRect* cropOut = nullptr,
-                                int* rotOut = nullptr, bool* mirroredOut = nullptr);
+                                int* rotOut = nullptr, bool* mirroredOut = nullptr, core::Turn* turnOut = nullptr);
 
     // .stencil portable project file — browser/js/core/project/file.js twin; QtCore-only (image as base64).
     inline constexpr int STENCIL_FILE_VERSION = 1;

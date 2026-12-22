@@ -80,6 +80,7 @@ namespace stencil::llm {
     constexpr OpRow ROWS[] = {
         {OpKind::CROP, "crop", CAP_NONE},
         {OpKind::ROTATE, "rotate", CAP_NONE},
+        {OpKind::TILT, "tilt", CAP_NONE},
         {OpKind::FILTER, "filter", CAP_NONE},
         {OpKind::LAYOUT, "layout", CAP_NONE},
         {OpKind::FORMULA, "formula", CAP_NONE},

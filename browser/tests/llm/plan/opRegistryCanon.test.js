@@ -44,17 +44,17 @@ test('registry is well-formed: unique ids, known profiles, profile lists ↔ op 
 });
 
 test('measured per-profile op counts', () => {
-  assert.equal(registry.profiles.editor.ops.length, 38);     // browser 37 (incl. voiceChat) + desktop openFile
-  assert.equal(registry.profiles.console.ops.length, 24);    // cli 24 ⊇ pystencil 20
-  assert.equal(registry.profiles.bot.ops.length, 25);        // 23 bullet groups, undo/redo + connect/disconnect shared
-  assert.equal(registry.profiles.mcp.ops.length, 11);
+  assert.equal(registry.profiles.editor.ops.length, 39);     // browser 38 (incl. voiceChat) + desktop openFile
+  assert.equal(registry.profiles.console.ops.length, 25);    // cli 25 ⊇ pystencil 21
+  assert.equal(registry.profiles.bot.ops.length, 26);        // 24 bullet groups, undo/redo + connect/disconnect shared
+  assert.equal(registry.profiles.mcp.ops.length, 12);
   assert.equal(registry.profiles.extension.ops.length, 12);
 });
 
 // `filter` is the one wire name carried twice: the editor op and the extension's panel filter.
-test('the registry carries 51 entries under 50 wire names', () => {
+test('the registry carries 52 entries under 51 wire names', () => {
   const names = registry.ops.map((e) => e.name);
-  assert.equal(names.length, 51);
+  assert.equal(names.length, 52);
   assert.deepEqual(names.filter((n, i) => names.indexOf(n) !== i), ['filter']);
 });
 

@@ -88,6 +88,7 @@ const clearImage = (app) => {
   app.cropRect = null;
   app.rotationQuarters = 0;
   app.mirrored = false;
+  app.imageTurn = null;
   app.imageDataUrl = null;
   app.lines = [];
   app.history.reset([], -1);

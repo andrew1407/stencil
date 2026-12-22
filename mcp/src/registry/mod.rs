@@ -36,6 +36,7 @@ fn lowering(name: &str) -> Option<Lower> {
     Some(match name {
         "crop" => fold::crop,
         "rotate" => fold::rotate,
+        "tilt" => fold::tilt,
         "filter" => fold::filter,
         "layout" => fold::layout,
         "formula" => fold::formula,

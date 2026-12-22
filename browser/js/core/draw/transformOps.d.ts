@@ -5,6 +5,8 @@ import type { DrawingApp } from '../drawingApp.js';
 
 /** Radians; one selected line pivots on its focused point when there is one. */
 export declare const rotateSelectedLine: (app: DrawingApp, angle: number) => void;
+/** Radians about image px (cx, cy); the sweep stops where a selected point meets the image edge. */
+export declare const rotateSelectionAbout: (app: DrawingApp, cx: number, cy: number, angle: number) => void;
 export declare const flipSelectedLine: (app: DrawingApp, horizontal: boolean) => void;
 /** dir > 0 → +90° clockwise, dir < 0 → −90°. */
 export declare const rotateSelectedLineQuarter: (app: DrawingApp, dir: number) => void;

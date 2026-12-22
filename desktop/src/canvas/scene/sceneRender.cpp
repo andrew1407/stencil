@@ -73,6 +73,7 @@ namespace stencil::gui {
     copy->cropRect = cropRect;
     copy->rotationQuarters = rotationQuarters;
     copy->mirrored = mirrored;
+    copy->turn = turn;
     copy->imagePath = imagePath;
     copy->lines = lines;
     copy->currentLine = currentLine;

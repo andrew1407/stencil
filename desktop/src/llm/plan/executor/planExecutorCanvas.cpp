@@ -39,6 +39,14 @@ namespace stencil::llm {
 
   void CanvasPlanTarget::rotateQuarter(bool clockwise) { canvas->rotateImage(clockwise); }
 
+  double CanvasPlanTarget::tiltImage(double degrees, double px, double py) {
+    return canvas->tiltImage(degrees, core::Point{px, py});
+  }
+
+  void CanvasPlanTarget::setImageTurn(const core::Turn& turn) {
+    canvas->commitLayout(canvas->getLines(), canvas->getCropRect(), canvas->getRotationQuarters(), -1, &turn);
+  }
+
   void CanvasPlanTarget::setImageFilter(const QString& mode, const QString& tintHex) {
     canvas->commitFilter(mode, tintHex.isEmpty() ? canvas->getFilterColor() : QColor(tintHex));
   }

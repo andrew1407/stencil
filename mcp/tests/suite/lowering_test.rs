@@ -15,9 +15,10 @@ enum Own {
     Nothing,
 }
 
-const SAMPLES: [(&str, &str, Own); 11] = [
+const SAMPLES: [(&str, &str, Own); 12] = [
     ("crop", r#"{"op":"crop","spec":{"x1":"10%"}}"#, Own::Lands),
     ("rotate", r#"{"op":"rotate","dir":"right","times":1}"#, Own::Lands),
+    ("tilt", r#"{"op":"tilt","degrees":7.5}"#, Own::Lands),
     ("filter", r#"{"op":"filter","mode":"sepia"}"#, Own::Lands),
     ("layout", r#"{"op":"layout","lines":[{"points":[{"x":1,"y":2},{"x":3,"y":4}]}]}"#, Own::Lands),
     ("formula", r#"{"op":"formula","axis":"x","expr":"x*2"}"#, Own::Refused),
@@ -33,7 +34,7 @@ const SAMPLES: [(&str, &str, Own); 11] = [
 fn shape(fold: &Fold) -> String {
     format!(
         "{:?}",
-        (&fold.crop, fold.quarters, &fold.filter, fold.lines.len(), fold.blank.is_some(),
+        (&fold.crop, fold.quarters, fold.tilt, &fold.filter, fold.lines.len(), fold.blank.is_some(),
          fold.page.is_some(), &fold.page_fit, &fold.page_anchor, fold.frame)
     )
 }

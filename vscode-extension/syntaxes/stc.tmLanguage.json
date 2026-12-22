@@ -85,7 +85,7 @@
       "name": "keyword.control.output.stc"
     },
     "directive": {
-      "match": "(?i)@(?:source|stencil|use|crop|filter|line|rect|layout|save|frame|undo|redo|fit|page-fit|page-anchor)\\b",
+      "match": "(?i)@(?:source|stencil|use|crop|filter|line|rect|layout|save|frame|undo|redo|fit|page-fit|page-anchor|tilt)\\b",
       "name": "keyword.control.directive.stc"
     },
     "filter-mode": {
@@ -108,7 +108,7 @@
       }
     },
     "line-style": {
-      "match": "(?i)(?<![A-Za-z0-9_@-])(solid|dashed|dotted|fill|point|transparent|combine|replace)(?![A-Za-z0-9_-])",
+      "match": "(?i)(?<![A-Za-z0-9_@-])(solid|dashed|dotted|fill|point|transparent|combine|replace|at)(?![A-Za-z0-9_-])",
       "name": "storage.modifier.style.stc"
     },
     "crop-key": {

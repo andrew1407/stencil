@@ -17,6 +17,9 @@ public sealed record EditState
     // Mirrored left-right after the crop and before the turn, as the CLI's --flip.
     public bool Flip { get; init; }
 
+    // The tilt of the shown picture, applied last (the CLI's --tilt); null when untilted.
+    public ImageTurn? Turn { get; init; }
+
     // bw/sepia/invert/contour/none, or a CSS colour / #hex tint.
     public string? Filter { get; init; }
 
@@ -62,8 +65,42 @@ public sealed record EditState
         };
     }
 
+    // The picture this state renders: the crop on the original, swapped on an odd turn. Nothing
+    // else resizes it.
+    public (double Width, double Height) ViewSize(double originalWidth, double originalHeight)
+    {
+        double w = originalWidth, h = originalHeight;
+        if (CropSpec is string spec && CropSpecResolver.Resolve(spec, w, h, Landscape) is CropRect rect)
+        {
+            (w, h) = (rect.Width, rect.Height);
+        }
+        return Rotate % 2 != 0 ? (h, w) : (w, h);
+    }
+
+    // Tilted by degrees about (px, py) of the view, the centre when null: the lines turn along and
+    // the angle stops where one would leave the picture. Applied is the angle that turned.
+    public (EditState State, double Applied) WithTilt(
+        double degrees, double? px, double? py, double originalWidth, double originalHeight)
+    {
+        var (w, h) = ViewSize(originalWidth, originalHeight);
+        double x = px ?? w / 2.0, y = py ?? h / 2.0;
+        var (applied, lines, turn) = TurnLines.Edit(
+            Layout?.Lines ?? [], Turn ?? new ImageTurn(0, 0, 0), degrees, x, y, w, h);
+        // A turn that cancels the angle about another pivot leaves a bare shift, which --tilt cannot render.
+        bool isShiftOnly = turn.IsTurned && turn.ToTilt(w, h) is null;
+        if (applied == 0.0 || isShiftOnly)
+        {
+            return (this, 0.0);
+        }
+        return (this with
+        {
+            Turn = turn.IsTurned ? turn : null,
+            Layout = Layout is null ? null : Layout with { Lines = lines },
+        }, applied);
+    }
+
     // A bare original: the pen alone doesn't count as an edit.
     public bool IsEmpty =>
-        CropSpec is null && !Landscape && Rotate == 0 && !Flip && Filter is null && PageFormat is null && PageFit is null
-        && LineCount == 0;
+        CropSpec is null && !Landscape && Rotate == 0 && !Flip && Turn is null && Filter is null && PageFormat is null
+        && PageFit is null && LineCount == 0;
 }

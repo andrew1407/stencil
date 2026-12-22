@@ -76,6 +76,17 @@ class PlanOpsTests(_ScriptFixture):
     layout = next(a for a in block["plans"][0]["actions"] if a["op"] == "layout")
     self.assertEqual(layout["lines"][0]["points"][1]["x"], 20)
 
+  def test_a_tilt_pivot_with_no_size_is_refused(self):
+    for text, line in (("@source http://127.0.0.1:1/b.png:\n  @filter bw\n  @tilt 10 at (50%, 50%)\n", 3),
+                       ("@source clip.mp4:\n  @tilt 10 at (5, 5)\n", 2)):
+      with self.subTest(text=text):
+        self._write("p.stc", text)
+        code, out, _ = _run(["--script-plan", "p.stc"])
+        plan = json.loads(out)
+        self.assertEqual((code, plan["blocks"]), (1, list()))
+        diag = plan["diagnostics"][0]
+        self.assertEqual((diag["code"], diag["line"], diag["len"]), ("E_PLAN_SOURCE_UNREADABLE", line, 5))
+
   def test_a_url_source_that_draws_and_does_not_fetch_is_refused(self):
     self._write("p.stc", "@source http://127.0.0.1:1/b.png:\n  @filter bw\n  @rect (1,1) (4,4)\n")
     code, out, _ = _run(["--script-plan", "p.stc"])

@@ -11,6 +11,7 @@ const scrape = @import("scrape.zig");
 const inspect = @import("inspect.zig");
 const plan = @import("plan.zig");
 const thumbnail = @import("thumbnail.zig");
+const orient = @import("orient.zig");
 const uriExpand = @import("uriExpand.zig");
 const Error = options.Error;
 const LayoutFrame = options.LayoutFrame;
@@ -18,7 +19,6 @@ const Options = options.Options;
 const ParseState = state.ParseState;
 const value = state.value;
 const parseU32 = state.parseU32;
-const parseI32 = state.parseI32;
 const eq = state.eq;
 
 /// Parse argv (excluding argv[0]). Allocation-free: argv strings already carry a NUL.
@@ -48,10 +48,6 @@ pub fn parse(argv: []const [:0]const u8) Error!Options {
             opts.crop = try value(&st, "--crop");
         } else if (eq(arg, "--landscape")) {
             opts.landscape = true;
-        } else if (eq(arg, "--flip")) {
-            opts.flip = true;
-        } else if (eq(arg, "-r") or eq(arg, "--rotate")) {
-            opts.rotate = try parseI32("--rotate", try value(&st, "--rotate"));
         } else if (eq(arg, "-l") or eq(arg, "--layout")) {
             opts.layout = try value(&st, "--layout");
         } else if (eq(arg, "--layout-frame")) {
@@ -95,7 +91,7 @@ pub fn parse(argv: []const [:0]const u8) Error!Options {
             opts.remote_update = true;
         } else if (eq(arg, "--token")) {
             opts.token = try value(&st, "--token");
-        } else if ((try scrape.flag(&opts, arg, &st)) or (try inspect.flag(&opts, arg, &st)) or (try plan.flag(&opts, arg, &st))) {} else if (arg.len > 1 and arg[0] == '-' and !looksNegativeNumber(arg)) {
+        } else if ((try scrape.flag(&opts, arg, &st)) or (try inspect.flag(&opts, arg, &st)) or (try plan.flag(&opts, arg, &st)) or (try orient.flag(&opts, arg, &st))) {} else if (arg.len > 1 and arg[0] == '-' and !looksNegativeNumber(arg)) {
             logo.err("unknown flag '{s}'\n", .{arg});
             return Error.UnknownFlag;
         } else {
@@ -110,6 +106,7 @@ pub fn parse(argv: []const [:0]const u8) Error!Options {
     try plan.finish(opts);
     try inspect.finish(opts);
     try thumbnail.finish(opts);
+    try orient.finish(opts);
     return opts;
 }
 
@@ -171,12 +168,10 @@ test "parse: --script-emit rides with --script, and with neither reporting mode"
     const with_plan = [_][:0]const u8{ "--script-plan", "s.stc", "--script-emit", "s.py" };
     try testing.expectError(Error.DuplicateSource, parse(&with_plan));
 }
-
 test "parse: input and blank are mutually exclusive" {
     const argv = [_][:0]const u8{ "-i", "x.png", "--blank", "10", "10" };
     try testing.expectError(Error.DuplicateSource, parse(&argv));
 }
-
 test "parse: server options" {
     const argv = [_][:0]const u8{
         "--server",        "http://h:8090", "-i", "proj-name",
@@ -209,7 +204,6 @@ test "parse: --token rides with --server / --remote" {
     const missing = [_][:0]const u8{ "--server", "http://h:8090", "--token" };
     try testing.expectError(Error.MissingValue, parse(&missing));
 }
-
 test "parse: --no-clobber is a switch, off unless given" {
     const on = [_][:0]const u8{ "-i", "in.png", "--no-clobber", "out" };
     const o = try parse(&on);
@@ -226,4 +220,5 @@ test {
     _ = plan;
     _ = state;
     _ = thumbnail;
+    _ = orient;
 }

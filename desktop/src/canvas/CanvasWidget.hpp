@@ -28,12 +28,14 @@ namespace stencil::gui {
     // `decoded` = the pixels of `path`, read off the GUI thread; false (nothing changes) without them.
     bool loadImage(const QString& path, const QImage& decoded);
     void restore(const QString& path, const core::Lines& lines, double scale, const core::CropRect& cropRect,
-                 int rotationQuarters, const QImage& decoded, bool mirrored = false);
+                 int rotationQuarters, const QImage& decoded, bool mirrored = false, const core::Turn& turn = {});
     void rotateImage(bool clockwise);
     void flipImage();
+    // The scene's, plus the signals; a `burst` (a wheel or key run) commits its one step once it goes quiet.
+    double tiltImage(double degrees, std::optional<core::Point> at = std::nullopt, bool burst = false);
     void applyCrop(const core::CropRect& rect, bool recalc);
     void loadFromImage(const QImage& img, bool keepZoom = false);   // keepZoom: no scale reset
-    void loadFromImage(const QImage& img, const core::CropRect& cropRect, int quarters, bool mirrored = false);
+    void loadFromImage(const QImage& img, const core::CropRect& cropRect, int quarters, bool mirrored = false, const core::Turn& turn = {});
     void clearImage();
     void setIdleHintHidden(bool on);   // off while the clear's dust falls (.canvas-clearing)
     QRect idleCardGlobalRect() const;  // GLOBAL rect of the card; empty when it is not showing
@@ -41,12 +43,12 @@ namespace stencil::gui {
 
     void setScale(double scale);
     double getScale() const { return scale; }
-    // Hit thresholds are constant ON SCREEN: base screen px ÷ zoom (browser parity).
-    double hitRadius(double basePx) const { return basePx / (scale > 0 ? scale : 1.0); }
+    double hitRadius(double basePx) const { return basePx / (scale > 0 ? scale : 1.0); }   // constant on screen
 
     void setLines(const core::Lines& lines);     // replace all, reset the history
     void commitLines(const core::Lines& lines, bool restyled = false);  // replace all, ONE undo step; `restyled`: the same lines recoloured, selection kept
-    bool commitLayout(const core::Lines& lines, const core::CropRect& crop, int quarters, int mirrored = -1);  // ONE step; refits
+    // ONE step; refits.
+    bool commitLayout(const core::Lines& lines, const core::CropRect& crop, int quarters, int mirrored = -1, const core::Turn* turn = nullptr);
     bool commitFilter(const QString& mode, const QColor& tint);  // the scene's pick, plus changed()
     void startNewLine();      // commit the in-progress line, begin a fresh one
     void deleteLastPoint();   // remove the last point of the in-progress line
@@ -55,11 +57,9 @@ namespace stencil::gui {
     void undo();
     void redo();
 
-    // Selection panel: the line whose points are shown; focused point -1 = none.
-    const core::Line* panelLine() const;
+    const core::Line* panelLine() const;   // the selection panel's line; focused point -1 = none
     int panelLineIdx() const;
-    // Hover arriving FROM the panel lists; -1 clears.
-    void setListHoverPoint(int ptIdx);
+    void setListHoverPoint(int ptIdx);   // hover arriving FROM the panel lists; -1 clears
     void setListHoverLine(int lineIdx);
     int getSelectedPoint() const { return selectedPoint; }
     void selectPoint(int index);
@@ -81,7 +81,8 @@ namespace stencil::gui {
     void selectLineByIndex(int idx);            // single-select line `idx`
     void toggleLineSelectionByIndex(int idx);   // Ctrl+Shift+click a list row
     void removeLineByIndex(int idx);            // delete line `idx` (list 🗑)
-    void rotateSelectedLine(double angleRad);   // Alt+R+←/→ and Ctrl+Shift+wheel
+    // `about` (widget px) stops at the image edge, and with no line selected tilts the image (a burst).
+    void rotateSelectedLine(double angleRad, std::optional<QPoint> about = std::nullopt);
     void flipSelectedLine(bool horizontal);     // Alt+Shift+↑/↓ mirror about the bbox centre
     void nudgeSelected(double dx, double dy);   // arrow-key translate (image-space px)
 
@@ -107,8 +108,7 @@ namespace stencil::gui {
     bool previewingEdit() const { return editPreview != nullptr; }
    signals:
     void hovered(double imageX, double imageY);  // image-space cursor position
-    // `immediate` only from refreshHoverForModifiers() — a modifier change updates at once (browser
-    // tooltip.js refresh()) but a Ctrl/⌘ press, which, as a mouse move, waits out the reveal delay.
+    // `immediate`: a modifier change (refreshHoverForModifiers) updates at once; a move waits out the reveal delay.
     void hoverDetail(double imageX, double imageY, const QPoint& globalPos,
                      Qt::KeyboardModifiers mods, bool immediate = false);
     void hoverLeft();  // cursor left the canvas -> hide tooltip
@@ -191,13 +191,13 @@ namespace stencil::gui {
     void closeContinuedShape();
     bool tryCloseShapeAt(const core::Point& ip);   // THE one close route, click and hold-to-draw (browser tryCloseShapeAt)
     void insertContinuationPoint(const core::Point& ip, bool advance);   // the caller validated continueLineIdx
-    // closeGrabSize undoes the zoom on core::shouldCloseShape's slack so it is constant on screen.
-    double closeGrabSize(const core::Line& line) const;
+    double closeGrabSize(const core::Line& line) const;   // core::shouldCloseShape's slack, constant on screen
     bool updateHover(double imageX, double imageY);
     void applyHoverCursor(const core::Point& ip, Qt::KeyboardModifiers mods, QPoint at);   // `at` in widget pixels
     void refreshHoverForModifiers(bool immediate = true);
     void adjustThicknessAtCursor(double imageX, double imageY, int dir);
     void scheduleEditCommit();  // debounced commitHistory for wheel edits
+    void flushEditCommit();
     // Pivot: ≥2 selected → combined bbox centre; 1 → focused point, else that line's bbox centre.
     void transformSelection(const std::function<void(std::vector<core::Point>&, double, double)>& op);
     double lineHitRadius() const { return hitRadius(pointerTuning::table().lineRadiusPx); }

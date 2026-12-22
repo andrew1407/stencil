@@ -63,3 +63,20 @@ for (const q of [0, 1, 2, 3]) {
     }
   });
 }
+
+test('a same-size rebuild resets the view canvas in place; a new size resizes it', () => {
+  const app = { originalImage: { width: IW, height: IH }, rotationQuarters: 0, cropRect: { x: 0, y: 0, width: 3, height: 2 } };
+  let resets = 0, sized = 0;
+  const view = { _w: 3, _h: 2 };
+  Object.defineProperties(view, {
+    width: { get() { return this._w; }, set(v) { sized += 1; this._w = v; } },
+    height: { get() { return this._h; }, set(v) { sized += 1; this._h = v; } },
+  });
+  Object.assign(app, { canvas: view, ctx: { reset() { resets += 1; } } });
+  const model = new ImageModel(app);
+  model.rebuildCroppedImage();
+  assert.deepEqual([resets, sized], [1, 0], 'cleared, no new backing store');
+  app.cropRect = { x: 0, y: 0, width: 4, height: 2 };
+  model.rebuildCroppedImage();
+  assert.deepEqual([resets, sized, view.width, view.height], [1, 2, 4, 2]);
+});

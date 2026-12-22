@@ -40,6 +40,50 @@ namespace stencil::core {
     }
   }
 
+  namespace {
+    constexpr double EDGE_EPS = 1e-6;          // image px of float slack at the edge
+    constexpr double SWEEP_STEP = 0.0174532925199432957692;   // 1° in radians
+    constexpr int BISECT_STEPS = 40;
+    constexpr double FULL_TURN = 6.28318530717958647692;
+
+    bool inBounds(double x, double y, double w, double h) {
+      return x >= -EDGE_EPS && x <= w + EDGE_EPS && y >= -EDGE_EPS && y <= h + EDGE_EPS;
+    }
+
+    bool staysInside(const std::vector<Point>& points, double cx, double cy, double angle,
+                     double w, double h) {
+      const double cos = std::cos(angle);
+      const double sin = std::sin(angle);
+      for (const Point& p : points) {
+        if (!inBounds(p.x, p.y, w, h)) continue;
+        const double dx = p.x - cx;
+        const double dy = p.y - cy;
+        if (!inBounds(cx + dx * cos - dy * sin, cy + dx * sin + dy * cos, w, h)) return false;
+      }
+      return true;
+    }
+  }
+
+  double clampRotation(const std::vector<Point>& points, double cx, double cy, double angle,
+                       double w, double h) {
+    if (!(w > 0.0) || !(h > 0.0) || !std::isfinite(angle) || angle == 0.0) return angle;
+    // Rotation is periodic: a point that leaves does so within the first full turn.
+    const double sweep = std::fabs(angle) > FULL_TURN ? std::copysign(FULL_TURN, angle) : angle;
+    const int n = std::max(1, static_cast<int>(std::ceil(std::fabs(sweep) / SWEEP_STEP)));
+    for (int k = 1; k <= n; ++k) {
+      double hi = sweep * k / n;
+      if (staysInside(points, cx, cy, hi, w, h)) continue;
+      double lo = sweep * (k - 1) / n;
+      for (int i = 0; i < BISECT_STEPS; ++i) {
+        const double mid = (lo + hi) / 2.0;
+        if (staysInside(points, cx, cy, mid, w, h)) lo = mid;
+        else hi = mid;
+      }
+      return lo;
+    }
+    return angle;
+  }
+
   void flipPoints(std::vector<Point>& points, bool horizontal, double cx,
                   double cy) {
     for (Point& p : points) {

@@ -1,6 +1,7 @@
 #pragma once
 #include "cropGeometry.hpp"  // CropRect
 #include "models.hpp"
+#include "turnGeometry.hpp"
 
 #include <cstddef>
 #include <optional>
@@ -19,6 +20,7 @@ namespace stencil::core {
     CropRect crop;  // width 0: no crop yet
     int quarters = 0;
     bool mirrored = false;  // the original is mirrored left-right before the turn
+    Turn turn;              // the image turn over the cropped picture
     std::string filter;
     std::string filterColor;
     std::string pageFit;  // the fit the crop was framed for; "" = leave the crop as it is

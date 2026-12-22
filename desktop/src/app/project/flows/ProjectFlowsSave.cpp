@@ -59,7 +59,7 @@ namespace stencil::gui {
               fileStore::buildLayoutJson(width, h, w.canvas->allLines(),
                                          w.settings.imageFilter, w.settings.filterColor,
                                          w.canvas->getCropRect(), w.canvas->getRotationQuarters(),
-                                         w.currentLayoutMeta(), w.canvas->getMirrored());
+                                         w.currentLayoutMeta(), w.canvas->getMirrored(), w.canvas->getImageTurn());
           c->updateProjectAsync(
               id, name, layout, version,
               [this, self, cb, stillLinked](bool ok, qint64 newVersion, bool conflict) {

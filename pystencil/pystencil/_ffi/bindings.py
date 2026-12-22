@@ -1,9 +1,6 @@
-"""ctypes .argtypes/.restype declarations for every stencil_cli_* entry point.
-
-Split out of core.py: this is the whole ABI signature table and nothing else. Every
-bound function needs its types set exactly once, before first use — the rasterizeLine
-call in particular FAILS SILENTLY without argtypes on its double* parameter on 64-bit,
-which is silent memory corruption rather than an error.
+"""ctypes .argtypes/.restype declarations for every stencil_cli_* entry point: the whole ABI
+signature table and nothing else. Every bound function needs its types set once, before first
+use — a double* parameter without argtypes corrupts memory silently on 64-bit.
 """
 
 from __future__ import annotations
@@ -71,6 +68,7 @@ def bind(lib: ctypes.CDLL) -> None:
   lib.stencil_cli_parseDuration.argtypes = [_cstr, ctypes.POINTER(ctypes.c_longlong)]
 
   _bind_raster(lib)
+  _bind_turn(lib)
   _bind_script(lib)
   _bind_opplan(lib)
 
@@ -124,6 +122,19 @@ def _bind_raster(lib: ctypes.CDLL) -> None:
   ]
 
 
+def _bind_turn(lib: ctypes.CDLL) -> None:
+  """The image turn: a turn crosses as t[3] = {degrees, dx, dy} (core/geometry/turnGeometry.hpp)."""
+  _d, _i = ctypes.c_double, ctypes.c_int
+  lib.stencil_cli_turnAbout.restype = lib.stencil_cli_turnQuarter.restype = None
+  lib.stencil_cli_turnAbout.argtypes = [_dblp] + [_d] * 5 + [_dblp]
+  lib.stencil_cli_turnQuarter.argtypes = [_dblp, _i, _dblp]
+  lib.stencil_cli_turnMirror.restype = lib.stencil_cli_turnImageRows.restype = None
+  lib.stencil_cli_turnMirror.argtypes = [_dblp, _dblp]
+  lib.stencil_cli_turnEdit.restype = _d
+  lib.stencil_cli_turnEdit.argtypes = [_dblp, _i, _dblp] + [_d] * 5
+  lib.stencil_cli_turnImageRows.argtypes = [_src, _i, _i, _dblp, _u8p, _i, _i]
+
+
 def _bind_script(lib: ctypes.CDLL) -> None:
   """The .stc script family. Every ``_cstr`` restype here points INTO the handle, so
   ctypes' own bytes copy is what keeps it valid past ``scriptDestroy``."""
@@ -133,60 +144,42 @@ def _bind_script(lib: ctypes.CDLL) -> None:
 
   lib.stencil_cli_scriptParse.restype = _i
   lib.stencil_cli_scriptParse.argtypes = [_cstr, _i]
-
   lib.stencil_cli_scriptDestroy.restype = None
   lib.stencil_cli_scriptDestroy.argtypes = [_i]
-
   lib.stencil_cli_scriptErrorCount.restype = _i
   lib.stencil_cli_scriptErrorCount.argtypes = [_i]
-
   lib.stencil_cli_scriptDiagCount.restype = _i
   lib.stencil_cli_scriptDiagCount.argtypes = [_i]
-
   lib.stencil_cli_scriptDiagAt.restype = _cstr
   lib.stencil_cli_scriptDiagAt.argtypes = [_i, _i, _intp, _intp, _intp, _intp, _cstrp]
-
   lib.stencil_cli_scriptDiagRelated.restype = _i
   lib.stencil_cli_scriptDiagRelated.argtypes = [_i, _i, _intp, _intp, _intp]
-
   lib.stencil_cli_scriptTokenCount.restype = _i
   lib.stencil_cli_scriptTokenCount.argtypes = [_i]
-
   lib.stencil_cli_scriptTokenAt.restype = _i
   lib.stencil_cli_scriptTokenAt.argtypes = [_i, _i, _intp, _intp, _intp, _intp]
-
   lib.stencil_cli_scriptTokens.restype = _i
   lib.stencil_cli_scriptTokens.argtypes = [_i, _intp, _i]
-
   lib.stencil_cli_scriptBlockCount.restype = _i
   lib.stencil_cli_scriptBlockCount.argtypes = [_i]
-
   lib.stencil_cli_scriptBlockAt.restype = _cstr
   lib.stencil_cli_scriptBlockAt.argtypes = [_i, _i, _intp, _intp, _intp, _intp]
-
   lib.stencil_cli_scriptOpCount.restype = _i
   lib.stencil_cli_scriptOpCount.argtypes = [_i]
-
   lib.stencil_cli_scriptOpAt.restype = _i
   lib.stencil_cli_scriptOpAt.argtypes = [
     _i, _i, _intp, _intp, _intp, _intp, _intp, _intp, _intp,
   ]
-
   lib.stencil_cli_scriptOpStr.restype = _cstr
   lib.stencil_cli_scriptOpStr.argtypes = [_i, _i, _i]
-
   lib.stencil_cli_scriptOpTokCount.restype = _i
   lib.stencil_cli_scriptOpTokCount.argtypes = [_i, _i]
-
   lib.stencil_cli_scriptOpTok.restype = _cstr
   lib.stencil_cli_scriptOpTok.argtypes = [_i, _i, _i]
-
   lib.stencil_cli_scriptOpNum.restype = _i
   lib.stencil_cli_scriptOpNum.argtypes = [_i, _i, _i, _dblp]
-
   lib.stencil_cli_scriptOpResolve.restype = _i
   lib.stencil_cli_scriptOpResolve.argtypes = [_i, _i, _d, _d, _d, _d, _dblp, _i]
-
   lib.stencil_cli_scriptDump.restype = _cstr
   lib.stencil_cli_scriptDump.argtypes = [_i]
 
@@ -198,27 +191,19 @@ def _bind_opplan(lib: ctypes.CDLL) -> None:
 
   lib.stencil_cli_opplanSchemaCreate.restype = _i
   lib.stencil_cli_opplanSchemaCreate.argtypes = [_cstr, _i, _cstr, _cstr]
-
   lib.stencil_cli_opplanSchemaError.restype = _cstr
   lib.stencil_cli_opplanSchemaError.argtypes = [_i]
-
   lib.stencil_cli_opplanSchemaEntries.restype = _cstr
   lib.stencil_cli_opplanSchemaEntries.argtypes = [_i]
-
   lib.stencil_cli_opplanSchemaDestroy.restype = None
   lib.stencil_cli_opplanSchemaDestroy.argtypes = [_i]
-
   lib.stencil_cli_opplanParse.restype = _i
   lib.stencil_cli_opplanParse.argtypes = [_i, _cstr, _i]
-
   lib.stencil_cli_opplanStatus.restype = _i
   lib.stencil_cli_opplanStatus.argtypes = [_i]
-
   lib.stencil_cli_opplanJson.restype = _cstr
   lib.stencil_cli_opplanJson.argtypes = [_i]
-
   lib.stencil_cli_logoBanner.restype = _i
   lib.stencil_cli_logoBanner.argtypes = [_cstr, _i, _i, ctypes.c_char_p, _i]
-
   lib.stencil_cli_opplanDestroy.restype = None
   lib.stencil_cli_opplanDestroy.argtypes = [_i]

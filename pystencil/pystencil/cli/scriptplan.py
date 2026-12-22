@@ -35,7 +35,8 @@ def _size(program: Script, block, path: str, core) -> (tuple | NoneType):
   """``path``'s size; a URL only when its block draws lines, through the guarded fetch the run
   opens it with. A URL that must be sized and does not fetch refuses the block."""
   if not is_url(path): return probe_dims(path, core)
-  draw = next((op for op in program.block_ops(block) if op.kind in ("line", "rect", "layout")), None)
+  draw = next((op for op in program.block_ops(block)
+               if op.kind in ("line", "rect", "layout") or (op.kind == "tilt" and op.toks)), None)
   if draw is None: return None
   try:
     dims = codecs.image_dimensions(_net._fetch(path, strict=False))

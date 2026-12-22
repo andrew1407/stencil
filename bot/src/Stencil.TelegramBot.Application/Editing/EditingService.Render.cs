@@ -43,6 +43,7 @@ public sealed partial class EditingService
             var bytes = System.Text.Encoding.UTF8.GetBytes(json);
             layoutPath = await _workspace.WriteAsync(userId, bytes, ".json", ct);
         }
+        var (viewWidth, viewHeight) = edits.ViewSize(session.OriginalWidth, session.OriginalHeight);
         var request = new EditRequest
         {
             Input = session.OriginalImagePath,
@@ -50,6 +51,7 @@ public sealed partial class EditingService
             Landscape = edits.Landscape,
             Rotate = edits.Rotate == 0 ? null : edits.Rotate,
             Flip = edits.Flip,
+            Tilt = edits.Turn?.ToTilt(viewWidth, viewHeight),
             Filter = edits.Filter,
             PageFit = edits.PageFit,
             PageAnchor = edits.PageAnchor,

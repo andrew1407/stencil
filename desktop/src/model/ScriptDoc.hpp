@@ -38,7 +38,7 @@ namespace stencil::model {
 
   enum class ScriptSourceKind { PROJECT, FILE, URL, DIR, GLOB };
 
-  enum class ScriptOpKind { OPEN, FRAME, CROP, FILTER, LINE, RECT, LAYOUT, SAVE, UNDO, REDO, FIT };
+  enum class ScriptOpKind { OPEN, FRAME, CROP, FILTER, LINE, RECT, LAYOUT, SAVE, UNDO, REDO, FIT, TILT };
 
   /* One lowered operation. `resolve()` is a separate call because a crop changes the image
    * size mid-script. See core/script/types.hpp for the per-kind payloads. */
@@ -78,7 +78,7 @@ namespace stencil::model {
 
     /* Length tokens -> pixels against the size the caller holds RIGHT NOW. CROP -> [x, y, w, h];
      * LINE/RECT -> [x0, y0, …, thickness, pointSize], a two-point rect expanded to four corners;
-     * FRAME/UNDO/REDO -> [n]. Empty when the op carries no geometry or a token cannot resolve. */
+     * FRAME/UNDO/REDO -> [n]; TILT -> [degrees, px, py], the centre unless given. Empty when the op carries no geometry or a token cannot resolve. */
     static QVector<double> resolve(const ScriptOp& op, QSize imageSize);
 
     /* The two shapes an adapter needs back in the core's own vocabulary. `cropRect` is

@@ -34,6 +34,7 @@ namespace stencil::gui {
     s.cropRect = cropRectFromJson(o.value("cropRect").toObject());
     s.rotationQuarters = o.value("rotationQuarters").toInt(0);
     s.mirrored = o.value("mirrored").toBool(false);
+    s.imageTurn = turnFromJson(o.value("imageTurn"));
     s.activeProjectId = o.value("activeProjectId").toString();
     return s;
   }
@@ -54,6 +55,7 @@ namespace stencil::gui {
     if (s.cropRect.width > 0) o["cropRect"] = cropRectToJson(s.cropRect);
     if (s.rotationQuarters) o["rotationQuarters"] = s.rotationQuarters;
     if (s.mirrored) o["mirrored"] = true;
+    if (core::isTurned(s.imageTurn)) o["imageTurn"] = turnToJson(s.imageTurn);
     if (!s.activeProjectId.isEmpty()) o["activeProjectId"] = s.activeProjectId;
     writeJson(sessionPath(), QJsonDocument(o));
   }
@@ -94,6 +96,7 @@ namespace stencil::gui {
     pr.cropRect = cropRectFromJson(o.value("cropRect").toObject());
     pr.rotationQuarters = o.value("rotationQuarters").toInt(0);
     pr.mirrored = o.value("mirrored").toBool(false);
+    pr.imageTurn = turnFromJson(o.value("imageTurn"));
     pr.chat = o.value("chat").toObject();
     // 0.0/0/0 is exactly "never saved".
     pr.zoomScale = o.value("zoom").toDouble(0.0);
@@ -158,6 +161,7 @@ namespace stencil::gui {
     if (pr.cropRect.width > 0) o["cropRect"] = cropRectToJson(pr.cropRect);
     if (pr.rotationQuarters) o["rotationQuarters"] = pr.rotationQuarters;
     if (pr.mirrored) o["mirrored"] = true;
+    if (core::isTurned(pr.imageTurn)) o["imageTurn"] = turnToJson(pr.imageTurn);
     if (!pr.chat.isEmpty()) o["chat"] = pr.chat;
     // Omitted when never saved so 0.0/0/0 keeps reading as "never saved".
     if (pr.zoomScale > 0) o["zoom"] = pr.zoomScale;

@@ -2,6 +2,7 @@
 // flight ends without committing, and the lines go back to the undo step on screen.
 import { activeGesture } from './gesture.js';
 import { CHANGE, changed } from '../app/changes.js';
+import { dropCommits } from '../app/pendingCommit.js';
 
 const EDITS = Object.freeze(['point', 'segment', 'line', 'rectDraw']);
 
@@ -18,6 +19,7 @@ export const abandonEdit = (app) => {
   app.currentLine = null;
   app.continueLineIdx = app.continueInsertIdx = -1;
   app.undonePoints = [];
+  dropCommits(app);
   const h = app.history;
   // Undo then redo hands back a fresh copy of the step on screen, which a drag mutated in place.
   if (h.historyStep >= 0) { h.undo(); app.restoreHistoryStep(h.redo()); }

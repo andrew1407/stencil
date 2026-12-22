@@ -2,7 +2,7 @@
 //! order. Each action is folded by the lowering its §13 registry entry carries, so the ops
 //! this stage executes are exactly the ops the prompt promised.
 use crate::args::{Blank, Crop, EditParams, LayoutArg};
-use crate::layout::Layout;
+use crate::layout::{Layout, Point};
 use crate::registry;
 
 use super::super::fold::Fold;
@@ -29,7 +29,8 @@ pub fn collapse<'a>(
         })?;
         (descriptor.lower)(action, &mut fold)?;
     }
-    let Fold { crop, quarters, filter, lines, blank, page, page_fit, page_anchor, frame } = fold;
+    let Fold { crop, quarters, tilt, filter, lines, blank, page, page_fit, page_anchor, frame } =
+        fold;
 
     // A blank action replaces the input; a `page` action needs a blank to land on. The blank's
     // own size (dims beat format) wins over a `page` action's.
@@ -85,9 +86,10 @@ pub fn collapse<'a>(
     } else {
         Some(LayoutArg::Inline(Layout { lines, ..Layout::default() }))
     };
-    // Snapshot-frame plan coordinates ride with `--layout-frame source` so the CLI
-    // re-maps them through the run's own crop/rotate (contract §1).
-    let layout_frame = layout.is_some().then(|| "source".to_string());
+    // Snapshot-frame plan coordinates, the layout's and a tilt's pivot, ride with
+    // `--layout-frame source` so the CLI re-maps them through the run's own crop/rotate (§1).
+    let tilt_at = tilt.and_then(|(_, at)| at).map(|(x, y)| Point { x, y });
+    let layout_frame = (layout.is_some() || tilt_at.is_some()).then(|| "source".to_string());
 
     Ok(EditParams {
         input: params_input,
@@ -95,6 +97,8 @@ pub fn collapse<'a>(
         frame,
         crop: crop.map(Crop::Spec),
         rotate,
+        tilt: tilt.map(|(degrees, _)| degrees),
+        tilt_at,
         layout,
         layout_frame,
         filter,

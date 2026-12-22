@@ -331,7 +331,8 @@ classDiagram
     "blank": true, "blankColor": "#rrggbb",                                 // blank canvases only
     "image":  { "dataUrl": "data:image/png;base64,…", "ext": "png", "w": 1280, "h": 720 },
     "layout": { /* exactly buildLayoutPayload(): imageWidth, imageHeight, lines[], cropRect,
-                  rotationQuarters, imageFilter, filterColor, pageSize, customPage*, formulas, mirrored */ },
+                  rotationQuarters, imageFilter, filterColor, pageSize, customPage*, formulas, mirrored,
+                  imageTurn (only when tilted) */ },
     "theme":  { "mode": "dark|light", "accent": "…" } }                     // optional, opt-in
   ```
 
@@ -479,6 +480,7 @@ debounced saves and the IndexedDB and server writes they start.
 |---|---|---|---|---|
 | Image worker (`worker/imageTasks.js`) | a module Worker, own wasm instance | transferred bitmaps; the id → promise map | one id per request | an error rejects every pending request and retires the worker; renders run inline from then on; a message that never left drops its id and closes its transferred bitmaps |
 | Cross-tab router (`projectsWorker.js` / `tabsCoordinator.js`) | SharedWorker, else BroadcastChannel | each port's active project id; `projectsChanged` pings | messages only, no storage; BYE on `pagehide`, never on a cancellable `beforeunload`, and a bfcache restore says HELLO again | a closed port leaves the tab count; a port that misses three 10 s pings (a crashed tab) is dropped and the ping timer stops with the last port; a port that said BYE is re-added by its HELLO, a dropped one by its PONG; on the BroadcastChannel every shown tab pings the same way and forgets a peer silent for three rounds, which its next PING or PONG brings back; no coordinator means one tab |
+| Edit commit (`core/app/pendingCommit.js`) | main-thread timer, `DEBOUNCE.editCommitMs` trailing | the history step a wheel or key-repeat run of tilts, line turns or nudges collapses into | one timer per kind; a burst commits once | landed at once by an undo, a redo or a project switch; dropped when the picture or the project changed under it |
 | Trailing project save (`Storage.saveSoon`) | main-thread timer, 400 ms trailing | the active project's keys and registry row | one timer; a burst saves once | flushed at once on a project switch, `beforeunload`, `pagehide` and a hidden `visibilitychange` |
 | IndexedDB write-through mirror (`projectsBackend.js`) | IndexedDB transactions | the in-memory mirror and the stored keys | reads served from the mirror; each key's latest write outcome kept; a write settles when its transaction commits | a failed write keeps the mirror; `confirmCommit` resumes the quota ladder (a newer save supersedes it) or removes the orphaned registry row |
 | Cross-tab save ping (`Storage.scheduleSyncBroadcast`) | main-thread timer, 400 ms | the `UPDATED` message | sent once the last save's commit resolves | a failed or superseded commit sends nothing |

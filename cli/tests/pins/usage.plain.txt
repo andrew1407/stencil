@@ -17,12 +17,19 @@ Options
       --flip                 Mirror the image left-right (after the crop, before
                              the rotation)
   -r, --rotate <int>         Rotate int*90 deg (e.g. -1 = -90, 3 = 270)
+      --tilt <deg>           Tilt by any angle in [-360, 360], clockwise > 0
+                             (e.g. 7.5), after the rotation; the size is kept
+                             and the uncovered corners turn transparent
+      --tilt-at <x>,<y>      The tilt's pivot in pixels of the rotated image
+                             (default: its centre); of the source image under
+                             --layout-frame source
   -l, --layout <path|url>    Layout JSON to draw onto the image
       --layout-frame <current|source>
                              Frame the layout's coordinates are in: 'current'
                              (default) = the cropped/rotated image; 'source' =
                              the source image — points are re-mapped through
-                             the crop/flip/rotation and clamped into the output
+                             the crop/flip/rotation/tilt and clamped into the
+                             output
       --filter <f>           Apply bw | sepia | invert | contour | <color>;
                              overrides the layout filter
       --page-fit <fit>       How the image maps onto the page in cm (pixels are

@@ -99,7 +99,6 @@ test('a viewer on its host\'s project: every mutator changes nothing and says th
     await edit(app);
     assert.equal(state(app), before, `${name} changed the editor`);
     assert.ok(toasts.length >= 1 && toasts.every((t) => t.msg === VIEW_ONLY && t.type === 'fail' && t.key === 'viewer-lock'), `${name} said ${JSON.stringify(toasts)}`);
-    clearTimeout(app.rotateSaveTimer);
   }
 });
 

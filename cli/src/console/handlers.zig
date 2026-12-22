@@ -73,6 +73,7 @@ pub const doScriptRun = script.doScriptRun;
 pub const applyFilterArg = edit.applyFilterArg;
 pub const doExec = edit.doExec;
 pub const runAction = edit.runAction;
+pub const tiltReply = edit.tiltReply;
 
 // history + look (handlers/appearance.zig)
 pub const doStep = appearance.doStep;

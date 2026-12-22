@@ -3,6 +3,7 @@
 // unit is compiled natively (see CMakeLists). Guards the marshalling (flat arrays, output
 // pointers, enum codes, char-code var names) rather than the already-tested core math.
 #include "doctest.h"
+#include <cmath>
 #include <cstdint>
 #include <string>
 
@@ -25,6 +26,7 @@ extern "C" {
   void stencil_applyContourRGBA(std::uint8_t*, int, int);
   void stencil_rotatePoints(double*, int, double, double, double);
   void stencil_flipPoints(double*, int, int, double, double);
+  double stencil_clampRotation(const double*, int, double, double, double, double, double);
   void stencil_boundingBoxCenter(const double*, int, double*);
   double stencil_clampScale(double);
   double stencil_zoomStepAt(double, double);
@@ -142,6 +144,12 @@ TEST_SUITE("wasmApi") {
     stencil_rotatePoints(pts, 1, 0, 0, 3.14159265358979323846 / 2.0);
     CHECK(pts[0] == doctest::Approx(0.0).epsilon(0.0001));
     CHECK(pts[1] == doctest::Approx(10.0));
+  }
+
+  TEST_CASE("stencil_clampRotation reads a flat array and returns the allowed angle") {
+    const double pts[] = {50, 50, 90, 50};
+    CHECK(stencil_clampRotation(pts, 2, 50, 50, 1.5, 100, 80) == doctest::Approx(std::asin(0.75)).epsilon(1e-6));
+    CHECK(stencil_clampRotation(nullptr, 0, 0, 0, 0.3, 100, 80) == doctest::Approx(0.3));
   }
 
   TEST_CASE("stencil_flipPoints mirrors a flat array in place about (cx,cy)") {

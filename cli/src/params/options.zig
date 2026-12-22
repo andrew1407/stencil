@@ -51,6 +51,8 @@ pub const Options = struct {
     landscape: bool = false,
     rotate: i32 = 0,
     flip: bool = false, // --flip: mirror left-right, after the crop and before the rotation
+    tilt: ?f64 = null, // --tilt: degrees clockwise, after the rotation, at the picture's own size
+    tilt_at: ?[2]f64 = null, // --tilt-at: the pivot in px of the rotated picture; null = its centre
     layout: ?[]const u8 = null,
     layout_frame: LayoutFrame = .current,
     filter: ?[]const u8 = null,
@@ -145,7 +147,7 @@ pub const Mode = union(enum) {
     /// A `.stencil` project on either side, or a `--prompt` turn, outside server mode: the
     /// console Session renders the layout the way the GUI editors do.
     project,
-    /// Everything else: source -> crop -> rotate -> filter -> layout -> encode.
+    /// Everything else: source -> crop -> flip -> rotate -> tilt -> filter -> layout -> encode.
     pipeline,
 };
 

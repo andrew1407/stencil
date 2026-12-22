@@ -170,6 +170,7 @@ results back as one album; the last photo's result becomes the working image.
 | `/frame [n]` | Grab frame `n` of the loaded video (needs `ffmpeg` on `PATH`) |
 | `/crop <spec> [landscape]` | Crop, e.g. `x1=10% x2=90% y1=10% y2=90%` |
 | `/rotate <n>` | Rotate `n` quarter-turns clockwise (bare lists the variants: `1`, `2`, `-1`) |
+| `/tilt <degrees> [x y]` | Tilt by any angle (clockwise > 0, up to ±360) about the centre or pixel `x y`; the size is kept, the corners go transparent and drawn lines turn along, stopping at the edge |
 | `/flip` | Mirror the image left-right; a turn already made flips with it |
 | `/filter <bw\|sepia\|invert\|contour\|none\|color>` | Black & white, sepia, invert, edge-detect contour, clear, or a duotone tint |
 | `/reset` · `/drop` | Clear pending edits (keep image) · forget the image entirely — `/drop` is a full start-over, so it also clears the assistant's conversation |

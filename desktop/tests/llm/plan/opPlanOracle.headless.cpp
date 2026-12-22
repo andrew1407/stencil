@@ -67,6 +67,8 @@ namespace {
     const auto b = [&](const char* k, bool v, bool dv) { if (v != dv) o.insert(k, v); };
     s("x1", a.x1, d.x1); s("x2", a.x2, d.x2); s("y1", a.y1, d.y1); s("y2", a.y2, d.y2);
     s("aspect", a.aspect, d.aspect); b("rotateLeft", a.rotateLeft, d.rotateLeft); n("times", a.times, d.times);
+    n("degrees", a.degrees, d.degrees); b("pivotSet", a.pivotSet, d.pivotSet);
+    n("pivotX", a.pivotX, d.pivotX); n("pivotY", a.pivotY, d.pivotY);
     s("mode", a.mode, d.mode); s("tint", a.tint, d.tint);
     if (!a.lines.empty()) o.insert("lines", linesJson(a.lines));
     if (!a.axis.isNull()) o.insert("axis", QString(a.axis));

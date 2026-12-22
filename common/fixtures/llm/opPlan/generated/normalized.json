@@ -4043,6 +4043,74 @@
    ]
   },
   {
+   "name": "tilt-about-centre",
+   "source": "hand",
+   "results": [
+    {
+     "surfaces": [
+      "browser",
+      "desktop",
+      "cli",
+      "pystencil",
+      "bot",
+      "mcp"
+     ],
+     "json": "{\"status\":\"valid\",\"reply\":\"ok\",\"actions\":[{\"op\":\"tilt\",\"degrees\":7.5}],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":null}"
+    }
+   ]
+  },
+  {
+   "name": "tilt-about-pixel",
+   "source": "hand",
+   "results": [
+    {
+     "surfaces": [
+      "browser",
+      "desktop",
+      "cli",
+      "pystencil",
+      "bot",
+      "mcp"
+     ],
+     "json": "{\"status\":\"valid\",\"reply\":\"ok\",\"actions\":[{\"op\":\"tilt\",\"degrees\":-30,\"x\":120,\"y\":80}],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":null}"
+    }
+   ]
+  },
+  {
+   "name": "tilt-pivot-half-invalid",
+   "source": "hand",
+   "results": [
+    {
+     "surfaces": [
+      "browser",
+      "desktop",
+      "cli",
+      "pystencil",
+      "bot",
+      "mcp"
+     ],
+     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"tilt\",\"detail\":\"\\\"x\\\" and \\\"y\\\" ride together\",\"message\":\"Invalid tilt action: \\\"x\\\" and \\\"y\\\" ride together\"}}"
+    }
+   ]
+  },
+  {
+   "name": "tilt-out-of-range-invalid",
+   "source": "hand",
+   "results": [
+    {
+     "surfaces": [
+      "browser",
+      "desktop",
+      "cli",
+      "pystencil",
+      "bot",
+      "mcp"
+     ],
+     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"tilt\",\"detail\":\"\\\"degrees\\\" must be a number -360..360\",\"message\":\"Invalid tilt action: \\\"degrees\\\" must be a number -360..360\"}}"
+    }
+   ]
+  },
+  {
    "name": "gen-crop-minimal",
    "source": "generated",
    "results": [
@@ -4328,6 +4396,193 @@
       "mcp"
      ],
      "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"rotate\",\"detail\":\"\\\"times\\\" must be an integer\",\"message\":\"Invalid rotate action: \\\"times\\\" must be an integer\"}}"
+    }
+   ]
+  },
+  {
+   "name": "gen-tilt-minimal",
+   "source": "generated",
+   "results": [
+    {
+     "surfaces": [
+      "browser",
+      "desktop",
+      "cli",
+      "pystencil",
+      "bot",
+      "mcp"
+     ],
+     "json": "{\"status\":\"valid\",\"reply\":\"ok\",\"actions\":[{\"op\":\"tilt\",\"degrees\":-360}],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":null}"
+    }
+   ]
+  },
+  {
+   "name": "gen-tilt-unknown-field",
+   "source": "generated",
+   "results": [
+    {
+     "surfaces": [
+      "browser",
+      "desktop",
+      "cli",
+      "pystencil",
+      "bot",
+      "mcp"
+     ],
+     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"tilt\",\"detail\":\"unknown field \\\"zzzCanary\\\"\",\"message\":\"Invalid tilt action: unknown field \\\"zzzCanary\\\"\"}}"
+    }
+   ]
+  },
+  {
+   "name": "gen-tilt-together-x-alone",
+   "source": "generated",
+   "results": [
+    {
+     "surfaces": [
+      "browser",
+      "desktop",
+      "cli",
+      "pystencil",
+      "bot",
+      "mcp"
+     ],
+     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"tilt\",\"detail\":\"\\\"x\\\" and \\\"y\\\" ride together\",\"message\":\"Invalid tilt action: \\\"x\\\" and \\\"y\\\" ride together\"}}"
+    }
+   ]
+  },
+  {
+   "name": "gen-tilt-degrees-missing",
+   "source": "generated",
+   "results": [
+    {
+     "surfaces": [
+      "browser",
+      "desktop",
+      "cli",
+      "pystencil",
+      "bot",
+      "mcp"
+     ],
+     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"tilt\",\"detail\":\"\\\"degrees\\\" is required\",\"message\":\"Invalid tilt action: \\\"degrees\\\" is required\"}}"
+    }
+   ]
+  },
+  {
+   "name": "gen-tilt-degrees-wrong-type",
+   "source": "generated",
+   "results": [
+    {
+     "surfaces": [
+      "browser",
+      "desktop",
+      "cli",
+      "pystencil",
+      "bot",
+      "mcp"
+     ],
+     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"tilt\",\"detail\":\"\\\"degrees\\\" must be a number\",\"message\":\"Invalid tilt action: \\\"degrees\\\" must be a number\"}}"
+    }
+   ]
+  },
+  {
+   "name": "gen-tilt-degrees-min-ok",
+   "source": "generated",
+   "results": [
+    {
+     "surfaces": [
+      "browser",
+      "desktop",
+      "cli",
+      "pystencil",
+      "bot",
+      "mcp"
+     ],
+     "json": "{\"status\":\"valid\",\"reply\":\"ok\",\"actions\":[{\"op\":\"tilt\",\"degrees\":-360}],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":null}"
+    }
+   ]
+  },
+  {
+   "name": "gen-tilt-degrees-below-min",
+   "source": "generated",
+   "results": [
+    {
+     "surfaces": [
+      "browser",
+      "desktop",
+      "cli",
+      "pystencil",
+      "bot",
+      "mcp"
+     ],
+     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"tilt\",\"detail\":\"\\\"degrees\\\" must be a number -360..360\",\"message\":\"Invalid tilt action: \\\"degrees\\\" must be a number -360..360\"}}"
+    }
+   ]
+  },
+  {
+   "name": "gen-tilt-degrees-max-ok",
+   "source": "generated",
+   "results": [
+    {
+     "surfaces": [
+      "browser",
+      "desktop",
+      "cli",
+      "pystencil",
+      "bot",
+      "mcp"
+     ],
+     "json": "{\"status\":\"valid\",\"reply\":\"ok\",\"actions\":[{\"op\":\"tilt\",\"degrees\":360}],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":null}"
+    }
+   ]
+  },
+  {
+   "name": "gen-tilt-degrees-above-max",
+   "source": "generated",
+   "results": [
+    {
+     "surfaces": [
+      "browser",
+      "desktop",
+      "cli",
+      "pystencil",
+      "bot",
+      "mcp"
+     ],
+     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"tilt\",\"detail\":\"\\\"degrees\\\" must be a number -360..360\",\"message\":\"Invalid tilt action: \\\"degrees\\\" must be a number -360..360\"}}"
+    }
+   ]
+  },
+  {
+   "name": "gen-tilt-x-wrong-type",
+   "source": "generated",
+   "results": [
+    {
+     "surfaces": [
+      "browser",
+      "desktop",
+      "cli",
+      "pystencil",
+      "bot",
+      "mcp"
+     ],
+     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"tilt\",\"detail\":\"\\\"x\\\" must be a number\",\"message\":\"Invalid tilt action: \\\"x\\\" must be a number\"}}"
+    }
+   ]
+  },
+  {
+   "name": "gen-tilt-y-wrong-type",
+   "source": "generated",
+   "results": [
+    {
+     "surfaces": [
+      "browser",
+      "desktop",
+      "cli",
+      "pystencil",
+      "bot",
+      "mcp"
+     ],
+     "json": "{\"status\":\"invalid\",\"reply\":\"\",\"actions\":[],\"variants\":[],\"ask\":null,\"warnings\":[],\"error\":{\"code\":\"E_ACTION\",\"op\":\"tilt\",\"detail\":\"\\\"y\\\" must be a number\",\"message\":\"Invalid tilt action: \\\"y\\\" must be a number\"}}"
     }
    ]
   },

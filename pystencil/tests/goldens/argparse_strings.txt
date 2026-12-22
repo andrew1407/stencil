@@ -17,6 +17,10 @@ description: Headless image editing over the shared Stencil core (Python port of
   mirror left-right (after the crop, before the rotation)
 -r --rotate [metavar= default=0]
   rotate by N quarter-turns (N×90°)
+--tilt [metavar=DEG default=None]
+  tilt by any angle in [-360, 360] (after the rotation)
+--tilt-at [metavar=X,Y default=None]
+  the tilt's pivot in pixels (default: the centre)
 -l --layout [metavar= default=None]
   layout JSON (path or URL) to DRAW onto the image
 --page-fit [metavar=MODE default=None]

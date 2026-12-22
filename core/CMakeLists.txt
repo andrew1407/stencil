@@ -43,6 +43,7 @@ set(STENCIL_CORE_SOURCES
   geometry/cropGeometry.cpp
   geometry/cropSnap.cpp
   geometry/lineChain.cpp
+  geometry/turnGeometry.cpp
   color/color.cpp
   color/colorNames.cpp
   raster/imageOps.cpp
@@ -161,6 +162,7 @@ if(STENCIL_CORE_BUILD_TESTS AND NOT EMSCRIPTEN)
     tests/page/pageMetrics.test.cpp
     tests/page/pageFit.test.cpp
     tests/geometry/cropGeometry.test.cpp
+    tests/geometry/turnGeometry.test.cpp
     tests/geometry/cropSnap.test.cpp
     tests/geometry/lineChain.test.cpp
     tests/parse/formula.test.cpp
@@ -189,6 +191,7 @@ if(STENCIL_CORE_BUILD_TESTS AND NOT EMSCRIPTEN)
     tests/parse/cropSpec.test.cpp
     tests/color/colorNames.test.cpp
     tests/raster/imageOps.test.cpp
+    tests/raster/imageTurn.test.cpp
     tests/raster/rasterize.test.cpp
     tests/raster/strokeCoverage.test.cpp
     tests/raster/markers.test.cpp
@@ -220,6 +223,7 @@ if(STENCIL_CORE_BUILD_TESTS AND NOT EMSCRIPTEN)
     tests/abi/wasmHistoryApi.test.cpp
     tests/abi/wasmProjectsApi.test.cpp
     tests/abi/cliApi.test.cpp
+    tests/abi/turnApi.test.cpp
     wasmApi.cpp
     wasmCropApi.cpp
     wasmScriptApi.cpp
@@ -250,6 +254,6 @@ if(EMSCRIPTEN)
   # An ES6 glue module plus the stencilCore.wasm beside it, streamed and compiled while it downloads.
   set_target_properties(stencil_wasm PROPERTIES
     OUTPUT_NAME "stencilCore"
-    LINK_FLAGS "-Oz -flto -sENVIRONMENT=web,worker,node -sMALLOC=emmalloc -sTEXTDECODER=2 -sSUPPORT_LONGJMP=0 -sMODULARIZE=1 -sEXPORT_ES6=1 -sEXPORTED_RUNTIME_METHODS=['ccall','cwrap','getValue','setValue','HEAPU8','HEAPF64'] -sALLOW_MEMORY_GROWTH=1 -sEXPORTED_FUNCTIONS=['_stencil_parseHex','_stencil_distToSegment','_stencil_shouldCloseShape','_stencil_pageDimensions','_stencil_pixelToPageRaw','_stencil_pageFormats','_stencil_pageFitDimensions','_stencil_pageMapping','_stencil_formulaValidate','_stencil_formulaApply','_stencil_formulaValidateCtx','_stencil_formulaApplyCtx','_stencil_formulaApplyPoints','_stencil_parseDuration','_stencil_applyFilterRGBA','_stencil_applyContourRGBA','_stencil_rotatePoints','_stencil_flipPoints','_stencil_boundingBoxCenter','_stencil_clampScale','_stencil_zoomStepAt','_stencil_zoomMin','_stencil_zoomMax','_stencil_rectZoom','_stencil_isLandscapeOrientation','_stencil_cropAspect','_stencil_centeredCrop','_stencil_resizeCropFromCorner','_stencil_moveCropClamped','_stencil_scaleCropCentered','_stencil_swapCropOrientation','_stencil_cropResizeScale','_stencil_cropChange','_stencil_rotateCropRectQuarter','_stencil_snapCropRect','_stencil_rotateEditQuarter','_stencil_mirrorEdit','_stencil_mergeLinesKeep','_stencil_logoBanner','_stencil_chainUnchain','_stencil_chainPullOut','_stencil_holdDraw_create','_stencil_holdDraw_destroy','_stencil_holdDraw_state','_stencil_holdDraw_holdDelay','_stencil_holdDraw_setHoldDelay','_stencil_holdDraw_cancel','_stencil_holdDraw_pointerDown','_stencil_holdDraw_pointerMove','_stencil_holdDraw_tick','_stencil_holdDraw_pointerUp','_stencil_history_create','_stencil_history_destroy','_stencil_history_canUndo','_stencil_history_canRedo','_stencil_history_step','_stencil_history_size','_stencil_history_undo','_stencil_history_redo','_stencil_history_readResult','_stencil_history_resetMemento','_stencil_history_pushMemento','_stencil_history_readView','_stencil_history_readFilter','_stencil_projects_periodMs','_stencil_projects_addPeriod','_stencil_projects_shouldPersist','_stencil_projects_isExpired','_stencil_projects_isExpiringSoon','_stencil_scriptParse','_stencil_scriptDestroy','_stencil_scriptErrorCount','_stencil_scriptDiagCount','_stencil_scriptDiagAt','_stencil_scriptDiagRelated','_stencil_scriptTokenCount','_stencil_scriptTokens','_stencil_scriptBlockCount','_stencil_scriptBlockAt','_stencil_scriptOpCount','_stencil_scriptOpPack','_stencil_scriptDump','_malloc','_free']")
+    LINK_FLAGS "-Oz -flto -sENVIRONMENT=web,worker,node -sMALLOC=emmalloc -sTEXTDECODER=2 -sSUPPORT_LONGJMP=0 -sMODULARIZE=1 -sEXPORT_ES6=1 -sEXPORTED_RUNTIME_METHODS=['ccall','cwrap','getValue','setValue','HEAPU8','HEAPF64'] -sALLOW_MEMORY_GROWTH=1 -sEXPORTED_FUNCTIONS=['_stencil_parseHex','_stencil_distToSegment','_stencil_shouldCloseShape','_stencil_pageDimensions','_stencil_pixelToPageRaw','_stencil_pageFormats','_stencil_pageFitDimensions','_stencil_pageMapping','_stencil_formulaValidate','_stencil_formulaApply','_stencil_formulaValidateCtx','_stencil_formulaApplyCtx','_stencil_formulaApplyPoints','_stencil_parseDuration','_stencil_applyFilterRGBA','_stencil_applyContourRGBA','_stencil_rotatePoints','_stencil_clampRotation','_stencil_flipPoints','_stencil_boundingBoxCenter','_stencil_clampScale','_stencil_zoomStepAt','_stencil_zoomMin','_stencil_zoomMax','_stencil_rectZoom','_stencil_isLandscapeOrientation','_stencil_cropAspect','_stencil_centeredCrop','_stencil_resizeCropFromCorner','_stencil_moveCropClamped','_stencil_scaleCropCentered','_stencil_swapCropOrientation','_stencil_cropResizeScale','_stencil_cropChange','_stencil_rotateCropRectQuarter','_stencil_snapCropRect','_stencil_rotateEditQuarter','_stencil_mirrorEdit','_stencil_mergeLinesKeep','_stencil_logoBanner','_stencil_chainUnchain','_stencil_chainPullOut','_stencil_holdDraw_create','_stencil_holdDraw_destroy','_stencil_holdDraw_state','_stencil_holdDraw_holdDelay','_stencil_holdDraw_setHoldDelay','_stencil_holdDraw_cancel','_stencil_holdDraw_pointerDown','_stencil_holdDraw_pointerMove','_stencil_holdDraw_tick','_stencil_holdDraw_pointerUp','_stencil_history_create','_stencil_history_destroy','_stencil_history_canUndo','_stencil_history_canRedo','_stencil_history_step','_stencil_history_size','_stencil_history_undo','_stencil_history_redo','_stencil_history_readResult','_stencil_history_resetMemento','_stencil_history_pushMemento','_stencil_history_readView','_stencil_history_readFilter','_stencil_projects_periodMs','_stencil_projects_addPeriod','_stencil_projects_shouldPersist','_stencil_projects_isExpired','_stencil_projects_isExpiringSoon','_stencil_scriptParse','_stencil_scriptDestroy','_stencil_scriptErrorCount','_stencil_scriptDiagCount','_stencil_scriptDiagAt','_stencil_scriptDiagRelated','_stencil_scriptTokenCount','_stencil_scriptTokens','_stencil_scriptBlockCount','_stencil_scriptBlockAt','_stencil_scriptOpCount','_stencil_scriptOpPack','_stencil_scriptDump','_malloc','_free']")
   message(STATUS "Emscripten — building stencil_wasm (stencilCore.js + stencilCore.wasm)")
 endif()

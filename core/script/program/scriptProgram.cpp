@@ -130,6 +130,16 @@ namespace stencil::core::script {
         out[3] = rect->height;
         return 4;
       }
+      case OpKind::TILT: {  // [degrees, px, py]: the pivot defaults to the centre
+        if (cap < 3) return -2;
+        out[0] = op.nums.empty() ? 0.0 : op.nums[0];
+        out[1] = imageW / 2.0;
+        out[2] = imageH / 2.0;
+        if (op.toks.size() >= 2 && (!axis(op.toks[0], imageW, pxPerCmX, out[1]) ||
+                                    !axis(op.toks[1], imageH, pxPerCmY, out[2])))
+          return -1;
+        return 3;
+      }
       case OpKind::LINE:
       case OpKind::RECT:
         return resolveShape(op, imageW, imageH, pxPerCmX, pxPerCmY, out, cap);

@@ -181,6 +181,14 @@
       "detail": "True while the picture is shown mirrored left↔right (stencil.flipImage() toggles it).",
       "example": "if (stencil.mirrored) stencil.flipImage();"
     },
+    "imageTurn": {
+      "group": "state",
+      "signature": "stencil.imageTurn: { degrees: number; dx: number; dy: number } | null",
+      "summary": "How far the picture is tilted, or null when it is not.",
+      "readOnly": true,
+      "detail": "Degrees run clockwise; dx and dy are the shift the pivot left behind, in picture pixels (stencil.tilt() sets it).",
+      "example": "const deg = stencil.imageTurn?.degrees ?? 0;"
+    },
     "current": {
       "group": "projects",
       "signature": "stencil.current: Project | null",
@@ -790,6 +798,13 @@
       "summary": "Mirror the whole picture left to right.",
       "detail": "The crop and every line follow, as one undo step. Hands the facade back, so calls chain.",
       "example": "stencil.flipImage().rotateRight();"
+    },
+    "tilt": {
+      "group": "edit",
+      "signature": "stencil.tilt(degrees: number, at?: { x: number; y: number } | null): Stencil",
+      "summary": "Tilt the whole picture by any angle, clockwise for a positive one.",
+      "detail": "Turns about `at` in picture pixels, or the centre. The picture keeps its size, what the turn uncovers goes transparent, and the lines turn along, stopping where one would leave the picture: one undo step. Hands the facade back, so calls chain.",
+      "example": "stencil.tilt(7.5).tilt(-30, { x: 120, y: 80 });"
     },
     "save": {
       "group": "session",

@@ -45,6 +45,20 @@ def _apply_rotate(action: dict, editor: Any, frame: (_FrameMap | NoneType) = Non
   editor.rotate(quarters)
 
 
+def _apply_tilt(action: dict, editor: Any, frame: (_FrameMap | NoneType) = None,
+        run: (_PlanRun | NoneType) = None) -> None:
+  """A named pivot is in the frame the model saw, mapped through the plan so far and never clamped
+  (contract §1); the plan's later coordinates turn with it."""
+  if "x" in action:
+    at = (float(action["x"]), float(action["y"]))
+    if frame is not None: at = frame.map_point(*at)
+  else:
+    w, h = editor.image_size
+    at = (w / 2, h / 2)
+  applied = editor.tilt_by(action["degrees"], at)
+  if frame is not None and applied: frame.push_turn(applied, at[0], at[1])
+
+
 def _apply_filter(action: dict, editor: Any, frame: (_FrameMap | NoneType) = None,
         run: (_PlanRun | NoneType) = None) -> None:
   if action["mode"] == "custom":

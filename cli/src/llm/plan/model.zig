@@ -40,6 +40,7 @@ pub const CropEdges = struct {
 pub const Action = union(enum) {
     crop: CropEdges,
     rotate: struct { dir: Dir, times: u8 },
+    tilt: struct { degrees: f64, at: ?[2]f64 = null }, // at: the pivot in picture px; null = the centre
     filter: struct { mode: FilterMode, tint: []const u8 }, // tint "" unless custom
     layout: struct { lines_json: []const u8 }, // a JSON ARRAY of Line objects
     // §2 formula: axis+expr ("" = clear that axis), OR `enabled` alone (the on/off toggle

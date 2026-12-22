@@ -1,10 +1,11 @@
 // Handle-based WebAssembly ABI for the editor's undo history (state/HistoryStack): one
 // EditorHistory per handle. Lines cross as the abi/linesCodec.hpp pair; a memento's view as
-// [x, y, width, height, quarters, mirrored]; a lines-only step passes no view. Unknown handles no-op.
+// [x, y, width, height, quarters, mirrored, turn degrees, turn dx, turn dy]; a lines-only step passes no view. Unknown handles no-op.
 
 #include "HandleTable.hpp"
 #include "HistoryStack.hpp"
 #include "linesCodec.hpp"
+#include "marshal.hpp"
 
 #include <cmath>
 #include <cstdint>
@@ -37,6 +38,7 @@ namespace {
       // A count past int range (or NaN) would make the cast undefined.
       m.quarters = std::abs(view[4]) < 1e9 ? static_cast<int>(view[4]) : 0;
       m.mirrored = view[5] != 0.0;
+      m.turn = abi::toTurn(view + 6);
       m.filter = filter != nullptr ? filter : "";
       m.filterColor = filterColor != nullptr ? filterColor : "";
       m.pageFit = pageFit != nullptr ? pageFit : "";
@@ -127,7 +129,8 @@ extern "C" {
     if (h != nullptr) abi::encodeLines(h->result.lines, nums, text);
   }
 
-  // 1 with out[0..5] = x, y, width, height, quarters, mirrored when the step carries a view, else 0.
+  // 1 with out[0..8] = x, y, width, height, quarters, mirrored, turn degrees, dx, dy when the step
+  // carries a view, else 0.
   int stencil_history_readView(int handle, double* out) {
     const HistorySlot* h = histories().get(handle);
     if (h == nullptr || !h->result.hasView) return 0;
@@ -136,6 +139,7 @@ extern "C" {
       out[0] = m.crop.x; out[1] = m.crop.y; out[2] = m.crop.width; out[3] = m.crop.height;
       out[4] = m.quarters;
       out[5] = m.mirrored ? 1.0 : 0.0;
+      abi::writeTurn(m.turn, out + 6);
     }
     return 1;
   }

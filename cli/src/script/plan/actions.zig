@@ -52,6 +52,17 @@ pub fn saveAction(a: std.mem.Allocator, target: []const u8) !Value {
     return .{ .object = m };
 }
 
+/// A `@tilt`: x/y only when the script named a pivot, in the pixels of the picture as it stands.
+pub fn tiltAction(a: std.mem.Allocator, degrees: f64, at: ?[2]f64) !Value {
+    var m = try opObject(a, "tilt");
+    try m.put(a, "degrees", numValue(degrees));
+    if (at) |p| {
+        try m.put(a, "x", numValue(p[0]));
+        try m.put(a, "y", numValue(p[1]));
+    }
+    return .{ .object = m };
+}
+
 /// A `@fit` as the registry's `pageFit`: the anchor rides only a place fit (its `onlyWith`).
 /// `mode` is the pick's own, or for a `@page-anchor` the fit the block last named.
 pub fn pageFitAction(a: std.mem.Allocator, mode: [:0]const u8, pick: fit.Pick) !Value {

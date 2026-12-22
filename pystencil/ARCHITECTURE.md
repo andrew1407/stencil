@@ -51,7 +51,7 @@ guard, and the other `_`-prefixed helpers sit with `_native` at the bottom.
 | `pystencil/editor/` | the chainable `Editor`, one class over per-feature mixins | the view is derived on demand, memoised on `revision`; history never evicts the pristine state |
 | `pystencil/llm/` (+ `plan/`) | config · wire · client · chat · pictures (a reply's §6.6 pictures and clips, written as they came under their §14.3 name); a provider reply read up to `reply.maxBytes` plus one `maxClipBytes` clip as base64; under `plan/` the core-result mapping, the registry and execution | core validates every plan; execution calls `Editor` methods, never pixels; a provider's shapes are one `wire.py` row |
 | `pystencil/server/` | `ServerConnection` + `ConnectionManager` (urllib REST) | speaks `server/internal/protocol`; REST only, changes are polled |
-| `pystencil/sitesource/` | scraping: format · scan · filter · download · net | prints the shared stderr grammar (`cli/CONTRACT.md` §3) |
+| `pystencil/sitesource/` | scraping: format · scan · filter · download · net; `oneshot.py`, the `--source-site` flags and run | prints the shared stderr grammar (`cli/CONTRACT.md` §3) |
 | `pystencil/cli/` | `python -m pystencil`: one-shot, script run and plan, the console, `commands/` (`picture.py` is `/picture`, `llm-chat.md` §14.5–§14.6; a server save whose upload fails deletes the project it made); `launch/uri.py` reads a launch link and `launch/link.py` applies it through the console's own commands or expands it into the one-shot flags | the console follows `cli/CONTRACT.md`; the link grammar is `contracts/launch/launch-uri.md`, its words the package's copy of `common/config/launchQuery.json` |
 | `tests/` | one suite per subject, mirrored by folder; the opt-in `bench/` | hermetic — no server, no network |
 
@@ -66,6 +66,7 @@ classDiagram
       +int rotation
       +tuple crop
       +str filter_mode
+      +tuple turn
     }
     class Editor {
       +int revision
@@ -104,7 +105,7 @@ classDiagram
 | `Core` (`core.py` + `_raster/ops.py`) | The typed ctypes wrapper over the `stencil_cli_*` ABI | A `get_core()` singleton or injected; holds the `CDLL` and one op-plan schema handle, released by `close()` | Called by `Editor`, `Image.blank` and `parse_op_plan`; never holds pixels |
 | `Image` (`image.py`) | A flat RGBA8 `bytearray` with its dimensions | Value type; the `Editor` keeps one pristine original | Coded by `codecs/`; uploaded by `ServerConnection` |
 | `Layout` / `Line` / `Point` (`layout.py`) | The drawing payload: dimensions, lines, filter, crop, rotation, page, formulas | Values from `Editor.layout()` or JSON | The layout JSON every surface reads |
-| `_Snapshot` (`editor/_snapshot.py`) | One editing state: rotation, crop in rotated-original space, filter, drawn lines | Copied, never mutated, on the `Editor` history stack | Pushed by every `Editor` mutator |
+| `_Snapshot` (`editor/_snapshot.py`) | One editing state: rotation, crop in rotated-original space, the image turn over the cropped picture, filter, drawn lines | Copied, never mutated, on the `Editor` history stack | Pushed by every `Editor` mutator |
 | `Editor` (`editor/editor.py`) | The chainable facade: original image, history, cursor, project metadata, page format, chat | One per console session or library caller | Target of `execute_op_plan` and script replay |
 | `OpPlan` / `Variant` / `AskCard` (`llm/types.py`) | A validated model reply: text, actions, variants, an optional question card | Made by `parse_op_plan` from core's result, consumed once by `execute_op_plan` | Typed through `OP_REGISTRY`; `common/config/llm/opRegistry.json` is canonical |
 | `Chat` (`llm/chat.py`) | A client-side conversation whose bounded history is replayed on every call | Created by `/chat on`; dropped when the working image is replaced | Serialises to the §12.1 chat document |
@@ -139,13 +140,15 @@ classDiagram
   library; without the stb headers PNG and BMP decode through the fallbacks. Importing the
   package refreshes `pystencil/_data/` from `common/config` through `build_data.sync`.
 - **An image op.** `Editor.result()` derives the view from the snapshot under the cursor —
-  rotate → crop → filter or contour → `rasterize_line` per `Line` — memoised on `revision`;
+  rotate → crop → the image turn (`turn_image_rgba`, same size, uncovered corners transparent) → filter or contour → `rasterize_line` per `Line` — memoised on `revision`;
   each caller gets its own copy, while an encode-only caller reads the memo itself through
   `_view()`. Buffers are Python-allocated; the core never allocates across the ABI.
 - **An edit.** A mutator copies the current `_Snapshot`, changes one field and `_push`es it:
   truncate the redo tail, append, evict past core's `history_caps()` (`LIMITS.historyMax` and
   `historyPointsMax`) keeping index 0, bump
-  `revision`. Crops compose into rotated-original space; `Layout.from_dict` holds lines to
+  `revision`. Crops compose into rotated-original space; a tilt turns the lines with
+  `turn_edit` (the edge stop) and composes the turn, which a quarter turn or a flip carries through
+  `turn_quarter` / `turn_mirror` and a crop keeps; `Layout.from_dict` holds lines to
   core's layout caps.
 - **A console turn.** `_Repl.run` reads a line and `_TABLE` picks the mixin method, which
   returns values and speaks only through `Console` on stderr; a raised error becomes one

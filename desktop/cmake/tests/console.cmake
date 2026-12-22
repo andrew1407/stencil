@@ -24,3 +24,8 @@ stencil_headless_test(stencil_consolepace_headless
 stencil_headless_test(stencil_clibanner_headless
   SOURCES tests/app/cli/cliBanner.headless.cpp ${STENCIL_CLI_BANNER_SOURCES} resources/app.qrc
   LIBS stencil_core Qt6::Gui)
+
+# The image tilt's typed routes: the assistant's tilt op, the .stc @tilt and the console's /tilt.
+stencil_headless_test(stencil_tiltroutes_headless
+  SOURCES tests/app/tiltRoutes.headless.cpp
+  LIBS stencil_gui_objs)

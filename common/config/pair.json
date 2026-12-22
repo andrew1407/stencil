@@ -71,7 +71,7 @@
   "token": { "prefix": "pt_", "randomBytes": 16, "maxPerLink": 4 },
   "access": { "levels": ["edit", "view"], "default": "view" },
   "chat": {
-    "guestOps": ["crop", "rotate", "filter", "layout", "formula", "page", "undo", "redo"],
+    "guestOps": ["crop", "rotate", "tilt", "filter", "layout", "formula", "page", "undo", "redo"],
     "imageTypes": ["image/png", "image/jpeg", "image/webp"],
     "imageIdPattern": "^[a-z0-9]{8,32}$",
     "maxEntryId": 2147483648

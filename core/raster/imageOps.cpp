@@ -3,6 +3,7 @@
 #include "rgba.hpp"  // rgbaOffset, copyPixel
 
 #include <algorithm>
+#include <cmath>
 #include <cstring>  // memcpy / memset
 
 namespace stencil::core {
@@ -120,6 +121,59 @@ namespace stencil::core {
       o[2] = static_cast<std::uint8_t>(b);
       o[3] = static_cast<std::uint8_t>(a);
     }
+  }
+
+  namespace {
+    // Alpha-weighted, so a transparent neighbour fades the edge instead of darkening it.
+    void sample(const std::uint8_t* src, int w, int h, double sx, double sy, std::uint8_t* out) {
+      if (!(sx > -1.0 && sx < w && sy > -1.0 && sy < h)) { std::memset(out, 0, 4); return; }  // also NaN
+      const double fx0 = std::floor(sx), fy0 = std::floor(sy);
+      const double fx = sx - fx0, fy = sy - fy0;
+      const long long x0 = static_cast<long long>(fx0), y0 = static_cast<long long>(fy0);
+      double acc[4] = {0, 0, 0, 0};
+      for (int k = 0; k < 4; ++k) {
+        const long long x = x0 + (k & 1), y = y0 + (k >> 1);
+        if (x < 0 || y < 0 || x >= w || y >= h) continue;
+        const double wt = ((k & 1) ? fx : 1.0 - fx) * ((k >> 1) ? fy : 1.0 - fy);
+        const std::uint8_t* p = src + (static_cast<std::size_t>(y) * w + x) * 4;
+        const double wa = wt * p[3];
+        acc[0] += wa * p[0];
+        acc[1] += wa * p[1];
+        acc[2] += wa * p[2];
+        acc[3] += wa;
+      }
+      if (acc[3] <= 0.0) { std::memset(out, 0, 4); return; }
+      for (int c = 0; c < 3; ++c) out[c] = static_cast<std::uint8_t>(std::clamp(std::lround(acc[c] / acc[3]), 0L, 255L));
+      out[3] = static_cast<std::uint8_t>(std::clamp(std::lround(acc[3]), 0L, 255L));
+    }
+  }
+
+  void turnImageRows(const std::uint8_t* src, int w, int h, const Turn& t, std::uint8_t* dst,
+                     int y0, int y1) {
+    if (src == nullptr || dst == nullptr || w <= 0 || h <= 0) return;
+    y0 = std::max(0, y0);
+    y1 = std::min(h, y1);
+    const std::size_t row = static_cast<std::size_t>(w) * 4;
+    if (!isTurned(t)) {
+      for (int y = y0; y < y1; ++y) std::memcpy(dst + y * row, src + y * row, row);
+      return;
+    }
+    // turnSource is affine: one source step per destination column.
+    const Point o = turnSource(t, 0.0, 0.0, w, h);
+    const Point ex = turnSource(t, 1.0, 0.0, w, h);
+    const Point ey = turnSource(t, 0.0, 1.0, w, h);
+    const double ux = ex.x - o.x, uy = ex.y - o.y, vx = ey.x - o.x, vy = ey.y - o.y;
+    for (int y = y0; y < y1; ++y) {
+      std::uint8_t* out = dst + y * row;
+      for (int x = 0; x < w; ++x) {
+        const double cx = x + 0.5, cy = y + 0.5;   // pixel centres
+        sample(src, w, h, o.x + cx * ux + cy * vx - 0.5, o.y + cx * uy + cy * vy - 0.5, out + x * 4);
+      }
+    }
+  }
+
+  void turnImageRGBA(const std::uint8_t* src, int w, int h, const Turn& t, std::uint8_t* dst) {
+    turnImageRows(src, w, h, t, dst, 0, h);
   }
 
 }  // namespace stencil::core

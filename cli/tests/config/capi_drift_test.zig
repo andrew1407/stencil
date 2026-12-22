@@ -1,5 +1,5 @@
 //! Drift guard for the hand-written C ABI sheet: every `stencil_cli_*` prototype in
-//! core/cliApi.h has an `extern fn` of the same name and arity in src/core/cApi.zig, and the
+//! core/cliApi.h (and core/abi/cliScriptApi.h, which it includes) has an `extern fn` of the same name and arity in src/core/cApi.zig, and the
 //! sheet declares nothing the header does not.
 const std = @import("std");
 const cApi = @import("../../src/core/cApi.zig");
@@ -47,7 +47,11 @@ test "cApi.zig declares exactly the header's prototypes, with the same arity" {
     const io = threaded.io();
     var root = try openRepoRoot(io);
     defer root.close(io);
-    const header = try root.readFileAlloc(io, "core/cliApi.h", a, .limited(1 << 20));
+    const main = try root.readFileAlloc(io, "core/cliApi.h", a, .limited(1 << 20));
+    defer a.free(main);
+    const script = try root.readFileAlloc(io, "core/abi/cliScriptApi.h", a, .limited(1 << 20));
+    defer a.free(script);
+    const header = try std.mem.concat(a, u8, &.{ main, "\n", script });
     defer a.free(header);
 
     var declared = std.StringHashMap(usize).init(a);

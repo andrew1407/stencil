@@ -1,7 +1,7 @@
 #include "CanvasScene.hpp"
 #include "imageTurn.hpp"
 
-// The document's own edits — load, restore, crop, turn, flip, the lines and their undo steps — with no
+// The document's own edits — load, restore, crop, the lines and their undo steps (the turns: sceneTurns.cpp) — with no
 // view to resize and no one to tell; CanvasWidget's same-named edits wrap these.
 
 namespace stencil::gui {
@@ -18,9 +18,15 @@ namespace stencil::gui {
     return core::centeredCrop(iw, ih, aspect);
   }
 
-  void CanvasScene::rebuildCroppedFromOriginal() {
+  // `turnOnly`: only the turn moved, so the kept crop under it is re-turned (a render copy keeps none).
+  void CanvasScene::rebuildCroppedFromOriginal(bool turnOnly) {
+    if (turnOnly && !untilted.isNull()) {
+      image = model::tilt(untilted, turn);
+      filterDirty = true;
+      return;
+    }
     if (originalImage.isNull()) {
-      image = QImage();
+      image = untilted = QImage();
       return;
     }
     const QImage source = mirrored ? model::mirror(originalImage) : originalImage;
@@ -31,17 +37,20 @@ namespace stencil::gui {
                     qRound(cropRect.width), qRound(cropRect.height));
       image = model::turnAndCrop(source, rotationQuarters, r);
     }
+    untilted = image;
+    image = model::tilt(untilted, turn);
     filterDirty = true;
   }
 
   void CanvasScene::loadFromImage(const QImage& img, const core::CropRect& cropRect,
-                                  int rotationQuarters, bool mirrored) {
+                                  int rotationQuarters, bool mirrored, const core::Turn& turn) {
     if (img.isNull()) return;
     ++pictureGen;
     blankPage = false;   // a fresh load is a picture until the owner marks it a blank
     originalImage = img.convertToFormat(QImage::Format_ARGB32);
     this->rotationQuarters = ((rotationQuarters % 4) + 4) % 4;  // before defaultCropRect/rebuild
     this->mirrored = mirrored;
+    this->turn = turn;
     this->cropRect = cropRect.width > 0 ? cropRect : defaultCropRect();
     rebuildCroppedFromOriginal();
     imagePath.clear();
@@ -54,7 +63,7 @@ namespace stencil::gui {
 
   void CanvasScene::restore(const QString& path, const core::Lines& lines,
                             const core::CropRect& cropRect, int rotationQuarters,
-                            const QImage& decoded, bool mirrored) {
+                            const QImage& decoded, bool mirrored, const core::Turn& turn) {
     ++pictureGen;
     if (!path.isEmpty() && !decoded.isNull()) {
       blankPage = false;   // the owner re-marks reopened blanks after restore
@@ -63,6 +72,7 @@ namespace stencil::gui {
       // Rotation must be set before defaultCropRect / rebuild read it.
       this->rotationQuarters = ((rotationQuarters % 4) + 4) % 4;
       this->mirrored = mirrored;
+      this->turn = turn;
       // Re-apply the stored crop, or default-crop sessions saved before
       // cropping existed (cropRect.width == 0).
       this->cropRect = cropRect.width > 0 ? cropRect : defaultCropRect();
@@ -73,32 +83,6 @@ namespace stencil::gui {
     applyDefaultsToCurrent();
     filterDirty = true;
     resetSteps();
-  }
-
-  void CanvasScene::rotateImage(bool clockwise) {
-    if (originalImage.isNull()) return;
-    // The lines turn inside the old crop box, the window follows into the turned space.
-    const core::EditTurn turned = core::rotateEditQuarter(lines, cropRect, rotationQuarters, originalImage.width(),
-                                                          originalImage.height(), clockwise);
-    cropRect = turned.crop;
-    rotationQuarters = turned.quarters;
-    rebuildCroppedFromOriginal();
-    currentLine = core::Line{};
-    applyDefaultsToCurrent();
-    pushStep();   // a turn is one undo step, as the browser's
-  }
-
-  void CanvasScene::flipImage() {
-    if (originalImage.isNull()) return;
-    const core::EditTurn flipped = core::mirrorEdit(lines, cropRect, rotationQuarters, originalImage.width(),
-                                                    originalImage.height());
-    cropRect = flipped.crop;
-    rotationQuarters = flipped.quarters;
-    mirrored = !mirrored;
-    rebuildCroppedFromOriginal();
-    currentLine = core::Line{};
-    applyDefaultsToCurrent();
-    pushStep();
   }
 
   void CanvasScene::applyCrop(const core::CropRect& rect, bool recalc) {
@@ -135,19 +119,21 @@ namespace stencil::gui {
     pushStep();
   }
 
-  bool CanvasScene::commitLayout(const core::Lines& lines, const core::CropRect& crop, int quarters, int mirrored) {
+  bool CanvasScene::commitLayout(const core::Lines& lines, const core::CropRect& crop, int quarters, int mirrored,
+                                 const core::Turn* turn) {
     core::EditorMemento step = memento();
     step.lines = lines;
     step.crop = crop;
     step.quarters = ((quarters % 4) + 4) % 4;
     if (mirrored >= 0) step.mirrored = mirrored != 0;
+    if (turn) step.turn = *turn;
     const bool rebuilt = restoreMemento(std::move(step));
     pushStep();
     return rebuilt;
   }
 
   core::EditorMemento CanvasScene::memento() const {
-    return {lines, true, cropRect, rotationQuarters, mirrored, imageFilter.toStdString(),
+    return {lines, true, cropRect, rotationQuarters, mirrored, turn, imageFilter.toStdString(),
             filterColor.name(QColor::HexRgb).toStdString(), pageFit.toStdString()};
   }
 
@@ -204,16 +190,19 @@ namespace stencil::gui {
     stepFilter = imageFilter;
     stepTint = filterColor;
     const core::CropRect& c = cropRect;
-    const bool sameView = m.quarters == rotationQuarters && m.mirrored == mirrored && m.crop.x == c.x && m.crop.y == c.y &&
-                          m.crop.width == c.width && m.crop.height == c.height;
+    const bool sameTurn = m.turn.degrees == turn.degrees && m.turn.dx == turn.dx && m.turn.dy == turn.dy;
+    const bool sameCrop = m.quarters == rotationQuarters && m.mirrored == mirrored && m.crop.x == c.x &&
+                          m.crop.y == c.y && m.crop.width == c.width && m.crop.height == c.height;
+    const bool sameView = sameCrop && sameTurn;
     // A step framed for another fit comes back re-framed to the one on screen: a fit is not an edit.
     const QString framedFor = QString::fromStdString(m.pageFit);
     const auto refit = [&] { return !framedFor.isEmpty() && framedFor != pageFit && reframe(framedFor); };
     if (!m.hasView || originalImage.isNull() || sameView) return refit();
     rotationQuarters = m.quarters;
     mirrored = m.mirrored;
+    turn = m.turn;
     cropRect = m.crop;
-    rebuildCroppedFromOriginal();
+    rebuildCroppedFromOriginal(sameCrop);
     refit();
     return true;
   }

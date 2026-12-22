@@ -9,6 +9,7 @@ set(STENCIL_CANVAS_SOURCES
   src/support/modal/ModalBackdrop.cpp   # canvasSlide's followFor
   src/canvas/scene/CanvasScene.cpp
   src/canvas/scene/sceneDocument.cpp
+  src/canvas/scene/sceneTurns.cpp
   src/canvas/scene/scenePaint.cpp
   src/canvas/scene/sceneFlights.cpp
   src/canvas/scene/sceneRender.cpp

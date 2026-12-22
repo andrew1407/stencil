@@ -32,6 +32,8 @@ namespace stencil::llm {
     if (!now || now->crop.x != crop.x || now->crop.y != crop.y ||
         now->crop.width != crop.width || now->crop.height != crop.height)
       applyCropRect(crop);
+    const core::Turn was = now ? now->turn : core::Turn{};
+    if (was.degrees != state.turn.degrees || was.dx != state.turn.dx || was.dy != state.turn.dy) setImageTurn(state.turn);
     if (!state.filter.empty() &&
         (!now || now->filter != state.filter || now->filterColor != state.filterColor))
       setImageFilter(QString::fromStdString(state.filter), QString::fromStdString(state.filterColor));

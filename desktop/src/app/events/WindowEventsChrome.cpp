@@ -93,9 +93,10 @@ namespace stencil::gui {
       if (t == QEvent::Resize || t == QEvent::Move || t == QEvent::Show || t == QEvent::Hide)
         w.parts.dockChrome.positionChatEdge();
     }
-    // A lost-focus window never delivers the held arrows' key-up (browser controlsBinder.js blur listener).
+    // A lost-focus window never delivers the held keys' key-up (browser controlsBinder.js blur listener).
     if (obj == &w && event->type() == QEvent::WindowDeactivate) {
       if (w.arrowPan) w.arrowPan->stop();
+      w.held.r = w.held.t = false;
     }
   }
 

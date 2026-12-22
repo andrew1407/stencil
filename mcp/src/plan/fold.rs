@@ -12,11 +12,13 @@ use super::{Action, Dir, FilterMode, FormulaOp, OpPlanError, PageSize};
 pub type Lower = fn(&Action, &mut Fold) -> Result<(), OpPlanError>;
 
 /// The CLI run taking shape: the pipeline order is fixed (source → frame → crop → rotate
-/// → filter → layout), so rotations sum, and the last layout and the last filter win.
+/// → tilt → filter → layout), so rotations sum, and the last layout and the last filter win.
 #[derive(Default)]
 pub struct Fold {
     pub crop: Option<String>,
     pub quarters: i64,
+    /// Degrees and the pivot (`None` = the centre) of the one tilt the run applies last.
+    pub tilt: Option<(f64, Option<(f64, f64)>)>,
     pub filter: Option<String>,
     pub lines: Vec<Line>,
     pub blank: Option<(String, Option<PageSize>)>,
@@ -30,6 +32,13 @@ pub fn crop(action: &Action, fold: &mut Fold) -> Result<(), OpPlanError> {
     let Action::Crop { x1, x2, y1, y2, aspect } = action else {
         return Ok(());
     };
+    if fold.tilt.is_some() {
+        return Err(OpPlanError::Unsupported(
+            "a crop after a tilt cannot ride one CLI run — the CLI crops before it tilts; \
+             crop first"
+                .to_string(),
+        ));
+    }
     if fold.crop.is_some() {
         return Err(OpPlanError::Unsupported(
             "two crop actions cannot be combined into one CLI run — use one \
@@ -50,10 +59,41 @@ pub fn rotate(action: &Action, fold: &mut Fold) -> Result<(), OpPlanError> {
     let Action::Rotate { dir, times } = action else {
         return Ok(());
     };
+    after_tilt("rotate", fold)?;
     // CLI `-r n` is n quarter-turns clockwise; `right` is clockwise.
     fold.quarters += match dir {
         Dir::Right => i64::from(*times),
         Dir::Left => -i64::from(*times),
+    };
+    Ok(())
+}
+
+/// The CLI tilts after its rotate. A centre tilt commutes with a quarter turn (it keeps a zero
+/// shift), a pivoted one does not.
+fn after_tilt(op: &str, fold: &Fold) -> Result<(), OpPlanError> {
+    if matches!(fold.tilt, Some((_, Some(_)))) {
+        return Err(OpPlanError::Unsupported(format!(
+            "a {op} after a tilt about a pixel cannot ride one CLI run — tilt last, or \
+             about the centre"
+        )));
+    }
+    Ok(())
+}
+
+/// Tilts about one pivot compose by adding their angles, kept within the CLI's ±360.
+pub fn tilt(action: &Action, fold: &mut Fold) -> Result<(), OpPlanError> {
+    let Action::Tilt { degrees, at } = action else {
+        return Ok(());
+    };
+    fold.tilt = match fold.tilt {
+        None => Some((*degrees, *at)),
+        Some((sum, pivot)) if pivot == *at => Some(((sum + degrees) % 360.0, pivot)),
+        Some(_) => {
+            return Err(OpPlanError::Unsupported(
+                "two tilts about different pivots cannot be combined into one CLI run"
+                    .to_string(),
+            ))
+        }
     };
     Ok(())
 }
@@ -76,6 +116,14 @@ pub fn filter(action: &Action, fold: &mut Fold) -> Result<(), OpPlanError> {
 
 pub fn layout(action: &Action, fold: &mut Fold) -> Result<(), OpPlanError> {
     if let Action::Layout { lines } = action {
+        // The CLI lands its layout before the tilt, which turns the lines and stops at them.
+        if fold.tilt.is_some() && !lines.is_empty() {
+            return Err(OpPlanError::Unsupported(
+                "a layout after a tilt cannot ride one CLI run — the CLI turns its lines with \
+                 the tilt; draw the layout first"
+                    .to_string(),
+            ));
+        }
         // §2: a layout sets the drawn lines to exactly its own; an empty one clears them.
         fold.lines = lines.clone();
     }

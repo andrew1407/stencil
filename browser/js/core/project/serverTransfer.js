@@ -9,6 +9,7 @@ import { keptSource, storedSource } from './store/projectSources.js';
 import { dataUrlOfBlob } from './store/imageBlobs.js';
 import { isPairAddress } from '../connection/urlRules.js';
 import { assertHostWritable } from '../app/viewerLock.js';
+import { readTurn } from '../image/turn.js';
 
 // A NEW server project from a local project's content under `name`; shared by move
 // (then links the local) and copy. Returns { link, proj, meta }.
@@ -51,6 +52,7 @@ export async function createServerFromLocal(c, id, address, name = null) {
       cropRect: layout.cropRect,
       rotationQuarters: layout.rotationQuarters,
       mirrored: layout.mirrored || undefined,
+      imageTurn: readTurn(layout.imageTurn) || undefined,
       pageSize: layout.pageSize,
       customPageWidth: layout.customPageWidth,
       customPageHeight: layout.customPageHeight,
@@ -175,6 +177,7 @@ export async function importServerProjectToLocal(c, meta, { removeFromServer = f
       cropRect: wireCropRect(normalizeCropRect(sl.cropRect)),
       rotationQuarters: sl.rotationQuarters || 0,
       mirrored: sl.mirrored === true || undefined,
+      imageTurn: readTurn(sl.imageTurn) || undefined,
       pageSize: sl.pageSize || 'A3',
       customPageWidth: sl.customPageWidth || 21,
       customPageHeight: sl.customPageHeight || 29.7,

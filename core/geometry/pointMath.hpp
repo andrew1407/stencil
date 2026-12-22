@@ -17,6 +17,11 @@ namespace stencil::core {
   void rotatePoints(std::vector<Point>& points, double cx, double cy,
                     double angle);
 
+  // The part of `angle` (same sign) that sweeps no point from inside [0, w] x [0, h] out of it;
+  // points already outside are not held. Port of line/transforms.js clampRotationAngle.
+  double clampRotation(const std::vector<Point>& points, double cx, double cy, double angle,
+                       double w, double h);
+
   // In place about (cx, cy); horizontal reflects x, else y. Port of flipPointsAbout.
   void flipPoints(std::vector<Point>& points, bool horizontal, double cx,
                   double cy);

@@ -23,6 +23,8 @@ export interface EditorState {
   rotationQuarters: number;
   /** The original mirrored left-right before the turn. */
   mirrored: boolean;
+  /** The image turn over the cropped picture; null when unturned. */
+  imageTurn: import('./parse/turnGeometry.js').ImageTurn | null;
   imageSource: string | null;
   imageResource: string | null;
   /** '#rrggbb' for a blank project (recolourable), '' for an ordinary image. */

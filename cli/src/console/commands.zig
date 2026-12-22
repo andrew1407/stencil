@@ -33,11 +33,11 @@ const verbs = @import("commands/verbs.zig");
 pub const Verb = verbs.Verb;
 pub const verbOf = verbs.verbOf;
 
-pub const ActionKind = enum { crop, rotate, flip, filter, layout };
+pub const ActionKind = enum { crop, rotate, tilt, flip, filter, layout };
 
 pub const Action = struct {
     kind: ActionKind,
-    arg: []const u8, // crop spec | rotate count | (flip: none) | filter mode | layout source
+    arg: []const u8, // crop spec | rotate count | tilt degrees [x y] | (flip: none) | filter mode | layout source
 };
 
 // Map a transform keyword + its argument to an Action, or null when `word` is not one.
@@ -45,6 +45,7 @@ pub fn actionOf(word: []const u8, arg: []const u8) ?Action {
     const eq = eqIgnoreCase;
     if (eq(word, "crop")) return .{ .kind = .crop, .arg = arg };
     if (eq(word, "rotate") or eq(word, "rot") or eq(word, "turn")) return .{ .kind = .rotate, .arg = arg };
+    if (eq(word, "tilt")) return .{ .kind = .tilt, .arg = arg };
     if (eq(word, "flip") or eq(word, "mirror")) return .{ .kind = .flip, .arg = arg };
     if (eq(word, "filter")) return .{ .kind = .filter, .arg = arg };
     if (eq(word, "tint") or eq(word, "color") or eq(word, "colour")) return .{ .kind = .filter, .arg = arg };

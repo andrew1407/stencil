@@ -95,7 +95,7 @@ class AbiBindingTests(unittest.TestCase):
 
   @staticmethod
   def _declared():
-    text = (CORE / "cliApi.h").read_text(encoding="utf-8")
+    text = "\n".join((CORE / h).read_text(encoding="utf-8") for h in ("cliApi.h", "abi/cliScriptApi.h"))
     return set(re.findall(r"\b(stencil_cli_[A-Za-z0-9_]+)\s*\(", text))
 
   @staticmethod

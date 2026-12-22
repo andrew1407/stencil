@@ -1,6 +1,8 @@
-// The ops that change the working picture: crop, rotate, filter, layout, formula, page and blank.
+// The ops that change the working picture: crop, rotate, tilt, filter, layout, formula, page and blank.
 // Each needs an image (or makes one), and a fresh image is a fresh frame.
 #include "planExecutorParts.hpp"
+
+#include <QtMath>
 
 namespace stencil::llm::exec {
 
@@ -38,6 +40,21 @@ namespace stencil::llm::exec {
           p.y = std::clamp(p.y, 0.0, static_cast<double>(ws.height()));
         }
       target.setLayoutLines(lines);
+      return true;
+    }
+
+    // The plan's later coordinates turn with the picture: the angle applied, about the same pivot.
+    bool applyTilt(const Action& a, PlanTarget& target, FrameMap& frame, QString* err) {
+      if (!target.hasImage()) {
+        *err = QStringLiteral("tilt: no working image");
+        return false;
+      }
+      const QSize s = target.workingSize();
+      // §1: a named pivot is in the frame the model saw, so it maps through the plan so far, unclamped.
+      const core::Point at = a.pivotSet ? frame.map({a.pivotX, a.pivotY}) : core::Point{s.width() / 2.0, s.height() / 2.0};
+      const double px = at.x, py = at.y;
+      const double applied = target.tiltImage(a.degrees, px, py);
+      if (applied != 0.0) frame.composeTurn(qDegreesToRadians(applied), px, py);
       return true;
     }
 
@@ -79,6 +96,7 @@ namespace stencil::llm::exec {
           }
           return true;
         }
+        case OpKind::TILT: return applyTilt(a, target, frame, err);
         case OpKind::FILTER:
           target.setImageFilter(a.mode, a.tint);
           return true;

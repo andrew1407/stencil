@@ -128,6 +128,12 @@ pub enum Action {
         dir: Dir,
         times: u32,
     },
+    /// Degrees clockwise in -360..=360 about `at` (picture px of the current picture), the
+    /// centre when `None`.
+    Tilt {
+        degrees: f64,
+        at: Option<(f64, f64)>,
+    },
     Filter {
         mode: FilterMode,
         /// Present iff `mode` is `Custom` (`#rrggbb`).
@@ -174,6 +180,7 @@ impl Action {
         match self {
             Action::Crop { .. } => "crop",
             Action::Rotate { .. } => "rotate",
+            Action::Tilt { .. } => "tilt",
             Action::Filter { .. } => "filter",
             Action::Layout { .. } => "layout",
             Action::Formula(_) => "formula",

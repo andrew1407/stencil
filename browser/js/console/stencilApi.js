@@ -147,6 +147,7 @@ export const createStencil = (app, ui = {}) => {
     // loads. The LLM plan executor re-maps against it (§1).
     get cropRect() { const r = app.cropRect; return r ? { x: r.x, y: r.y, w: r.width, h: r.height } : null; },
     get mirrored() { return !!app.mirrored; },
+    get imageTurn() { const t = app.imageTurn; return t ? { ...t } : null; },
     get incognito() { return !!app.storage.incognito; },
     // Incognito can only be turned on for a blank editor (no image yet) — same rule as
     // the toolbar toggle; setting it otherwise throws.

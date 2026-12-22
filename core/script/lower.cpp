@@ -7,6 +7,7 @@
 #include "values.hpp"
 #include "text.hpp"
 
+#include <algorithm>
 #include <set>
 #include <utility>
 
@@ -129,10 +130,7 @@ namespace stencil::core::script {
           Op op = blankOp(OpKind::FRAME, st, blockIndex);
           if (!argsFrame(st, op, out.diagnostics)) continue;
           const int idx = static_cast<int>(op.nums[0]);
-          bool isDuplicate = false;
-          for (int f : frames)
-            if (f == idx) { isDuplicate = true; break; }
-          if (isDuplicate) {
+          if (std::find(frames.begin(), frames.end(), idx) != frames.end()) {
             out.diagnostics.push_back(makeDiag(Severity::ERROR, "E_DUPLICATE_FRAME", st,
                                                "frame " + std::to_string(idx) +
                                                    " is already used in this block"));
@@ -169,8 +167,9 @@ namespace stencil::core::script {
         bool ok = false;
         switch (st.kind) {
           case Directive::CROP:
-            op = blankOp(OpKind::CROP, st, blockIndex);
-            ok = argsCrop(st, state, op, out.diagnostics);
+          case Directive::TILT:  // the two geometry edits share one grammar shape
+            op = blankOp(st.kind == Directive::TILT ? OpKind::TILT : OpKind::CROP, st, blockIndex);
+            ok = (st.kind == Directive::TILT ? argsTilt : argsCrop)(st, state, op, out.diagnostics);
             break;
           case Directive::FILTER:
             op = blankOp(OpKind::FILTER, st, blockIndex);

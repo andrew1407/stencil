@@ -97,6 +97,15 @@ namespace stencil::gui {
       return;
     }
 
+    // Ctrl/Cmd+Alt+wheel turns the selection, or with none the image, 3°/tick about the cursor, stopped at the edge;
+    // wheel toward the user (delta < 0, the browser's deltaY > 0) turns clockwise, as smoothZoom.js does.
+    if ((mods & (Qt::ControlModifier | Qt::MetaModifier)) && (mods & Qt::AltModifier) && hasImage() &&
+        !compareReadOnly()) {
+      rotateSelectedLine((delta < 0 ? 1.0 : -1.0) * (M_PI / 60.0), event->position().toPoint());
+      event->accept();
+      return;
+    }
+
     // Alt+wheel (no Ctrl): adjust thickness of the line under the cursor; wheel-up
     // thickens (drawingApp.js #adjustThicknessAtCursor ~1810). Ctrl+wheel still zooms.
     if ((mods & Qt::AltModifier) && !(mods & Qt::ControlModifier)) {
@@ -111,7 +120,7 @@ namespace stencil::gui {
     // 3 deg/tick (drawingApp.js wheel). With no selection it falls through to a fast (Shift) zoom.
     if ((mods & Qt::ControlModifier) && (mods & Qt::ShiftModifier) &&
         selectionCount() >= 1) {
-      rotateSelectedLine((delta > 0 ? 1.0 : -1.0) * (M_PI / 60.0));
+      rotateSelectedLine((delta < 0 ? 1.0 : -1.0) * (M_PI / 60.0));
       event->accept();
       return;
     }

@@ -71,6 +71,15 @@ pub fn applyMirror(gpa: std.mem.Allocator, img: *image.Rgba8) !void {
     img.pixels = dst;
 }
 
+/// Tilt in place by `t` at the picture's own size; what the turn uncovers is transparent.
+pub fn applyTurn(gpa: std.mem.Allocator, img: *image.Rgba8, t: core.turn.Turn) !void {
+    if (!core.turn.isTurned(t)) return;
+    const dst = try gpa.alloc(u8, img.pixels.len);
+    imageRows.turn(img.pixels, @intCast(img.width), @intCast(img.height), t, dst);
+    gpa.free(img.pixels);
+    img.pixels = dst;
+}
+
 /// Load and parse a user-named layout (file path or URL) WITHOUT drawing it, so a caller can read
 /// the filter + page pick it carries first; the caller deinits it. The reader reports a file it
 /// cannot read; a document that is no layout object, or carries a line it may not, is said here.
@@ -94,7 +103,8 @@ pub fn loadLayoutDoc(gpa: std.mem.Allocator, io: std.Io, src: []const u8) !layou
 }
 
 /// Rasterize a parsed layout's lines onto the image. `source_steps` non-null = the points are in the
-/// SOURCE frame (--layout-frame source), re-mapped through the steps and clamped into the bounds.
+/// SOURCE frame (--layout-frame source), re-mapped through the steps and clamped into the bounds
+/// before the tilt turns them, as the editors land them.
 pub fn drawLayoutDoc(
     gpa: std.mem.Allocator,
     img: *image.Rgba8,
@@ -105,7 +115,7 @@ pub fn drawLayoutDoc(
         if (source_steps) |steps| {
             const pts = try gpa.dupe(f64, line.points);
             defer gpa.free(pts);
-            layout_mod.remapPoints(pts, steps, img.width, img.height);
+            layout_mod.remapPointsLanded(pts, steps, img.width, img.height);
             var mapped = line;
             mapped.points = pts;
             core.rasterizeLine(img.pixels, @intCast(img.width), @intCast(img.height), mapped);

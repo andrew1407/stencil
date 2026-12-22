@@ -23,6 +23,7 @@ public static partial class OpRegistry
     [
         makeEntry(["crop"], (s, a, c, ct) => s.Edits.ApplyCropAsync(c, (CropAction)a, ct)),
         makeEntry(["rotate"], (s, a, c, ct) => s.Edits.ApplyRotateAsync(c, (RotateAction)a, ct)),
+        makeEntry(["tilt"], (s, a, c, ct) => s.Edits.ApplyTiltAsync(c, (TiltAction)a, ct)),
         makeEntry(["filter"], (s, a, c, ct) => s.Edits.ApplyFilterAsync(c, (FilterAction)a, ct)),
         makeEntry(["layout"], (s, a, c, ct) => s.Edits.ApplyLayoutAsync(c, (LayoutAction)a, ct)),
         makeEntry(["formula"], (s, a, c, ct) => s.Edits.ApplyFormulaAsync(c, (FormulaAction)a, ct)),

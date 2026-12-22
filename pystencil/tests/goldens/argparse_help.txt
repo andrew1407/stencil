@@ -1,6 +1,7 @@
 usage: stencil-py [-h] [-i INPUT] [--blank [TOKEN ...]] [-f FRAME] [-c CROP]
-                  [--landscape] [--flip] [-r ROTATE] [-l LAYOUT]
-                  [--page-fit MODE] [--page-anchor ANCHOR] [--filter FILTER]
+                  [--landscape] [--flip] [-r ROTATE] [--tilt DEG]
+                  [--tilt-at X,Y] [-l LAYOUT] [--page-fit MODE]
+                  [--page-anchor ANCHOR] [--filter FILTER]
                   [--save-layout SAVE_LAYOUT] [--script FILE]
                   [--script-check FILE] [--script-plan FILE]
                   [--confine-output] [--source-site URL]
@@ -34,6 +35,8 @@ options:
                         rotation)
   -r ROTATE, --rotate ROTATE
                         rotate by N quarter-turns (N×90°)
+  --tilt DEG            tilt by any angle in [-360, 360] (after the rotation)
+  --tilt-at X,Y         the tilt's pivot in pixels (default: the centre)
   -l LAYOUT, --layout LAYOUT
                         layout JSON (path or URL) to DRAW onto the image
   --page-fit MODE       how pixels map onto the page cm: crop | fitPortrait |

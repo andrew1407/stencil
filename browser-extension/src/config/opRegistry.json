@@ -87,6 +87,7 @@
       "ops": [
         "crop",
         "rotate",
+        "tilt",
         "filter",
         "layout",
         "formula",
@@ -137,6 +138,7 @@
       "ops": [
         "crop",
         "rotate",
+        "tilt",
         "filter",
         "layout",
         "formula",
@@ -175,6 +177,7 @@
       "ops": [
         "crop",
         "rotate",
+        "tilt",
         "filter",
         "layout",
         "formula",
@@ -208,6 +211,7 @@
       "ops": [
         "crop",
         "rotate",
+        "tilt",
         "filter",
         "layout",
         "formula",
@@ -744,6 +748,42 @@
         }
       },
       "id": "rotate"
+    },
+    {
+      "name": "tilt",
+      "profiles": [
+        "editor",
+        "console",
+        "bot",
+        "mcp"
+      ],
+      "baseline": "browser",
+      "bullet": "- {\"op\":\"tilt\",\"degrees\":7.5} or {\"op\":\"tilt\",\"degrees\":-30,\"x\":120,\"y\":80} — tilt the\n  picture by any angle (clockwise > 0) about its centre, or about the picture pixel x,y; it keeps\n  its size, the uncovered corners go transparent, and drawn lines turn along, stopping where one\n  would leave the picture. Quarter turns are the rotate op.",
+      "flags": {},
+      "keys": {
+        "degrees": {
+          "type": "number",
+          "required": true,
+          "range": [
+            -360,
+            360
+          ]
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        }
+      },
+      "note": "x and y together or neither: the pivot in picture pixels, the centre when absent",
+      "id": "tilt",
+      "together": [
+        [
+          "x",
+          "y"
+        ]
+      ]
     },
     {
       "name": "filter",

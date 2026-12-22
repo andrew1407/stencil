@@ -30,6 +30,8 @@ pub const Edit = union(enum) {
     frame: u32,
     /// `@fit`: a page pick, which is no edit (§7).
     fit: fit_mod.Pick,
+    /// `@tilt`: degrees clockwise about the pivot (px, py), already resolved against the picture.
+    tilt: struct { degrees: f64, px: f64, py: f64 },
     /// `@undo`: how far to move, never less than one.
     steps: usize,
     /// `@open`, the block header — nothing to apply; and REDO, which the lowerer never emits (§7).
@@ -86,6 +88,11 @@ pub fn decode(
         .save => return .{ .save = script.opStr(i, 0) },
         .frame => return .{ .frame = @intFromFloat(@max(0, script.opNum(i, 0) orelse 0)) },
         .fit => return .{ .fit = fit_mod.pickOf(script, i) orelse return null },
+        .tilt => {
+            const r = script.resolve(i, w, h, scriptCore.PX_PER_CM, scriptCore.PX_PER_CM, buf) catch return null;
+            if (r.len < 3) return null;
+            return .{ .tilt = .{ .degrees = r[0], .px = r[1], .py = r[2] } };
+        },
         .undo => return .{ .steps = @intFromFloat(@max(1, script.opNum(i, 0) orelse 1)) },
     }
 }
@@ -120,6 +127,20 @@ test "a custom filter keeps its tint, and undo carries at least one step" {
     try testing.expectEqualStrings("custom", f.mode);
     try testing.expectEqualStrings("aqua", f.effective());
     try testing.expectEqual(@as(usize, 1), decode(s, 2, .undo, 8, 8, &buf).?.steps);
+}
+
+test "a tilt decodes to its degrees and a pivot, the centre when it names none" {
+    var s = try scriptCore.Script.parse("@source a.png:\n  @tilt 7.5\n  @tilt -30 at (10%,5)\n");
+    defer s.deinit();
+    var buf: scriptCore.ResolveBuf = undefined;
+    const c = decode(s, 1, .tilt, 200, 100, &buf).?.tilt;
+    try testing.expectEqual(@as(f64, 7.5), c.degrees);
+    try testing.expectEqual(@as(f64, 100), c.px);
+    try testing.expectEqual(@as(f64, 50), c.py);
+    const at = decode(s, 2, .tilt, 200, 100, &buf).?.tilt;
+    try testing.expectEqual(@as(f64, -30), at.degrees);
+    try testing.expectEqual(@as(f64, 20), at.px);
+    try testing.expectEqual(@as(f64, 5), at.py);
 }
 
 test "a save and a frame decode to the target and the index they name" {

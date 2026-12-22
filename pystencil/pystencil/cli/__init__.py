@@ -17,7 +17,8 @@ from ..server import ServerError
 from .blank import BlankSpec
 from .console import Console, mask as _mask
 from .hooks import PlanConsole
-from .oneshot import _build_parser, _resolve_output, _run_pipeline, _run_scrape
+from .oneshot import _build_parser, _resolve_output, _run_pipeline, join_dash_values
+from ..sitesource.oneshot import run_scrape as _run_scrape
 from .script import run_mode as _run_script_mode
 from .commands.prompt import _load_only_plan
 from .registry import command
@@ -26,7 +27,7 @@ from .repl import _HELP, _Repl, _parse_command
 def main(argv: (Sequence[str] | NoneType) = None) -> int:
   """The process exit code (0 on success); every human-facing line goes to stderr."""
   parser = _build_parser()
-  args = parser.parse_args(list(argv) if argv is not None else None)
+  args = parser.parse_args(join_dash_values(list(argv) if argv is not None else sys.argv[1:]))
   err = sys.stderr
 
   if args.console: return _Repl(err).run(sys.stdin)

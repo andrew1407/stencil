@@ -238,6 +238,17 @@ stencil_headless_test(stencil_hiddenmarks_headless
     ${STENCIL_THEME_SOURCES} resources/app.qrc
   LIBS stencil_core Qt6::Widgets)
 
+# Ctrl+Alt+wheel turns the selection about the cursor and stops at the image edge.
+stencil_headless_test(stencil_turnaboutcursor_headless
+  SOURCES ${STENCIL_DUSTKIT_SOURCES}
+    src/support/genie/SurfaceCover.cpp
+    src/support/genie/stripPaint.cpp
+    src/support/genie/GenieGhost.cpp src/support/genie/neonPaint.cpp
+    ${STENCIL_DISINTEGRATE_SOURCES}
+    tests/canvas/input/turnAboutCursor.headless.cpp ${STENCIL_CANVAS_SOURCES} ${STENCIL_IDLECARD_SOURCES}
+    ${STENCIL_THEME_SOURCES} resources/app.qrc
+  LIBS stencil_core Qt6::Widgets)
+
 # Stroke growth (canvas/draw/strokeGrowth.hpp): where a just-added vertex is at a given instant.
 stencil_headless_test(stencil_strokegrowth_headless
   SOURCES ${STENCIL_DUSTKIT_SOURCES}
@@ -250,3 +261,8 @@ stencil_headless_test(stencil_strokegrowth_headless
     ${STENCIL_CANVAS_SOURCES} ${STENCIL_IDLECARD_SOURCES}
     ${STENCIL_THEME_SOURCES} resources/app.qrc
   LIBS stencil_core Qt6::Widgets)
+
+# The image tilt (scene/sceneTurns.cpp): the turned picture, the edge stop, its undo step and wheel run, the wire form.
+stencil_headless_test(stencil_imagetilt_headless
+  SOURCES tests/canvas/imageTilt.headless.cpp
+  LIBS stencil_gui_objs)

@@ -20,6 +20,15 @@ fn params_of(request: &Value) -> (EditParams, Option<String>) {
     for (key, value) in request.as_object().expect("request is an object") {
         let key = match key.as_str() {
             "layout" => continue,
+            // The neutral {degrees, x, y} is `tilt` plus a `tilt_at` point.
+            "tilt" => {
+                out.insert("tilt".to_string(), value["degrees"].clone());
+                if value.get("x").is_some() {
+                    let at = serde_json::json!({ "x": value["x"], "y": value["y"] });
+                    out.insert("tilt_at".to_string(), at);
+                }
+                continue;
+            }
             "pageFit" => "page_fit",
             "pageAnchor" => "page_anchor",
             k => k,

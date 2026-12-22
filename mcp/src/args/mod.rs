@@ -17,10 +17,8 @@ mod tables;
 pub use argv::{build_argv, with_no_clobber, Argv};
 pub use crop::{Crop, Edge};
 pub use errors::EditError;
-pub use inspect::{build_probe_argv, build_projects_argv};
-pub use params::{
-    Blank, EditParams, LayoutArg, ProbeParams, ProjectsParams, PromptParams, SurfaceArg,
-};
+pub use inspect::{build_probe_argv, build_projects_argv, ProbeParams, ProjectsParams};
+pub use params::{Blank, EditParams, LayoutArg, PromptParams, SurfaceArg};
 pub use projects::{
     build_project_file_argv, build_project_files_argv, build_project_update_argv,
     check_project_id, FileKind, ProjectFileParams, ProjectUpdateParams,

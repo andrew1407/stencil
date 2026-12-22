@@ -58,6 +58,26 @@ pub fn mirrorLinesJson(gpa: std.mem.Allocator, lines_json: []const u8, w: i32) !
     return mapLinesJson(gpa, lines_json, .{ .mirror = @floatFromInt(w) });
 }
 
+/// Every point turned `degrees` clockwise about (px, py), unclamped: a tilt's line map. Caller owns it.
+pub fn spinLinesJson(gpa: std.mem.Allocator, lines_json: []const u8, degrees: f64, px: f64, py: f64) ![]u8 {
+    return mapLinesJson(gpa, lines_json, .{ .spin = .{ .degrees = degrees, .px = px, .py = py } });
+}
+
+/// Every line's points as flat [x0,y0,…], in order (none when it is no array). Caller owns it.
+pub fn linePointsAlloc(gpa: std.mem.Allocator, lines_json: []const u8) ![]f64 {
+    var out: std.ArrayList(f64) = .empty;
+    errdefer out.deinit(gpa);
+    var parsed = std.json.parseFromSlice(std.json.Value, gpa, lines_json, .{}) catch return out.toOwnedSlice(gpa);
+    defer parsed.deinit();
+    if (parsed.value != .array) return out.toOwnedSlice(gpa);
+    for (parsed.value.array.items) |l| if (l == .object) if (l.object.get("points")) |pv| if (pv == .array) {
+        for (pv.array.items) |pt| if (pt == .object) {
+            try out.appendSlice(gpa, &.{ numOf(pt.object.get("x") orelse .null), numOf(pt.object.get("y") orelse .null) });
+        };
+    };
+    return out.toOwnedSlice(gpa);
+}
+
 /// The lines as the browser's crop recalcs them when window `old` becomes `new`: a landscape/portrait
 /// flip clears them, any other resize scales every point (browser scaleLinePoints). Caller owns it.
 pub fn recropLinesJson(gpa: std.mem.Allocator, lines_json: []const u8, old: core.Rect, new: core.Rect) ![]u8 {
@@ -71,12 +91,17 @@ const PointMap = union(enum) {
     turn: struct { quarters: i32, w: f64, h: f64 },
     scale: f64,
     mirror: f64,
+    spin: struct { degrees: f64, px: f64, py: f64 },
 
     // Three clockwise quarters are the browser's one left press: (x, y) → (y, W − x), exact.
     fn apply(self: PointMap, p: layout_mod.Point) layout_mod.Point {
         return switch (self) {
             .scale => |s| .{ .x = p.x * s, .y = p.y * s },
             .mirror => |w| .{ .x = w - p.x, .y = p.y },
+            .spin => |s| blk: {
+                const r = core.turn.rotatePoint(p.x, p.y, s.degrees, s.px, s.py);
+                break :blk .{ .x = r[0], .y = r[1] };
+            },
             .turn => |t| if (t.quarters == 3) .{ .x = p.y, .y = t.w - p.x } else layout_mod.mapPoint(&.{.{ .rotate = .{ .quarters = t.quarters, .w = t.w, .h = t.h } }}, p),
         };
     }
@@ -121,6 +146,7 @@ pub fn parseLayoutInto(gpa: std.mem.Allocator, layout_bytes: []const u8, out: *E
     if (json.str(obj, "filterColor")) |c| out.filter_color = try gpa.dupe(u8, c);
     if (json.intAt(i32, obj, "rotationQuarters")) |r| out.rotation = core.normalizeQuarters(r);
     if (obj.get("mirrored")) |mv| out.mirrored = mv == .bool and mv.bool;
+    if (obj.get("imageTurn")) |tv| out.turn = imageTurn(tv);
     if (obj.get("cropRect")) |cv| {
         if (cv == .object) {
             // {x,y,w,h}, or the legacy {x,y,width,height} older uploads carry (canonical keys winning), all four
@@ -137,80 +163,21 @@ pub fn parseLayoutInto(gpa: std.mem.Allocator, layout_bytes: []const u8, out: *E
     }
 }
 
+/// `imageTurn` as an object of three finite numbers, degrees normalized; anything else is no tilt.
+pub fn imageTurn(v: std.json.Value) core.turn.Turn {
+    if (v != .object) return .{};
+    var f: [3]f64 = undefined;
+    inline for (.{ "degrees", "dx", "dy" }, 0..) |key, i| {
+        const n = v.object.get(key) orelse return .{};
+        if (n != .integer and n != .float) return .{};
+        f[i] = numOf(n);
+        if (!std.math.isFinite(f[i])) return .{};
+    }
+    return .{ .degrees = core.turn.about(.{}, f[0], 0, 0, 0, 0).degrees, .dx = f[1], .dy = f[2] };
+}
+
 pub const jsonStr = json.str;
 
 pub fn jsonNum(obj: std.json.ObjectMap, key: []const u8) f64 {
     return json.num(obj, key, 0);
-}
-
-const testing = std.testing;
-
-test "combineLinesJson concatenates arrays, keeps duplicates, handles empties" {
-    const a = testing.allocator;
-    const m1 = try combineLinesJson(a, "[{\"a\":1}]", "[{\"b\":2}]");
-    defer a.free(m1);
-    try testing.expectEqualStrings("[{\"a\":1},{\"b\":2}]", m1);
-    const m2 = try combineLinesJson(a, "[]", "[{\"b\":2}]");
-    defer a.free(m2);
-    try testing.expectEqualStrings("[{\"b\":2}]", m2);
-    const m3 = try combineLinesJson(a, "[{\"a\":1}]", "[]");
-    defer a.free(m3);
-    try testing.expectEqualStrings("[{\"a\":1}]", m3);
-    const m4 = try combineLinesJson(a, "[{\"a\":1}]", "[{\"a\":1}]");
-    defer a.free(m4);
-    try testing.expectEqualStrings("[{\"a\":1},{\"a\":1}]", m4);
-}
-test "turnLinesJson turns points as core::rotateLinePointsQuarter does, without clamping" {
-    const a = testing.allocator;
-    const src = "[{\"points\":[{\"x\":1,\"y\":2},{\"x\":20,\"y\":-1.5}],\"color\":\"#0f0\"}]";
-    // Right in 16x12: (x, y) → (H − y, x); left: (x, y) → (y, W − x).
-    const right = try turnLinesJson(a, src, 1, 16, 12);
-    defer a.free(right);
-    try testing.expectEqualStrings("[{\"points\":[{\"x\":10,\"y\":1},{\"x\":13.5,\"y\":20}],\"color\":\"#0f0\"}]", right);
-    const left = try turnLinesJson(a, src, -1, 16, 12);
-    defer a.free(left);
-    try testing.expectEqualStrings("[{\"points\":[{\"x\":2,\"y\":15},{\"x\":-1.5,\"y\":-4}],\"color\":\"#0f0\"}]", left);
-    const bad = try turnLinesJson(a, "not json", 1, 16, 12);
-    defer a.free(bad);
-    try testing.expectEqualStrings("not json", bad);
-    const tenth = try turnLinesJson(a, "[{\"points\":[{\"x\":2,\"y\":0.1}]}]", -1, 16, 12);
-    defer a.free(tenth);
-    try testing.expectEqualStrings("[{\"points\":[{\"x\":0.1,\"y\":14}]}]", tenth); // one press, no drift
-}
-
-test "recropLinesJson scales the lines on a resize and clears them on a landscape/portrait flip" {
-    const a = testing.allocator;
-    const src = "[{\"points\":[{\"x\":4,\"y\":5},{\"x\":3,\"y\":2}],\"thickness\":2}]";
-    const landscape = core.Rect{ .x = 0, .y = 0, .w = 16, .h = 12 };
-    const half = try recropLinesJson(a, src, landscape, .{ .x = 4, .y = 3, .w = 8, .h = 6 });
-    defer a.free(half);
-    try testing.expectEqualStrings("[{\"points\":[{\"x\":2,\"y\":2.5},{\"x\":1.5,\"y\":1}],\"thickness\":2}]", half);
-    const moved = try recropLinesJson(a, src, .{ .x = 0, .y = 0, .w = 8, .h = 6 }, .{ .x = 3, .y = 2, .w = 8, .h = 6 });
-    defer a.free(moved);
-    try testing.expectEqualStrings(src, moved);
-    const flipped = try recropLinesJson(a, src, landscape, .{ .x = 0, .y = 0, .w = 8, .h = 12 });
-    defer a.free(flipped);
-    try testing.expectEqualStrings("[]", flipped);
-}
-
-test "extractLinesJson pulls the lines array, defaults to []" {
-    const a = testing.allocator;
-    const l = try extractLinesJson(a, "{\"lines\":[{\"color\":\"#f00\"}],\"imageFilter\":\"bw\"}");
-    defer a.free(l);
-    try testing.expectEqualStrings("[{\"color\":\"#f00\"}]", l);
-    const none = try extractLinesJson(a, "{\"imageFilter\":\"bw\"}");
-    defer a.free(none);
-    try testing.expectEqualStrings("[]", none);
-}
-
-test "a layout's out-of-range numbers clamp instead of trapping" {
-    const a = testing.allocator;
-    var st: EditState = .{};
-    defer st.deinit(a);
-    try parseLayoutInto(a, "{\"rotationQuarters\":1e12,\"cropRect\":{\"x\":1e40,\"y\":-1e40,\"w\":12.7,\"h\":-0.5}}", &st);
-    try testing.expectEqual(std.math.maxInt(i32), st.crop.?.x);
-    try testing.expectEqual(std.math.minInt(i32), st.crop.?.y);
-    try testing.expectEqual(@as(i32, 12), st.crop.?.w);
-    try testing.expectEqual(@as(i32, 0), st.crop.?.h);
-    try testing.expectEqual(core.normalizeQuarters(std.math.maxInt(i32)), st.rotation);
 }

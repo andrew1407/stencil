@@ -1,6 +1,6 @@
 #include "CanvasWidget.hpp"
 
-// Loading, rotating, flipping and cropping the picture this canvas shows: the scene's edit, then the view
+// Loading, rotating, flipping, tilting and cropping the picture this canvas shows: the scene's edit, then the view
 // resized to it, the selection dropped and the owner told.
 
 namespace stencil::gui {
@@ -13,6 +13,7 @@ namespace stencil::gui {
     imagePath = path;
     rotationQuarters = 0;
     mirrored = false;
+    turn = {};
     // Auto-crop from the center to the page aspect (cut the surplus sides). The
     // original is kept; image shows only this region.
     cropRect = defaultCropRect();
@@ -59,6 +60,18 @@ namespace stencil::gui {
     emit selectionChanged();
   }
 
+  double CanvasWidget::tiltImage(double degrees, std::optional<core::Point> at, bool burst) {
+    if (gesture.dragging()) cancelGesture();
+    const double applied = CanvasScene::tiltImage(degrees, at, !burst);
+    if (applied == 0.0) return 0.0;
+    clearHoverCache();
+    update();
+    emit selectionChanged();
+    if (burst) scheduleEditCommit();
+    else emit changed();
+    return applied;
+  }
+
   // Only the widget's size follows the copy (a turn swaps it); a picture closed meanwhile keeps its own.
   void CanvasWidget::previewEdit(std::shared_ptr<CanvasScene> copy) {
     if (!copy && !editPreview) return;
@@ -83,11 +96,11 @@ namespace stencil::gui {
 
   void CanvasWidget::restore(const QString& path, const core::Lines& lines,
                              double scale, const core::CropRect& cropRect,
-                             int rotationQuarters, const QImage& decoded, bool mirrored) {
+                             int rotationQuarters, const QImage& decoded, bool mirrored, const core::Turn& turn) {
     if (gesture.dragging()) cancelGesture();
     resetStrokeFx();
     this->scale = scale > 0 ? scale : 1.0;
-    CanvasScene::restore(path, lines, cropRect, rotationQuarters, decoded, mirrored);
+    CanvasScene::restore(path, lines, cropRect, rotationQuarters, decoded, mirrored, turn);
     clearHoverCache();
     selectedPoint = -1;
     selectedLineIdx = -1;

@@ -7,6 +7,8 @@
 
 #include <stdint.h>
 
+#include "abi/cliScriptApi.h"
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -95,6 +97,22 @@ void stencil_cli_cropImageRows(const uint8_t* src, int srcW, int srcH,
                                int dy0, int dy1);
 void stencil_cli_rotateImageRows(const uint8_t* src, int w, int h, int quarters,
                                  uint8_t* dst, int oy0, int oy1);
+
+/* The image turn (geometry/turnGeometry.hpp) as t[3] = {degrees, dx, dy}, out[3] the same:
+ * `by` degrees composed about the shown point (px, py) of a w x h picture; the same turn after a
+ * quarter turn (clockwise 0/1) or a left-right flip of the whole picture. */
+void stencil_cli_turnAbout(const double* t, double by, double px, double py, double w, double h,
+                           double* out);
+void stencil_cli_turnQuarter(const double* t, int clockwise, double* out);
+void stencil_cli_turnMirror(const double* t, double* out);
+/* One turn edit over the flat [x0,y0,...] points of every line, in place: `by` stopped where an
+ * in-bounds point would leave w x h, t updated in place. Returns the degrees applied. */
+double stencil_cli_turnEdit(double* pts, int count, double* t, double by, double px, double py,
+                            double w, double h);
+/* The turn at the picture's own size, rows [y0,y1); dst is w*h*4 bytes, never aliasing src,
+ * what falls outside the source transparent. */
+void stencil_cli_turnImageRows(const uint8_t* src, int w, int h, const double* t, uint8_t* dst,
+                               int y0, int y1);
 void stencil_cli_applyFilterRows(const char* mode, uint8_t* data, int width,
                                  int y0, int y1, int tintR, int tintG, int tintB);
 /* Contour in two passes over a caller-owned `luma` plane. The Sobel pass reads one row
@@ -167,55 +185,6 @@ const char* stencil_cli_durationOffAliases(void);
 /* "days 23" / "fortnight" / "off" -> ms in *outMs (0 = keep forever), which the caller
  * adds to "now". 1 on a valid spec, 0 otherwise. */
 int stencil_cli_parseDuration(const char* spec, long long* outMs);
-
-/* .stc scripts: parse once into a handle, then read diagnostics, tokens, blocks and the
- * lowered ops back out. Normative in contracts/stc/stc-contract.md; strings are handle-owned. */
-int stencil_cli_scriptParse(const char* text, int len);
-void stencil_cli_scriptDestroy(int h);
-int stencil_cli_scriptErrorCount(int h);
-
-int stencil_cli_scriptDiagCount(int h);
-const char* stencil_cli_scriptDiagAt(int h, int i, int* sev, int* line, int* col, int* len,
-                                     const char** code);
-// The calling `@use stencil` of a template-body diagnostic: 1 written, 0 none, -1 unknown.
-int stencil_cli_scriptDiagRelated(int h, int i, int* line, int* col, int* len);
-
-int stencil_cli_scriptTokenCount(int h);
-int stencil_cli_scriptTokenAt(int h, int i, int* kind, int* line, int* col, int* len);
-// The first `cap` tokens as (kind, line, col, len) quadruples: the count written, -1 unknown.
-int stencil_cli_scriptTokens(int h, int* out, int cap);
-
-int stencil_cli_scriptBlockCount(int h);
-const char* stencil_cli_scriptBlockAt(int h, int i, int* kind, int* frame, int* opStart,
-                                      int* opCount);
-
-int stencil_cli_scriptOpCount(int h);
-int stencil_cli_scriptOpAt(int h, int i, int* kind, int* block, int* editIndex, int* line,
-                           int* col, int* strCount, int* numCount);
-const char* stencil_cli_scriptOpStr(int h, int i, int k);
-int stencil_cli_scriptOpTokCount(int h, int i);
-const char* stencil_cli_scriptOpTok(int h, int i, int k);
-int stencil_cli_scriptOpNum(int h, int i, int k, double* out);
-
-/* Length tokens -> pixels against the CURRENT image size; see abi/scriptShared.inc for the
- * per-kind layout. Returns the count written, -1 unknown handle/index, -2 when cap is small. */
-int stencil_cli_scriptOpResolve(int h, int i, double imageW, double imageH, double pxPerCmX,
-                                double pxPerCmY, double* out, int cap);
-
-const char* stencil_cli_scriptDump(int h);
-
-/* LLM op plans (llm-contract.md §1): opRegistry.json resolved for a surface into a schema handle,
- * then a model reply walked into one result JSON; abi/opplanShared.inc states each call. The
- * strings are handle-owned, and both tables are mutex-guarded. */
-int stencil_cli_opplanSchemaCreate(const char* registryJson, int len, const char* surface,
-                                   const char* capabilities);
-const char* stencil_cli_opplanSchemaError(int s);
-const char* stencil_cli_opplanSchemaEntries(int s);
-void stencil_cli_opplanSchemaDestroy(int s);
-int stencil_cli_opplanParse(int s, const char* text, int len);
-int stencil_cli_opplanStatus(int p);
-const char* stencil_cli_opplanJson(int p);
-void stencil_cli_opplanDestroy(int p);
 
 /* The console logo (format/logoBanner.hpp) as rows joined by '\n': `mark` is "S", "P" or "M",
  * `boxed` adds the rounded panel around the mark. Returns the bytes needed including the NUL,

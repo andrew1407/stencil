@@ -17,6 +17,7 @@ namespace stencil::gui {
     originalImage = img.convertToFormat(QImage::Format_ARGB32);
     rotationQuarters = 0;
     mirrored = false;
+    turn = {};
     cropRect = defaultCropRect();
     rebuildCroppedFromOriginal();
     imagePath.clear();
@@ -41,10 +42,10 @@ namespace stencil::gui {
   // Rotation is set before the crop is applied (the crop rect lives in rotated-original space);
   // a zero-width crop falls back to the default centered crop.
   void CanvasWidget::loadFromImage(const QImage& img, const core::CropRect& cropRect,
-                                   int rotationQuarters, bool mirrored) {
+                                   int rotationQuarters, bool mirrored, const core::Turn& turn) {
     if (img.isNull()) return;
     if (gesture.dragging()) cancelGesture();
-    CanvasScene::loadFromImage(img, cropRect, rotationQuarters, mirrored);
+    CanvasScene::loadFromImage(img, cropRect, rotationQuarters, mirrored, turn);
     selectedPoint = -1;
     selectedLineIdx = -1;
     selectedLines.clear();
@@ -85,10 +86,11 @@ namespace stencil::gui {
     ++pictureGen;
     blankPage = false;
     originalImage = QImage();
-    image = QImage();
+    image = untilted = QImage();
     imagePath.clear();
     rotationQuarters = 0;
     mirrored = false;
+    turn = {};
     cropRect = core::CropRect{};
     lines.clear();
     currentLine = core::Line{};
