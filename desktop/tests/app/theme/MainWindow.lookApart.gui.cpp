@@ -4,6 +4,7 @@
 
 #include <QCheckBox>
 #include <QMenu>
+#include <QScopeGuard>
 #include <cstring>
 
 namespace support = stencil::support;
@@ -131,6 +132,9 @@ class MainWindowGuiTest : public QObject {
   }
   void aLookOfItsOwnPaintsAsTheSharedOneDoes() {
     QFETCH(int, skin);
+    // A field's caret blinks by the clock, so two shots could catch it lit and unlit.
+    const auto blink = qScopeGuard([was = QApplication::cursorFlashTime()] { QApplication::setCursorFlashTime(was); });
+    QApplication::setCursorFlashTime(0);
     openTwo();
     Settings s = dressed(a->settings);
     s.syncVisuals = true;

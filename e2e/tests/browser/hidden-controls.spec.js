@@ -14,12 +14,14 @@ const open = async (page, motion) => {
     window.stencil.setLines([{ points: [{ x: 30, y: 30 }, { x: 200, y: 150 }], color: '#ff0000', thickness: 3 }], { history: false });
   });
 };
-// Every effect a press mounts on <body>: a cloud, a light, or Sliding's unnamed clip.
+// Every effect a press mounts on <body>: a cloud, a light, or Sliding's unnamed clip. The "Saved" toast's own
+// cloud is no control's: on a slow machine the toast leaves and returns between two presses.
 const watch = (page) => page.evaluate(() => {
   window.__fx = [];
+  const isToasts = (n) => [...document.querySelectorAll('.notify-toast')].some((t) => t.__dustHost === n);
   new MutationObserver((ms) => {
     for (const n of ms.flatMap((m) => [...m.addedNodes]))
-      if (n.matches?.('.disintegrate-host, .check-neon, .reveal-neon, div:not([class]):not([id])')) window.__fx.push(n.className || 'clip');
+      if (n.matches?.('.disintegrate-host, .check-neon, .reveal-neon, div:not([class]):not([id])') && !isToasts(n)) window.__fx.push(n.className || 'clip');
   }).observe(document.body, { childList: true });
 });
 const press = async (page) => {
