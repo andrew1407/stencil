@@ -53,8 +53,6 @@ test {
     }
     _ = @import("tests/console/server_crop_test.zig");
     _ = @import("tests/console/layout_json_test.zig");
-    _ = @import("tests/console/tilt_test.zig");
-    _ = @import("tests/console/rotate_line_test.zig");
     _ = @import("tests/imageHeader/sniff_fixtures_test.zig");
     _ = @import("tests/scrape/one_test.zig");
     if (builtin.os.tag != .windows) {
@@ -145,6 +143,8 @@ test {
         _ = @import("tests/console/apps_commands_test.zig");
         _ = @import("tests/console/file_link_test.zig");
         _ = @import("tests/console/rotate_flip_lines_test.zig");
+        _ = @import("tests/console/rotate_line_test.zig");
+        _ = @import("tests/console/tilt_test.zig");
         _ = @import("tests/console/crop_lines_test.zig");
         _ = @import("tests/console/clipboard_live_test.zig");
         _ = @import("tests/console/line_edit/markers_test.zig");
