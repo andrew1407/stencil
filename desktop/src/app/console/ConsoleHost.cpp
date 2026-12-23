@@ -1,5 +1,6 @@
 #include "ConsoleHostParts.hpp"
 #include "SharedState.hpp"
+#include "../../support/look/LookRooms.hpp"
 #include "popupGuards.hpp"
 #include "ConsoleWindow.hpp"
 #include "CliSkins.hpp"
@@ -156,6 +157,7 @@ namespace stencil::gui {
       *err = QStringLiteral("usage: /reveal-speed [%1 … %2] — %1 slowest, %2 instant (default %3)").arg(r.min).arg(r.max).arg(r.def);
       return {};
     }
+    support::LookRooms::own(hooks.window);
     support::setConsoleSpeed(want);
     hooks.settings->consoleSpeed = want;
     SharedState::instance().saveSettings(*hooks.settings, hooks.window);

@@ -4,6 +4,7 @@
 #include "ThemePainter.hpp"
 #include "MainWindow.hpp"
 #include "SiblingWindows.hpp"
+#include "../../support/look/LookRooms.hpp"
 #include "../../support/skin/SkinLookStrategy.hpp"
 #include "../../support/skin/skinMetrics.hpp"
 #include "../../support/skin/skinFont.hpp"
@@ -44,19 +45,12 @@
 namespace stencil::gui {
 
   namespace {
-    struct AppLook {
-      bool dark = false;
-      support::Skin skin = support::Skin::DEFAULT;
-      QString accent;
-      QString sheet;
-    };
-
     // `isFresh`: a window's first paint re-polishes the widgets it built before it, whatever is applied.
-    void restyleAppOnce(bool dark, const QString& accent, bool isFresh) {
-      static AppLook applied;
-      const support::Skin skin = support::skin();
+    void restyleAppOnce(const QWidget& w, bool dark, const QString& accent, const QString& themeMode, bool isFresh) {
+      support::WornSheet& applied = support::lookSlot<support::WornSheet>();
+      const int skin = int(support::skin());
       if (!isFresh && !applied.sheet.isEmpty() && applied.dark == dark && applied.skin == skin &&
-          applied.accent == accent && qApp->styleSheet() == applied.sheet)
+          applied.accent == accent && support::sheetOver(w) == applied.sheet)
         return;
       QString sheet = support::skinLook().stylesheet(dark, accent);
       if (sheet.isEmpty()) sheet = buildStylesheet(dark, accent);
@@ -65,14 +59,18 @@ namespace stencil::gui {
       const QColor ground = pal.bgContainer.alpha() == 255 ? pal.bgContainer : pal.bgPage;
       support::setSheetGround(ground);
       sheet = support::solidBorders(sheet, ground);
-      applied = AppLook{dark, skin, accent, sheet};
-      qApp->setPalette(buildQPalette(dark, accent));
-      qApp->setStyleSheet(applied.sheet);
+      applied = support::WornSheet{dark, skin, accent, themeMode, sheet, buildQPalette(dark, accent)};
+      support::dressSheets();
     }
   }  // namespace
 
   void ThemePainter::paint(bool keyed) {
     if (hooks.painted->held) return;
+    const support::LookScope worn(&w);
+    // A preview paints an accent the settings pass never saw (previewAccent).
+    if (const auto& on = support::lookSlot<support::WornSheet>(); !on.sheet.isEmpty() && on.accent != hooks.settings->accentColor)
+      support::LookRooms::own(&w, hooks.projectHost->incognito);
+    support::lookSlot<support::WornSheet>().themeMode = hooks.settings->themeMode;   // its palette may not move with it
     const bool dark = paintingDark();
     const QString accent = hooks.settings->accentColor;
     support::setSkinDark(dark);   // before any icon is asked for: the skin's art has two faces
@@ -116,7 +114,7 @@ namespace stencil::gui {
     hooks.painted->accent = accent;
     // Application level so menus, popups and native chrome are themed too; a widget-level sheet
     // left the menubar unthemed on Fedora. Once per look app-wide: a sibling's echo finds it applied.
-    if (restyleApp) restyleAppOnce(dark, accent, repolishAll);
+    if (restyleApp) restyleAppOnce(w, dark, accent, hooks.settings->themeMode, repolishAll);
     // Tooltips are rich text with literal colours (tipContent.hpp), re-taken from the palette on
     // every swap.
     const Palette pal = themePalette(dark, accent);   // built once for the pass: every tint below reads it

@@ -1,4 +1,5 @@
 #include "tipLook.hpp"
+#include "../../support/look/lookDress.hpp"
 #include "../../support/theme/themeTokens.hpp"
 #include "../../support/skin/SkinLookStrategy.hpp"
 
@@ -57,7 +58,7 @@ namespace stencil::gui {
   TipLook tipLookNow(bool dark) {
     TipLook l;
     baseTokens(l, dark);
-    l.font = QApplication::font();
+    l.font = support::lookFont();
     support::skinLook().restyleTip(l, dark);
     l.font.setPixelSize(TABLE_PX);
     return l;

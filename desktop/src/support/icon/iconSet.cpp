@@ -1,4 +1,5 @@
 #include "iconSet.hpp"
+#include "../look/lookDress.hpp"
 
 #include "LruCache.hpp"
 #include "skin/SkinLookStrategy.hpp"
@@ -95,7 +96,7 @@ namespace stencil::gui {
   namespace {
     // The theme's --disabled-text, so icon and label grey out together as in the browser.
     QColor mutedInk() {
-      const QColor c = QGuiApplication::palette().color(QPalette::Disabled, QPalette::WindowText);
+      const QColor c = support::lookPalette().color(QPalette::Disabled, QPalette::WindowText);
       return c.isValid() ? c : QColor("#8a8f98");
     }
   }  // namespace

@@ -62,4 +62,21 @@ namespace stencil::core {
     return allowed;
   }
 
+  double rotateLineEdit(std::vector<Point>& points, double degrees, const std::optional<Point>& at, double w,
+                        double h) {
+    const Point pivot = at ? *at : boundingBoxCenter(points);
+    Lines one(1);
+    one[0].points.swap(points);
+    Turn none;
+    const double applied = turnEdit(one, none, degrees, pivot.x, pivot.y, w, h);
+    points.swap(one[0].points);
+    return applied;
+  }
+
+  std::optional<std::size_t> lineIndexOf(int n, std::size_t count) {
+    const long long total = static_cast<long long>(count);
+    if (n == 0 || n > total || n < -total) return std::nullopt;
+    return static_cast<std::size_t>(n > 0 ? n - 1 : total + n);
+  }
+
 }

@@ -27,3 +27,5 @@ export declare const saveToolbarLayout: (layout: unknown, known?: Set<string> | 
 export declare const moveToolbarItem: (layout: ToolbarLayout, itemId: string, toSection: string, index?: number) => ToolbarLayout;
 export declare const moveToolbarSection: (layout: ToolbarLayout, sectionId: string, index: number) => ToolbarLayout;
 export declare const newToolbarSection: (layout: ToolbarLayout, itemId: string) => ToolbarLayout;
+/** Restates the layout to the watchers: another tab's was taken. */
+export declare const announceToolbarLayout: (known?: readonly string[] | null) => void;

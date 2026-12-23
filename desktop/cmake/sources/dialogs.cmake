@@ -92,6 +92,7 @@ list(APPEND STENCIL_GUI_SOURCES
   src/dialogs/settings/SettingsDialog.cpp
   src/dialogs/settings/SettingsDialogMotionRows.cpp
   src/dialogs/settings/SettingsDialogDrawRows.cpp
+  src/dialogs/settings/SettingsDialogFollow.cpp
   src/dialogs/settings/SettingsDialogState.cpp
   src/dialogs/toolbarLook/ToolbarLookDialog.cpp
   src/dialogs/toolbarLook/ToolbarLookBoard.cpp

@@ -112,6 +112,13 @@
       "summary": "Tilt the picture by any angle, clockwise for a positive one.",
       "detail": "Turns about the centre, or about the point after `at`. The picture keeps its size and what the turn uncovers goes transparent; drawn lines turn along, stopping where one would leave the picture. At most 360 degrees either way.",
       "example": "@tilt 7.5\n@tilt -30 at (50%, 20%)"
+    },
+    "rotate-line": {
+      "group": "edit",
+      "signature": "@rotate-line <line> <degrees> [at (x, y)]",
+      "summary": "Rotate one drawn line by any angle, clockwise for a positive one.",
+      "detail": "Lines count from 1 in drawing order, or back from -1, the last. Turns about the line's own centre, or about the point after `at`; the picture and the other lines stay put, and the angle stops where the line would leave the picture. At most 360 degrees either way.",
+      "example": "@rotate-line 1 30\n@rotate-line -1 90 at (50%, 20%)"
     }
   },
   "words": {

@@ -1,4 +1,5 @@
 #include "colorSwatch.hpp"
+#include "look/lookDress.hpp"
 
 #include "theme.hpp"
 #include "skin/SkinLookStrategy.hpp"
@@ -49,7 +50,7 @@ namespace stencil::gui {
     }
     // The frame is taken from the APPLICATION palette: a widget built before applyTheme
     // still carries Qt's default white one, which ringed the wells in near-white.
-    const QPalette appPal = QGuiApplication::palette();
+    const QPalette appPal = support::lookPalette();
     const Palette pal = themePalette(appPal.color(QPalette::Base).lightness() < 128);
     btn->setText(withHex ? color.name().toUpper() : QString());
     btn->setCursor(Qt::PointingHandCursor);

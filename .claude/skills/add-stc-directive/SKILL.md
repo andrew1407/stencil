@@ -17,7 +17,7 @@ it op for op, and `common/fixtures/script/cases.txt` proves all of them.
    new diagnostic code (codes are stable — never re-spell one), §9 if it needs a cap.
 2. `core/script/` — a `Directive` member and its word in `DIRECTIVE_WORDS`
    (`core/script/parser.hpp`: bump the array size, keep the JS order, and an edit directive
-   sits inside the contiguous `CROP..LAYOUT` run; a setting that is no edit, like `@fit`, sits
+   sits inside the contiguous `CROP..ROTATE_LINE` run; a setting that is no edit, like `@fit`, sits
    before `CROP` and lowers beside `@save`, never numbered for `@undo`), its grammar in
    `core/script/args.cpp` (reuse `parseLengthToken`, `parseColor`, `filterModeFromString`,
    `parseCropSpec`), the lowering in `core/script/lower.cpp`. A new `OpKind` belongs in

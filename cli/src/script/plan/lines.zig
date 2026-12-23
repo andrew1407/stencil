@@ -62,6 +62,17 @@ pub fn tilted(a: std.mem.Allocator, set: Lines, degrees: f64, px: f64, py: f64, 
     return out;
 }
 
+/// `set` with line `n` alone turned about `at`, as `--script`'s Marks.spinLine turns it, or null
+/// when it holds no such line.
+pub fn spun(a: std.mem.Allocator, set: Lines, n: i64, degrees: f64, at: ?[2]f64, w: f64, h: f64) !?Lines {
+    const i = core.turn.lineIndex(n, set.len) orelse return null;
+    const out = try a.dupe(core.LineDraw, set);
+    const pts = try a.dupe(f64, set[i].points);
+    _ = core.turn.line(pts, degrees, at, w, h);
+    out[i].points = pts;
+    return out;
+}
+
 /// A layout document's lines, or why they did not load: read, or fetched through the guard
 /// `--script` fetches it with (`strict` refusing loopback too), then parsed as `--script` does.
 pub const Doc = union(enum) { lines: Lines, failed: []const u8 };

@@ -303,7 +303,7 @@
             "source": { "type": "string", "description": "@source" },
             "template": { "type": "string", "description": "@stencil" },
             "templateName": { "type": "string", "description": "a template's name, where defined and where used" },
-            "edit": { "type": "string", "description": "@use @crop @filter @line @rect @layout @frame" },
+            "edit": { "type": "string", "description": "@use @crop @tilt @rotate-line @filter @line @rect @layout @frame" },
             "output": { "type": "string", "description": "@save @undo @redo" },
             "parameter": { "type": "string", "description": "@1 @2 — template parameters" },
             "filterMode": { "type": "string", "description": "bw sepia invert contour none" },

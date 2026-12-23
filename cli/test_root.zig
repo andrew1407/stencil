@@ -54,6 +54,7 @@ test {
     _ = @import("tests/console/server_crop_test.zig");
     _ = @import("tests/console/layout_json_test.zig");
     _ = @import("tests/console/tilt_test.zig");
+    _ = @import("tests/console/rotate_line_test.zig");
     _ = @import("tests/imageHeader/sniff_fixtures_test.zig");
     _ = @import("tests/scrape/one_test.zig");
     if (builtin.os.tag != .windows) {
@@ -101,6 +102,7 @@ test {
     _ = @import("tests/core_test.zig");
     _ = @import("tests/turn_fixtures_test.zig");
     _ = @import("tests/script/tilt_test.zig");
+    _ = @import("tests/script/rotate_line_test.zig");
     _ = @import("tests/console/ui_test.zig");
     _ = @import("tests/media/image_test.zig");
     _ = @import("tests/media/image_rows_test.zig");

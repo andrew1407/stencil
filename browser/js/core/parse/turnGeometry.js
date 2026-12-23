@@ -1,7 +1,7 @@
 // The image turn: a rigid motion of the shown (cropped) picture, applied after the crop, at the crop's
 // size — shown = R(degrees)(source - c) + c + (dx, dy). Port of core/geometry/turnGeometry; both walk
 // common/fixtures/geometry/turn.json. Degrees run clockwise on screen, in (-180, 180].
-import { clampRotationAngle, rotatePointsAbout } from '../line/transforms.js';
+import { bboxCenterOf, clampRotationAngle, rotatePointsAbout } from '../line/transforms.js';
 
 const TURN_EPS = 1e-9;   // degrees or px below which a turn is none
 const radians = (deg) => deg * Math.PI / 180;
@@ -58,4 +58,10 @@ export const turnEdit = (lines, t, degrees, px, py, w, h) => {
   if (applied === 0) return { applied: 0, turn: t };
   for (const l of lines) if (l?.points) rotatePointsAbout(l.points, px, py, radians(applied));
   return { applied, turn: turnAbout(t, applied, px, py, w, h) };
+};
+
+// One line's points turned alone about `at`, their bbox centre when null, stopped as turnEdit stops.
+export const rotateLineEdit = (points, degrees, at, w, h) => {
+  const p = at ?? bboxCenterOf(points);
+  return turnEdit([{ points }], NO_TURN, degrees, p.x, p.y, w, h).applied;
 };

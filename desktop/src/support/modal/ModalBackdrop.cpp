@@ -1,6 +1,7 @@
 // ModalBackdrop's bodies: the photograph, its blur and scrim, the fades and the retake.
 // The class, its constants and what each member means are in ModalBackdrop.hpp.
 #include "ModalBackdrop.hpp"
+#include "../look/Look.hpp"
 
 #include <QApplication>
 #include <QEasingCurve>
@@ -144,8 +145,8 @@ namespace stencil::support {
   }
 
   ModalBackdrop::Ring& ModalBackdrop::ring() {
-    static Ring painter;
-    return painter;
+    struct Worn { Ring painter; };
+    return lookSlot<Worn>().painter;
   }
 
   void ModalBackdrop::setRing(Ring painter) { ring() = std::move(painter); }

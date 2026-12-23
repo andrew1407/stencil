@@ -49,8 +49,9 @@ class _EditApi:
 
   def tilt(self, degrees: float, at: (tuple[float, float] | NoneType) = None) -> "Editor":
     """Tilt the shown picture by ``degrees`` (clockwise > 0) about ``at`` = (x, y) in its pixels,
-    the centre when ``None``; see :meth:`tilt_by`."""
-    self.tilt_by(degrees, at)
+    the centre when ``None``; see :meth:`tilt_by`. Always one history step, so a script's
+    ``@undo`` counts a tilt the edge stopped whole."""
+    if self.tilt_by(degrees, at) == 0: self._push(self._current().copy())
     return self
 
   def tilt_by(self, degrees: float, at: (tuple[float, float] | NoneType) = None) -> float:

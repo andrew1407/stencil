@@ -2,6 +2,7 @@
 // The console text speed and the typewriter pace it sets: motion.json `consoleSpeed` is the
 // range, console/fx.json `reveal` the tuned clocks, scaled by (1 − s) / s so the default speed
 // plays them as tuned. Header-only like motionPrefs.hpp; twin of browser/js/ui/console/reveal.js.
+#include "../look/Look.hpp"
 #include <QFile>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -40,10 +41,8 @@ namespace stencil::support {
     return std::round(std::clamp(v, r.min, r.max) * 100.0) / 100.0;
   }
   namespace detail {
-    inline double& consoleSpeedState() {
-      static double s = consoleSpeedRange().def;
-      return s;
-    }
+    struct ConsoleSpeedState { double speed = consoleSpeedRange().def; };
+    inline double& consoleSpeedState() { return lookSlot<ConsoleSpeedState>().speed; }
   }  // namespace detail
   inline double consoleSpeed() { return detail::consoleSpeedState(); }
   inline void setConsoleSpeed(double v) { detail::consoleSpeedState() = clampConsoleSpeed(v); }

@@ -19,6 +19,11 @@ pub const Filter = struct {
 
 pub const Layout = struct { src: []const u8, mode: []const u8, kind: scriptCore.SourceKind };
 
+/// The directive word a message names an op by; `@tagName` is the kind the dump and the plan write.
+pub fn wordOf(kind: scriptCore.OpKind) []const u8 {
+    return if (kind == .rotateLine) "rotate-line" else @tagName(kind);
+}
+
 /// The edit an op names, every length already in pixels. A `shape`'s points live in the
 /// caller's `ResolveBuf` — copy them before the next decode.
 pub const Edit = union(enum) {
@@ -32,6 +37,8 @@ pub const Edit = union(enum) {
     fit: fit_mod.Pick,
     /// `@tilt`: degrees clockwise about the pivot (px, py), already resolved against the picture.
     tilt: struct { degrees: f64, px: f64, py: f64 },
+    /// `@rotate-line`: line `n` (1 the first, -1 the last) about `at`, its own centre when null.
+    rotateLine: struct { n: i64, degrees: f64, at: ?[2]f64 },
     /// `@undo`: how far to move, never less than one.
     steps: usize,
     /// `@open`, the block header — nothing to apply; and REDO, which the lowerer never emits (§7).
@@ -93,6 +100,11 @@ pub fn decode(
             if (r.len < 3) return null;
             return .{ .tilt = .{ .degrees = r[0], .px = r[1], .py = r[2] } };
         },
+        .rotateLine => {
+            const r = script.resolve(i, w, h, scriptCore.PX_PER_CM, scriptCore.PX_PER_CM, buf) catch return null;
+            if (r.len < 2) return null;
+            return .{ .rotateLine = .{ .n = @intFromFloat(r[0]), .degrees = r[1], .at = if (r.len < 4) null else .{ r[2], r[3] } } };
+        },
         .undo => return .{ .steps = @intFromFloat(@max(1, script.opNum(i, 0) orelse 1)) },
     }
 }
@@ -141,6 +153,19 @@ test "a tilt decodes to its degrees and a pivot, the centre when it names none" 
     try testing.expectEqual(@as(f64, -30), at.degrees);
     try testing.expectEqual(@as(f64, 20), at.px);
     try testing.expectEqual(@as(f64, 5), at.py);
+}
+
+test "a rotate-line decodes to its line, its degrees and a pivot only when it names one" {
+    var s = try scriptCore.Script.parse("@source a.png:\n  @rotate-line 2 7.5\n  @rotate-line -1 -30 at (10%,5)\n");
+    defer s.deinit();
+    var buf: scriptCore.ResolveBuf = undefined;
+    const own = decode(s, 1, .rotateLine, 200, 100, &buf).?.rotateLine;
+    try testing.expectEqual(@as(i64, 2), own.n);
+    try testing.expectEqual(@as(f64, 7.5), own.degrees);
+    try testing.expect(own.at == null);
+    const at = decode(s, 2, .rotateLine, 200, 100, &buf).?.rotateLine;
+    try testing.expectEqual(@as(i64, -1), at.n);
+    try testing.expectEqual([2]f64{ 20, 5 }, at.at.?);
 }
 
 test "a save and a frame decode to the target and the index they name" {

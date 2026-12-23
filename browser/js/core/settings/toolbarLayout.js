@@ -2,10 +2,10 @@
 // them excluded. Canon: common/config/toolbarLayout.json. Desktop twin: model/toolbarLayout.{hpp,cpp}.
 import CANON from '../../../../common/config/toolbarLayout.json' with { type: 'json' };
 import { normalizeHex } from './accents.js';
+import { lookItem, setLookItem } from './tabLook.js';
 
 export const TOOLBAR_LAYOUT_KEY = 'drawingApp_toolbarLayout';
 export const TOOLBAR_CANON = CANON;
-const ls = () => (typeof localStorage !== 'undefined' ? localStorage : null);
 
 const ITEM_HOME = new Map(CANON.sections.flatMap((s) => s.items.map((it) => [it.id, s.id])));
 const ITEM_DEF = new Map(CANON.sections.flatMap((s) => s.items.map((it) => [it.id, it])));
@@ -91,16 +91,18 @@ export const onToolbarLayout = (cb) => { watchers.add(cb); return () => watchers
 
 export const loadToolbarLayout = (known = null) => {
   let saved = null;
-  try { saved = JSON.parse(ls()?.getItem(TOOLBAR_LAYOUT_KEY) || 'null'); } catch { saved = null; }
+  try { saved = JSON.parse(lookItem(TOOLBAR_LAYOUT_KEY) || 'null'); } catch { saved = null; }
   return normalizeToolbarLayout(saved, known);
 };
+
+// Another tab's layout was taken: this one's toolbar and windows follow.
+export const announceToolbarLayout = (known = null) => { for (const cb of watchers) cb(loadToolbarLayout(known)); };
 
 // The default is stored as no key at all, so a later canon change reaches an untouched toolbar.
 export const saveToolbarLayout = (layout, known = null) => {
   const next = normalizeToolbarLayout(layout, known);
   try {
-    if (isDefaultToolbarLayout(next, known)) ls()?.removeItem(TOOLBAR_LAYOUT_KEY);
-    else ls()?.setItem(TOOLBAR_LAYOUT_KEY, JSON.stringify(next));
+    setLookItem(TOOLBAR_LAYOUT_KEY, isDefaultToolbarLayout(next, known) ? null : JSON.stringify(next));
   } catch { /* storage refused: this session still applies it */ }
   for (const cb of watchers) cb(next);
   return next;

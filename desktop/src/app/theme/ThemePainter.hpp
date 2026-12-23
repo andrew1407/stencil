@@ -118,6 +118,7 @@ namespace stencil::gui {
     bool toggleFeelStencil(bool entered = true);
     // The skin on at the last quit, back on the process's first window.
     void restoreSkin();
+    void dressMoved();   // the look a sync gave this window (support/look/LookRooms.hpp)
     void dressWindow(bool on);   // this window's share of a skin change, which every open window dresses
     void syncImageInfoDockHeight();
     QPixmap makeLogoPixmap(int size) const;

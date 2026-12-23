@@ -1,3 +1,4 @@
+import { shareDrawing } from '../../../core/settings/tabLook.js';
 import { HoldDrawController } from '../../../core/draw/holdDraw.js';
 import { shownMarks, holdTargetAt } from '../../../core/pointer/markHits.js';
 import { classifyEnd } from '../../../core/touch/gestures.js';
@@ -219,6 +220,6 @@ export class InputController {
     if (!Number.isFinite(n)) return;
     app.holdDrawDelay = Math.max(100, Math.min(3000, Math.round(n)));
     if (this.#holdDraw) this.#holdDraw.setHoldDelay(app.holdDrawDelay);
-    if (persist) app.storage.saveSoon();
+    if (persist) { app.storage.saveSoon(); shareDrawing(app, 'holdDrawDelay'); }
   }
 }

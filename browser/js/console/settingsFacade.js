@@ -40,8 +40,8 @@ export const createSettingsFacade = ({ app, guard, ui = {} }) => {
     get pageFit() { return app.pageFit; }, set pageFit(v) { app.settings.set('pageFit', v); },
     get pageAnchor() { return app.pageAnchor; }, set pageAnchor(v) { app.settings.set('pageAnchor', v); },   // where a place* fit sets the image: 'center', 'topLeft', …
     get darkTheme() { return app.theme === 'dark'; }, set darkTheme(v) { app.accents.setTheme(v ? 'dark' : 'light'); },   // dark mode on/off
-    // A preset key persists and syncs across tabs; a custom hex applies to THIS page only —
-    // not saved, not synced. Anything else throws.
+    // A preset key persists; a custom hex applies to this page only and is not saved. Either
+    // reaches the other tabs while syncVisuals is on. Anything else throws.
     get mainTheme() { return app.customAccent || app.accent; },
     set mainTheme(v) {
       const s = str(v).trim();
@@ -101,8 +101,8 @@ export const createSettingsFacade = ({ app, guard, ui = {} }) => {
     get motionSpeed() { return ui.motionPrefs().speed; },
     set motionSpeed(v) { app.settings.setMotion('speed', v); },
     // How fast the console reveals new output, clamped 0.01–1 (motion.json consoleSpeed); 1 shows it at once.
-    get consoleSpeed() { return ui.motionPrefs().consoleSpeed; },
-    set consoleSpeed(v) { app.settings.setMotion('consoleSpeed', v); },
+    get consoleSpeed() { return ui.motionPrefs().consoleSpeed; }, set consoleSpeed(v) { app.settings.setMotion('consoleSpeed', v); },
+    get syncVisuals() { return ui.lookSynced(); }, set syncVisuals(v) { ui.setLookSync(app, !!v); },   // one look in every tab; off, the default, each its own
     // Where a notice shows: 'toast' (in the app) | 'system' (the browser's own, once granted).
     get notifyChannel() { return notifyChannel(); },
     set notifyChannel(v) { app.settings.setNotifyChannel(v); },

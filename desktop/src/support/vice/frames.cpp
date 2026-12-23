@@ -101,6 +101,7 @@ namespace stencil::support {
 
   ViceFrames::ViceFrames(QObject* parent) : QObject(parent), shadows(new ViceShadowCache(this)) {
     for (QWidget* w : QApplication::allWidgets()) {
+      if (!isWornHere(w)) continue;
       insetWindow(w, true);
       if (auto* head = qobject_cast<QHeaderView*>(w)) clearHead(head, true);
       if (isCoordTable(w)) viceOuterBar(static_cast<QTableView*>(w), true);
@@ -110,7 +111,7 @@ namespace stencil::support {
 
   ViceFrames::~ViceFrames() {
     QList<QPointer<QWidget>> all;   // putting a table's bar back deletes the outer one: a later entry may be gone
-    for (QWidget* w : QApplication::allWidgets()) all.append(w);
+    for (QWidget* w : QApplication::allWidgets()) if (isWornHere(w)) all.append(w);
     for (QWidget* w : all) {
       if (!w) continue;
       if (w->property(WORN_MARGINS).isValid()) insetWindow(w, false);

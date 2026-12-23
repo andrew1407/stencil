@@ -15,6 +15,7 @@
 #include "CanvasWidget.hpp"
 #include "RemoteSyncController.hpp"
 #include "SharedState.hpp"
+#include "../theme/ownLook.hpp"
 #include "SiblingWindows.hpp"
 #include "StencilFileSync.hpp"
 #include "SelectedLineBar.hpp"
@@ -153,6 +154,8 @@ namespace stencil::gui {
 
 
   void MainWindow::applySettings(const Settings& s, bool persist) {
+    const support::LookScope worn(this);
+    ownMovedLook(this, s, projectHost.incognito, persist);
     // A new line colour never recolours points that were following it (ToolbarBuilderStyle.cpp).
     if (s.defaultColor != settings.defaultColor && s.defaultPointColor.isEmpty() && settings.defaultPointColor.isEmpty()) {
       Settings pinned = s;
@@ -221,7 +224,7 @@ namespace stencil::gui {
   }
 
   void MainWindow::persistSettings() {
-    if (!projectHost.incognito) SharedState::instance().saveSettings(settings, this);
+    SharedState::instance().saveSettings(settings, this, /*toDisk=*/!projectHost.incognito);
   }
 
 }  // namespace stencil::gui

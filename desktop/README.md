@@ -68,6 +68,9 @@ size) work as in the browser app, with the same keyboard shortcuts.
 
 - **Light / dark theme** — `Ctrl+D` or Settings; a per-project accent colour can be set from
   the swatch next to the project name.
+- **One look per window** — a theme, accent, motion, top menu or drawing default changed in one window stays
+  in it and its dialogs, and the next window opens in the last look chosen. **Visuals ▸ Sync visuals across
+  windows** (default off) gives every window one look. Units, notifications and the menu bar are always shared.
 - **Dialogs** — **Visuals & Settings** (`Alt+V`: theme, motion, notifications, drawing
   defaults and highlight colours, the same rows as the browser app, plus the menu bar), **Projects** (save / open / delete, one-week
   expiry; a dragged row offers its menu from a ⋯ by the title, and the open project dropped on
@@ -94,7 +97,7 @@ size) work as in the browser app, with the same keyboard shortcuts.
 
 **Data ▸ Console…** (`Alt+Shift+T`, the first button of the Data section) opens a console
 window beside the editor: it blocks nothing, resizes from its corner, follows the theme and
-takes the CLI's slash commands over the open project — `/crop x1=10% x2=90%`, `/rotate 1`,
+takes the CLI's slash commands over the open project — `/crop x1=10% x2=90%`, `/rotate 1`, `/rotate-line 1 30`,
 `/filter bw`, `/theme dark|light|auto`, `/color red`, `/connect <url>`, `/open <project|path|url|link>`,
 `/upload <path|url>` (bare, it opens the Open Image window), `/save [path]`, `/browser` to hand the
 project to the browser app, and more; `/help` lists them and the leading `/` is optional. Tab

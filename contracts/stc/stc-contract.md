@@ -77,6 +77,7 @@ a **file**. Resolving them — fetching, listing, globbing — is the adapter's 
 | `@fit <mode> [anchor]` / `@page-fit <mode> [anchor]` | how the pixels map onto the page (below) |
 | `@page-anchor <anchor>` | where a place fit sits the picture, the fit kept (below) |
 | `@tilt <degrees> [at (x,y)]` | tilt the picture by any angle (below) |
+| `@rotate-line <n> <degrees> [at (x,y)]` | rotate one drawn line by any angle (below) |
 | `@frame <n>` | pick a video frame, and start a fresh set of edits |
 | `@save [target]` | write the result (below) |
 | `@undo [selectors…]` / `@redo [n]` | see §7 |
@@ -90,6 +91,14 @@ such as `3/4` is a number). The picture turns about the centre, or about the poi
 written like a `@line` point and resolved against the picture at that moment; it keeps its size,
 what the turn uncovers is transparent, and drawn lines turn along, the angle stopping where one
 would leave the picture. Quarter turns stay with the editors' rotate. An edit.
+
+**`@rotate-line`.** `n` is a whole number, at most 1000000 either way: `1` is the first line drawn,
+`-1` the last. The degrees and the point after `at` read as `@tilt`'s do, but the line alone turns,
+about its own bounding-box centre without an `at`; the angle stops where one of its points would
+leave the picture. It counts every line the picture shows at that moment: in an open editor or
+console those drawn before the script too, in a one-shot run or a `--script-plan` (and so the bot's
+`/script`) only those the block itself placed. A line that is not there stops the run, or refuses
+the plan. An edit, even where the edge allows no turn.
 
 **`@fit`.** `@page-fit` is the same directive under its long name. A mode from `PAGE_FIT` in
 `common/config/constants.json`, written in kebab case — `crop` (the default: each
@@ -182,7 +191,7 @@ exist. A template no `@use stencil` reaches is a warning. Nesting is allowed and
 
 ## §7 Undo and redo
 
-Edits (`@crop`, `@filter`, `@line`, `@rect`, `@layout`) are numbered `1..n` **as written**,
+Edits (`@crop`, `@tilt`, `@rotate-line`, `@filter`, `@line`, `@rect`, `@layout`) are numbered `1..n` **as written**,
 templates included, and are never renumbered. `@frame` starts a fresh set.
 
 | Form | Undoes |
@@ -338,6 +347,7 @@ host holds at that moment) and `nums` (plain numbers). `RECT` is a `LINE` with `
 | `REDO` (9) | reserved: §7 resolves every `@redo`, so the lowerer never emits one | | |
 | `FIT` (10) | mode, anchor (either `""` keeps the current one; `@page-anchor` leaves the mode `""`) | — | — |
 | `TILT` (11) | — | x, y (none: the centre) | degrees |
+| `ROTATE_LINE` (12) | — | x, y (none: the line's own centre) | n, degrees |
 
 `scriptOpResolve` writes, per kind:
 
@@ -347,6 +357,7 @@ host holds at that moment) and `nums` (plain numbers). `RECT` is a `LINE` with `
 | `LINE` / `RECT` | `[x0, y0, …, thickness, pointSize]`; a two-point rect expands to four corners |
 | `FRAME` / `UNDO` | `[n]` |
 | `TILT` | `[degrees, x, y]`, the pivot the centre when the op carries none |
+| `ROTATE_LINE` | `[n, degrees]`, or `[n, degrees, x, y]` when the op carries a pivot |
 | anything else | none (0) |
 
 An adapter executes this stream and never the grammar, which is what makes a script and a

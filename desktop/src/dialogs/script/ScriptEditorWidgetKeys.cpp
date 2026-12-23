@@ -1,4 +1,5 @@
 #include "ScriptEditorWidget.hpp"
+#include "../../support/look/lookDress.hpp"
 
 #include <QApplication>
 #include <QEvent>
@@ -42,9 +43,9 @@ namespace stencil::gui {
   }
 
   // Half the theme's placeholder ink (browser .script-input::placeholder opacity 0.5), so the
-  // example never reads as a script already typed. Read off the app palette, so a theme flip follows.
+  // example never reads as a script already typed. Read off the look's palette, so a theme flip follows.
   void ScriptEditorWidget::fadePlaceholder() {
-    QColor ink = QApplication::palette(edit).color(QPalette::PlaceholderText);
+    QColor ink = support::lookPalette().color(QPalette::PlaceholderText);
     ink.setAlphaF(ink.alphaF() * 0.5);
     QPalette pal = edit->palette();
     if (pal.color(QPalette::PlaceholderText) == ink) return;   // the change this set, echoed back

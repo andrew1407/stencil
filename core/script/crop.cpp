@@ -5,8 +5,10 @@
 #include "text.hpp"
 
 #include <array>
+#include <cmath>
 #include <initializer_list>
 #include <string_view>
+#include <utility>
 
 namespace stencil::core::script {
 
@@ -40,6 +42,56 @@ namespace stencil::core::script {
         }
         if (!positive) return false;
       }
+      return true;
+    }
+
+    // What the two turns say when their arguments do not read.
+    struct TurnWords {
+      const char* usage;
+      const char* range;
+      const char* shape;
+    };
+
+    constexpr TurnWords TILT_WORDS = {
+        "@tilt needs degrees, e.g. '@tilt 7.5' or '@tilt -30 at (120, 80)'",
+        "a tilt is at most 360 degrees either way",
+        "@tilt takes degrees and an optional 'at (x, y)'"};
+    constexpr TurnWords ROTATE_LINE_WORDS = {
+        "@rotate-line needs a line and degrees, e.g. '@rotate-line 1 30' or '@rotate-line -1 90 at (120, 80)'",
+        "a line turns at most 360 degrees either way",
+        "@rotate-line takes a line, degrees and an optional 'at (x, y)'"};
+    constexpr double MAX_LINE_NUMBER = 1000000.0;  // so every host may hold it in an int
+
+    // The `<degrees> [at (x,y)]` tail @tilt and @rotate-line share -> toks{x, y}, nums + degrees.
+    bool readTurn(const Stmt& st, ArgCursor& c, const EvalState& state, const TurnWords& say, Op& op,
+                  std::vector<Diagnostic>& diags) {
+      if (c.atEnd() || c.peek().kind != TokenKind::NUMBER) {
+        diags.push_back(makeDiag(Severity::ERROR, "E_ARG_COUNT", argErrorToken(st), say.usage));
+        return false;
+      }
+      const double degrees = numberValue(c.peek().text);
+      if (!(degrees >= -360.0 && degrees <= 360.0)) {
+        diags.push_back(makeDiag(Severity::ERROR, "E_BAD_TOKEN", c.peek(), say.range));
+        return false;
+      }
+      ++c.i;
+      std::vector<std::string> pivot;
+      if (!c.atEnd()) {
+        const Token at = c.peek();
+        if (at.kind != TokenKind::IDENT || toLowerAscii(at.text) != "at") {
+          diags.push_back(makeDiag(Severity::ERROR, "E_BAD_TOKEN", at, say.shape));
+          return false;
+        }
+        ++c.i;
+        if (!readPointList(c, state.unit, pivot, diags)) return false;
+        if (pivot.size() != 2) {
+          diags.push_back(makeDiag(Severity::ERROR, "E_BAD_TOKEN", at,
+                                   "'at' takes exactly one point (x, y)"));
+          return false;
+        }
+      }
+      op.toks = std::move(pivot);
+      op.nums.push_back(degrees);
       return true;
     }
 
@@ -153,37 +205,24 @@ namespace stencil::core::script {
   }
 
   bool argsTilt(const Stmt& st, const EvalState& state, Op& op, std::vector<Diagnostic>& diags) {
+    ArgCursor c{&st.args, 0};
+    return readTurn(st, c, state, TILT_WORDS, op, diags);
+  }
+
+  bool argsRotateLine(const Stmt& st, const EvalState& state, Op& op, std::vector<Diagnostic>& diags) {
     if (st.args.empty() || st.args[0].kind != TokenKind::NUMBER) {
-      diags.push_back(makeDiag(Severity::ERROR, "E_ARG_COUNT", argErrorToken(st),
-                               "@tilt needs degrees, e.g. '@tilt 7.5' or '@tilt -30 at (120, 80)'"));
+      diags.push_back(makeDiag(Severity::ERROR, "E_ARG_COUNT", argErrorToken(st), ROTATE_LINE_WORDS.usage));
       return false;
     }
-    const double degrees = numberValue(st.args[0].text);
-    if (!(degrees >= -360.0 && degrees <= 360.0)) {
+    const double n = numberValue(st.args[0].text);
+    if (!(std::fabs(n) >= 1.0 && std::fabs(n) <= MAX_LINE_NUMBER) || n != std::floor(n)) {
       diags.push_back(makeDiag(Severity::ERROR, "E_BAD_TOKEN", st.args[0],
-                               "a tilt is at most 360 degrees either way"));
+                               "a line is a whole number: 1 is the first, -1 the last"));
       return false;
     }
+    op.nums.assign(1, n);
     ArgCursor c{&st.args, 1};
-    std::vector<std::string> pivot;
-    if (!c.atEnd()) {
-      if (c.peek().kind != TokenKind::IDENT || toLowerAscii(c.peek().text) != "at") {
-        diags.push_back(makeDiag(Severity::ERROR, "E_BAD_TOKEN", c.peek(),
-                                 "@tilt takes degrees and an optional 'at (x, y)'"));
-        return false;
-      }
-      const Token at = c.peek();
-      ++c.i;
-      if (!readPointList(c, state.unit, pivot, diags)) return false;
-      if (pivot.size() != 2) {
-        diags.push_back(makeDiag(Severity::ERROR, "E_BAD_TOKEN", at,
-                                 "'at' takes exactly one point (x, y)"));
-        return false;
-      }
-    }
-    op.toks = std::move(pivot);
-    op.nums.assign(1, degrees);
-    return true;
+    return readTurn(st, c, state, ROTATE_LINE_WORDS, op, diags);
   }
 
 }  // namespace stencil::core::script

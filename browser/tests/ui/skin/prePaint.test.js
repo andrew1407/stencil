@@ -24,7 +24,7 @@ test('the pre-paint still skins are the ones whose session declares `still`', ()
 });
 
 test('the pre-paint script reads the skin under the key the session stores it by', () => {
-  const read = readFileSync(new URL('prePaintTheme.js', js), 'utf8').match(/const skin = localStorage\.getItem\('([^']+)'\)/);
+  const read = readFileSync(new URL('prePaintTheme.js', js), 'utf8').match(/const skin = savedLook\('([^']+)'\)/);
   assert.equal(read?.[1], SKIN_STORAGE_KEY);
 });
 

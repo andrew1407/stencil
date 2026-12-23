@@ -3,6 +3,7 @@
 const std = @import("std");
 
 const scriptCore = @import("../core.zig");
+const decode = @import("../decode.zig");
 const sequence = @import("sequence.zig");
 
 fn writeDiagnostic(js: *std.json.Stringify, d: scriptCore.Diagnostic) !void {
@@ -45,5 +46,5 @@ pub fn write(js: *std.json.Stringify, script: scriptCore.Script, refused: ?scrip
 /// A refusal as the diagnostic the envelope reports, spanning the op's directive word.
 pub fn ofRefusal(script: scriptCore.Script, r: sequence.Refusal) scriptCore.Diagnostic {
     const op = script.op(r.op).?;
-    return .{ .severity = .err, .code = r.code, .line = op.line, .col = op.col, .len = @intCast(1 + @tagName(op.kind).len), .message = r.message };
+    return .{ .severity = .err, .code = r.code, .line = op.line, .col = op.col, .len = @intCast(1 + decode.wordOf(op.kind).len), .message = r.message };
 }

@@ -171,6 +171,7 @@ results back as one album; the last photo's result becomes the working image.
 | `/crop <spec> [landscape]` | Crop, e.g. `x1=10% x2=90% y1=10% y2=90%` |
 | `/rotate <n>` | Rotate `n` quarter-turns clockwise (bare lists the variants: `1`, `2`, `-1`) |
 | `/tilt <degrees> [x y]` | Tilt by any angle (clockwise > 0, up to ±360) about the centre or pixel `x y`; the size is kept, the corners go transparent and drawn lines turn along, stopping at the edge |
+| `/rotateline <n> <degrees> [x y]` | Rotate one drawn line (`1` = the first, `-1` = the last) by any angle about its own centre or pixel `x y`, stopping at the edge; the picture and the other lines stay |
 | `/flip` | Mirror the image left-right; a turn already made flips with it |
 | `/filter <bw\|sepia\|invert\|contour\|none\|color>` | Black & white, sepia, invert, edge-detect contour, clear, or a duotone tint |
 | `/reset` · `/drop` | Clear pending edits (keep image) · forget the image entirely — `/drop` is a full start-over, so it also clears the assistant's conversation |

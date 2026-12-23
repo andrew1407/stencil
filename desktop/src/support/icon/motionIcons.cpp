@@ -1,4 +1,5 @@
 #include "motionIcons.hpp"
+#include "../look/lookDress.hpp"
 #include "motionIconPainters.hpp"
 #include "motionPrefs.hpp"
 #include "skin/SkinLookStrategy.hpp"
@@ -75,7 +76,7 @@ namespace stencil::support {
     if (hot.isValid() && qobject_cast<const QComboBox*>(w) && w->isEnabled() && w->underMouse()) return hot;
     if (const QColor key = skinLook().keyGlyph(w); key.isValid() && w->isEnabled()) return key;
     if (skin.isValid() && w && w->isEnabled()) return skin;
-    return w ? w->palette().color(QPalette::Text) : QApplication::palette().color(QPalette::Text);
+    return w ? w->palette().color(QPalette::Text) : support::lookPalette().color(QPalette::Text);
   }
 
   const GlyphSet& motionGlyphs() {

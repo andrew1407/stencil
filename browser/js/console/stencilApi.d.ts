@@ -109,7 +109,10 @@ export interface Stencil extends StencilSettings, StencilServers {
   // Editor actions
   rotateLeft(): Stencil;
   rotateRight(): Stencil;
+  /** Tilts the picture about picture px `at`, its centre when absent, lines along; stops at the edge. One undo step. */
   tilt(degrees: number, at?: { x: number; y: number } | null): Stencil;
+  /** Turns line `n` alone (1 the first, -1 the last) about picture px `at`, its centre when absent; stops at the edge. One undo step. */
+  rotateLine(n: number, degrees: number, at?: { x: number; y: number } | null): Stencil;
   /** Mirrors the whole picture left↔right (one undo step); flipH/flipV act on the selected line. */
   flipImage(): Stencil;
   flipH(): Stencil;

@@ -101,6 +101,7 @@ namespace stencil::gui {
     s.multiWindow = o.value("multiWindow").toBool(s.multiWindow);
     s.hoverPreview = o.value("hoverPreview").toBool(s.hoverPreview);
     s.fsEdgeReveal = o.value("fsEdgeReveal").toBool(s.fsEdgeReveal);
+    s.syncVisuals = o.value("syncVisuals").toBool(s.syncVisuals);
     s.toolbarLayout = o.value("toolbarLayout").toString(s.toolbarLayout);
     s.motionMode = o.value("motionMode").toString(s.motionMode);
     s.motionSpeed = o.value("motionSpeed").toDouble(s.motionSpeed);
@@ -171,6 +172,7 @@ namespace stencil::gui {
     o["multiWindow"] = s.multiWindow;
     o["hoverPreview"] = s.hoverPreview;
     o["fsEdgeReveal"] = s.fsEdgeReveal;
+    o["syncVisuals"] = s.syncVisuals;
     o["toolbarLayout"] = s.toolbarLayout;
     o["motionMode"] = s.motionMode;
     o["motionSpeed"] = s.motionSpeed;

@@ -52,6 +52,30 @@ namespace stencil::gui {
       done(lineOf(QStringLiteral("tilted %1° (stopped at the edge)").arg(std::round(applied * 100.0) / 100.0)));
     }
 
+    // `/rotate-line <n> <degrees> [x y]`: line 1 is the first, -1 the last; the reply is /tilt's.
+    void rotateLineCommand(ConsoleContext& ctx, const QString& arg, support::ConsoleDone done) {
+      if (!needImage(ctx, done)) return;
+      static const QRegularExpression SPACE(QStringLiteral("\\s+"));
+      const QStringList words = arg.trimmed().split(SPACE, Qt::SkipEmptyParts);
+      bool isLine = false, isValid = words.size() == 2 || words.size() == 4;
+      const int n = words.value(0).toInt(&isLine);
+      QList<double> nums;
+      for (const QString& word : words.mid(1)) {
+        bool ok = false;
+        nums << word.toDouble(&ok);
+        isValid = isValid && ok && std::isfinite(nums.last());
+      }
+      if (!isValid || !isLine || n == 0 || std::abs(nums[0]) > 360)
+        return done(ConsoleOutput::error(QStringLiteral("rotate-line takes a line and degrees — e.g. '/rotate-line 1 30', '/rotate-line -1 90 120 80'")));
+      const double deg = nums[0];
+      const std::optional<double> applied =
+          ctx.host.rotateLine(n, deg, nums.size() == 3 ? std::optional<QPointF>(QPointF(nums[1], nums[2])) : std::nullopt);
+      if (!applied)
+        return done(ConsoleOutput::error(QStringLiteral("there is no line %1 — the picture has %2").arg(n).arg(ctx.host.lineCount())));
+      if (std::abs(*applied - deg) < 1e-6) return done(lineOf(QStringLiteral("rotated line %1 by %2°").arg(n).arg(deg)));
+      done(lineOf(QStringLiteral("rotated line %1 by %2° (stopped at the edge)").arg(n).arg(std::round(*applied * 100.0) / 100.0)));
+    }
+
     // What brings a picture in, and the transforms.
     void registerPictureCommands(QHash<QString, ConsoleHandler>& t) {
       t.insert(QStringLiteral("upload"), [](ConsoleContext& ctx, const QString& arg, support::ConsoleDone done) {
@@ -90,6 +114,7 @@ namespace stencil::gui {
         done(lineOf(QStringLiteral("rotated %1°").arg(n * 90)));
       });
       t.insert(QStringLiteral("tilt"), tiltCommand);
+      t.insert(QStringLiteral("rotate-line"), rotateLineCommand);
       t.insert(QStringLiteral("flip"), [](ConsoleContext& ctx, const QString&, support::ConsoleDone done) {
         if (!needImage(ctx, done)) return;
         ctx.host.flip();

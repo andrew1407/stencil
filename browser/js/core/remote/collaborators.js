@@ -13,7 +13,7 @@ import { ImageModel } from '../image/model.js';
 import { RemoteSyncController } from './syncController.js';
 import { ProjectTransferController } from '../project/transferController.js';
 import { StencilSync } from './stencilSync.js';
-import { publish, EVENTS } from '../../eventBus/appBus.js';
+import { lookSynced } from '../settings/tabLook.js';
 import { Emitter } from '../emitter.js';
 import { loadImageFromFile } from '../image/loadFlow.js';
 import { newEditor } from '../launch/openFlow.js';
@@ -51,12 +51,8 @@ export const wireCollaborators = (app, { CoordTable, AccentController, InputCont
   app.storage = new Storage(app);
   app.tabs = new TabsCoordinator();
   app.tabs.onProjectsChanged(detail => onProjectsChanged(detail || {}));
-// A peer's accent change repaints live (no re-broadcast); a local custom accent wins.
-  app.tabs.onAccent(key => {
-    if (app.customAccent) return;
-    const next = app.accents.applyAccent(key);
-    publish(EVENTS.accentChanged, next);
-  });
+// Another tab's accent repaints live (no re-broadcast), while the tabs are synced.
+  app.tabs.onAccent(key => { if (lookSynced()) app.accents.followAccent(key); });
   app.coordTable = new CoordTable(app);
   app.export = new ExportService(app);
   app.settings = new SettingsController(app);

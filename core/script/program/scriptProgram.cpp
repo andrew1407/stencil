@@ -140,6 +140,16 @@ namespace stencil::core::script {
           return -1;
         return 3;
       }
+      case OpKind::ROTATE_LINE: {  // [n, degrees], then the pivot when the op names one
+        if (cap < 4) return -2;
+        if (op.nums.size() < 2) return -1;
+        out[0] = op.nums[0];
+        out[1] = op.nums[1];
+        if (op.toks.size() < 2) return 2;
+        if (!axis(op.toks[0], imageW, pxPerCmX, out[2]) || !axis(op.toks[1], imageH, pxPerCmY, out[3]))
+          return -1;
+        return 4;
+      }
       case OpKind::LINE:
       case OpKind::RECT:
         return resolveShape(op, imageW, imageH, pxPerCmX, pxPerCmY, out, cap);

@@ -2,6 +2,8 @@
 // The session skin every restyle asks (browser <html data-skin>): which one is on, the theme it
 // forces, and the colours its sheet pushes for the hand-painted chrome. The look itself is the
 // strategy skin/SkinLookStrategy.hpp installs. Header-only like motionPrefs.hpp; nothing here reaches disk.
+#include "look/Look.hpp"
+
 #include <QBrush>
 #include <QColor>
 #include <QString>
@@ -43,13 +45,23 @@ namespace stencil::support {
   };
 
   namespace detail {
-    inline Skin& skinState() { static Skin s = Skin::DEFAULT; return s; }
-    inline std::optional<bool>& forcedDarkState() { static std::optional<bool> f; return f; }
-    inline bool& skinDarkState() { static bool d = false; return d; }
-    inline SkinBevel& skinBevelState() { static SkinBevel b; return b; }
-    inline QColor& skinAccentState() { static QColor c; return c; }
-    inline SkinDropGlow& dropGlowState() { static SkinDropGlow g; return g; }
-    inline SkinGlass& glassState() { static SkinGlass g; return g; }
+    // One set a look (look/Look.hpp).
+    struct SkinState {
+      Skin skin = Skin::DEFAULT;
+      std::optional<bool> forcedDark;
+      bool isDark = false;
+      SkinBevel bevel;
+      QColor accent;
+      SkinDropGlow dropGlow;
+      SkinGlass glass;
+    };
+    inline Skin& skinState() { return lookSlot<SkinState>().skin; }
+    inline std::optional<bool>& forcedDarkState() { return lookSlot<SkinState>().forcedDark; }
+    inline bool& skinDarkState() { return lookSlot<SkinState>().isDark; }
+    inline SkinBevel& skinBevelState() { return lookSlot<SkinState>().bevel; }
+    inline QColor& skinAccentState() { return lookSlot<SkinState>().accent; }
+    inline SkinDropGlow& dropGlowState() { return lookSlot<SkinState>().dropGlow; }
+    inline SkinGlass& glassState() { return lookSlot<SkinState>().glass; }
   }  // namespace detail
 
   inline Skin skin() { return detail::skinState(); }

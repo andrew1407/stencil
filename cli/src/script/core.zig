@@ -32,6 +32,7 @@ pub const OpKind = enum(c_int) {
     redo = 9,
     fit = 10,
     tilt = 11,
+    rotateLine = 12,
 };
 
 pub const SourceKind = enum(c_int) { project = 0, file = 1, url = 2, dir = 3, glob = 4 };

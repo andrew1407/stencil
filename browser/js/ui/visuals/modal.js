@@ -10,6 +10,8 @@ import { subscribe, EVENTS } from '../../eventBus/appBus.js';
 import { wireSpeedRow, wireVoiceSilenceRow, wireToolbarLookRow } from './rows.js';
 import { wireNotifyRow } from './notifyRow.js';
 import { wirePairRow } from './pairRow.js';
+import { wireLookSyncRow } from './lookSyncRow.js';
+import { shareDrawing, onLookSync } from '../../core/settings/tabLook.js';
 import { wireFsRevealRow } from './fsRevealRow.js';
 import { clampThickness, clampPointSize } from '../../core/settings/limits.js';
 import { resetAsk, motionDefaults, atDefaults, wireResetState } from './resetAll.js';
@@ -52,7 +54,7 @@ export class StencilVisualsModal extends StencilElement {
     attachSearchFilter(search, applyFilter);
 
     const VIS_DEFAULTS = { ...constants.DEFAULT_VISUALS, holdDrawDelay: constants.HOLD_DRAW.delayMs };
-    const ownRows = [wireVoiceSilenceRow(), wireNotifyRow(app), wireFsRevealRow(overlay), wirePairRow(overlay), wireToolbarLookRow(overlay)];   // each fills and resets itself
+    const ownRows = [wireVoiceSilenceRow(), wireNotifyRow(app), wireFsRevealRow(overlay), wirePairRow(overlay), wireToolbarLookRow(overlay), wireLookSyncRow(overlay, app)];   // each fills and resets itself
     const syncReset = wireResetState(overlay, resetBtn, () => atDefaults(app, VIS_DEFAULTS, ownRows));
 
     // Main theme — a custom colour-swatch dropdown (./picker.js).
@@ -160,24 +162,24 @@ export class StencilVisualsModal extends StencilElement {
       app.color = e.target.value;
       setVal('line-color', e.target.value);
     });
-    els.lineColor.addEventListener('change', () => app.storage.saveSoon());
+    els.lineColor.addEventListener('change', () => { app.storage.saveSoon(); shareDrawing(app, 'color'); });
     els.thickness.addEventListener('change', e => {
       app.thickness = clampThickness(parseInt(e.target.value, 10) || app.thickness);
       e.target.value = app.thickness;
       setVal('line-thickness', app.thickness);
-      app.storage.saveSoon();
+      app.storage.saveSoon(); shareDrawing(app, 'thickness');
     });
     els.point.addEventListener('change', e => {
       app.pointSize = clampPointSize(parseInt(e.target.value, 10) || app.pointSize);
       e.target.value = app.pointSize;
       setVal('point-size', app.pointSize);
-      app.renderer.redraw(); app.storage.saveSoon();
+      app.renderer.redraw(); app.storage.saveSoon(); shareDrawing(app, 'pointSize');
     });
     els.style.addEventListener('change', e => {
       app.style = e.target.value;
       setVal('line-style', e.target.value);
       setRadioGroup('ctxLineStyle', e.target.value);
-      app.storage.saveSoon();
+      app.storage.saveSoon(); shareDrawing(app, 'style');
     });
     els.holdDelay.addEventListener('change', e => {
       app.input.setHoldDrawDelay(e.target.value);
@@ -200,13 +202,14 @@ export class StencilVisualsModal extends StencilElement {
       setVal('line-color', app.color); setVal('line-thickness', app.thickness);
       setVal('point-size', app.pointSize); setVal('line-style', app.style);
       populate();
-      app.renderer.redraw(); app.storage.saveSoon(); syncReset();
+      app.renderer.redraw(); app.storage.saveSoon(); shareDrawing(app, ...Object.keys(VIS_DEFAULTS)); syncReset();
     };
     resetBtn.addEventListener('click', async () => {
       const [ask, resetOnce] = resetAsk(resetAll);
       if (await app.confirm(...ask)) { resetOnce(); notify('Visual defaults reset', 'ok'); }
     });
 
+    onLookSync(() => { populate(); syncReset(); });   // the switch, or another tab's look, moved the rows
     wireModalShell(overlay, openBtn, closeBtn, {
       onOpen: () => { populate(); search.value = ''; applyFilter(); syncReset(); },
       focusOnOpen: search,

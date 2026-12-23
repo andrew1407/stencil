@@ -27,6 +27,9 @@ export const visualsModalInner = () => `
                         <option value="dark">Dark</option>
                     </select></span>
                 </div>
+                <div class="vs-row"><label for="vs-sync-look" data-title="On: every open tab wears one look — theme, colors, motion, speeds, drawing defaults and the top menu — and follows a change made in any. Off: a change stays in this tab">Sync visuals across tabs</label>
+                    <span class="vs-ctrl vs-ctrl-check"><input type="checkbox" id="vs-sync-look"></span>
+                </div>
                 <div class="vs-section">Motion</div>
                 <div class="vs-row"><label for="vs-multi-window" data-title="Keep several windows open side by side: nothing is dimmed or blurred, a click outside closes none, and the app stays usable behind them">Multiple windows</label>
                     <span class="vs-ctrl vs-ctrl-check"><input type="checkbox" id="vs-multi-window"></span>

@@ -8,7 +8,7 @@
 namespace stencil::core::script {
 
   /* Resolved once by the parser, so nothing downstream re-compares words. Internal to the
-   * C++: it never crosses the ABI. CROP..TILT is the contiguous edit set. */
+   * C++: it never crosses the ABI. CROP..ROTATE_LINE is the contiguous edit set. */
   enum class Directive {
     NONE = 0,
     SOURCE,
@@ -27,6 +27,7 @@ namespace stencil::core::script {
     RECT,
     LAYOUT,
     TILT,
+    ROTATE_LINE,
   };
 
   struct DirectiveWord {
@@ -35,7 +36,7 @@ namespace stencil::core::script {
   };
 
   // In the order the JS twin's DIRECTIVES lists them — stc.tmLanguage.json asserts against it.
-  inline constexpr std::array<DirectiveWord, 16> DIRECTIVE_WORDS = {{
+  inline constexpr std::array<DirectiveWord, 17> DIRECTIVE_WORDS = {{
       {"source", Directive::SOURCE},
       {"stencil", Directive::STENCIL},
       {"use", Directive::USE},
@@ -52,6 +53,7 @@ namespace stencil::core::script {
       {"page-fit", Directive::PAGE_FIT},
       {"page-anchor", Directive::PAGE_ANCHOR},
       {"tilt", Directive::TILT},
+      {"rotate-line", Directive::ROTATE_LINE},
   }};
 
   // @fit, @page-fit and @page-anchor: each lowers to the one FIT op.
@@ -60,7 +62,7 @@ namespace stencil::core::script {
   }
 
   inline bool isEditDirective(Directive d) {
-    return d >= Directive::CROP && d <= Directive::TILT;
+    return d >= Directive::CROP && d <= Directive::ROTATE_LINE;
   }
 
   struct Stmt {

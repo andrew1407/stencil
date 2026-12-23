@@ -7,7 +7,7 @@ using Stencil.TelegramBot.Bot.Telegram.Messaging;
 
 namespace Stencil.TelegramBot.Bot.Telegram.Commands.Edits;
 
-// The commands that turn the picture: /rotate (quarter turns), /tilt (any angle) and /flip.
+// The commands that turn the picture: /rotate (quarter turns), /tilt (any angle) and /flip; and /rotateline, one line.
 public sealed class TurnCommands
 {
     private readonly ITelegramBotClient _bot;
@@ -48,6 +48,27 @@ public sealed class TurnCommands
         else if (Math.Abs(outcome.Applied - tilt.Degrees) > 1e-6)
         {
             await _bot.SendMessage(chatId, Replies.TiltStopped(outcome.Applied), cancellationToken: ct);
+        }
+        await _results.RenderAndSendAsync(userId, chatId, ct);
+    }
+
+    // /rotateline <n> <degrees> [x y]: line 1 is the first drawn, -1 the last; its own centre without x y.
+    public async Task RotateLineAsync(long userId, long chatId, BotCommand cmd, CancellationToken ct)
+    {
+        if (cmd.Args.Count is not (2 or 4) || !int.TryParse(cmd.Args[0], NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int n)
+            || n == 0 || parse([.. cmd.Args.Skip(1)]) is not TiltSpec turn)
+        {
+            await _bot.SendMessage(chatId, Replies.RotateLineUsage(), cancellationToken: ct);
+            return;
+        }
+        if (await _editing.RotateLineAsync(userId, n, turn.Degrees, turn.X, turn.Y, ct) is not double applied)
+        {
+            await _bot.SendMessage(chatId, Replies.RotateLineMissing(n), cancellationToken: ct);
+            return;
+        }
+        if (Math.Abs(applied - turn.Degrees) > 1e-6)
+        {
+            await _bot.SendMessage(chatId, Replies.RotateLineStopped(n, applied), cancellationToken: ct);
         }
         await _results.RenderAndSendAsync(userId, chatId, ct);
     }

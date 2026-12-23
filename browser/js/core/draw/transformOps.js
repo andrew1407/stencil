@@ -3,6 +3,8 @@ import { bboxCenterOf, rotatePointsAbout, flipPointsAbout, clampRotationAngle } 
 import { selectedIndices } from '../line/selection.js';
 import { viewerRefuses } from '../app/viewerLock.js';
 import { commitLater } from '../app/pendingCommit.js';
+import { rotateLineEdit } from '../parse/turnGeometry.js';
+import { CHANGE, changed } from '../app/changes.js';
 
 // Rotate / flip / quarter-turn / nudge over the selection: which pivot, which lines, and
 // the one debounced history save a burst collapses into (the point maths is transforms.js).
@@ -78,6 +80,16 @@ export const rotateSelectionAbout = (app, cx, cy, angle) => {
   for (const l of lines) rotatePointsAbout(l.points, cx, cy, allowed);
   refreshShown(app, sel.length >= 2 ? -1 : sel[0]);
   scheduleTransformSave(app);
+};
+
+// Line `idx` turned by degrees about `at` (image px; its centre when null), stopped at the image edge.
+// Always one undo step, so a script's @undo counts a turn the edge stopped whole. The degrees applied.
+export const rotateLineAt = (app, idx, degrees, at) => {
+  const applied = rotateLineEdit(app.lines[idx].points, degrees, at, app.canvas?.width || 0, app.canvas?.height || 0);
+  app.saveHistory();
+  refreshShown(app, idx);
+  changed(app, CHANGE.lines);
+  return applied;
 };
 
 // `horizontal` mirrors left↔right, else top↔bottom.

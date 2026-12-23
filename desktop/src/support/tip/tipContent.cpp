@@ -143,4 +143,13 @@ namespace stencil::gui {
     }
     return tip;
   }
+
+  // Browser utils.js composeControlTitle.
+  QString composeControlTitle(const QString& base, const QString& combo, bool disabled,
+                              const QString& reason) {
+    QString out = base;
+    if (!combo.isEmpty()) out += (out.isEmpty() ? "" : " ") + QString("(%1)").arg(combo);
+    if (disabled && !reason.isEmpty()) out += (out.isEmpty() ? "" : "\n") + QString("\u2014 ") + reason;
+    return out;
+  }
 }  // namespace stencil::gui

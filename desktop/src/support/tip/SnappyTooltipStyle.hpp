@@ -2,6 +2,7 @@
 // The app style, wrapped so tooltips wake at the browser's pace (controlTooltip.js SHOW_DELAY_MS)
 // whichever base style is installed — Fusion at boot, Windows under the webcore skin — and so a
 // QMainWindow places its docks in one pass: the app slides them itself (app/chrome/windowMotion.hpp).
+#include "../look/lookDress.hpp"
 #include "../skin/SkinLookStrategy.hpp"
 
 #include <QApplication>
@@ -41,15 +42,18 @@ namespace stencil::support {
     }
   };
 
-  // The factory key the app wears; a stylesheet hides the style behind its own private class.
-  inline QString& installedStyleKey() { static QString key; return key; }
+  // The factory key the look wears; a stylesheet hides the style behind its own private class.
+  inline QString& installedStyleKey() { return lookSlot<BaseStyle>().name; }
 
-  // False when the factory has no style of that key; the app keeps what it wears.
+  // False when the factory has no style of that key; the look keeps what it wears.
   inline bool installAppStyle(const char* key) {
-    QStyle* base = QStyleFactory::create(QLatin1String(key));
-    if (!base) return false;
-    QApplication::setStyle(new SnappyTooltipStyle(base));
+    if (!QStyleFactory::keys().contains(QLatin1String(key), Qt::CaseInsensitive)) return false;
+    detail::dressState().makeStyle = [](const QString& name) -> QStyle* {
+      QStyle* base = QStyleFactory::create(name);
+      return base ? new SnappyTooltipStyle(base) : nullptr;
+    };
     installedStyleKey() = QLatin1String(key);
+    dressStyles();
     return true;
   }
 

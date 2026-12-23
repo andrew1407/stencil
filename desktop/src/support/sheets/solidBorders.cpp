@@ -1,4 +1,5 @@
 #include "solidBorders.hpp"
+#include "../look/lookDress.hpp"
 
 #include <QGuiApplication>
 #include <QPalette>
@@ -158,15 +159,11 @@ namespace stencil::support {
   }
 
   namespace {
-    QColor& sheetGround() {
-      static QColor ground;
-      return ground;
-    }
+    struct Ground { QColor color; };
+    QColor& sheetGround() { return lookSlot<Ground>().color; }
     // A widget's sheet is re-set on every restyle: each distinct one is flattened once per ground.
-    QHash<QString, QString>& memo() {
-      static QHash<QString, QString> made;
-      return made;
-    }
+    struct Flattened { QHash<QString, QString> made; };
+    QHash<QString, QString>& memo() { return lookSlot<Flattened>().made; }
   }  // namespace
 
   void setSheetGround(const QColor& ground) {
@@ -177,7 +174,7 @@ namespace stencil::support {
 
   QString solidSheet(const QString& sheet) {
     if (sheet.isEmpty() || !sheet.contains(QLatin1String("border"))) return sheet;
-    if (!sheetGround().isValid()) setSheetGround(QGuiApplication::palette().color(QPalette::Window));
+    if (!sheetGround().isValid()) setSheetGround(lookPalette().color(QPalette::Window));
     if (const auto it = memo().constFind(sheet); it != memo().cend()) return *it;
     if (memo().size() > 512) memo().clear();
     return memo().insert(sheet, solidBorders(sheet, sheetGround())).value();

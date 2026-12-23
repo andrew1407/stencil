@@ -77,29 +77,54 @@ namespace stencil::support {
     paintInside(inside, w, [w, e] { return QCoreApplication::sendEvent(w, e); });
   }
 
-  // The filter of type `Frames` now installed, or null.
+  // A look's own filter: the events of a window in another look pass it by.
   template <typename Frames>
-  QPointer<Frames>& skinFrames() {
-    static QPointer<Frames> frames;
-    return frames;
-  }
+  class LookFrames final : public Frames {
+   public:
+    explicit LookFrames(QObject* parent) : Frames(parent), look(currentLook().get()) {}
 
+   protected:
+    bool eventFilter(QObject* o, QEvent* e) override { return look == currentLook().get() && Frames::eventFilter(o, e); }
+
+   private:
+    const Look* look;
+  };
+
+  // The filter of type `Frames` in a look; a copied look installs one of its own.
   template <typename Frames>
-  void applyFramedLook(const SkinLookStrategy* look, bool isOn) {
-    QPointer<Frames>& frames = skinFrames<Frames>();
-    if (isOn) {
-      installSkinLook(look);
-      if (!frames && qApp) {
-        frames = new Frames(qApp);
-        qApp->installEventFilter(frames);
-      }
-      return;
+  struct FramesSlot {
+    QPointer<Frames> frames;
+    bool isOn = false;
+    FramesSlot() = default;
+    FramesSlot(const FramesSlot& o) : isOn(o.isOn) {}
+    FramesSlot& operator=(const FramesSlot& o) { isOn = o.isOn; return *this; }
+    void settle() {
+      retire();
+      if (!isOn || !qApp) return;
+      frames = new LookFrames<Frames>(qApp);
+      qApp->installEventFilter(frames);
     }
-    installSkinLook(nullptr);
-    if (frames) {
+    void retire() {
+      if (!frames) return;
       qApp->removeEventFilter(frames);
       delete frames.data();
     }
+  };
+
+  // The filter of type `Frames` now installed, or null.
+  template <typename Frames>
+  QPointer<Frames>& skinFrames() { return lookSlot<FramesSlot<Frames>>().frames; }
+
+  template <typename Frames>
+  void applyFramedLook(const SkinLookStrategy* look, bool isOn) {
+    FramesSlot<Frames>& slot = lookSlot<FramesSlot<Frames>>();
+    installSkinLook(isOn ? look : nullptr);
+    slot.isOn = isOn;
+    if (isOn) {
+      if (!slot.frames) slot.settle();
+      return;
+    }
+    slot.retire();
     if (qApp)
       for (QWidget* top : QApplication::topLevelWidgets()) top->update();
   }

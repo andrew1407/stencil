@@ -181,8 +181,8 @@ classDiagram
 - **Boot.** `main.cpp` builds `StencilApplication` (holding macOS open events until a window
   registers) and parses `LaunchOptions` before any window, so bad arguments exit cleanly.
   The first `MainWindow(restoreLast)` loads `SharedState` (the registry and `Settings`); a sibling
-  window shares it, re-applies a setting another window saves (keeping its own picture filter and
-  layout) and repaints an open Projects window on another's registry write. The window restores
+  window shares it, re-applies a setting another window saves (keeping its own picture filter,
+  layout and, unless `syncVisuals` is on, look) and repaints an open Projects window on another's registry write. The window restores
   the `Session` unless incognito and queues `autoConnectServers`; session writes stay off until
   the restored picture lands. After `show()`, `applyLaunchOptions` applies the theme, then one
   source by priority: `--project`, a `stencil://` reference, `--src`, a positional file. The app
@@ -202,7 +202,8 @@ classDiagram
   through `turnQuarter` / `turnMirror`, a crop keeps it, and the memento, layout (`imageTurn`, absent
   when untilted, read through `io/fileStoreIo.hpp`), session, project and co-edit layouts hold it.
   The `tilt` op, the `.stc` `@tilt`, `/tilt` and Ctrl+Alt+wheel / Alt+T+←/→ with no line selected
-  (3° a step, a run one step through the edit-commit debounce) all reach it.
+  (3° a step, a run one step through the edit-commit debounce) all reach it. `@rotate-line` and
+  `/rotate-line` turn one line alone about any point (`model::rotateLineOf`), committed as one step.
 - **Running a script.** `ScriptDialog` and `ScriptMenuPanel` host a `ScriptEditorWidget` over the
   one `ScriptBuffer`; each keystroke re-parses through `ScriptDoc`, and diagnostics are reported
   only on Run. `ScriptHost::openScript` drives `runScriptThen` over a `ChatPlanTarget`, so a
@@ -589,6 +590,12 @@ classDiagram
   `support/webcore/look.cpp`, `support/aqua/look.cpp`, `support/retrowave/look.cpp`, `support/vice/look.cpp`, `support/destiny/look.cpp`, `support/creed/look.cpp`, `support/playstencil/look.cpp` and
   `support/feelstencil/look.cpp` install — asked by every
   restyle and animation, written to no file.
+- **Look per window.** `support/look/Look.hpp` holds every value the theme, a skin and the motion settings push,
+  one slot a type (`lookSlot<T>()`), never a `static` of its own. Windows share one `Look` until one moves
+  its own: `LookRooms::own` gives it a copy, `LookApplication::notify` runs each window's events in its look, and
+  `lookDress.hpp` puts the sheet, palette, font and base style on the application while they agree and on each window
+  while they differ. `app/meta/lookFields.hpp` lists the `Settings` that are a look; `Settings::syncVisuals` makes them every
+  window's (`LookRooms::uniteAll`). A walk over `allWidgets()` that dresses for a look asks `isWornHere`.
 - **Golden pin / fixture walker.** `uiPins`, `opPlanOracle`; the `*Fixtures` walkers — pins guard
   pixels, QSS and typed plan results; walkers prove the shared corpora here.
 - **Double-click reset.** `DblResetFilter` (`support/control/dblReset.hpp`), opted into by
@@ -734,7 +741,8 @@ in-flight layout push and then for the co-edit result, each up to `RESULT_CLOSE_
    `@save` it to a linked server; `ScriptBuffer` carries the link's origin to the run rules.
 10. **Persisted state has one owner.** The registry and `Settings` are `SharedState`'s; a window
     writes them through it and never serialises a copy of its own, so a sibling's save cannot
-    revert another window's change.
+    revert another window's change. The look stored is the last one chosen: a window that changed
+    none leaves it as it is.
 11. **The console tables are aliased.** `commands.json`, `skins.json` and `console/fx.json`
     reach the app from `common/config/console/` over the qrc; a command word, a skin or a tempo
     is never a literal here, and the handler table is proved against the rows.

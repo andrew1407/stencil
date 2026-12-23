@@ -3,7 +3,7 @@ export type TokenKind =
   | 'comment' | 'directive' | 'keyword' | 'number' | 'unit'
   | 'color' | 'string' | 'param' | 'punct' | 'ident' | 'error';
 export type OpKind =
-  | 'open' | 'frame' | 'crop' | 'filter' | 'line' | 'rect' | 'layout' | 'save' | 'undo' | 'redo' | 'fit' | 'tilt';
+  | 'open' | 'frame' | 'crop' | 'filter' | 'line' | 'rect' | 'layout' | 'save' | 'undo' | 'redo' | 'fit' | 'tilt' | 'rotateLine';
 export type SourceKind = 'project' | 'file' | 'url' | 'dir' | 'glob';
 export type Severity = 'error' | 'warning';
 

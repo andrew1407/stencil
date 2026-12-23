@@ -125,7 +125,7 @@ cli/zig-out/bin/stencil --server http://host:8090 -i Shared --filter sepia --rem
 ## Scripts (`.stc`) — batches and reusable recipes
 
 One `.stc` file of `@` directives beats N calls: a `@source <file|url|dir|glob>:` block runs
-once per matched file, its indented body any of `@crop` / `@filter` / `@line` / `@rect` /
+once per matched file, its indented body any of `@crop` / `@tilt` / `@filter` / `@line` / `@rect` / `@rotate-line` /
 `@layout` / `@fit` / `@page-fit` / `@page-anchor` / `@frame` / `@undo` / `@save`, in `px % cm mm in` units. The language is
 `contracts/stc/stc-contract.md`; the worked examples are the `tour-*` cases in
 `common/fixtures/script/cases.txt` — read those rather than writing from memory.

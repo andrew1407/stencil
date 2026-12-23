@@ -117,7 +117,7 @@ int main(int argc, char** argv) {
       check(glow->isAnimated() == (m.look != DragLook::OUTLINE), "a target's shards fly and a neon rim pulses; a ring waits");
       QTest::qWait(120);
       check(dropGlowsBeating() == glow->isAnimated(), "…the glows' one clock beating only for a moving look");
-      const Look l = lookOf(glow);
+      const auto l = lookOf(glow);
       if (m.look == DragLook::OUTLINE) check(l.maxAlpha >= 185, "an available target's ring is a clear border, not a faint haze");
       int shardInk = 0;   // its shards fly on a window-wide layer: read round the glow
       for (QWidget* w : window.findChildren<QWidget*>())

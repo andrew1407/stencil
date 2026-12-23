@@ -362,9 +362,10 @@ monochrome.
 | `/crop <spec> [landscape]` | Crop, e.g. `x1=10% x2=90% y1=10% y2=90%`. Bare prints the spec vocabulary. |
 | `/rotate <int>` | Rotate `int × 90°`. Aliases: `rot`, `turn`. |
 | `/tilt <degrees> [x y]` | Tilt by any angle about the centre, or about pixel `x y`; the size is kept, the lines turn along, and the angle stops where a line would leave the picture. |
+| `/rotate-line <n> <degrees> [x y]` | Rotate one drawn line (`1` = the first, `-1` = the last) by any angle about its own centre, or about pixel `x y`; the picture and the other lines stay, and the angle stops where the line would leave the picture. |
 | `/flip` | Mirror the image left-right; the crop and the lines follow. Alias: `mirror`. |
 | `/filter <mode>` | `bw` \| `sepia` \| `invert` \| `contour` \| `none` \| a colour (duotone tint). Shorthands: `/bw`, `/sepia`, `/invert`, `/contour`, `/tint <color>`. |
-| `/exec <action> ...` | Run a transform by name (`crop` \| `rotate` \| `tilt` \| `flip` \| `filter` \| `apply`). Aliases: `do`, `run`. |
+| `/exec <action> ...` | Run a transform by name (`crop` \| `rotate` \| `tilt` \| `rotate-line` \| `flip` \| `filter` \| `apply`). Aliases: `do`, `run`. |
 | `/undo` `/redo` | Step back / forward through edits. Aliases: `u`, `r`. |
 | `/reset` | Revert to the original, dropping all edits. Alias: `revert`. |
 | `/save [path]` | Write the working image to a file (`~` expanded; only `..` traversal is refused). Bare `/save` pushes the current result to the active server project. Alias: `write`. |

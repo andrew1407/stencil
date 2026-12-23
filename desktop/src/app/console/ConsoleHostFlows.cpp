@@ -4,6 +4,7 @@
 #include "DataExportController.hpp"
 #include "RemoteSession.hpp"
 #include "ScriptDoc.hpp"
+#include "imageTurn.hpp"
 #include "scriptRun.hpp"
 #include "theme.hpp"
 #include "CliStage.hpp"
@@ -77,6 +78,15 @@ namespace stencil::gui {
     if (!at) return hooks.canvas()->tiltImage(degrees);
     return hooks.canvas()->tiltImage(degrees, core::Point{at->x(), at->y()});
   }
+  std::optional<double> ConsoleHost::rotateLine(int n, double degrees, std::optional<QPointF> at) {
+    CanvasWidget* canvas = hooks.canvas();
+    core::Lines lines = canvas->getLines();
+    const std::optional<core::Point> pivot = at ? std::optional(core::Point{at->x(), at->y()}) : std::nullopt;
+    const std::optional<double> applied = model::rotateLineOf(lines, n, degrees, pivot, canvas->getImage().size());
+    if (applied && *applied != 0) canvas->commitLines(lines);
+    return applied;
+  }
+  int ConsoleHost::lineCount() const { return static_cast<int>(hooks.canvas()->getLines().size()); }
   void ConsoleHost::flip() { hooks.acts->flipImage->trigger(); }
 
   bool ConsoleHost::step(bool redo) {

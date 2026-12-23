@@ -177,6 +177,13 @@ namespace stencil::gui {
     }
     addRow(r, tr("Appearance"), theme);
     connect(theme, &QComboBox::activated, this, [this] { applyLive(); });
+
+    addCheck(r, syncLook, current.syncVisuals,
+             "On: every Stencil window wears one look — the theme, the accent, the skin, the motion, the top menu and the drawing "
+             "defaults — and a change in one shows in all. Off: a change stays in this window and its dialogs");
+    syncLook->setObjectName(QStringLiteral("syncLookCheck"));
+    addRow(r, tr("Sync visuals across windows"), syncLook, /*column=*/false);
+    support::setResetDefault(syncLook, Settings().syncVisuals);
   }
 
   void SettingsDialog::resetVisuals() {

@@ -1,5 +1,6 @@
 // The context menu's style, filter, view and tooltip rows.
 import { clampThickness, clampPointSize } from '../../core/settings/limits.js';
+import { shareDrawing } from '../../core/settings/tabLook.js';
 import { viewerRefuses } from '../../core/app/viewerLock.js';
 
 const TINT_PREVIEW_MS = 80;
@@ -21,7 +22,7 @@ export const wireCtxStyleActions = (app, { menu, closeMenu }) => {
     e.target.value = v; app.pointSize = v;
     const inp = document.getElementById('point-size');
     if (inp) inp.value = v;
-    app.renderer.redraw(); app.storage.saveSoon();
+    app.renderer.redraw(); app.storage.saveSoon(); shareDrawing(app, 'pointSize');
   });
 
   menu.querySelector('#ctx-thickness').addEventListener('input', e => {
@@ -38,7 +39,7 @@ export const wireCtxStyleActions = (app, { menu, closeMenu }) => {
     e.target.value = v; app.thickness = v;
     const inp = document.getElementById('line-thickness');
     if (inp) inp.value = v;
-    app.renderer.redraw(); app.storage.saveSoon();
+    app.renderer.redraw(); app.storage.saveSoon(); shareDrawing(app, 'thickness');
   });
 
   document.querySelectorAll('input[name="ctxLineStyle"]').forEach(r => {
@@ -46,7 +47,7 @@ export const wireCtxStyleActions = (app, { menu, closeMenu }) => {
       app.style = r.value;
       const sel = document.getElementById('line-style');
       if (sel) sel.value = r.value;
-      app.renderer.redraw(); app.storage.saveSoon();
+      app.renderer.redraw(); app.storage.saveSoon(); shareDrawing(app, 'style');
     });
   });
 

@@ -1,4 +1,4 @@
-// Port of core/script/crop.cpp — the two `@crop` forms, keys and positional insets, and `@tilt`.
+// Port of core/script/crop.cpp — the two `@crop` forms, keys and positional insets, `@tilt` and `@rotate-line`.
 import { whereOf } from './args.js';
 import { makeDiag } from './diagnostics.js';
 import { asciiLower, unquoteWord } from './types.js';
@@ -121,25 +121,39 @@ export const argsCrop = (st, state, op, diags) => {
   return true;
 };
 
-// @tilt <degrees> [at (x,y)] -> toks [x, y] (none = the centre), nums [degrees].
-export const argsTilt = (st, state, op, diags) => {
-  if (st.args.length === 0 || st.args[0].kind !== 'number') {
-    diags.push(makeDiag('error', 'E_ARG_COUNT', whereOf(st, '@tilt'),
-      "@tilt needs degrees, e.g. '@tilt 7.5' or '@tilt -30 at (120, 80)'"));
+// What the two turns say when their arguments do not read.
+const TILT_WORDS = Object.freeze({
+  word: '@tilt',
+  usage: "@tilt needs degrees, e.g. '@tilt 7.5' or '@tilt -30 at (120, 80)'",
+  range: 'a tilt is at most 360 degrees either way',
+  shape: "@tilt takes degrees and an optional 'at (x, y)'",
+});
+const ROTATE_LINE_WORDS = Object.freeze({
+  word: '@rotate-line',
+  usage: "@rotate-line needs a line and degrees, e.g. '@rotate-line 1 30' or '@rotate-line -1 90 at (120, 80)'",
+  range: 'a line turns at most 360 degrees either way',
+  shape: "@rotate-line takes a line, degrees and an optional 'at (x, y)'",
+});
+const MAX_LINE_NUMBER = 1_000_000; // so every host may hold it in an int
+
+// The `<degrees> [at (x,y)]` tail @tilt and @rotate-line share -> toks [x, y], nums + degrees.
+const readTurn = (st, c, state, say, op, diags) => {
+  const t = c.args[c.i];
+  if (t?.kind !== 'number') {
+    diags.push(makeDiag('error', 'E_ARG_COUNT', whereOf(st, say.word), say.usage));
     return false;
   }
-  const degrees = numberValue(st.args[0].text);
+  const degrees = numberValue(t.text);
   if (!(degrees >= -360 && degrees <= 360)) {
-    diags.push(makeDiag('error', 'E_BAD_TOKEN', st.args[0], 'a tilt is at most 360 degrees either way'));
+    diags.push(makeDiag('error', 'E_BAD_TOKEN', t, say.range));
     return false;
   }
-  const c = cursorOf(st.args);
-  c.i = 1;
+  c.i += 1;
   let pivot = [];
   if (c.i < c.args.length) {
     const at = c.args[c.i];
     if (at.kind !== 'ident' || asciiLower(at.text) !== 'at') {
-      diags.push(makeDiag('error', 'E_BAD_TOKEN', at, "@tilt takes degrees and an optional 'at (x, y)'"));
+      diags.push(makeDiag('error', 'E_BAD_TOKEN', at, say.shape));
       return false;
     }
     c.i += 1;
@@ -151,6 +165,29 @@ export const argsTilt = (st, state, op, diags) => {
     }
   }
   op.toks = pivot;
-  op.nums = [degrees];
+  op.nums = [...op.nums, degrees];
   return true;
+};
+
+// @tilt <degrees> [at (x,y)] -> toks [x, y] (none = the centre), nums [degrees].
+export const argsTilt = (st, state, op, diags) =>
+  readTurn(st, cursorOf(st.args), state, TILT_WORDS, op, diags);
+
+// @rotate-line <n> <degrees> [at (x,y)] -> toks [x, y] (none = the line's centre), nums [n, degrees];
+// n counts the drawn lines from 1, or back from -1, the last.
+export const argsRotateLine = (st, state, op, diags) => {
+  const [t] = st.args;
+  if (t?.kind !== 'number') {
+    diags.push(makeDiag('error', 'E_ARG_COUNT', whereOf(st, ROTATE_LINE_WORDS.word), ROTATE_LINE_WORDS.usage));
+    return false;
+  }
+  const n = numberValue(t.text);
+  if (!Number.isInteger(n) || n === 0 || Math.abs(n) > MAX_LINE_NUMBER) {
+    diags.push(makeDiag('error', 'E_BAD_TOKEN', t, 'a line is a whole number: 1 is the first, -1 the last'));
+    return false;
+  }
+  op.nums = [n];
+  const c = cursorOf(st.args);
+  c.i = 1;
+  return readTurn(st, c, state, ROTATE_LINE_WORDS, op, diags);
 };

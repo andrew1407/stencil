@@ -7,12 +7,21 @@ read by the parser the run reads them with. Twin of ``cli/src/script/plan/lines.
 from __future__ import annotations
 
 from .. import _net
+from .._ffi.turn import line_index
 from ..editor._lines import crop_change
 from ..layout import Layout
 
 # limits.MAX_LAYOUT_LINES of common/config/llm/opRegistry.json: the most one layout holds;
 # tests/test_canonical_drift.py pins it.
 MAX_LINES = 200
+
+
+class PlanRefused(Exception):
+  """Why a block cannot be planned: the op it stopped at, a diagnostic code and message."""
+
+  def __init__(self, op, code: str, message: str) -> None:
+    super().__init__(message)
+    self.op, self.code, self.message = op, code, message
 
 
 def shape_of(line) -> dict:
@@ -59,4 +68,20 @@ def tilted(lines: list, core, degrees: float, px: float, py: float, dims: tuple)
     n = len(ln["points"]) // 2
     out.append(dict(ln, points=[v for xy in moved[at:at + n] for v in xy]))
     at += n
+  return out
+
+
+def spun(op, lines: list, core, r: list, dims: tuple) -> list:
+  """``lines`` with the one ``r`` = [n, degrees] or [n, degrees, x, y] names turned alone, as the
+  run turns it; a line the script never drew refuses."""
+  n = int(r[0])
+  i = line_index(n, len(lines))
+  if i is None:
+    raise PlanRefused(op, "E_PLAN_NO_LINE", "there is no line %d — a plan knows only the lines its "
+                      "script draws, and %d show here" % (n, len(lines)))
+  xy = lines[i]["points"]
+  _, moved = core.rotate_line(list(zip(xy[::2], xy[1::2])), r[1], tuple(r[2:4]) if len(r) >= 4 else None,
+                              float(dims[0]), float(dims[1]))
+  out = list(lines)
+  out[i] = dict(lines[i], points=[v for p in moved for v in p])
   return out

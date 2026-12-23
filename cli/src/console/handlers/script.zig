@@ -6,6 +6,7 @@ const std = @import("std");
 const core = @import("../../core.zig");
 const logo = @import("../../app/logo.zig");
 const msg = @import("../../app/messages.zig");
+const said = @import("../../app/messages/script.zig");
 const pipeline = @import("../../pipeline.zig");
 const script_mod = @import("../../script.zig");
 const scriptCore = @import("../../script/core.zig");
@@ -27,11 +28,11 @@ const Skipped = struct {
         switch (kind) {
             .save => if (!self.save) {
                 self.save = true;
-                logo.note(msg.script_save_ignored, .{});
+                logo.note(said.save_ignored, .{});
             },
             .frame => if (!self.frame) {
                 self.frame = true;
-                logo.note(msg.script_frame_ignored, .{});
+                logo.note(said.frame_ignored, .{});
             },
             else => {},
         }
@@ -70,6 +71,7 @@ fn applyOps(session: *Session, io: std.Io, script: scriptCore.Script, log: *Log,
                 .replace = std.mem.eql(u8, l.mode, "replace"),
             } }),
             .tilt => |t| try log.record(session, .{ .tilt = .{ t.degrees, t.px, t.py } }),
+            .rotateLine => |t| try log.record(session, .{ .rotateLine = .{ .n = t.n, .degrees = t.degrees, .at = t.at } }),
             .steps => |n| try log.undo(session, n),
             .fit => |p| fit.* = fit.with(p),
             .none => {},
@@ -83,7 +85,7 @@ fn applyOps(session: *Session, io: std.Io, script: scriptCore.Script, log: *Log,
 /// Runs `source` against the session. Returns true when it recorded an edit.
 fn runSource(session: *Session, io: std.Io, source: []const u8, label: []const u8) bool {
     var script = scriptCore.Script.parse(source) catch {
-        logo.err(msg.script_unreadable, .{});
+        logo.err(said.unreadable, .{});
         return false;
     };
     defer script.deinit();
@@ -98,7 +100,7 @@ fn runSource(session: *Session, io: std.Io, source: []const u8, label: []const u
     while (b < script.blockCount()) : (b += 1) {
         const block = script.block(b) orelse continue;
         if (block.kind != .project) {
-            logo.note(msg.script_source_ignored, .{});
+            logo.note(said.source_ignored, .{});
             break;
         }
     }
@@ -115,8 +117,12 @@ fn runSource(session: *Session, io: std.Io, source: []const u8, label: []const u
         session.cursor = session.run_floor.?;
         session.dropAfterCursor();
         session.rebuild() catch {};
-        const kind = if (script.op(at)) |op| @tagName(op.kind) else "?";
-        if (e == Unresolved.Unresolved) logo.err(msg.script_op_unresolved, .{ at + 1, kind }) else logo.err(msg.script_failed, .{});
+        const kind = if (script.op(at)) |op| decode.wordOf(op.kind) else "?";
+        switch (e) {
+            error.Unresolved => logo.err(said.op_unresolved, .{ at + 1, kind }),
+            error.NoSuchLine => logo.err(said.no_such_line, .{ at + 1, @as(i64, @intFromFloat(script.opNum(at, 0) orelse 0)) }),
+            else => logo.err(said.failed, .{}),
+        }
         return false;
     };
     const refit = !std.mem.eql(u8, fit.mode, session.page_fit) or !std.mem.eql(u8, fit.anchor, session.page_anchor);
@@ -127,7 +133,7 @@ fn runSource(session: *Session, io: std.Io, source: []const u8, label: []const u
         logo.print(msg.fit_set, .{ fit.mode, if (place) " at " else "", if (place) fit.anchor else "" });
     }
     if (applied == 0 and !refit) {
-        logo.print(msg.script_no_edits, .{});
+        logo.print(said.no_edits, .{});
         return false;
     }
     ui.redraw(session);
@@ -137,7 +143,7 @@ fn runSource(session: *Session, io: std.Io, source: []const u8, label: []const u
 /// `/script <text…>` — the script itself on the command line; `;` separates statements.
 pub fn doScript(session: *Session, io: std.Io, arg: []const u8) bool {
     if (std.mem.trim(u8, arg, " \t").len == 0) {
-        logo.print(msg.script_usage, .{});
+        logo.print(said.usage, .{});
         return false;
     }
     return runSource(session, io, arg, "<console>");
@@ -147,11 +153,11 @@ pub fn doScript(session: *Session, io: std.Io, arg: []const u8) bool {
 pub fn doScriptRun(session: *Session, io: std.Io, arg: []const u8) bool {
     const path = std.mem.trim(u8, arg, " \t");
     if (path.len == 0) {
-        logo.print(msg.script_run_needs_path, .{});
+        logo.print(said.run_needs_path, .{});
         return false;
     }
     const source = script_load.readScript(session.gpa, io, path) catch {
-        logo.err(msg.script_unreadable, .{});
+        logo.err(said.unreadable, .{});
         return false;
     };
     defer session.gpa.free(source);

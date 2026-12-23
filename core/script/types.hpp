@@ -74,6 +74,7 @@ namespace stencil::core::script {
     REDO = 9,
     FIT = 10,
     TILT = 11,
+    ROTATE_LINE = 12,
   };
 
   // One lowered operation; `toks` are length tokens scriptOpResolve() turns into pixels.

@@ -68,6 +68,31 @@ public sealed class ImageTurnCorpusTests
         Assert.Null(new ImageTurn(0, 3, 4).ToTilt(w, h));
     }
 
+    [Fact]
+    public void Should_Turn_One_Line_Alone_As_The_Corpus_Says()
+    {
+        using JsonDocument doc = JsonDocument.Parse(File.ReadAllText(SharedFixtures.PathOf("common", "fixtures", "geometry", "turn.json")));
+        LayoutLine other = new() { Points = [new LayoutPoint(1, 1), new LayoutPoint(2, 2)] };
+        foreach (JsonElement c in doc.RootElement.GetProperty("line").EnumerateArray())
+        {
+            LayoutLine line = new() { Points = [.. c.GetProperty("points").EnumerateArray().Select(p => new LayoutPoint(x(p), y(p)))] };
+            JsonElement pivot = c.GetProperty("pivot");
+            bool hasPivot = pivot.ValueKind == JsonValueKind.Object;
+            var (applied, lines) = TurnLines.EditOne([other, line], -1, c.GetProperty("degrees").GetDouble(),
+                hasPivot ? x(pivot) : null, hasPivot ? y(pivot) : null, c.GetProperty("w").GetDouble(), c.GetProperty("h").GetDouble())!.Value;
+            Assert.Equal(c.GetProperty("expectDegrees").GetDouble(), applied, _tolerance);
+            Assert.Same(other, lines[0]);
+            JsonElement[] want = [.. c.GetProperty("expectPoints").EnumerateArray()];
+            for (int i = 0; i < want.Length; i++)
+            {
+                Assert.Equal(x(want[i]), lines[1].Points[i].X, _tolerance);
+                Assert.Equal(y(want[i]), lines[1].Points[i].Y, _tolerance);
+            }
+        }
+        Assert.Null(TurnLines.EditOne([other], 2, 5, null, null, 10, 10));
+        Assert.Null(TurnLines.EditOne([other], 0, 5, null, null, 10, 10));
+    }
+
     private static void assertEdit(JsonElement c)
     {
         LayoutLine line = new() { Points = [.. c.GetProperty("points").EnumerateArray().Select(p => new LayoutPoint(x(p), y(p)))] };

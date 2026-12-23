@@ -13,20 +13,13 @@ from .._script import Script, ScriptError
 from .._ffi.types import NoneType
 from . import planactions as acts
 from . import planlines
+from .planlines import PlanRefused
 
 # limits.MAX_ACTIONS and MAX_UNDO_STEPS copies, pinned by tests/test_canonical_drift.py and tests/script/test_script_cli.py.
 MAX_ACTIONS = 16
 _MAX_STEPS = 20
 _TOO_MANY = ("more than %d lines would show at once, and a plan's layout carries at most %d "
              "(limits.MAX_LAYOUT_LINES)" % (planlines.MAX_LINES, planlines.MAX_LINES))
-
-
-class PlanRefused(Exception):
-  """Why a block cannot be planned: the op it stopped at, a diagnostic code and message."""
-
-  def __init__(self, op, code: str, message: str) -> None:
-    super().__init__(message)
-    self.op, self.code, self.message = op, code, message
 
 
 @dataclass
@@ -205,6 +198,12 @@ def _plan_tilt(seq, program, op, ctx) -> None:
   seq.cut()
 
 
+def _plan_rotate_line(seq, program, op, ctx) -> None:
+  if not seq.dims: raise PlanRefused(op, "E_PLAN_SOURCE_UNREADABLE", "turning a line needs the picture's size, which could not be read")
+  seq.flush()
+  seq.land(planlines.spun(op, seq.drawn or list(), seq.core, program.resolve(op.index, *seq.dims), seq.dims), 1, list())
+
+
 def _plan_save(seq, program, op, ctx) -> None:
   seq.flush()
   seq.push(acts.save_action(op.str_at(0)))
@@ -213,7 +212,8 @@ def _plan_save(seq, program, op, ctx) -> None:
 ACTIONS = {
   "open": _plan_open, "frame": _plan_frame, "crop": _plan_crop, "filter": _plan_filter,
   "line": _plan_shape, "rect": _plan_shape, "layout": lambda seq, program, op, ctx: seq.document(op),
-  "save": _plan_save, "fit": _plan_fit, "tilt": _plan_tilt, "undo": lambda seq, program, op, ctx: seq.undo(max(1, int(op.num_at(0, 1.0)))),
+  "save": _plan_save, "fit": _plan_fit, "tilt": _plan_tilt, "rotateLine": _plan_rotate_line,
+  "undo": lambda seq, program, op, ctx: seq.undo(max(1, int(op.num_at(0, 1.0)))),
 }  # no "redo": stc-contract §7 resolves every @redo statically
 
 

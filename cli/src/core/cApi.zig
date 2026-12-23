@@ -27,6 +27,7 @@ pub extern fn stencil_cli_turnAbout(t: [*c]const f64, by: f64, px: f64, py: f64,
 pub extern fn stencil_cli_turnQuarter(t: [*c]const f64, clockwise: c_int, out: [*c]f64) void;
 pub extern fn stencil_cli_turnMirror(t: [*c]const f64, out: [*c]f64) void;
 pub extern fn stencil_cli_turnEdit(pts: [*c]f64, count: c_int, t: [*c]f64, by: f64, px: f64, py: f64, w: f64, h: f64) f64;
+pub extern fn stencil_cli_rotateLine(pts: [*c]f64, count: c_int, by: f64, pivot: [*c]const f64, w: f64, h: f64) f64;
 pub extern fn stencil_cli_turnImageRows(src: [*c]const u8, w: c_int, h: c_int, t: [*c]const f64, dst: [*c]u8, y0: c_int, y1: c_int) void;
 pub extern fn stencil_cli_applyFilterRows(mode: [*c]const u8, data: [*c]u8, width: c_int, y0: c_int, y1: c_int, tintR: c_int, tintG: c_int, tintB: c_int) void;
 pub extern fn stencil_cli_buildLumaRows(data: [*c]const u8, width: c_int, height: c_int, y0: c_int, y1: c_int, luma: [*c]u8) void;

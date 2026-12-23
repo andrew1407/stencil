@@ -44,9 +44,10 @@ Commands  (a leading '/' is optional)
 /crop <spec> [landscape]	crop, e.g. "x1=10% x2=90% y1=10% y2=90%"
 /rotate <int>	rotate int*90 degrees (e.g. -1, 2, 3)
 /tilt <degrees> [x y]	tilt by any angle about the centre, or about pixel x y (lines turn along)
+/rotate-line <n> <deg>	rotate line n (1 = first, -1 = last) about its centre; add x y for a pixel pivot
 /flip	mirror the image left-right (crop and lines follow)
 /filter <mode>	bw | sepia | invert | contour | none | a colour name/#hex (tint)
-/exec <action> ...	run a transform by name (crop | rotate | tilt | flip | filter | apply)
+/exec <action> ...	run a transform by name (crop | rotate | tilt | rotate-line | flip | filter | apply)
 /script <directives>	run a .stc script on this image (';' separates statements)
 /script-run <file.stc>	run a .stc script file on this image
 /undo   /redo	step back / forward through edits

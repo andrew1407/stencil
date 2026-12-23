@@ -33,6 +33,20 @@ double STENCIL_ABI(turnEdit, turnEdit)(double* pts, int count, double* t, double
   return applied;
 }
 
+// One line's flat points turned in place about pivot[2], its bbox centre when null; the degrees applied.
+double STENCIL_ABI(rotateLine, rotateLine)(double* pts, int count, double by, const double* pivot,
+                                          double w, double h) {
+  if (!pts || count <= 0) return 0.0;
+  std::vector<Point> points = abi::toPoints(pts, count);
+  const std::optional<Point> at = pivot ? std::optional(Point{pivot[0], pivot[1]}) : std::nullopt;
+  const double applied = rotateLineEdit(points, by, at, w, h);
+  for (int i = 0; i < count; ++i) {
+    pts[2 * i] = points[i].x;
+    pts[2 * i + 1] = points[i].y;
+  }
+  return applied;
+}
+
 void STENCIL_ABI(turnImageRows, turnImageRows)(const std::uint8_t* src, int w, int h, const double* t,
                                                std::uint8_t* dst, int y0, int y1) {
   if (!t) return;

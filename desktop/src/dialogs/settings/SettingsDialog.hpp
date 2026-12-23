@@ -37,6 +37,8 @@ namespace stencil::gui {
     Settings result() const;   // applyTo() over the settings the dialog opened with
     // Writes the rows' values into `s`, leaving every field they do not edit as it is.
     void applyTo(Settings& s) const;
+    // Another window's change as this one took it: every row shows `s`, none applies.
+    void follow(const Settings& s);
     // Fired with result() on every change — MainWindow wires this to applySettings().
     void setOnChange(std::function<void(const Settings&)> cb) { onChange = std::move(cb); }
     // Resting on a Main theme row previews that preset app-wide, never stored; "" ends the preview (browser picker.js).
@@ -118,6 +120,7 @@ namespace stencil::gui {
     QPushButton* fillColor = nullptr;      // area fill for newly-locked shapes
     QSpinBox* holdDelay = nullptr;
     QComboBox* drawAnim = nullptr;         // particles | neon | transition | none (browser vs-draw-anim)
+    QCheckBox* syncLook = nullptr;         // one look in every window (browser vs-sync-look)
     QCheckBox* multiWindow = nullptr;      // windows side by side (browser vs-multi-window)
     QCheckBox* hoverPreview = nullptr;     // a rested hover on a selector's row previews it (browser vs-hover-preview)
     QComboBox* motionMode = nullptr;       // particles | water | fire | slide | none (browser vs-motion-mode)

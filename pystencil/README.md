@@ -94,8 +94,9 @@ history (64 states deep, the same cap every surface holds).
 | Group | Methods |
 |---|---|
 | Source | `load(src, *, frame=, name=, source=, resource=)`, `blank(width=, height=, color="#ffffff", page="A4")` |
-| Edits (chainable) | `rotate(q)`, `rotate_left()`, `rotate_right()`, `tilt(degrees, at=None)`, `flip()`, `crop(spec=None, *, x1=, y1=, x2=, y2=, landscape=False)`, `set_filter(mode)`, `set_filter_color(color)`, `apply_filter(mode)`, `set_page_format(name, width=, height=)`, `set_page_fit(fit, anchor=None)`, `set_page_anchor(anchor)`, `draw(layout)`, `apply_layout(layout)` |
+| Edits (chainable) | `rotate(q)`, `rotate_left()`, `rotate_right()`, `tilt(degrees, at=None)`, `rotate_line(n, degrees, at=None)`, `flip()`, `crop(spec=None, *, x1=, y1=, x2=, y2=, landscape=False)`, `set_filter(mode)`, `set_filter_color(color)`, `apply_filter(mode)`, `set_page_format(name, width=, height=)`, `set_page_fit(fit, anchor=None)`, `set_page_anchor(anchor)`, `draw(layout)`, `apply_layout(layout)` |
 | Tilt | `tilt_by(degrees, at=None) -> float` (the degrees applied: drawn lines turn along and stop the angle at the picture's edge), `image_turn -> dict \| None` |
+| One line's turn | `rotate_line(1, 30)` turns the first drawn line about its own centre, `rotate_line(-1, 90, at=(120, 80))` the last about a point, stopping at the picture's edge; `rotate_line_by(n, degrees, at=None) -> float` returns the degrees applied |
 | History | `undo() -> bool`, `redo() -> bool`, `reset()` |
 | Scripts | `script(text) -> ScriptResult`, `script_run(path) -> ScriptResult` |
 | Render / save | `result() -> Image`, `save(path, fmt=None) -> Image`, `layout() -> Layout`, `save_layout(path=None) -> str`, `save_project(path)`, `open_project(src)` |
@@ -212,7 +213,7 @@ python3 -m pystencil --repl
 ```
 
 REPL commands mirror the CLI console: `/upload`, `/source-upload` (alias `/scrape`),
-`/blank`, `/format`, `/fit`, `/crop`, `/rotate`, `/tilt`, `/flip`, `/filter`, `/apply`, `/undo`, `/redo`, `/reset`,
+`/blank`, `/format`, `/fit`, `/crop`, `/rotate`, `/tilt`, `/rotate-line`, `/flip`, `/filter`, `/apply`, `/undo`, `/redo`, `/reset`,
 `/save`, `/layout`, `/script`, `/script-run`, `/connect`, `/connections`, `/fetch`,
 `/prompt` (alias `/p`), `/picture [open|save n]`, `/llm` and `/chat on|off|clear`. A bare command that needs
 arguments lists its options. `/layout [path]` has the same path semantics as

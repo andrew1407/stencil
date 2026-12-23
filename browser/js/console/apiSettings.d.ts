@@ -56,6 +56,8 @@ export interface StencilSettings {
   /** Many windows open at once: no backdrop, and a click outside closes none. Off, one window
    *  at a time dims and blurs the page behind it. */
   multiWindow: boolean;
+  /** Every tab of this browser wears one look and follows a change made in any; false, the default, keeps each its own. */
+  syncVisuals: boolean;
   /** Where a notice shows: in the app, or the browser's own once its permission is granted. */
   notifyChannel: NotifyChannel;
   fillColor: ColorInput;

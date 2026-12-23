@@ -244,8 +244,14 @@ classDiagram
   settings — `constants.STORAGE_KEYS` (`theme`, `hotkeys`, and the legacy `image` / `layout` the
   migration reads once), `accent`, `motion`, `notify`, `servers`, `autoConnectServers`,
   `syncToServer`, `stencilLiveSync`, `llmSettings`, `voiceSettings` (`motion` carries
-  `consoleSpeed` beside `speed`). sessionStorage:
-  `stencil_llm_session_key` alone.
+  `consoleSpeed` beside `speed`), `syncLook` and, while it is on, `sharedLook`. sessionStorage:
+  `stencil_llm_session_key` and `drawingApp_tabLook`, the tab's own look.
+- **A tab's look.** `core/settings/tabLook.js` lists what is a look: the stored keys (`LOOK_KEYS`) and the
+  drawing defaults (`DRAWING_LOOK`). Each tab reads its own from `sessionStorage` over the browser-wide
+  `localStorage` values, which hold the last choice and start a new tab. With `syncLook` on the
+  browser-wide values win, and `ui/bindings/lookFollow.js` wears another tab's change as its `storage`
+  event lands (a preset accent comes through the tab coordinator). An adopted drawing default is never saved to
+  this tab's project, and a setting outside the two lists is shared as before, whatever the switch says.
 - **An LLM turn.** `ChatController.send(text)` replays history, calls `LlmClient.chat`,
   `parseOpPlan` validates the reply against the browser profile of `opRegistry.json`, and
   `executeOpPlan` maps each op 1:1 onto a facade call; variants and ask previews branch through

@@ -153,6 +153,7 @@ namespace stencil::gui {
   void SettingsDialog::applyTo(Settings& s) const {
     s.themeMode = theme->currentData().toString();
     s.accentColor = accent->currentData().toString();
+    s.syncVisuals = syncLook->isChecked();
     s.defaultColor = colorHex;
     s.defaultThickness = thickness->value();
     s.defaultPointSize = pointSize->value();

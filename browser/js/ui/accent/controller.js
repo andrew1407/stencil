@@ -1,6 +1,7 @@
 import { icon } from '../icons.js';
 import { themeSwap, originOf, originOfId } from '../motion/surface/themeSwapPlay.js';
 import { ACCENT_STORAGE_KEY, DEFAULT_ACCENT, isAccent, normalizeHex, accentHex, needsDarkGlyph } from '../../core/settings/accents.js';
+import { lookItem, setLookItem, lookSynced, shareLook } from '../../core/settings/tabLook.js';
 import { applyAccentFavicon, applyFaviconHex } from './favicon.js';
 import { publish, EVENTS } from '../../eventBus/appBus.js';
 
@@ -44,7 +45,7 @@ export class AccentController {
 // Only a palette change animates: two modes resolving to the same palette repaint nothing.
     const painted = document.documentElement.getAttribute('data-theme');
     if (resolveThemeMode(next) === painted) {
-      localStorage.setItem(THEME_STORAGE_KEY, next);
+      setLookItem(THEME_STORAGE_KEY, next);
       this.updateThemeIcon();
       publish(EVENTS.themeChanged, next);
       return;
@@ -52,7 +53,7 @@ export class AccentController {
     themeSwap(() => {
 // 'system' is stored as itself and resolved for painting (controlsBinder follows the OS).
       document.documentElement.setAttribute('data-theme', resolveThemeMode(next));
-      localStorage.setItem(THEME_STORAGE_KEY, next);
+      setLookItem(THEME_STORAGE_KEY, next);
       this.updateThemeIcon();
 // The Appearance row in Default Visuals mirrors the toolbar's toggle.
       publish(EVENTS.themeChanged, next);
@@ -62,7 +63,7 @@ export class AccentController {
   /** The stored appearance mode ('system' when unset or unreadable). */
   get themeMode() {
     try {
-      const v = localStorage.getItem(THEME_STORAGE_KEY);
+      const v = lookItem(THEME_STORAGE_KEY);
       return THEME_MODES.includes(v) ? v : 'system';
     } catch {
       return 'system';   // storage blocked (private mode) — the default stands
@@ -83,8 +84,14 @@ export class AccentController {
   // `persist: false` paints a session accent (a skin's own): no store write, no other tab told.
   setAccent(key, originEl = null, { persist = true } = {}) {
     const next = this.applyAccent(key, originEl, { persist });
-    if (persist) this.app.tabs.broadcastAccent(next);
+    if (persist && lookSynced()) { shareLook({ customAccent: null }); this.app.tabs.broadcastAccent(next); }
     this.announce(next);
+  }
+
+  // Another tab's accent, worn and told to no one; the one already on is not flooded again.
+  followAccent(key) {
+    if (!this.app.customAccent && this.app.accent === (isAccent(key) ? key : DEFAULT_ACCENT)) return;
+    this.announce(this.applyAccent(key));
   }
 
 // The new value rides in `detail`: themeSwap writes the attribute a beat later.
@@ -102,7 +109,7 @@ export class AccentController {
     const paint = () => {
       el.style.removeProperty('--accent'); // drop any custom (temp) override
       el.setAttribute('data-accent', next);
-      if (persist) try { localStorage.setItem(ACCENT_STORAGE_KEY, next); } catch { /* storage blocked — accent still applies this session, just won't persist */ }
+      if (persist) try { setLookItem(ACCENT_STORAGE_KEY, next); } catch { /* storage blocked — accent still applies this session, just won't persist */ }
       applyAccentFavicon(next);
       this.applyGlyphContrast(accentHex(next));
     };
@@ -137,9 +144,9 @@ export class AccentController {
     }, () => originOf(originEl) || accentOrigin(), ACCENT_POUR);
   }
 
-// Page-only: no persistence, no broadcast. Returns '#rrggbb' or null when invalid. `flood` false paints in place: a
+// This tab only, never stored, unless the tabs are synced (`share` false: taken from another). Returns '#rrggbb' or null when invalid. `flood` false paints in place: a
 // colour picker's pick is already on screen under the pointer, so it never pours.
-  setCustomAccent(hex, originEl = null, { flood = true } = {}) {
+  setCustomAccent(hex, originEl = null, { flood = true, share = true } = {}) {
     const norm = normalizeHex(hex);
     if (!norm) return null;
     this.#preview = null;
@@ -149,6 +156,7 @@ export class AccentController {
     const paint = () => { this.#paint(norm); applyFaviconHex(norm); };
     if (flood) themeSwap(paint, () => originOf(originEl) || accentOrigin(), ACCENT_POUR);
     else paint();
+    if (share) shareLook({ customAccent: norm });
     this.announce(norm);
     return norm;
   }

@@ -115,7 +115,9 @@ plain HTTP/1.1 every module waits its turn on six connections.
   its **Animation speed** (0.1 slowest to 1 fastest, 0.37 the standard pace);
   the OS's `prefers-reduced-motion` always wins. **Visuals → Notifications** shows notices in
   the app (the corner toasts, the default) or as the browser's own notifications, which asks for
-  the permission once and stays in the app if it is refused.
+  the permission once and stays in the app if it is refused. A look changed in one tab stays in it, and a new
+  tab opens in the last one chosen; **Visuals → Sync visuals across tabs** (default off) gives every tab one
+  look: the theme, the accent, the motion and its speeds, the top menu and the drawing defaults.
 - **Projects** — the session autosaves; projects are kept in the browser with a one-week
   expiry. In the Projects list a single click asks before opening here, a double click opens
   straight away, ⌘/Ctrl+click opens in a new tab; touch rows open on tap and reorder on
@@ -124,7 +126,7 @@ plain HTTP/1.1 every module waits its turn on six connections.
   **Close**, or `Alt+Shift+W`, closes it here; it stays in Projects.
 - **Console** — the Data section's console icon (`Alt+Shift+T`) opens a console window beside
   the editor: it blocks nothing, resizes, and takes the CLI's slash commands over the open
-  project — `/crop x1=10% x2=90%`, `/rotate 1`, `/filter bw`, `/theme dark|light|auto`,
+  project — `/crop x1=10% x2=90%`, `/rotate 1`, `/rotate-line 1 30`, `/filter bw`, `/theme dark|light|auto`,
   `/color red`, `/connect <url>`, `/open <project>`, `/desktop` and more; `/help` lists them
   (the leading `/` is optional). A bare `/upload` opens the file picker. **Visuals → Motion →
   Console text speed** sets how fast its answers type in. Typing `cliclicli` outside a field, or
@@ -284,7 +286,8 @@ Orientation:
   `stencil.copyProject(opts)` copies what the editor shows now, and `stencil.closeProject()`
   closes the open one here without asking (it stays in Projects).
 - **Lines & points**: `stencil.lines[i]` → a `Line` (`apply()`, `move()`, `rotate()`, `add()`,
-  `join()`); `line.points[j]` → a `Point` (`x`/`y` settable, `move()`, `remove()`).
+  `join()`); `stencil.rotateLine(1, 30, { x: 120, y: 80 })` turns one line about a point, counting from 1
+  or back from -1 (about its own centre without one, stopping at the picture's edge); `line.points[j]` → a `Point` (`x`/`y` settable, `move()`, `remove()`).
 - **Servers**: `connect()`, `disconnect()`, `serverProjects()`, `publishIncognito()`;
   **pairing**: `await stencil.pair.host()`, `pair.invite()` → a code, `pair.accept(answer)`,
   `pair.join(code)` → the answer, `pair.verification`, `pair.setAccess(id, 'view')` and
@@ -297,6 +300,7 @@ Orientation:
   Anthropic, `stencil.llm.apiKey = '…'` holds your key for this tab and reads back only as
   `'[redacted]'`; `stencil.llm.keyExpiresAt` and `stencil.llm.forgetKey()` go with it.
 - **Motion**: `stencil.drawingAnimations`, `stencil.motionMode`, `stencil.motionSpeed`, `stencil.consoleSpeed`, `stencil.holdDrawDelay`.
+- **Look**: `stencil.syncVisuals` (get/set, off by default) wears one look in every tab.
 - **Console and CLI mode**: `openConsoleWindow()`; `stencil.EasterEggs.cliMode` (get/set) is the
   secret terminal, `EasterEggs.what()` lists its word with the shows'. While it is on, the members
   that open a window, move the chat, go fullscreen or change a look or motion setting throw

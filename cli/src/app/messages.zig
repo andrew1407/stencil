@@ -105,16 +105,7 @@ pub const chat_usage = "chat takes 'on', 'off', 'show', or 'clear'\n";
 pub const chat_state = "chat {s} ({d} saved turns)\n";
 pub const chat_on_note = "  saved into the .stencil project on /save; on a server project, readable by everyone it is shared with\n";
 
-pub const script_usage = "usage: /script <directives…>  (';' separates statements, e.g. /script @crop 25%;@filter bw)\n";
-pub const script_run_needs_path = "usage: /script-run <file.stc>\n";
-pub const script_unreadable = "could not read that script\n";
-pub const script_failed = "the script stopped partway — nothing was applied\n";
-pub const script_op_unresolved = "the script stopped at op {d} (@{s}): its lengths resolve to nothing on this image, or its layout cannot be read — nothing was applied\n";
-pub const script_no_edits = "that script recorded no edit here\n";
-pub const script_source_ignored = "/script ignores @source — the ops apply to the loaded image\n";
-pub const script_save_ignored = "/script ignores @save — use '/save <path>' to write the result\n";
-pub const script_frame_ignored = "/script ignores @frame — the console edits the loaded image\n";
-pub const exec_usage = "usage: /exec <action> <args> — actions: crop | rotate | tilt | flip | filter | apply (e.g. '/exec rotate 1')\n";
+pub const exec_usage = "usage: /exec <action> <args> — actions: crop | rotate | tilt | rotate-line | flip | filter | apply (e.g. '/exec rotate 1')\n";
 pub const crop_usage = "usage: /crop <spec> [landscape] — edges x1= x2= y1= y2= with %, px, cm/mm/in (3/4in fractions too), or a bare pixel delta; omit an edge to keep the image bound\n";
 pub const crop_usage_example = "       e.g. '/crop x1=10% x2=90% y1=10% y2=90%' (add 'landscape' to derive a missing axis from the page)\n";
 pub const rotate_usage = "usage: /rotate <int> — quarter-turns: 1 = 90° cw, 2 = 180°, -1 = 90° ccw, 3 = 270° (e.g. '/rotate -1')\n";
@@ -124,6 +115,8 @@ pub const rotate_needs_int = "rotate needs an integer (quarter-turns), e.g. '/ro
 pub const rotate_full_turn = "rotate {d} is a full turn — no change\n";
 pub const unknown_filter = "unknown filter \"{s}\" — 'bw', 'sepia', 'invert', 'contour', 'none', or a colour\n";
 pub const tilt_usage = "tilt takes degrees — e.g. '/tilt 7.5', '/tilt -30 120 80'\n";
+pub const rotate_line_usage = "rotate-line takes a line and degrees — e.g. '/rotate-line 1 30', '/rotate-line -1 90 120 80'\n";
+pub const no_such_line = "there is no line {d} — the picture has {d}\n";
 pub const reset_done = "reset to original\n";
 pub const unknown_theme = "unknown theme '{s}' — type '/theme' to list them, or give a colour like #ff5623\n";
 pub const theme_set = "theme set to {s} ({s})\n";
@@ -228,3 +221,7 @@ pub const pair_turn_no_reader = "nothing to read a TURN password from here\n";
 pub const pair_turn_too_long = "the TURN password is longer than {d} bytes\n";
 pub const pair_turn_bad_address = "a TURN address is turn:<host>[:<port>] — UDP only, no login or ?transport in it\n";
 pub const pair_turn_inline = "the TURN password is never typed on the line — '/pair turn <address> <username>' asks for it, hidden\n";
+
+test {
+    _ = @import("messages/script.zig");
+}

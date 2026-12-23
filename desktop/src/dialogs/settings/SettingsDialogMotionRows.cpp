@@ -2,6 +2,7 @@
 // speed — the Notifications section: where a notice shows, and where the menu bar sits — Fullscreen's edge reveals,
 // and Pairing: what a new guest may do (browser ui/visuals/notifyRow.js, fsRevealRow.js, pairRow.js).
 #include "SettingsDialog.hpp"
+#include "../../support/look/LookRooms.hpp"
 #include "../../support/menu/SearchCombo.hpp"
 #include "../../support/icon/motionIcons.hpp"
 #include "../../support/motionPrefs.hpp"
@@ -56,16 +57,16 @@ namespace stencil::gui {
   }  // namespace
 
   void SettingsDialog::buildMotionRows(Rows& r, const Settings& current) {
-    // Motion (browser modal.js "Motion", the same rows in the same order). Live-applied,
-    // so the dialog's own closing flight is already the mode you just picked.
+    // Browser modal.js "Motion", row for row. Live-applied: the dialog's own closing flight is the mode just picked.
     addSection(r, tr("Motion"));
-    // Seeded from the switches in FORCE, not the stored ones: under a skin the interface is
-    // still, and a row that said otherwise would be describing something the user cannot see.
+    // Seeded from the switches in FORCE, not the stored ones: a skin may be holding the interface still.
     heldMotionMode = current.motionMode;
     heldDrawAnim = current.drawingAnimations;
+    // A row that writes the look ahead of the apply first makes it this window's own.
+    const auto ownLook = [this] { support::LookRooms::own(this); };
     // A switch the user moves ends a skin's session override, even one picked back to the stored
     // value (browser setMotionPrefs clears it on every call).
-    const auto touched = [this] { motionTouched = true; support::clearMotionOverride(); };
+    const auto touched = [this, ownLook] { motionTouched = true; ownLook(); support::clearMotionOverride(); };
 
     addCheck(r, multiWindow, current.multiWindow,   // the browser row's data-title, word for word
           "Keep several windows open side by side: nothing is dimmed or blurred, a click outside "
@@ -110,8 +111,9 @@ namespace stencil::gui {
     addRow(r, tr("Animation speed"), box);
     for (QWidget* target : {box, static_cast<QWidget*>(motionSpeed), static_cast<QWidget*>(motionSpeedSpin)})
       support::setResetHook(target, [this] { setMotionSpeedRow(Settings().motionSpeed); applyLive(); });
-    const auto moved = [this](double v) {
+    const auto moved = [this, ownLook](double v) {
       setMotionSpeedRow(v);
+      ownLook();
       support::setMotionSpeed(motionSpeedSpin->value());
       speedSettle->start();
     };
@@ -125,8 +127,9 @@ namespace stencil::gui {
     addRow(r, tr("Console text speed"), consoleBox);
     for (QWidget* target : {consoleBox, static_cast<QWidget*>(consoleSpeed), static_cast<QWidget*>(consoleSpeedSpin)})
       support::setResetHook(target, [this] { setSpeedPair(consoleSpeedSpin, consoleSpeed, Settings().consoleSpeed); applyLive(); });
-    const auto typed = [this](double v) {
+    const auto typed = [this, ownLook](double v) {
       setSpeedPair(consoleSpeedSpin, consoleSpeed, v);
+      ownLook();
       support::setConsoleSpeed(consoleSpeedSpin->value());
       speedSettle->start();
     };

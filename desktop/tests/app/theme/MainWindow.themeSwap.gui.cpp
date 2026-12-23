@@ -154,7 +154,7 @@ class MainWindowGuiTest : public QObject {
     QTRY_VERIFY_WITH_TIMEOUT(overlays() == 0, 3000);
   }
 
-  // A sibling's echo of a theme change restyles its own widgets, never the application again.
+  // Synced, a sibling's echo of a theme change restyles its own widgets, never the application again.
   void siblingEchoRestylesTheAppOnce() {
     struct PaletteEvents : QObject {
       int count = 0;
@@ -168,6 +168,7 @@ class MainWindowGuiTest : public QObject {
       PaletteEvents probe;
       qApp->installEventFilter(&probe);
       Settings flipped = a.settings;
+      flipped.syncVisuals = true;
       flipped.themeMode = a.painted.dark ? "light" : "dark";
       a.applySettings(flipped, /*persist=*/true);
       qApp->removeEventFilter(&probe);

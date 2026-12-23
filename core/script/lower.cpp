@@ -36,6 +36,16 @@ namespace stencil::core::script {
       return op;
     }
 
+    // @crop, @tilt and @rotate-line: the edits that move the picture or a line.
+    bool geometryOp(const Stmt& st, int block, const EvalState& state, Op& op, std::vector<Diagnostic>& diags) {
+      if (st.kind == Directive::ROTATE_LINE) {
+        op = blankOp(OpKind::ROTATE_LINE, st, block);
+        return argsRotateLine(st, state, op, diags);
+      }
+      op = blankOp(st.kind == Directive::TILT ? OpKind::TILT : OpKind::CROP, st, block);
+      return (st.kind == Directive::TILT ? argsTilt : argsCrop)(st, state, op, diags);
+    }
+
     // Notes whatever lowering one expanded statement reported, however the loop leaves it.
     struct CallSiteNote {
       std::vector<Diagnostic>& diags;
@@ -167,9 +177,9 @@ namespace stencil::core::script {
         bool ok = false;
         switch (st.kind) {
           case Directive::CROP:
-          case Directive::TILT:  // the two geometry edits share one grammar shape
-            op = blankOp(st.kind == Directive::TILT ? OpKind::TILT : OpKind::CROP, st, blockIndex);
-            ok = (st.kind == Directive::TILT ? argsTilt : argsCrop)(st, state, op, out.diagnostics);
+          case Directive::TILT:
+          case Directive::ROTATE_LINE:
+            ok = geometryOp(st, blockIndex, state, op, out.diagnostics);
             break;
           case Directive::FILTER:
             op = blankOp(OpKind::FILTER, st, blockIndex);

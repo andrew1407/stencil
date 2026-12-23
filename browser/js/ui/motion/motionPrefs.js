@@ -5,6 +5,7 @@
 // App-wide under its own localStorage key; mirrored onto <html data-motion> (animations/motionModes.css).
 
 import { publish, EVENTS } from '../../eventBus/appBus.js';
+import { lookItem, setLookItem } from '../../core/settings/tabLook.js';
 import MOTION from '../../../../common/config/motion.json' with { type: 'json' };
 
 export const MOTION_STORAGE_KEY = 'drawingApp_motion';
@@ -66,8 +67,6 @@ export const MOTION_MODE_LABELS = Object.freeze([
   [MOTION_NONE, 'None'],
 ]);
 
-const ls = () => (typeof localStorage !== 'undefined' ? localStorage : null);
-
 export const normalizeMotionMode = (v) => {
   const s = String(v ?? '').trim().toLowerCase();
   return MOTION_MODES.includes(s) ? s : DEFAULT_MOTION_MODE;
@@ -105,7 +104,7 @@ const mergePatch = (base, patch = {}) => {
 const readMotionPrefs = () => {
   const out = defaultMotionPrefs();
   try {
-    const raw = ls()?.getItem(MOTION_STORAGE_KEY);
+    const raw = lookItem(MOTION_STORAGE_KEY);
     if (!raw) return out;
     const saved = JSON.parse(raw);
     if (saved && typeof saved === 'object') return mergePatch(out, saved);
@@ -186,7 +185,7 @@ const announce = () => {
 export const setMotionPrefs = (patch = {}) => {
   override = null;
   prefs = mergePatch(prefs, patch);
-  try { ls()?.setItem(MOTION_STORAGE_KEY, JSON.stringify(prefs)); } catch { /* storage blocked — this session still honours it */ }
+  try { setLookItem(MOTION_STORAGE_KEY, JSON.stringify(prefs)); } catch { /* storage blocked — this session still honours it */ }
   return announce();
 };
 

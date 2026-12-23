@@ -2,6 +2,7 @@
 // Every QScrollBar painted as a rounded pill (browser --sb-thumb / --sb-thumb-hover). The
 // stylesheet still SIZES the bars; painting lives here because QSS on macOS draws the
 // handle square and its `::handle:hover` never lit the dialogs' bars.
+#include "../look/Look.hpp"
 #include "motionPrefs.hpp"   // motionReduced()
 #include "../skinPrefs.hpp"
 #include "../skin/SkinLookStrategy.hpp"
@@ -65,7 +66,7 @@ namespace stencil::gui {
    private:
     static constexpr const char* PROPERTY = "stencilScrollBarPill";
     struct Colors { QColor thumb, hover, track, ring; };
-    static Colors& colors() { static Colors c; return c; }
+    static Colors& colors() { return stencil::support::lookSlot<Colors>(); }
 
     // A QScrollBar's Polish (before its first paint) is the moment it is adopted.
     class Adopter : public QObject {

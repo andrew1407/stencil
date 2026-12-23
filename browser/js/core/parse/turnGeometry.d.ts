@@ -16,3 +16,5 @@ export declare const turnMirror: (t: ImageTurn) => ImageTurn;
 export declare const turnSource: (t: ImageTurn, x: number, y: number, w: number, h: number) => Point;
 /** Turns the lines in place, stopped at the edge; the degrees applied and the composed turn. */
 export declare const turnEdit: (lines: TurnLine[], t: ImageTurn, degrees: number, px: number, py: number, w: number, h: number) => { applied: number; turn: ImageTurn };
+/** One line's points turned in place about `at` (their bbox centre when null), stopped at the edge; the degrees applied. */
+export declare const rotateLineEdit: (points: Point[], degrees: number, at: Point | null | undefined, w: number, h: number) => number;

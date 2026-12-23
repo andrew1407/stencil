@@ -32,6 +32,27 @@ public static class TurnLines
         return (allowed, turned, turn.About(allowed, px, py, w, h));
     }
 
+    // Line n alone (1 the first, -1 the last) turned about (px, py), its bounding-box centre when null, stopped
+    // at the edge: core rotateLineEdit. Null when there is no such line.
+    public static (double Applied, IReadOnlyList<LayoutLine> Lines)? EditOne(
+        IReadOnlyList<LayoutLine> lines, int n, double degrees, double? px, double? py, double w, double h)
+    {
+        int index = n > 0 ? n - 1 : lines.Count + n;
+        if (n == 0 || index < 0 || index >= lines.Count)
+        {
+            return null;
+        }
+        IReadOnlyList<LayoutPoint> points = lines[index].Points;
+        if (points.Count == 0)
+        {
+            return (degrees, lines);
+        }
+        double x = px ?? (points.Min(static p => p.X) + points.Max(static p => p.X)) / 2.0;
+        double y = py ?? (points.Min(static p => p.Y) + points.Max(static p => p.Y)) / 2.0;
+        var (applied, turned, _) = Edit([lines[index]], new ImageTurn(0, 0, 0), degrees, x, y, w, h);
+        return (applied, [.. lines.Select((line, i) => i == index ? turned[0] : line)]);
+    }
+
     public static LayoutPoint Rotate(LayoutPoint p, double cx, double cy, double angle)
     {
         double cos = Math.Cos(angle), sin = Math.Sin(angle);

@@ -17,6 +17,10 @@ namespace stencil::core::script {
   // @tilt <degrees> [at (x,y)] -> toks{x, y} (none = the centre), nums{degrees}.
   bool argsTilt(const Stmt& st, const EvalState& state, Op& op, std::vector<Diagnostic>& diags);
 
+  // @rotate-line <n> <degrees> [at (x,y)] -> toks{x, y} (none = the line's centre), nums{n, degrees};
+  // n counts the drawn lines from 1, or back from -1, the last.
+  bool argsRotateLine(const Stmt& st, const EvalState& state, Op& op, std::vector<Diagnostic>& diags);
+
   // @filter <mode|colour> -> strs{mode, tint}.
   bool argsFilter(const Stmt& st, Op& op, std::vector<Diagnostic>& diags);
 

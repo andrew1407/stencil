@@ -3,6 +3,7 @@
 #include "MainWindow.hpp"
 #include "Notifications.hpp"
 #include "SiblingWindows.hpp"
+#include "../../support/look/LookRooms.hpp"
 
 namespace stencil::gui {
 
@@ -48,7 +49,7 @@ namespace stencil::gui {
     h.refreshActions = [this] { refreshActions(); };
     h.toolButtonIconColor = [this](QAction* a, const QColor& n, const QToolButton* b) { return toolButtonIconColor(a, n, b); };
     h.dressSiblings = [this](bool isOn) {
-      for (MainWindow* other : SiblingWindows::windows()) if (other != this) other->parts.theme.dressWindow(isOn);
+      for (MainWindow* other : SiblingWindows::windows()) if (other != this && support::LookRooms::isShared(other, this)) other->parts.theme.dressWindow(isOn);
     };
     h.updateColorSwatch = [this](QToolButton* btn, const QColor& color) { updateColorSwatch(btn, color); };
     return h;

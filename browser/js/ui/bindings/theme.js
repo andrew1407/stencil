@@ -1,9 +1,6 @@
 import { applyAccentFavicon } from '../accent/favicon.js';
 import { wireThemeLens } from '../drag/themeLens.js';
-import { THEME_STORAGE_KEY } from '../accent/controller.js';
-import { SKIN_STORAGE_KEY } from '../skin/stored.js';
-import { followStoredSkin } from '../logo/stageTrigger.js';
-import { MOTION_STORAGE_KEY, adoptStoredMotionPrefs } from '../motion/motionPrefs.js';
+import { followLook } from './lookFollow.js';
 export function wireTheme(app) {
   app.accents.updateThemeIcon();
   // Tint the tab favicon + status bar to the saved accent on load.
@@ -19,11 +16,5 @@ export function wireTheme(app) {
     document.documentElement.setAttribute('data-theme', e.matches ? 'dark' : 'light');
     app.accents.updateThemeIcon();
   });
-  // Another tab of this browser chose an appearance, a skin or its motion (a skin's look stores one): follow
-  // it, as tabs follow its accent (tabsCoordinator). A pairing carries none: they are this browser's, not the project's.
-  window.addEventListener('storage', (e) => {
-    if (e.key === THEME_STORAGE_KEY) app.accents.setThemeMode(app.accents.themeMode);
-    if (e.key === SKIN_STORAGE_KEY) followStoredSkin(app);
-    if (e.key === MOTION_STORAGE_KEY) adoptStoredMotionPrefs();
-  });
+  followLook(app);
 }

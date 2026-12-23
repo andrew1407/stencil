@@ -1,6 +1,6 @@
-// The image tilt's three typed routes: the assistant's `tilt` op (the later layout turning with the
+// The typed turns. The image tilt's three routes: the assistant's `tilt` op (the later layout turning with the
 // picture), the .stc `@tilt` (an `@undo` putting the turn back) and the console's `/tilt` with its
-// replies. Browser twins: tests/llm/plan/opPlanExecutor.test.js, tests/console/shell/handlers.test.js.
+// replies; and one line's turn through @rotate-line and /rotate-line. Browser twins: tests/llm/plan/opPlanExecutor.test.js, tests/console/shell/handlers.test.js.
 #include "CanvasWidget.hpp"
 #include "ConsoleHost.hpp"
 #include "MainWindow.hpp"
@@ -104,6 +104,50 @@ int main(int argc, char** argv) {
     gui::runConsoleLine(ctx, QStringLiteral("/tilt 30"), take);
     check(text().startsWith(QStringLiteral("tilted ")) && text().endsWith(QStringLiteral("° (stopped at the edge)")) &&
               canvas->getImageTurn().degrees < 30, "the edge stops it short and the reply says so");
+  }
+
+  std::printf("one line's turn, @rotate-line and /rotate-line:\n");
+  {
+    const auto at = [](const core::Lines& lines, int i, int k, double x, double y) {
+      return near(lines[i].points[k].x, x) && near(lines[i].points[k].y, y);
+    };
+    llm::CanvasPlanTarget target(picture(200, 100), a4);
+    const gui::ScriptRunResult r = gui::runScript(QStringLiteral(
+        "@line (10px, 10px) (30px, 10px)\n@line (50px, 40px) (60px, 40px)\n@rotate-line 1 90\n"
+        "@rotate-line -1 90 at (50px, 40%)\n@rotate-line -1 45\n@undo\n"), target);
+    const core::Lines lines = target.captureEdit()->lines;
+    check(r.isOk && lines.size() == 2 && at(lines, 0, 0, 20, 0) && at(lines, 0, 1, 20, 20), "a line turns about its own centre");
+    check(at(lines, 1, 0, 50, 40) && at(lines, 1, 1, 50, 50), "or the point it names, and @undo counts the last turn");
+    const gui::ScriptRunResult none = gui::runScript(QStringLiteral("@rotate-line 5 10\n"), target);
+    check(!none.isOk && none.error == QStringLiteral("there is no line 5 — the picture has 2"), "a missing line stops the run");
+
+    gui::MainWindow win(nullptr, /*restoreLast=*/false);
+    gui::CanvasWidget* canvas = win.findChild<gui::CanvasWidget*>();
+    canvas->loadFromImage(picture(400, 300), core::CropRect{0, 0, 400, 300}, 0);
+    core::Line first, second;
+    first.points = {{10, 10}, {30, 10}};
+    second.points = {{200, 200}, {390, 200}};
+    canvas->commitLines({first, second});
+    gui::ConsoleHost host(win.consoleSeam());
+    gui::ConsoleContext ctx{host, false};
+    QString said;
+    const auto type = [&](const char* line) {
+      gui::runConsoleLine(ctx, QString::fromUtf8(line), [&said](const support::ConsoleOutput& out) {
+        said = out.lines.isEmpty() ? QString() : out.lines.first().text;
+      });
+    };
+    type("/rotate-line 1 90 10 10");
+    check(said == QStringLiteral("rotated line 1 by 90°") && at(canvas->getLines(), 0, 1, 10, 30) && at(canvas->getLines(), 1, 1, 390, 200),
+          "/rotate-line turns the one line it names about the pixel");
+    type("/rotate-line -1 90 200 200");
+    check(said.startsWith(QStringLiteral("rotated line -1 by ")) && said.endsWith(QStringLiteral("° (stopped at the edge)")),
+          "the edge stops it short and the reply says so");
+    type("/rotate-line 3 10");
+    check(said == QStringLiteral("error: there is no line 3 — the picture has 2"), "a missing line is named");
+    for (const char* bad : {"/rotate-line", "/rotate-line 0 5", "/rotate-line 1.5 5", "/rotate-line 1 400", "/rotate-line 1 5 5"}) {
+      type(bad);
+      check(said.startsWith(QStringLiteral("error: rotate-line takes a line and degrees")), bad);
+    }
   }
 
   std::printf(failures ? "\nFAILED (%d)\n" : "\nOK\n", failures);

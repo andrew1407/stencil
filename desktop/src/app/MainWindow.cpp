@@ -11,6 +11,7 @@
 #include "StencilFileSync.hpp"
 #include "SharedState.hpp"
 #include "SiblingWindows.hpp"
+#include "../support/look/LookRooms.hpp"
 #include "../support/tip/AppTooltip.hpp"   // the fading control tooltip
 #include "../support/skin/skinFont.hpp"
 
@@ -18,6 +19,8 @@ namespace stencil::gui {
 
   MainWindow::MainWindow(QWidget* parent, bool restoreLast)
       : QMainWindow(parent), projectHost(SharedState::instance().getProjects(), projectSeam()) {
+    support::LookRooms::enter(this);
+    const support::LookScope worn(this);   // the parts below are built in this window's look
     support::wearBodyFont();   // before any widget measures its words
     setWindowTitle("Stencil");
     setObjectName("stencilWindow");   // qss/app/shell.qss: the window's own separator is a hairline

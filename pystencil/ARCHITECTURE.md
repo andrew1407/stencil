@@ -148,7 +148,8 @@ classDiagram
   `historyPointsMax`) keeping index 0, bump
   `revision`. Crops compose into rotated-original space; a tilt turns the lines with
   `turn_edit` (the edge stop) and composes the turn, which a quarter turn or a flip carries through
-  `turn_quarter` / `turn_mirror` and a crop keeps; `Layout.from_dict` holds lines to
+  `turn_quarter` / `turn_mirror` and a crop keeps; `rotate_line` turns one line alone under the same
+  stop; `Layout.from_dict` holds lines to
   core's layout caps.
 - **A console turn.** `_Repl.run` reads a line and `_TABLE` picks the mixin method, which
   returns values and speaks only through `Console` on stderr; a raised error becomes one

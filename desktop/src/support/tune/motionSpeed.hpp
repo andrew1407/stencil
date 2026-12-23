@@ -2,6 +2,7 @@
 // The Visuals "Animation speed" and the clock every tuned length plays on: the range (common/config/motion.json),
 // the stored speed, the duration scale and the tuned start. Header-only, as support/motionPrefs.hpp, which includes it.
 // Browser twin: ui/motion/motionPrefs.js MOTION_SPEED / motionMs / motionClock.
+#include "../look/Look.hpp"
 #include <QAbstractAnimation>
 #include <QFile>
 #include <QJsonDocument>
@@ -43,10 +44,8 @@ namespace stencil::support {
     return std::round(std::clamp(v, r.min, r.max) * 100.0) / 100.0;
   }
   namespace detail {
-    inline double& motionSpeedState() {
-      static double s = motionSpeedRange().def;
-      return s;
-    }
+    struct SpeedState { double speed = motionSpeedRange().def; };
+    inline double& motionSpeedState() { return lookSlot<SpeedState>().speed; }
     inline double& motionPaceState() { static double p = 1.0; return p; }
   }  // namespace detail
   inline double motionSpeed() { return detail::motionSpeedState(); }

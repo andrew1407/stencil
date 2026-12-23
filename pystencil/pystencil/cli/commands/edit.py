@@ -59,6 +59,23 @@ class _EditCommands:
     else:
       self._say("tilted %s° (stopped at the edge)" % decimal_text(math.floor(applied * 100 + 0.5) / 100))
 
+  @command("rotate-line", usage="/rotate-line <n> <deg>",
+      help="rotate line n (1 = first, -1 = last) about its centre; add x y for a pixel pivot")
+  def _cmd_rotate_line(self, arg: str) -> None:
+    try:
+      nums = [float(t) for t in arg.split()]
+    except ValueError:
+      nums = list()
+    if len(nums) not in (2, 4) or not all(math.isfinite(v) for v in nums) \
+        or nums[0] == 0 or nums[0] != int(nums[0]) or abs(nums[1]) > 360:
+      raise ValueError("rotate-line takes a line and degrees — e.g. '/rotate-line 1 30', '/rotate-line -1 90 120 80'")
+    n, deg = int(nums[0]), nums[1]
+    applied = self._editor.rotate_line_by(n, deg, (nums[2], nums[3]) if len(nums) == 4 else None)
+    if abs(applied - deg) < 1e-6:
+      self._say("rotated line %d by %s°" % (n, decimal_text(deg)))
+    else:
+      self._say("rotated line %d by %s° (stopped at the edge)" % (n, decimal_text(math.floor(applied * 100 + 0.5) / 100)))
+
   @command("flip", "mirror", usage="/flip", help="mirror the image left-right (crop and lines follow)")
   def _cmd_flip(self, arg: str) -> None:
     self._editor.flip()

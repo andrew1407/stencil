@@ -139,6 +139,7 @@ classDiagram
   plus the shift a pivot left; `turnEdit` clamps the angle by `clampRotation` so no in-bounds
   line point leaves the picture, turns the lines and composes the turn; `turnImageRGBA` samples
   it bilinearly, transparent outside. A quarter turn and a mirror carry the turn along.
+  `rotateLineEdit` turns one line alone under the same clamp, about its bounding-box centre by default.
 - **The C ABI contract.** `cliApi.h` trusts its buffers and bounds-checks nothing: a
   `w`×`h` pixel buffer is exactly `w*h*4` bytes (R,G,B,A, contiguous rows, no stride), a
   `pixelCount` buffer `pixelCount*4`, a `pts` array `2*nPts` doubles, a `luma` plane `w*h`

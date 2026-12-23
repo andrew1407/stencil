@@ -14,10 +14,11 @@ pub const Entry = union(enum) {
     shape: []u8,
     layout: struct { doc: []u8, replace: bool },
     tilt: [3]f64, // degrees, then the pivot in the view pixels it resolved against
+    rotateLine: struct { n: i64, degrees: f64, at: ?[2]f64 },
 
     fn deinit(self: Entry, gpa: std.mem.Allocator) void {
         switch (self) {
-            .crop, .tilt => {},
+            .crop, .tilt, .rotateLine => {},
             .filter => |f| {
                 gpa.free(f.mode);
                 gpa.free(f.tint);
@@ -80,6 +81,7 @@ pub const Log = struct {
             .filter => |f| try session.setFilter(f.mode, f.tint),
             .layout => |l| if (l.replace) try session.setLines(l.doc) else try session.addLines(l.doc),
             .tilt => |t| _ = try session.applyTilt(t[0], t[1..3].*),
+            .rotateLine => |t| _ = try session.applyRotateLine(t.n, t.degrees, t.at),
             .shape => unreachable,
         }
     }
@@ -145,4 +147,8 @@ test "a shape is written by std.json, so a colour holding quotes stays one strin
     defer parsed.deinit();
     try testing.expectEqualStrings("red\",\"x\":\"", parsed.value.object.get("color").?.string);
     try testing.expectEqual(@as(usize, 2), parsed.value.object.get("points").?.array.items.len);
+}
+
+test {
+    _ = @import("orient.zig");
 }

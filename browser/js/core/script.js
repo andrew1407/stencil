@@ -77,13 +77,27 @@ export const resolveShape = (op, { width, height, pxPerCm = PX_PER_CM, pxPerCmX 
   };
 };
 
-// A tilt's degrees and pivot in pixels against the CURRENT size — the centre without an 'at'.
-export const resolveTilt = (op, { width, height, pxPerCm = PX_PER_CM, pxPerCmX = pxPerCm, pxPerCmY = pxPerCm }) => {
-  if (op.kind !== 'tilt') return null;
-  if (op.toks.length < 2) return { degrees: op.nums[0] ?? 0, x: width / 2, y: height / 2 };
+// The pivot an op's toks name, in pixels against the CURRENT size; null when a token does not resolve.
+const pivotOf = (op, { width, height, pxPerCm = PX_PER_CM, pxPerCmX = pxPerCm, pxPerCmY = pxPerCm }) => {
   const x = resolveAxisPx(op.toks[0], { lengthPx: width, pxPerCm: pxPerCmX });
   const y = resolveAxisPx(op.toks[1], { lengthPx: height, pxPerCm: pxPerCmY });
-  return x === null || y === null ? null : { degrees: op.nums[0] ?? 0, x, y };
+  return x === null || y === null ? null : { x, y };
+};
+
+// A tilt's degrees and pivot in pixels against the CURRENT size — the centre without an 'at'.
+export const resolveTilt = (op, size) => {
+  if (op.kind !== 'tilt') return null;
+  const at = op.toks.length < 2 ? { x: size.width / 2, y: size.height / 2 } : pivotOf(op, size);
+  return at && { degrees: op.nums[0] ?? 0, ...at };
+};
+
+// A line turn's 1-based line (-1 the last), degrees and pivot — null: the line's own centre.
+export const resolveRotateLine = (op, size) => {
+  if (op.kind !== 'rotateLine') return null;
+  const [line, degrees] = op.nums;
+  if (op.toks.length < 2) return { line, degrees, at: null };
+  const at = pivotOf(op, size);
+  return at && { line, degrees, at };
 };
 
 // The crop edges as a spec object `stencil.crop` accepts; '' means "leave this edge".

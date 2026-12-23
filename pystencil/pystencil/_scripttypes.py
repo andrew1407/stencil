@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 TOKEN_KINDS = tuple(
   "comment directive keyword number unit color string param punct ident error".split())
 SOURCE_KINDS = tuple("project file url dir glob".split())
-OP_KINDS = tuple("open frame crop filter line rect layout save undo redo fit tilt".split())
+OP_KINDS = tuple("open frame crop filter line rect layout save undo redo fit tilt rotateLine".split())
 
 Strings = tuple[str, ...]
 Numbers = tuple[float, ...]
@@ -74,6 +74,11 @@ class Op:
   strs: Strings = field(default_factory=tuple)
   toks: Strings = field(default_factory=tuple)
   nums: Numbers = field(default_factory=tuple)
+
+  @property
+  def word(self) -> str:
+    """The directive word a message names the op by."""
+    return "rotate-line" if self.kind == "rotateLine" else self.kind
 
   def str_at(self, k: int) -> str:
     return self.strs[k] if 0 <= k < len(self.strs) else ""

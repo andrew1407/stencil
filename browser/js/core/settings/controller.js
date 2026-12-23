@@ -11,6 +11,7 @@ import { SETTINGS } from './registry.js';
 import { FilterSteps } from './filterStep.js';
 import { formulaContext } from '../parse/pageMetrics.js';
 import { viewerRefuses } from '../app/viewerLock.js';
+import { shareDrawing } from './tabLook.js';
 
 export { COMPARE_MODES } from './registry.js';
 // The on/off motion prefs, each with the Visuals checkbox it repaints.
@@ -40,7 +41,7 @@ export class SettingsController {
     if (d.redraw) app.renderer.redraw();
     if (persist) {
       if (d.filterDirty) app.filterDirty = true;
-      if (d.save) app.storage.saveSoon();
+      if (d.save) { app.storage.saveSoon(); shareDrawing(app, d.field); }
       if (d.remoteSync) app.remoteSync.scheduleRemoteSync();
       if (d.history) this.filterSteps.committed();
     }
@@ -94,7 +95,6 @@ export class SettingsController {
   }
 
   filterStep(fn, opts) { return this.filterSteps.batch(fn, opts); }
-
   setPageSize(size) { this.set('pageSize', size); }
 
   // Stored in cm (the model unit); the UI handler converts the typed value first.
@@ -225,6 +225,6 @@ export class SettingsController {
     app[prop] = String(value);
     setVal(idMap[key], app[prop]);
     app.renderer.redraw();
-    if (persist) app.storage.saveSoon();
+    if (persist) { app.storage.saveSoon(); shareDrawing(app, prop); }
   }
 }

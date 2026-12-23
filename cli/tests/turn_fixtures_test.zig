@@ -1,5 +1,5 @@
 //! Walks common/fixtures/geometry/turn.json through the core's turn ABI (src/core/turn.zig):
-//! normalize (as a turn about the centre of an untilted picture), about, quarter, mirror and edit.
+//! normalize (as a turn about the centre of an untilted picture), about, quarter, mirror, line and edit.
 //! `source` has no ABI export the cli needs, so it is core's and the browser's to walk.
 const std = @import("std");
 const testing = std.testing;
@@ -53,6 +53,19 @@ test "turn corpus: every normalize, about, quarter, mirror and edit case matches
     }
     for (root.get("mirror").?.array.items) |c| {
         try expectTurn(c.object.get("expect").?, turn.mirror(turnOf(c.object.get("turn").?)));
+        walked += 1;
+    }
+    for (root.get("line").?.array.items) |c| {
+        const o = c.object;
+        var pts: std.ArrayList(f64) = .empty;
+        for (o.get("points").?.array.items) |pt| try pts.appendSlice(a, &.{ f(pt.object.get("x").?), f(pt.object.get("y").?) });
+        const p = o.get("pivot").?;
+        const at: ?[2]f64 = if (p == .object) .{ f(p.object.get("x").?), f(p.object.get("y").?) } else null;
+        try testing.expectApproxEqAbs(f(o.get("expectDegrees").?), turn.line(pts.items, f(o.get("degrees").?), at, f(o.get("w").?), f(o.get("h").?)), 1e-6);
+        for (o.get("expectPoints").?.array.items, 0..) |pt, k| {
+            try testing.expectApproxEqAbs(f(pt.object.get("x").?), pts.items[2 * k], 1e-6);
+            try testing.expectApproxEqAbs(f(pt.object.get("y").?), pts.items[2 * k + 1], 1e-6);
+        }
         walked += 1;
     }
     for (root.get("edit").?.array.items) |c| {

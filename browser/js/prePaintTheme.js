@@ -1,12 +1,19 @@
 // Applies the saved theme, accent and motion mode to <html> BEFORE first paint. A CLASSIC
 // <script> in index.html's <head> (modules defer → flash), so it cannot import
 // core/settings/accents.js: the storage keys and light presets are inlined and kept in sync there.
+// A look setting as core/settings/tabLook.js lookItem reads it: this tab's own over the browser's, unless the tabs are synced.
+const savedLook = (key) => {
+  let own = null;
+  try { own = localStorage.getItem('drawingApp_syncLook') === '1' ? null : JSON.parse(sessionStorage.getItem('drawingApp_tabLook')); } catch { /* blocked */ }
+  return own && key in own ? own[key] : localStorage.getItem(key);
+};
+
 (() => {
   const root = document.documentElement;
 
   let savedTheme = null;
   try {
-    savedTheme = localStorage.getItem('drawingApp_theme');
+    savedTheme = savedLook('drawingApp_theme');
   } catch {
     /* storage blocked (private mode) — fall back to the system colour scheme below */
   }
@@ -19,7 +26,7 @@
 // accents.js's derived list (the accent tests assert the two match).
   const LIGHT_ACCENT_KEYS = ['pink', 'orange', 'brown', 'yellow', 'grass', 'turquoise', 'aqua', 'sky', 'bluegray'];
   try {
-    const accent = localStorage.getItem('drawingApp_accent');
+    const accent = savedLook('drawingApp_accent');
     if (accent) {
       root.setAttribute('data-accent', accent);
 // A light accent wants the dark on-accent ink from the first paint.
@@ -32,7 +39,7 @@
 // The CSS half of ui/motion/motionPrefs.js: animations/motionModes.css keys off data-motion, which
 // must be on <html> before the entrance plays. Keep in step with MOTION_STORAGE_KEY/MOTION_MODES.
   try {
-    const saved = JSON.parse(localStorage.getItem('drawingApp_motion') || 'null');
+    const saved = JSON.parse(savedLook('drawingApp_motion') || 'null');
     const mode = saved && typeof saved === 'object' ? String(saved.mode) : '';
     root.setAttribute('data-motion',
       ['particles', 'water', 'fire', 'neon', 'slide', 'transition', 'none'].includes(mode) ? mode : 'particles');
@@ -63,7 +70,7 @@
 // one's here, render-blocking, so the first paint wears it; ui/skin/load.js links the others on first wear.
   const linksSheets = !!document.currentScript?.hasAttribute('data-skin-sheets');
   try {
-    const skin = localStorage.getItem('drawingApp_skin');
+    const skin = savedLook('drawingApp_skin');
     if (SKIN_NAMES.includes(skin)) {
       root.setAttribute('data-skin', skin);
       root.setAttribute('data-skin-boot', '');

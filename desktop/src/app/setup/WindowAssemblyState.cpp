@@ -15,6 +15,9 @@
 #include "StencilFileSync.hpp"
 #include "SiblingWindows.hpp"
 #include "SharedState.hpp"
+#include "lookFields.hpp"
+#include "SettingsDialog.hpp"
+#include "../../support/look/LookRooms.hpp"
 #include "ProjectsDialog.hpp"
 #include "PairTarget.hpp"
 #include "PairWindows.hpp"
@@ -104,20 +107,30 @@ namespace stencil::gui {
         });
   }
 
+  // A sibling's save: its shared settings, and its look too while the windows are synced (Settings::syncVisuals).
+  void WindowAssembly::followShared(const Settings& s) {
+    Settings next = s;
+    next.imageFilter = w.settings.imageFilter;
+    next.filterColor = w.settings.filterColor;
+    next.windowState = w.settings.windowState;
+    if (!s.syncVisuals) copyLook(next, w.settings);
+    const support::LookScope scope(&w);
+    const bool isMoved = support::LookRooms::takeMoved(&w);
+    w.applySettings(next, false);
+    if (isMoved) w.parts.theme.dressMoved();
+    for (SettingsDialog* dlg : w.findChildren<SettingsDialog*>()) dlg->follow(w.settings);
+  }
+
   void WindowAssembly::restorePersistedState(bool restoreLast) {
     // The first window reads the files, a sibling shares them; a sibling's save re-applies its
     // settings here (this window keeps its own picture filter and layout) and repaints Projects.
     if (SiblingWindows::openCount() == 0) SharedState::instance().load();
     SiblingWindows::noteOpened(&w);
     w.settings = SharedState::instance().getSettings();
+    SharedState::instance().enter(&w, w.settings);
     QObject::connect(&SharedState::instance(), &SharedState::settingsChanged, &w,
                      [this](const Settings& s, QObject* source) {
-                       if (source == &w) return;
-                       Settings next = s;
-                       next.imageFilter = w.settings.imageFilter;
-                       next.filterColor = w.settings.filterColor;
-                       next.windowState = w.settings.windowState;
-                       w.applySettings(next, false);
+                       if (source != &w) followShared(s);
                      });
     QObject::connect(&SharedState::instance(), &SharedState::projectsChanged, &w, [this](QObject* source) {
       if (source == &w) return;
@@ -171,6 +184,7 @@ namespace stencil::gui {
     // Follow the OS scheme only in "system" mode. macOS re-announces the scheme as the app comes back
     // to the front, and a Linux desktop probe answers late: only a real flip re-themes.
     const auto follow = [this] {
+      const support::LookScope scope(&w);
       if (w.settings.themeMode == "system" &&
           support::forcedDark().value_or(resolveDark(w.settings.themeMode)) != w.painted.dark)
         w.applyTheme();

@@ -55,6 +55,24 @@ test('tilt turns about the centre or a pixel, says where the edge stopped it, an
   assert.throws(() => rig().h.tilt('1'), /no image loaded/);
 });
 
+test('rotate-line turns the one line it names, says where the edge stopped it, and refuses the rest', () => {
+  const { app, h } = rig({ image: { width: 200, height: 300 }, lines: [
+    { points: [{ x: 10, y: 10 }, { x: 30, y: 10 }] }, { points: [{ x: 50, y: 50 }, { x: 90, y: 50 }] }] });
+  const near = (i, want) => app.lines[i].points.forEach((p, k) => assert.ok(
+    Math.abs(p.x - want[k][0]) < 1e-6 && Math.abs(p.y - want[k][1]) < 1e-6, `${p.x},${p.y}`));
+  assert.equal(h['rotate-line']('-1 90 50 50'), 'rotated line -1 by 90°');
+  near(1, [[50, 50], [50, 90]]);
+  near(0, [[10, 10], [30, 10]]);
+  assert.equal(called(app, 'saveHistory').length, 1);
+  assert.equal(h['rotate-line']('1 90'), 'rotated line 1 by 90°');
+  near(0, [[20, 0], [20, 20]]);
+  assert.equal(h['rotate-line']('1 90 0 0'), 'rotated line 1 by 45° (stopped at the edge)');
+  assert.throws(() => h['rotate-line']('3 10'), /there is no line 3 — the picture has 2/);
+  for (const bad of ['', '1', '0 30', '1.5 30', '1 400', '1 x', '1 30 5', '1 30 5 5 5'])
+    assert.throws(() => h['rotate-line'](bad), /rotate-line takes a line and degrees/);
+  assert.throws(() => rig().h['rotate-line']('1 30'), /no image loaded/);
+});
+
 test('theme: dark/light/auto set the mode, anything else the accent, and a bad accent throws', () => {
   const { app, h, stencil } = rig();
   assert.equal(h.theme('dark'), 'theme: dark');

@@ -8,7 +8,8 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from .._ffi.turn import turn_or_none
+from .._ffi.types import NoneType
+from .._ffi.turn import line_index, turn_or_none
 from ..layout import Line, Point
 
 Rect = tuple[int, int, int, int]
@@ -62,3 +63,38 @@ def tilt_lines(core, lines: list[Line], turn, degrees: float, px: float, py: flo
     out.append(replace(ln, points=[Point(x, y) for x, y in moved[k:k + len(ln.points)]]))
     k += len(ln.points)
   return applied, out, turn_or_none(nxt)
+
+
+def rotate_line_at(core, lines: list[Line], n: int, degrees: float, at, w: int, h: int):
+  """``(applied, lines)`` with line ``n`` (1 the first, -1 the last) alone turned about ``at``, its
+  own centre when ``None``, stopped at the edge (core::rotateLineEdit); ``ValueError`` for no such line."""
+  i = line_index(n, len(lines))
+  if i is None: raise ValueError("there is no line %d — the picture has %d" % (n, len(lines)))
+  applied, moved = core.rotate_line([(p.x, p.y) for p in lines[i].points], degrees, at, float(w), float(h))
+  out = list(lines)
+  out[i] = replace(lines[i], points=[Point(x, y) for x, y in moved])
+  return applied, out
+
+
+class _LineTurnApi:
+  def rotate_line(self, n: int, degrees: float, at: (tuple[float, float] | NoneType) = None) -> "Editor":
+    """Turn drawn line ``n`` (1 the first, -1 the last) by ``degrees`` (clockwise > 0) about ``at`` =
+    (x, y) in the picture's pixels, its own centre when ``None``; see :meth:`rotate_line_by`.
+    Always one history step, so a script's ``@undo`` counts a turn the edge stopped whole."""
+    if self.rotate_line_by(n, degrees, at) == 0: self._push(self._current().copy())
+    return self
+
+  def rotate_line_by(self, n: int, degrees: float, at: (tuple[float, float] | NoneType) = None) -> float:
+    """The turn as one history step, returning the degrees applied: the picture and the other lines
+    stay, and the angle stops where a point of the line would leave the picture. Nothing applied
+    pushes nothing; a line that is not there raises ``ValueError``."""
+    self._require_original()
+    if n != int(n): raise ValueError("a line is a whole number: 1 is the first, -1 the last")
+    cur = self._current()
+    pivot = (float(at[0]), float(at[1])) if at is not None else None
+    applied, lines = rotate_line_at(self._get_core(), cur.lines, int(n), float(degrees), pivot, *self._view_dims(cur))
+    if applied == 0: return 0.0
+    nxt = cur.copy()
+    nxt.lines = lines
+    self._push(nxt)
+    return applied

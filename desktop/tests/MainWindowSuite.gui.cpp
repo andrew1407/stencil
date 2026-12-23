@@ -1,7 +1,8 @@
-// The one main of a GUI area binary: QTEST_MAIN's QApplication, then every registered class in
+// The one main of a GUI area binary: QTEST_MAIN's application, the app's own kind (support/look/LookApplication.hpp), then every registered class in
 // name order, or only the class named first (ctest runs one per process, as one binary each did);
 // the arguments after it go to QtTest. `--suites` lists the classes.
 #include "MainWindowSuite.gui.hpp"
+#include "../src/support/look/LookApplication.hpp"
 
 #include <QApplication>
 #include <QtTest>
@@ -10,7 +11,7 @@
 #include <cstring>
 
 int main(int argc, char** argv) {
-  QApplication app(argc, argv);
+  stencil::support::LookApplication app(argc, argv);
   app.setAttribute(Qt::AA_Use96Dpi, true);
   std::vector<stencil::guitest::GuiSuite> suites = stencil::guitest::guiSuites();
   std::sort(suites.begin(), suites.end(),

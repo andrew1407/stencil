@@ -1,6 +1,7 @@
 // The .stc ops that apply at once, each onto the SAME PlanTarget the assistant's op plans drive:
-// crop, tilt, filter, the shapes, undo, save and the page fit (contracts/stc §3, §7).
+// crop, tilt, filter, one line's turn, the shapes, undo, save and the page fit (contracts/stc §3, §7).
 #include "scriptRunParts.hpp"
+#include "imageTurn.hpp"
 
 namespace stencil::gui::scriptrun {
 
@@ -11,7 +12,8 @@ namespace stencil::gui::scriptrun {
   bool isEdit(ScriptOpKind kind) {
     return kind == ScriptOpKind::CROP || kind == ScriptOpKind::FILTER ||
            kind == ScriptOpKind::LINE || kind == ScriptOpKind::RECT ||
-           kind == ScriptOpKind::LAYOUT || kind == ScriptOpKind::TILT;
+           kind == ScriptOpKind::LAYOUT || kind == ScriptOpKind::TILT ||
+           kind == ScriptOpKind::ROTATE_LINE;
   }
 
   void fail(RunState& r, const QString& message, const ScriptOp& op) {
@@ -37,6 +39,23 @@ namespace stencil::gui::scriptrun {
         return false;
       }
       r.target.commitLayoutLines(lines);   // append + ONE undo step
+      return true;
+    }
+
+    // One drawn line turned alone: ONE undo step, even where the edge stops it whole.
+    bool runRotateLine(RunState& r, const ScriptOp& op) {
+      const QSize size = r.target.workingSize();
+      const QVector<double> t = ScriptDoc::resolve(op, size);
+      if (t.size() < 2) { fail(r, QStringLiteral("this line pivot resolves to nothing"), op); return false; }
+      const std::optional<core::EditorMemento> now = r.target.captureEdit();
+      core::Lines lines = now ? now->lines : core::Lines{};
+      const int n = static_cast<int>(t[0]);
+      const std::optional<core::Point> at = t.size() >= 4 ? std::optional(core::Point{t[2], t[3]}) : std::nullopt;
+      if (!model::rotateLineOf(lines, n, t[1], at, size)) {
+        fail(r, QStringLiteral("there is no line %1 — the picture has %2").arg(n).arg(lines.size()), op);
+        return false;
+      }
+      r.target.commitLayoutLines(lines);
       return true;
     }
 
@@ -75,6 +94,8 @@ namespace stencil::gui::scriptrun {
         r.target.tiltImage(t[0], t[1], t[2]);
         return true;
       }
+      case ScriptOpKind::ROTATE_LINE:
+        return runRotateLine(r, op);
       case ScriptOpKind::LINE:
       case ScriptOpKind::RECT:
         return runShape(r, op);

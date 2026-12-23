@@ -49,9 +49,9 @@ namespace stencil::gui {
   void AppTooltip::showFor(QWidget* owner, const QString& text, const QPoint& globalPos,
                            const QRect& originGlobal) {
     if (heldOff) return;
+    const support::LookScope worn(owner);   // one tip serves every window
     origin = originGlobal;
-    // Re-rendered from the plain text in THIS body's font: the owner's copy was measured
-    // in QToolTip's (11pt on macOS vs 13pt), which broke a ⇧⌘X chord onto two lines.
+    // Re-rendered in THIS body's font: the owner's copy, measured in QToolTip's, broke a ⇧⌘X chord onto two lines.
     body->ensurePolished();
     const QFont font = body->font();
     const QVariant plain = owner ? owner->property(PLAIN_TIP_PROPERTY) : QVariant();

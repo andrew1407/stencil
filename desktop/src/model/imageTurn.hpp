@@ -3,6 +3,7 @@
 #include <QImage>
 #include <QRect>
 #include <QSize>
+#include <optional>
 
 // The desktop's seam onto core/raster/imageOps: the quarter-turn, the mirror and the crop the canvas shows,
 // in Qt types. Clockwise turns, as core::rotateImageRows and the browser's model.js.
@@ -27,5 +28,9 @@ namespace stencil::model {
   // The image turn over the shown picture at its own size (core::turnImageRGBA): what it uncovers
   // is transparent; an unturned picture comes back as it is.
   QImage tilt(const QImage& picture, const core::Turn& t);
+
+  /* Line `n` of `lines` (1 the first, -1 the last) alone turned about `at`, its own centre when absent, stopped
+   * at the edge of a `size` picture. The degrees applied, or nothing for a line that is not there. */
+  std::optional<double> rotateLineOf(core::Lines& lines, int n, double degrees, const std::optional<core::Point>& at, QSize size);
 
 }  // namespace stencil::model

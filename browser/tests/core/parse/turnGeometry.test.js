@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { normalizeDegrees, turnAbout, turnQuarter, turnMirror, turnSource, turnEdit, isTurned } from '../../../js/core/parse/turnGeometry.js';
+import { normalizeDegrees, turnAbout, turnQuarter, turnMirror, turnSource, turnEdit, isTurned, rotateLineEdit } from '../../../js/core/parse/turnGeometry.js';
 
 const corpus = JSON.parse(readFileSync(new URL('../../../../common/fixtures/geometry/turn.json', import.meta.url), 'utf8'));
 const near = (a, b, what) => assert.ok(Math.abs(a - b) < 1e-6, `${what}: ${a} vs ${b}`);
@@ -42,4 +42,12 @@ test('an edit about a non-finite pivot turns nothing', () => {
   const t = { degrees: 0, dx: 0, dy: 0 };
   assert.deepEqual(turnEdit(lines, t, 10, NaN, 5, 100, 80), { applied: 0, turn: t });
   assert.deepEqual(lines[0].points[0], { x: 10, y: 10 });
+});
+
+test('turn corpus: one line turns alone, about its centre when no pivot is given', () => {
+  corpus.line.forEach((c, i) => {
+    const points = c.points.map((p) => ({ ...p }));
+    near(rotateLineEdit(points, c.degrees, c.pivot, c.w, c.h), c.expectDegrees, `line ${i} degrees`);
+    c.expectPoints.forEach((p, k) => { near(points[k].x, p.x, `line ${i} x`); near(points[k].y, p.y, `line ${i} y`); });
+  });
 });

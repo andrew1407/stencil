@@ -26,4 +26,8 @@ export const resolveShape: (
 export const resolveTilt: (
   op: ScriptOp, size: { width: number; height: number; pxPerCm?: number; pxPerCmX?: number; pxPerCmY?: number },
 ) => { degrees: number; x: number; y: number } | null;
+/** A line turn's 1-based line (-1 the last), degrees and pivot px; `at` null is the line's own centre. */
+export const resolveRotateLine: (
+  op: ScriptOp, size: { width: number; height: number; pxPerCm?: number; pxPerCmX?: number; pxPerCmY?: number },
+) => { line: number; degrees: number; at: { x: number; y: number } | null } | null;
 export const cropSpecOf: (op: ScriptOp) => CropSpec;

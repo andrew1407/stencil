@@ -2,7 +2,7 @@
 // maps each op onto the SAME facade calls the toolbar uses, so a scripted edit and a
 // clicked one are one code path. Deliberately not routed through js/llm/: an op plan is
 // model output and carries anti-abuse caps a user's own script must not inherit.
-import { cropSpecOf, parseScript, resolveShape, resolveTilt } from '../core/script.js';
+import { cropSpecOf, parseScript, resolveRotateLine, resolveShape, resolveTilt } from '../core/script.js';
 import { readJsonCapped } from '../net/cappedBody.js';
 import { freeProjectName } from '../llm/projectNames.js';
 import { guardedFetch } from '../net/fetchGuard.js';
@@ -85,6 +85,11 @@ const OP_RUNNERS = Object.freeze({
     const t = resolveTilt(op, sizeOf(stencil));
     if (!t) throw new ScriptError('this tilt pivot resolves to nothing', { line: op.line, col: op.col });
     stencil.tilt(t.degrees, { x: t.x, y: t.y });
+  },
+  rotateLine(op, { stencil }) {
+    const t = resolveRotateLine(op, sizeOf(stencil));
+    if (!t) throw new ScriptError('this line pivot resolves to nothing', { line: op.line, col: op.col });
+    stencil.rotateLine(t.line, t.degrees, t.at);
   },
   line: shapeOp,
   rect: shapeOp,

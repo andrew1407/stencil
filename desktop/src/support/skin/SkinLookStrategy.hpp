@@ -2,6 +2,7 @@
 // A session skin as the restyle sees it (browser: the skin's tokens.css, its icons and its toggle): its
 // palette, the base tokens it repaints, its icons, its sheet, its mark, its particle stops and its traits.
 // One look is installed at a time; the default answers for the theme's own.
+#include "../look/Look.hpp"
 #include "SkinTraits.hpp"
 #include "../cssShadow/box.hpp"
 #include "../cssShadow/textRun.hpp"
@@ -215,7 +216,8 @@ namespace stencil::support {
   };
 
   namespace detail {
-    inline const SkinLookStrategy*& skinLookState() { static const SkinLookStrategy* look = nullptr; return look; }
+    struct SkinLookState { const SkinLookStrategy* look = nullptr; };
+    inline const SkinLookStrategy*& skinLookState() { return lookSlot<SkinLookState>().look; }
   }  // namespace detail
 
   inline const SkinLookStrategy& defaultLook() { static const DefaultLookStrategy look; return look; }

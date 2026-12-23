@@ -141,7 +141,7 @@ classDiagram
   diagnostic is an error. A block replays over each input its spec expands to, lengths
   resolving against the image as it stands. `@line`/`@rect`/`@layout` place `Marks` that stay
   vectors: a `@crop` rescales them (`core.cropChange`), a `@tilt` composes into the one turn they
-  carry and turns them along, and a `@filter` is held there too. A `@save` draws onto a copy in
+  carry and turns them along, a `@rotate-line` turns the one it numbers, and a `@filter` is held there too. A `@save` draws onto a copy in
   the editors' order — the crop, the turn, the filters, then the lines — so the picture is resampled
   once and a later `@filter` never recolours a line.
 - **A script plan.** `--script-plan` lowers the same stream into the `CONTRACT.md` §4.3
@@ -159,6 +159,8 @@ classDiagram
   `/tilt`, the plan's `tilt`, `@tilt` and `--tilt` turn the lines with it through core's `turnEdit`,
   which stops the angle at the edge; a quarter turn or a flip carries the turn (`turnQuarter`,
   `turnMirror`), a crop keeps it, and the layout writes it only when the view is tilted.
+- **A line's turn.** `/rotate-line` and `@rotate-line` turn one drawn line about its own centre or a
+  view pixel through core's `rotateLineEdit` (`core/turn.zig` `line`), stopped at the edge.
 - **A one-shot run.** `pipeline.run` acquires an `Rgba8` (a file, `net.fetch`, a video frame, a
   blank page or a server download) and runs the Pipeline; the `wrote …` line goes through
   `report.print`, the one exit below the presentation layer.

@@ -128,6 +128,17 @@
       ]
     },
     {
+      "name": "rotate-line",
+      "aliases": [],
+      "arg": "<line> <degrees> [x y]",
+      "help": "rotate one drawn line (1 = first, -1 = last) about its centre, or about pixel x y",
+      "section": "Edit",
+      "surfaces": [
+        "browser",
+        "desktop"
+      ]
+    },
+    {
       "name": "flip",
       "aliases": [
         "mirror"

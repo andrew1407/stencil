@@ -194,6 +194,7 @@ pub const Session = struct {
     pub const applyRotate = @import("session/orient.zig").applyRotate;
     pub const applyFlip = @import("session/orient.zig").applyFlip;
     pub const applyTilt = @import("session/orient.zig").applyTilt;
+    pub const applyRotateLine = @import("session/orient.zig").applyRotateLine;
     pub const applyCrop = @import("session/edits.zig").applyCrop;
     pub const setFilter = @import("session/edits.zig").setFilter;
     pub const addLines = @import("session/edits.zig").addLines;
@@ -221,7 +222,6 @@ test {
     _ = @import("session/servers.zig");
     _ = @import("session/history.zig");
     _ = @import("session/edits.zig");
-    _ = @import("session/orient.zig");
     _ = @import("session/scriptLog.zig");
     _ = @import("session/peerMerge.zig");
     _ = geom;

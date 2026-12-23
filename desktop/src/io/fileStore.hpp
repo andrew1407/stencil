@@ -44,8 +44,7 @@ namespace stencil::gui {
     // "cm" | "mm" | "in"; lengths are always STORED in cm.
     QString units = "cm";
     bool allowFormulas = false;
-    QString formulaX;
-    QString formulaY;
+    QString formulaX, formulaY;
     bool tooltipEnabled = true;
     bool tooltipShowPage = true, tooltipShowScreen = true, tooltipShowCoords = true;   // browser tooltipShowPage/Screen/Coords
     // "none" | "bw" | "sepia" | "invert" | "contour" | "custom"; filterColor is the custom tint.
@@ -58,6 +57,7 @@ namespace stencil::gui {
     bool hoverPreview = true;   // a rested hover on a selector's row previews it (browser motionPrefs hoverPreview)
     QString toolbarLayout;      // Visuals ▸ Top menu look as compact JSON, "" = the canon (support/toolbarLook/toolbarLayout.hpp)
     bool fsEdgeReveal = true;   // fullscreen: an edge brings in the tool rows, the panel and an unpinned chat (browser fsReveal)
+    bool syncVisuals = false;   // every window wears one look (lookFields.hpp), else each its own (browser syncVisuals)
     // "particles" | "water" | "fire" | "slide" | "transition" | "none"; unknown reads as "particles".
     QString motionMode = "particles";
     double motionSpeed = 0.37;   // motion.json speed.default; clamped where applied (support/motionPrefs.hpp)

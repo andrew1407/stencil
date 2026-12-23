@@ -78,6 +78,10 @@
       "menu": "Tilt by any angle: <degrees> [x y]"
     },
     {
+      "verb": "rotateline",
+      "menu": "Rotate one line: <n> <degrees> [x y]"
+    },
+    {
       "verb": "flip",
       "menu": "Flip the image horizontally (mirror)"
     },
@@ -312,6 +316,7 @@
     "/crop <spec> [landscape] — crop, e.g. x1=10% x2=90% y1=10% y2=90%",
     "/rotate <n> — rotate n quarter-turns clockwise, e.g. /rotate -1",
     "/tilt <degrees> [x y] — tilt by any angle about the centre or pixel x,y, e.g. /tilt 7.5",
+    "/rotateline <n> <degrees> [x y] — rotate one drawn line (1 = first, -1 = last) about its centre or pixel x,y, e.g. /rotateline -1 90",
     "/flip — mirror the image left-right",
     "/filter <bw|sepia|invert|contour|none|color> — recolour / tint (a colour = duotone)",
     "/undo · /redo — step back / forward one edit   /reset — clear all edits",
@@ -462,6 +467,13 @@
             ],
             "command": "`/tilt <degrees> [x y]`",
             "effect": "Tilt by any angle (clockwise > 0, up to ±360) about the centre or pixel `x y`; the size is kept, the corners go transparent and drawn lines turn along, stopping at the edge"
+          },
+          {
+            "verbs": [
+              "rotateline"
+            ],
+            "command": "`/rotateline <n> <degrees> [x y]`",
+            "effect": "Rotate one drawn line (`1` = the first, `-1` = the last) by any angle about its own centre or pixel `x y`, stopping at the edge; the picture and the other lines stay"
           },
           {
             "verbs": [

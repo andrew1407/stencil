@@ -30,6 +30,12 @@ def turn_or_none(t: (Turn | NoneType)) -> (Turn | NoneType):
   return (float(t[0]), float(t[1]), float(t[2])) if is_turned(t) else None
 
 
+def line_index(n: int, count: int) -> (int | NoneType):
+  """The 0-based index of a directive's line ``n`` — 1 the first, -1 the last — or None past ``count``."""
+  if n == 0 or abs(n) > count: return None
+  return n - 1 if n > 0 else count + n
+
+
 def _out(arr) -> Turn:
   return (arr[0], arr[1], arr[2])
 
@@ -65,6 +71,17 @@ class TurnOps:
     tt = _t3(*(t or NO_TURN))
     applied = self._lib.stencil_cli_turnEdit(flat, n, tt, by, px, py, w, h)
     return applied, [(xy[2 * i], xy[2 * i + 1]) for i in range(n)], _out(tt)
+
+  def rotate_line(self, points: list[tuple[float, float]], by: float, at: (tuple[float, float] | NoneType),
+                  w: float, h: float) -> tuple[float, list[tuple[float, float]]]:
+    """``(applied, points)``: one line's points turned alone about ``at``, their bbox centre when
+    ``None``, stopped as :meth:`turn_edit` stops."""
+    if not points: return by, list()
+    n = len(points)
+    flat = (ctypes.c_double * (2 * n))(*chain.from_iterable(points))
+    pivot = (ctypes.c_double * 2)(*at) if at is not None else None
+    applied = self._lib.stencil_cli_rotateLine(flat, n, by, pivot, w, h)
+    return applied, [(flat[2 * i], flat[2 * i + 1]) for i in range(n)]
 
   def turn_image_rgba(self, src: (bytes | bytearray), w: int, h: int, t: Turn) -> bytearray:
     """``src`` (w x h) under the turn, at its own size, what it uncovers transparent."""

@@ -85,7 +85,7 @@
       "name": "keyword.control.output.stc"
     },
     "directive": {
-      "match": "(?i)@(?:source|stencil|use|crop|filter|line|rect|layout|save|frame|undo|redo|fit|page-fit|page-anchor|tilt)\\b",
+      "match": "(?i)@(?:source|stencil|use|crop|filter|line|rect|layout|save|frame|undo|redo|fit|page-fit|page-anchor|tilt|rotate-line)\\b",
       "name": "keyword.control.directive.stc"
     },
     "filter-mode": {

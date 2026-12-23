@@ -1,6 +1,7 @@
 // Rendering a parsed Tip to the HTML Qt draws, and the palette that html carries literally — so a
 // theme change rebuilds every enriched tooltip from its plain text rather than recolouring in place.
 // Back the other way, a rich tip's plain reading: what accessibility reads in place of its markup.
+#include "../look/LookRooms.hpp"
 #include "tipContentParts.hpp"
 #include <QAction>
 #include <QApplication>
@@ -23,8 +24,15 @@ namespace stencil::gui {
   using tipdetail::keysHtml;
 
   namespace {
-    Palette g_pal = themePalette(false);
-    QHash<QString, QString> g_rich;   // plain → rich in g_pal: a restyle re-sets each button's tip per icon (user report)
+    struct TipLook {
+      Palette pal = themePalette(false);
+      QHash<QString, QString> rich;   // plain → rich in pal: a restyle re-sets each button's tip per icon (user report)
+    };
+    TipLook& tipLook() { return support::lookSlot<TipLook>(); }
+    QString richOrPlain(const QString& text) {
+      const QString rich = renderTip(text, tipLook().pal);
+      return rich.isEmpty() ? text.toHtmlEscaped() : rich;
+    }
   }  // namespace
 
   QString renderTip(const QString& text, const Palette& pal, bool mac, const QFont* font) {
@@ -104,16 +112,18 @@ namespace stencil::gui {
       QObject::connect(t, &QTimer::timeout, t, [t] {
         QElapsedTimer slice;
         for (slice.start(); !queue.isEmpty() && slice.elapsed() < SLICE_MS;)
-          if (QWidget* w = queue.takeFirst())
-            if (const QString rich = renderTip(w->property(PLAIN_TIP_PROPERTY).toString(), g_pal); !rich.isEmpty()) w->setToolTip(rich);
+          if (QWidget* w = queue.takeFirst()) {
+            const support::LookScope scope(w);
+            if (const QString rich = renderTip(w->property(PLAIN_TIP_PROPERTY).toString(), tipLook().pal); !rich.isEmpty()) w->setToolTip(rich);
+          }
         if (queue.isEmpty()) t->stop();
       });
       return t;
     }();
-    g_pal = pal;
-    g_rich.clear();
-    queue.clear();
-    for (QWidget* w : QApplication::allWidgets()) if (w && w->property(PLAIN_TIP_PROPERTY).isValid()) queue.append(w);
+    tipLook().pal = pal;
+    tipLook().rich.clear();
+    if (!support::LookRooms::isSplit()) queue.clear();   // else another window's may wait in it
+    for (QWidget* w : QApplication::allWidgets()) if (w && w->property(PLAIN_TIP_PROPERTY).isValid() && support::isWornHere(w)) queue.append(w);
     if (!queue.isEmpty()) pump->start();
   }
 
@@ -196,35 +206,25 @@ namespace stencil::gui {
   QString enrichedToolTip(const QString& plain, const QFont* font) {
     const QString t = plain.trimmed();
     if (t.isEmpty() || t.startsWith('<')) return {};  // empty, or already someone's own HTML
-    if (font) return renderTip(plain, g_pal, ON_MAC, font);
-    if (g_rich.size() > 4096) g_rich.clear();
-    if (const auto it = g_rich.constFind(plain); it != g_rich.cend()) return *it;
-    return *g_rich.insert(plain, renderTip(plain, g_pal, ON_MAC));
+    TipLook& look = tipLook();
+    if (font) return renderTip(plain, look.pal, ON_MAC, font);
+    if (look.rich.size() > 4096) look.rich.clear();
+    if (const auto it = look.rich.constFind(plain); it != look.rich.cend()) return *it;
+    return *look.rich.insert(plain, renderTip(plain, look.pal, ON_MAC));
   }
 
   void setPlainToolTip(QWidget* w, const QString& text) {
     if (!w) return;
     w->setProperty(PLAIN_TIP_PROPERTY, text);
-    const QString rich = renderTip(text, g_pal);
-    w->setToolTip(rich.isEmpty() ? text.toHtmlEscaped() : rich);
+    w->setToolTip(richOrPlain(text));
   }
 
   void setPlainToolTip(QAction* a, const QString& text) {
     if (!a) return;
     a->setProperty(PLAIN_TIP_PROPERTY, text);
-    const QString rich = renderTip(text, g_pal);
-    a->setToolTip(rich.isEmpty() ? text.toHtmlEscaped() : rich);
+    a->setToolTip(richOrPlain(text));
   }
 
-  // Composed control tooltips (browser utils.js composeControlTitle)
-
-  QString composeControlTitle(const QString& base, const QString& combo, bool disabled,
-                              const QString& reason) {
-    QString out = base;
-    if (!combo.isEmpty()) out += (out.isEmpty() ? "" : " ") + QString("(%1)").arg(combo);
-    if (disabled && !reason.isEmpty()) out += (out.isEmpty() ? "" : "\n") + QString("\u2014 ") + reason;
-    return out;
-  }
-  Palette currentPalette() { return g_pal; }
+  Palette currentPalette() { return tipLook().pal; }
 
 }  // namespace stencil::gui

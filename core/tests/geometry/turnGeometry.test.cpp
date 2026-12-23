@@ -60,6 +60,30 @@ TEST_CASE("turn corpus: an edit stops where a line point meets the edge, lines a
   }
 }
 
+TEST_CASE("turn corpus: one line turns alone, about its centre when no pivot is given") {
+  for (const auto& c : cases("line")) {
+    Line line;
+    for (const auto& p : c.get("points")->items) line.points.push_back(Point{num(p, "x"), num(p, "y")});
+    const json::Value& pv = *c.get("pivot");
+    const std::optional<Point> at = pv.get("x") ? std::optional(Point{num(pv, "x"), num(pv, "y")}) : std::nullopt;
+    const double got = rotateLineEdit(line.points, num(c, "degrees"), at, num(c, "w"), num(c, "h"));
+    CHECK(got == doctest::Approx(num(c, "expectDegrees")).epsilon(1e-9));
+    const auto& want = c.get("expectPoints")->items;
+    for (std::size_t i = 0; i < want.size(); ++i) {
+      CHECK(std::abs(line.points[i].x - num(want[i], "x")) < 1e-6);
+      CHECK(std::abs(line.points[i].y - num(want[i], "y")) < 1e-6);
+    }
+  }
+}
+
+TEST_CASE("a script's line counts from 1, or back from -1") {
+  CHECK(lineIndexOf(1, 3) == 0u);
+  CHECK(lineIndexOf(-1, 3) == 2u);
+  CHECK(lineIndexOf(-3, 3) == 0u);
+  for (const int n : {0, 4, -4}) CHECK_FALSE(lineIndexOf(n, 3).has_value());
+  CHECK_FALSE(lineIndexOf(-1, 0).has_value());
+}
+
 TEST_CASE("a turn is none only when every part is") {
   CHECK_FALSE(isTurned(Turn{}));
   CHECK(isTurned(Turn{0, 0, 0.5}));

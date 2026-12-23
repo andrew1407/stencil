@@ -122,7 +122,7 @@ to hand it back to the theme. The value is a hex colour (`#rgb`, `#rgba`, `#rrgg
 |---|---|
 | `source` | `@source` |
 | `template` / `templateName` | `@stencil`, and a template's name wherever it is used |
-| `edit` | `@use` `@crop` `@filter` `@line` `@rect` `@layout` `@fit` `@frame` |
+| `edit` | `@use` `@crop` `@tilt` `@rotate-line` `@filter` `@line` `@rect` `@layout` `@fit` `@frame` |
 | `output` | `@save` `@undo` `@redo` |
 | `parameter` | `@1` `@2` |
 | `filterMode` | `bw` `sepia` `invert` `contour` `none` |
@@ -143,7 +143,7 @@ To recolour by theme instead of per family — which also reaches every other la
       "macro":      "#569cd6",  // @source
       "class":      "#4ec9b0",  // @stencil
       "type":       "#4ec9b0",  // a template name, where defined and where used
-      "keyword":    "#c586c0",  // @use @crop @filter @line @rect @layout @fit @frame
+      "keyword":    "#c586c0",  // @use @crop @tilt @rotate-line @filter @line @rect @layout @fit @frame
       "function":   "#dcdcaa",  // @save @undo @redo
       "parameter":  "#9cdcfe",  // @1 @2
       "enumMember": "#4fc1ff",  // bw sepia invert contour none
@@ -165,7 +165,7 @@ it under `"[stencil-script]"` in `editor.semanticTokenColorCustomizations` inste
 |---|---|
 | `@source` | `macro` |
 | `@stencil` and its template name, wherever used | `class` / `type` |
-| `@use` `@crop` `@filter` `@line` `@rect` `@layout` `@frame` | `keyword` |
+| `@use` `@crop` `@tilt` `@rotate-line` `@filter` `@line` `@rect` `@layout` `@frame` | `keyword` |
 | `@save` `@undo` `@redo` | `function` |
 | `@1` `@2`, crop edges, colours | `parameter` / `variable` / `property` |
 | `bw` `sepia` `invert` `contour` `none` | `enumMember` |

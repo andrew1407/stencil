@@ -125,6 +125,9 @@ test('theme mode: the pre-paint script and the app agree on what "system" means'
       setAccent() {}, renderer: { redraw() {} }, storage: { saveSoon() {} }, input: { setHoldDrawDelay() {} },
     });
     accents.themeMode = 'dark';
+    os.storage({ key: 'drawingApp_theme' });   // the tabs are not synced: nothing is followed
+    localStorage.setItem('drawingApp_syncLook', '1');
+    localStorage.setItem('drawingApp_theme', 'dark');
     os.storage({ key: 'drawingApp_lineColor' });
     os.storage({ key: 'drawingApp_theme' });
     const appearance = doc.getElementById('vs-appearance');
@@ -136,5 +139,5 @@ test('theme mode: the pre-paint script and the app agree on what "system" means'
   assert.equal(followed.whileExplicit, 'light', 'and not once a mode is chosen');
   assert.match(visualsModalInner(), /<select id="vs-appearance">\s*<option value="system">/,
     'and there is a control to get back to system');
-  assert.deepEqual(followed.picks, ['dark', 'system'], 'another tab\'s appearance is followed, then the control writes the mode');
+  assert.deepEqual(followed.picks, ['dark', 'system'], 'another tab\'s appearance is followed once synced, then the control writes the mode');
 });

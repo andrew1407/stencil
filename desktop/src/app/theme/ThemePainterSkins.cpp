@@ -10,6 +10,7 @@
 #include "ConnectDialog.hpp"
 #include "fileStore.hpp"
 #include "SharedState.hpp"
+#include "../../support/look/LookRooms.hpp"
 #include "../../support/motionPrefs.hpp"
 #include "../../support/dust/ThemeSwapOverlay.hpp"
 #include "../../support/sheets/pinnedSize.hpp"
@@ -48,10 +49,12 @@ namespace stencil::gui {
     }
 
     // The show on now, so the next one can shed it without a restyle of its own.
-    const SkinShow*& wornShow() { static const SkinShow* show = nullptr; return show; }
+    struct Worn { const SkinShow* show = nullptr; };
+    const SkinShow*& wornShow() { return support::lookSlot<Worn>().show; }
     // What the word's look replaced, given back by an off in the same process (browser adopt.js).
     struct Replaced { const SkinShow* show; QString motionMode; QString drawing; QString accent; std::optional<QString> themeMode; };
-    std::optional<Replaced>& replaced() { static std::optional<Replaced> r; return r; }
+    struct GivenBack { std::optional<Replaced> look; };
+    std::optional<Replaced>& replaced() { return support::lookSlot<GivenBack>().look; }
   }  // namespace
 
   void ThemePainter::wearWebcore(bool isOn) { holdAutoRaise(&w, isOn); }
@@ -109,6 +112,8 @@ namespace stencil::gui {
   // One skin at a time: the one on is shed without a restyle of its own, the new look's covers both.
   // `entered` (the word) stores the skin's look as the user's and opens the scene; a relaunch wears what is stored.
   bool ThemePainter::toggleShow(const SkinShow& show, bool entered) {
+    const support::LookScope worn(&w);
+    support::LookRooms::own(&w, hooks.projectHost->incognito);
     const QList<QPointer<ThemeSwapOverlay>> flood = entered ? floodFromMark() : QList<QPointer<ThemeSwapOverlay>>{};
     const bool isOn = support::skin() != show.skin;
     if (!isOn) shedSkin(show);
@@ -151,12 +156,14 @@ namespace stencil::gui {
     giveBackSkinLook(show);
   }
 
-  // The skin is the process's: every open window dresses, this one last, as the app sheet ends on it.
+  // Every open window in this look dresses, this one last, as the app sheet ends on it.
   void ThemePainter::dressWindows(bool isOn) {
     hooks.dressSiblings(isOn);
     dressWindow(isOn);
     restyleConnectionRows();
   }
+
+  void ThemePainter::dressMoved() { const SkinShow* show = wornShow(); wearWebcore(show && show->wear); dressWindow(show != nullptr); }
 
   // One window's share: the faces re-measured, the full restyle, and every per-widget sheet rebuilt
   // with it (applyTheme re-issues them; off, the stored switches and theme are back in force).

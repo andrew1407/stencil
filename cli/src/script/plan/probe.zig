@@ -31,12 +31,12 @@ fn local(gpa: std.mem.Allocator, io: std.Io, input: []const u8) ?Dims {
     return dimsOf(head[0..n]);
 }
 
-/// The first op that needs the picture's size — a shape, a layout document or a tilt pivot — if any.
+/// The first op that needs the picture's size — a shape, a layout document, a line turn or a tilt pivot — if any.
 fn firstDraw(script: scriptCore.Script, block: scriptCore.Block) ?u32 {
     var i: u32 = block.op_start;
     while (i < block.op_start + block.op_count) : (i += 1) {
         const op = script.op(i) orelse continue;
-        if (op.kind == .line or op.kind == .rect or op.kind == .layout) return i;
+        if (op.kind == .line or op.kind == .rect or op.kind == .layout or op.kind == .rotateLine) return i;
         if (op.kind == .tilt and script.opTokCount(i) != 0) return i;
     }
     return null;
@@ -52,4 +52,8 @@ pub fn size(a: std.mem.Allocator, env: *Env, script: scriptCore.Script, block: s
     if (bytes) |b| if (dimsOf(b)) |d| return d;
     env.refusal = .{ .op = op, .code = "E_PLAN_SOURCE_UNREADABLE", .message = try a.print("the lines this block draws need the size of '{s}', which could not be fetched as an image", .{input}) };
     return error.PlanRefused;
+}
+
+test {
+    _ = @import("env.zig");
 }

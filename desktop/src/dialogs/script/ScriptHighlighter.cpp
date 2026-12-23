@@ -1,4 +1,5 @@
 #include "ScriptHighlighter.hpp"
+#include "../../support/look/lookDress.hpp"
 
 #include "../../support/theme/theme.hpp"
 
@@ -18,7 +19,7 @@ namespace stencil::gui {
 
   void ScriptHighlighter::buildFormats() {
     // Read the live theme the way the other dialogs do: dark is the window's own lightness.
-    const bool dark = QGuiApplication::palette().color(QPalette::Window).lightness() < 128;
+    const bool dark = support::lookPalette().color(QPalette::Window).lightness() < 128;
     const Palette p = themePalette(dark);
 
     auto set = [&](ScriptTokenKind kind, const QColor& colour, bool italic = false,

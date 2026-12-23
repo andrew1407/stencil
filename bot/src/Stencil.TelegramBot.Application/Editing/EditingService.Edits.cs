@@ -49,6 +49,22 @@ public sealed partial class EditingService
         return new TiltOutcome(applied, x ?? w / 2.0, y ?? h / 2.0);
     }
 
+    // Turns drawn line n alone (1 the first, -1 the last); an angle the edge stopped at nothing adds no
+    // undo step. The degrees applied, or null when the picture has no such line.
+    public async Task<double?> RotateLineAsync(long userId, int n, double degrees, double? x, double? y, CancellationToken ct = default)
+    {
+        UserSession session = await _store.GetAsync(userId, ct);
+        if (session.Edits.WithLineTurn(n, degrees, x, y, session.OriginalWidth, session.OriginalHeight) is not var (turned, applied))
+        {
+            return null;
+        }
+        if (applied != 0.0)
+        {
+            await saveAsync(EditSessions.WithHistory(session, turned), ct);
+        }
+        return applied;
+    }
+
     // Null/empty/"none" clears it.
     public Task<UserSession> SetFilterAsync(long userId, string? filter, CancellationToken ct = default) =>
         applyEditAsync(userId, edits => edits with { Filter = normalizeFilter(filter) }, ct);

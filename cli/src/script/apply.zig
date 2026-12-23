@@ -4,7 +4,6 @@ const std = @import("std");
 
 const core = @import("../core.zig");
 const image = @import("../media/image.zig");
-const layout_mod = @import("../media/layout.zig");
 const pipeline = @import("../pipeline.zig");
 const report = @import("../report/report.zig");
 const scriptCore = @import("core.zig");
@@ -85,6 +84,14 @@ pub const Marks = struct {
         }
     }
 
+    /// Line `n` alone turned about `at`, its own centre when null, stopped at the edge of a `w`×`h` picture.
+    /// False when the block has placed no such line.
+    pub fn spinLine(self: *Marks, n: i64, degrees: f64, at: ?[2]f64, w: f64, h: f64) bool {
+        const i = core.turn.lineIndex(n, self.items.items.len) orelse return false;
+        _ = core.turn.line(@constCast(self.items.items[i].points), degrees, at, w, h);
+        return true;
+    }
+
     /// `img` turned, filtered and with every mark drawn over it, in order, as a new image the caller owns.
     pub fn render(self: *const Marks, gpa: std.mem.Allocator, img: image.Rgba8) !image.Rgba8 {
         var out: image.Rgba8 = .{ .width = img.width, .height = img.height, .pixels = try gpa.dupe(u8, img.pixels) };
@@ -102,28 +109,7 @@ fn window(img: *const image.Rgba8) core.Rect {
     return .{ .x = 0, .y = 0, .w = @intCast(img.width), .h = @intCast(img.height) };
 }
 
-/// The run's parsed layout documents by source, so an @undo replay or the next input of a glob
-/// reads a layout from here instead of fetching it again. Keys borrow the script's strings.
-pub const Layouts = struct {
-    docs: std.StringHashMapUnmanaged(layout_mod.Layout) = .empty,
-
-    pub fn deinit(self: *Layouts, gpa: std.mem.Allocator) void {
-        var it = self.docs.valueIterator();
-        while (it.next()) |doc| doc.deinit();
-        self.docs.deinit(gpa);
-    }
-
-    /// Valid until the next `get`: a new entry may move the table.
-    pub fn get(self: *Layouts, gpa: std.mem.Allocator, io: std.Io, src: []const u8) !*const layout_mod.Layout {
-        const slot = try self.docs.getOrPut(gpa, src);
-        if (slot.found_existing) return slot.value_ptr;
-        slot.value_ptr.* = pipeline.loadLayoutDoc(gpa, io, src) catch |e| {
-            _ = self.docs.remove(src);
-            return e;
-        };
-        return slot.value_ptr;
-    }
-};
+pub const Layouts = @import("layouts.zig").Layouts;
 
 pub fn applyOp(
     gpa: std.mem.Allocator,
@@ -137,7 +123,11 @@ pub fn applyOp(
 ) !void {
     var buf: scriptCore.ResolveBuf = undefined;
     const edit = decode.decode(script, index, op.kind, @floatFromInt(img.width), @floatFromInt(img.height), &buf) orelse {
-        report.err("line {d}: this {s} resolves to nothing\n", .{ op.line, if (op.kind == .crop) "crop" else "shape" });
+        report.err("line {d}: this {s} resolves to nothing\n", .{ op.line, switch (op.kind) {
+            .crop => "crop",
+            .tilt, .rotateLine => "pivot",
+            else => "shape",
+        } });
         return Error.ScriptOpFailed;
     };
 
@@ -150,6 +140,10 @@ pub fn applyOp(
         .filter => |f| try marks.filter(f.effective()),
         .shape => |line| try marks.append(line),
         .tilt => |t| try marks.spin(t.degrees, t.px, t.py, @floatFromInt(img.width), @floatFromInt(img.height)),
+        .rotateLine => |t| if (!marks.spinLine(t.n, t.degrees, t.at, @floatFromInt(img.width), @floatFromInt(img.height))) {
+            report.err("line {d}: there is no line {d} — the picture has {d}\n", .{ op.line, t.n, marks.items.items.len });
+            return Error.ScriptOpFailed;
+        },
         .layout => |l| {
             const doc = layouts.get(gpa, io, l.src) catch {
                 report.err("line {d}: could not load the layout '{s}'\n", .{ op.line, l.src });
@@ -209,17 +203,6 @@ test "a crop scales the marks by the width ratio, and clears them when it flips 
     try std.testing.expectEqual(@as(usize, 0), marks.items.items.len);
 }
 
-test "a layout is read once per run: a replay finds it even after the file is gone" {
-    const gpa = std.testing.allocator;
-    var threaded = std.Io.Threaded.init(gpa, .{});
-    defer threaded.deinit();
-    const io = threaded.io();
-    const doc = "stencil_apply_cached_layout.json";
-    try std.Io.Dir.cwd().writeFile(io, .{ .sub_path = doc, .data = "{\"lines\":[]}" });
-    var layouts: Layouts = .{};
-    defer layouts.deinit(gpa);
-    _ = try layouts.get(gpa, io, doc);
-    try std.Io.Dir.cwd().deleteFile(io, doc);
-    _ = try layouts.get(gpa, io, doc);
-    try std.testing.expectEqual(@as(u32, 1), layouts.docs.count());
+test {
+    _ = @import("layouts.zig");
 }

@@ -511,6 +511,13 @@
       "detail": "0.01 is the slowest and 1 instant; a value outside that is clamped. The default 0.5 plays the typewriter at its tuned pace.",
       "example": "stencil.consoleSpeed = 0.8;"
     },
+    "syncVisuals": {
+      "group": "settings",
+      "signature": "stencil.syncVisuals: boolean",
+      "summary": "Wear one look in every tab of this browser.",
+      "detail": "On, the theme, the accent, the skin, the motion, the top menu and the drawing defaults of this tab are every tab's, and a change in one shows in all. Off, the default, a change stays in its tab.",
+      "example": "stencil.syncVisuals = true;"
+    },
     "multiWindow": {
       "group": "settings",
       "signature": "stencil.multiWindow: boolean",
@@ -805,6 +812,13 @@
       "summary": "Tilt the whole picture by any angle, clockwise for a positive one.",
       "detail": "Turns about `at` in picture pixels, or the centre. The picture keeps its size, what the turn uncovers goes transparent, and the lines turn along, stopping where one would leave the picture: one undo step. Hands the facade back, so calls chain.",
       "example": "stencil.tilt(7.5).tilt(-30, { x: 120, y: 80 });"
+    },
+    "rotateLine": {
+      "group": "edit",
+      "signature": "stencil.rotateLine(n: number, degrees: number, at?: { x: number; y: number } | null): Stencil",
+      "summary": "Rotate one drawn line by any angle, clockwise for a positive one.",
+      "detail": "`n` counts from 1 in drawing order, or back from -1, the last (stencil.lines counts from 0). Turns about `at` in picture pixels, or the line's own centre, stopping where the line would leave the picture: one undo step. Hands the facade back, so calls chain.",
+      "example": "stencil.rotateLine(1, 30).rotateLine(-1, 90, { x: 120, y: 80 });"
     },
     "save": {
       "group": "session",

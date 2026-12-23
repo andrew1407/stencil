@@ -18,6 +18,7 @@ class MainWindowGuiTest : public QObject {
   static void seed(MainWindow& win, const QString& accent) {
     win.settings.themeMode = QStringLiteral("light");
     win.settings.accentColor = accent;
+    win.settings.syncVisuals = true;   // one look in every window; each its own is tests/app/theme/MainWindow.lookSync.gui.cpp
     win.applySettings(win.settings, /*persist=*/true);
   }
   static bool hovers(const QWidget* w) {
@@ -38,7 +39,7 @@ class MainWindowGuiTest : public QObject {
     MainWindow b(nullptr, /*restoreLast=*/false);
     QVERIFY(shown(a) && shown(b));
     seed(a, QStringLiteral("violet"));
-    QCOMPARE(b.settings.accentColor, QString("violet"));   // settings are the process's
+    QCOMPARE(b.settings.accentColor, QString("violet"));   // the look is every window's
     a.parts.theme.toggleAqua();
     QVERIFY(support::isAqua());
     QCOMPARE(a.settings.accentColor, QString("blue"));

@@ -1,5 +1,6 @@
-//! The orientation edits — a quarter turn, a left-right flip and a tilt of the shown view. Each pushes
+//! The turns — a quarter turn, a left-right flip and a tilt of the shown view, and one line's own. Each pushes
 //! one snapshot; the crop, the tilt and the lines ride along as the browser's rotate and flip carry them.
+const std = @import("std");
 const Session = @import("../session.zig").Session;
 const core = @import("../../core.zig");
 const rotateCropQuarters = @import("../session.zig").rotateCropQuarters;
@@ -70,4 +71,20 @@ pub fn applyTilt(self: *Session, degrees: f64, at: ?[2]f64) !f64 {
     }
     try self.pushState(next);
     return applied;
+}
+
+/// Turn drawn line `n` alone (1 the first, -1 the last) by `degrees` clockwise about the view pixel `at`,
+/// its own centre when null, stopped at the view's edge. Returns the degrees applied; nothing is
+/// pushed when that is none. error.NoSuchLine when the picture has no line `n`.
+pub fn applyRotateLine(self: *Session, n: i64, degrees: f64, at: ?[2]f64) !f64 {
+    const cur = self.state();
+    const view = self.current();
+    var turned = try layoutJson.spinLineJson(self.gpa, cur.lines(), n, degrees, at, @floatFromInt(view.width), @floatFromInt(view.height));
+    defer self.gpa.free(turned.lines);
+    if (turned.applied == 0) return 0;
+    var next = try cur.dupe(self.gpa);
+    errdefer next.deinit(self.gpa);
+    std.mem.swap([]u8, &next.lines_json, &turned.lines);
+    try self.pushState(next);
+    return turned.applied;
 }

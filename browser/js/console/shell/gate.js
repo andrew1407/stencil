@@ -32,6 +32,6 @@ export const gateWrites = (obj, keys, check) => {
 
 // The settings keys the gate covers: animation, windows, the look and the voice input.
 export const GATED_SETTINGS = Object.freeze([
-  'motionMode', 'motionSpeed', 'consoleSpeed', 'drawingAnimations', 'multiWindow', 'notifyChannel',
+  'motionMode', 'motionSpeed', 'consoleSpeed', 'drawingAnimations', 'multiWindow', 'syncVisuals', 'notifyChannel',
   'selectionGlow', 'hoverRing', 'focusRing', 'fillColor', 'voiceInputLanguage', 'voiceSilenceMs',
 ]);

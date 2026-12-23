@@ -83,6 +83,13 @@ public static partial class Replies
     public static string TiltStopped(double applied) =>
         BotStrings.Reply("tiltStopped", applied.ToString("0.##", CultureInfo.InvariantCulture));
 
+    public static string RotateLineUsage() => BotStrings.Reply("rotateLineUsage");
+
+    public static string RotateLineMissing(int n) => BotStrings.Reply("rotateLineMissing", n.ToString(CultureInfo.InvariantCulture));
+
+    public static string RotateLineStopped(int n, double applied) => BotStrings.Reply(
+        "rotateLineStopped", n.ToString(CultureInfo.InvariantCulture), applied.ToString("0.##", CultureInfo.InvariantCulture));
+
     public static string CropUsage() => BotStrings.Reply("cropUsage");
 
     public static string ConnectUsage() => BotStrings.Reply("connectUsage");

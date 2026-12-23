@@ -99,6 +99,19 @@ public sealed record EditState
         }, applied);
     }
 
+    // Line n alone turned about (px, py) of the view, its own centre when null, stopped at the edge; null
+    // when the picture has no such line.
+    public (EditState State, double Applied)? WithLineTurn(
+        int n, double degrees, double? px, double? py, double originalWidth, double originalHeight)
+    {
+        var (w, h) = ViewSize(originalWidth, originalHeight);
+        if (Layout is null || TurnLines.EditOne(Layout.Lines, n, degrees, px, py, w, h) is not var (applied, lines))
+        {
+            return null;
+        }
+        return (applied == 0.0 ? this : this with { Layout = Layout with { Lines = lines } }, applied);
+    }
+
     // A bare original: the pen alone doesn't count as an edit.
     public bool IsEmpty =>
         CropSpec is null && !Landscape && Rotate == 0 && !Flip && Turn is null && Filter is null && PageFormat is null

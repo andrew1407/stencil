@@ -132,6 +132,8 @@ def _bind_turn(lib: ctypes.CDLL) -> None:
   lib.stencil_cli_turnMirror.argtypes = [_dblp, _dblp]
   lib.stencil_cli_turnEdit.restype = _d
   lib.stencil_cli_turnEdit.argtypes = [_dblp, _i, _dblp] + [_d] * 5
+  lib.stencil_cli_rotateLine.restype = _d
+  lib.stencil_cli_rotateLine.argtypes = [_dblp, _i, _d, _dblp, _d, _d]
   lib.stencil_cli_turnImageRows.argtypes = [_src, _i, _i, _dblp, _u8p, _i, _i]
 
 

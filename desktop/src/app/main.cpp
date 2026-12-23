@@ -6,6 +6,7 @@
 #include <QApplication>
 #include <QFileOpenEvent>
 #include <QIcon>
+#include "../support/look/LookApplication.hpp"
 #include "../support/tip/SnappyTooltipStyle.hpp"
 #include "../support/vsync/AnimationDriver.hpp"
 #include "../support/display/macWindows.hpp"
@@ -25,9 +26,9 @@ namespace {
 
   // Catches the macOS QFileOpenEvent (Finder / Dock / "Open With", and stencil:// via CFBundleURLTypes, which carries a url).
   // Either can arrive BEFORE the window exists, so entries are buffered until a window registers. Other platforms pass argv.
-  class StencilApplication : public QApplication {
+  class StencilApplication : public stencil::support::LookApplication {
    public:
-    using QApplication::QApplication;
+    using LookApplication::LookApplication;
 
     void setMainWindow(stencil::gui::MainWindow* w) {
       window = w;
@@ -37,7 +38,7 @@ namespace {
 
    protected:
     // Cmd+Q must work while a modal exec() runs (macOS disables the app menu then).
-    bool notify(QObject* receiver, QEvent* e) override {
+    bool deliver(QObject* receiver, QEvent* e) override {
       // Re-renders every plain tooltip string as the rich tooltip the browser shows; the re-set fires this again,
       // but enrichedToolTip leaves rich text alone, so it settles after one pass.
       if (e->type() == QEvent::ToolTipChange) {
@@ -60,7 +61,7 @@ namespace {
         }
         if (stencil::gui::SiblingWindows::closedDialogOn(ke)) return true;
       }
-      return QApplication::notify(receiver, e);
+      return LookApplication::deliver(receiver, e);
     }
 
     bool event(QEvent* e) override {

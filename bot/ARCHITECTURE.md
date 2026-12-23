@@ -146,7 +146,8 @@ classDiagram
   `turnGeometry.cpp`) about a pixel of the shown view, turning the drawn lines along and stopping
   where one would leave the picture (`TurnLines`); a quarter turn or a flip turns the stored turn
   with the picture, a crop keeps it, and a render hands it to the CLI as `--tilt`/`--tilt-at`,
-  the pivot solved from the turn's shift. A project layout carries it as `imageTurn`.
+  the pivot solved from the turn's shift. A project layout carries it as `imageTurn`. `/rotateline`
+  turns one drawn line alone under the same stop (`TurnLines.EditOne`), the picture untouched.
 - **An LLM turn.** `/prompt` or chat mode calls `PromptService` under `LlmGate`; `BuildTurn`
   replays the history plus the contour edge map, and `ILlmClient` posts through an
   `IProviderMapping`. `OpPlanParser` hands the reply to `IStencilCli.PlanCheckAsync` — core

@@ -11,23 +11,12 @@ const actions = @import("actions.zig");
 const crop_action = @import("crop.zig");
 const decode = @import("../decode.zig");
 const lines = @import("lines.zig");
-
-/// A copy of the op-plan envelope's `limits.MAX_ACTIONS` (common/config/llm/opRegistry.json),
-/// which this layer sits below; tests/script/script_plan_test.zig pins the two together.
-pub const MAX_ACTIONS: usize = 16;
-/// `limits.MAX_UNDO_STEPS` of the same registry, pinned the same way.
-pub const MAX_STEPS: usize = 20;
-
-/// The image size lengths resolve against; it moves as the block's crops narrow it.
-pub const Dims = struct { w: f64, h: f64 };
-
-/// Why a block cannot be planned: the op it stopped at, and the diagnostic the envelope reports.
-pub const Refusal = struct { op: u32, code: []const u8, message: []const u8 };
-
-/// What planning reads beyond the script. `remote`: the script's author is off this machine —
-/// the bot, url-only by llm-contract §10 — so no local file is read, and a fetch refuses
-/// loopback as well, as the bot's own guard does.
-pub const Env = struct { io: std.Io, remote: bool = false, refusal: ?Refusal = null };
+const env_mod = @import("env.zig");
+pub const MAX_ACTIONS = env_mod.MAX_ACTIONS;
+pub const MAX_STEPS = env_mod.MAX_STEPS;
+pub const Dims = env_mod.Dims;
+pub const Refusal = env_mod.Refusal;
+pub const Env = env_mod.Env;
 
 /// One history entry group an executor holds: the script edits it made (the newest `shapes`
 /// among them), its entries, and the lines and size before it — null lines: nobody knows them.
@@ -152,6 +141,16 @@ const Sequence = struct {
         try self.cut();
     }
 
+    /// `@rotate-line`: every shown line again with one turned, as one `layout`.
+    fn rotateLine(self: *Sequence, op: u32, e: ?decode.Edit) !void {
+        const t = if (self.dims != null and e != null) e.?.rotateLine else return self.refuse(op, "E_PLAN_SOURCE_UNREADABLE", "turning a line needs the picture's size, which could not be read", .{});
+        try self.flush();
+        const set = self.drawn orelse &.{};
+        const spun = try lines.spun(self.a, set, t.n, t.degrees, t.at, self.dims.?.w, self.dims.?.h) orelse
+            return self.refuse(op, "E_PLAN_NO_LINE", "there is no line {d} — a plan knows only the lines its script draws, and {d} show here", .{ t.n, set.len });
+        try self.land(spun, 1, &.{});
+    }
+
     /// `@layout`: the document's lines over what shows, or alone for "replace", as one layout.
     fn document(self: *Sequence, op: u32, l: decode.Layout) !void {
         if (l.kind != .url and self.env.remote)
@@ -215,6 +214,7 @@ pub fn build(
             },
             .undo => try seq.undo(edit.?.steps),
             .tilt => try seq.tilt(i, if (edit) |e| .{ e.tilt.degrees, e.tilt.px, e.tilt.py } else .{ script.opNum(i, 0) orelse 0, 0, 0 }, script.opTokCount(i) != 0),
+            .rotateLine => try seq.rotateLine(i, edit),
             .redo => {}, // never emitted: the lowerer resolves every @redo (§7)
         }
     }

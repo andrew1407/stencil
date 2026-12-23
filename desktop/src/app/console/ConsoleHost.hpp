@@ -112,6 +112,10 @@ namespace stencil::gui {
     void runScript(const QString& text, support::ConsoleDone done);
     void rotate(int quarters);
     double tilt(double degrees, std::optional<QPointF> at);   // about picture px `at`, the centre when absent; the degrees applied
+    // Line `n` alone (1 the first, -1 the last) about picture px `at`, its centre when absent; the degrees
+    // applied, or nothing for a line that is not there.
+    std::optional<double> rotateLine(int n, double degrees, std::optional<QPointF> at);
+    int lineCount() const;
     void flip();
     bool step(bool redo);
     int undoAll();

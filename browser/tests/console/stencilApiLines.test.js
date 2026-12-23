@@ -28,6 +28,37 @@ test('line.rotate rotates points around the bbox centre by default', () => {
   assert.ok(Math.abs(p1.x - 5) < 1e-9 && Math.abs(p1.y - 5) < 1e-9);
 });
 
+test('rotateLine counts lines from 1 or back from -1, stops at the edge and is always one step', () => {
+  const app = makeApp({ lines: [{ points: [{ x: 0, y: 5 }, { x: 10, y: 5 }] }, { points: [{ x: 100, y: 280 }, { x: 140, y: 280 }] }] });
+  const stencil = createStencil(app);
+  assert.equal(stencil.rotateLine(1, 90), stencil);
+  assert.ok(Math.abs(app.lines[0].points[1].x - 5) < 1e-9 && Math.abs(app.lines[0].points[1].y - 10) < 1e-9);
+  stencil.rotateLine(-1, 90, { x: 100, y: 280 });
+  assert.ok(Math.abs(app.lines[1].points[1].y - 300) < 1e-6, 'stopped at the bottom edge');
+  stencil.rotateLine(-1, 90, { x: 100, y: 280 });
+  assert.equal(called(app, 'saveHistory').length, 3, 'a turn the edge stops whole is a step too');
+  assert.throws(() => stencil.rotateLine(0, 10), /counts lines from 1/);
+  assert.throws(() => stencil.rotateLine(1, 400), /at most 360/);
+  assert.throws(() => stencil.rotateLine(1, 10, { x: 1 }), /pivot takes/);
+  assert.throws(() => stencil.rotateLine(5, 10), /there is no line 5 — the picture has 2/);
+});
+
+test('tilt is one undo step even when nothing turns, and none without a picture', () => {
+  const app = makeApp({ originalImage: {} });
+  const stencil = createStencil(app);
+  let applied = 0;
+  app.imageModel.turnImage = () => applied;
+  assert.equal(stencil.tilt(0), stencil);
+  assert.equal(called(app, 'saveHistory').length, 1);
+  applied = 5;
+  stencil.tilt(5);
+  assert.equal(called(app, 'saveHistory').length, 1, 'a tilt that turned commits its own step');
+  applied = 0;
+  app.originalImage = null;
+  stencil.tilt(5);
+  assert.equal(called(app, 'saveHistory').length, 1);
+});
+
 test('flipH/flipV/rotate90/rotateMinus90 route to the selected-line transforms (chainable)', () => {
   // The selected line's bbox centre (5, 2) is the pivot of every step.
   const app = makeApp({ lines: [{ points: [{ x: 0, y: 0 }, { x: 10, y: 4 }] }], selectedLineIdx: 0 });

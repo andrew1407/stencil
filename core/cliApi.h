@@ -109,6 +109,10 @@ void stencil_cli_turnMirror(const double* t, double* out);
  * in-bounds point would leave w x h, t updated in place. Returns the degrees applied. */
 double stencil_cli_turnEdit(double* pts, int count, double* t, double by, double px, double py,
                             double w, double h);
+/* One line's flat points turned alone, in place, about pivot[2] (its bbox centre when NULL), stopped
+ * as turnEdit stops. Returns the degrees applied. */
+double stencil_cli_rotateLine(double* pts, int count, double by, const double* pivot, double w,
+                              double h);
 /* The turn at the picture's own size, rows [y0,y1); dst is w*h*4 bytes, never aliasing src,
  * what falls outside the source transparent. */
 void stencil_cli_turnImageRows(const uint8_t* src, int w, int h, const double* t, uint8_t* dst,

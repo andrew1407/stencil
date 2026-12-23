@@ -70,12 +70,49 @@ pub fn linePointsAlloc(gpa: std.mem.Allocator, lines_json: []const u8) ![]f64 {
     var parsed = std.json.parseFromSlice(std.json.Value, gpa, lines_json, .{}) catch return out.toOwnedSlice(gpa);
     defer parsed.deinit();
     if (parsed.value != .array) return out.toOwnedSlice(gpa);
-    for (parsed.value.array.items) |l| if (l == .object) if (l.object.get("points")) |pv| if (pv == .array) {
-        for (pv.array.items) |pt| if (pt == .object) {
-            try out.appendSlice(gpa, &.{ numOf(pt.object.get("x") orelse .null), numOf(pt.object.get("y") orelse .null) });
-        };
-    };
+    for (parsed.value.array.items) |line| try appendPoints(gpa, &out, line);
     return out.toOwnedSlice(gpa);
+}
+
+/// A layout line's point values, none when it carries no such array.
+fn pointsOf(line: std.json.Value) []std.json.Value {
+    if (line != .object) return &.{};
+    const points = line.object.get("points") orelse return &.{};
+    return if (points == .array) points.array.items else &.{};
+}
+
+fn appendPoints(gpa: std.mem.Allocator, out: *std.ArrayList(f64), line: std.json.Value) !void {
+    for (pointsOf(line)) |pt| if (pt == .object) {
+        try out.appendSlice(gpa, &.{ numOf(pt.object.get("x") orelse .null), numOf(pt.object.get("y") orelse .null) });
+    };
+}
+
+/// The lines with line `n` alone turned about `at` (its own centre when null) inside a `w`×`h` view, and
+/// the degrees the edge let through. The caller owns `lines`; error.NoSuchLine for a line not there.
+pub fn spinLineJson(gpa: std.mem.Allocator, lines_json: []const u8, n: i64, degrees: f64, at: ?[2]f64, w: f64, h: f64) !struct { lines: []u8, applied: f64 } {
+    var parsed = std.json.parseFromSlice(std.json.Value, gpa, lines_json, .{}) catch return error.NoSuchLine;
+    defer parsed.deinit();
+    if (parsed.value != .array) return error.NoSuchLine;
+    const all = parsed.value.array.items;
+    const line = all[core.turn.lineIndex(n, all.len) orelse return error.NoSuchLine];
+    var flat: std.ArrayList(f64) = .empty;
+    defer flat.deinit(gpa);
+    try appendPoints(gpa, &flat, line);
+    const applied = core.turn.line(flat.items, degrees, at, w, h);
+    var k: usize = 0;
+    for (pointsOf(line)) |*pt| if (pt.* == .object) {
+        try pt.object.put(parsed.arena.allocator(), "x", json.number(flat.items[k]));
+        try pt.object.put(parsed.arena.allocator(), "y", json.number(flat.items[k + 1]));
+        k += 2;
+    };
+    return .{ .lines = try std.json.Stringify.valueAlloc(gpa, parsed.value, .{}), .applied = applied };
+}
+
+/// The number of lines in a JSON lines array.
+pub fn lineCount(gpa: std.mem.Allocator, lines_json: []const u8) usize {
+    var parsed = std.json.parseFromSlice(std.json.Value, gpa, lines_json, .{}) catch return 0;
+    defer parsed.deinit();
+    return if (parsed.value == .array) parsed.value.array.items.len else 0;
 }
 
 /// The lines as the browser's crop recalcs them when window `old` becomes `new`: a landscape/portrait

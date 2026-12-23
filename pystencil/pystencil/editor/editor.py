@@ -13,6 +13,7 @@ from ..image import Image
 from ._snapshot import _Snapshot, _clean_keywords
 from .assistant import _AssistantApi
 from .derive import _DeriveApi
+from ._lines import _LineTurnApi
 from .edits import _EditApi
 from .history import _HistoryApi
 from .layout_io import _LayoutApi
@@ -25,6 +26,7 @@ class Editor(
   _SourceApi,
   _HistoryApi,
   _EditApi,
+  _LineTurnApi,
   _DeriveApi,
   _LayoutApi,
   _ProjectApi,

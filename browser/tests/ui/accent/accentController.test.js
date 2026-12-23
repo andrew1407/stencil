@@ -48,7 +48,8 @@ const makeApp = () => {
   };
 };
 
-const reset = () => { attrs.clear(); styleProps.clear(); store.clear(); };
+// The tabs synced, so what is told to the others is seen; the unsynced side is tests/ui/bindings/lookFollow.test.js.
+const reset = () => { attrs.clear(); styleProps.clear(); store.clear(); store.set('drawingApp_syncLook', '1'); };
 
 test('setTheme: writes data-theme + persists the manual override', () => {
   reset();

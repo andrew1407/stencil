@@ -428,6 +428,18 @@ interface StencilSettings {
    */
   multiWindow: boolean;
   /**
+   * Wear one look in every tab of this browser.
+   *
+   * On, the theme, the accent, the skin, the motion, the top menu and the drawing defaults of this tab are every tab's, and a change in one shows in all. Off, the default, a change stays in its tab.
+   *
+   * ```js
+   * stencil.syncVisuals = true;
+   * ```
+   *
+   * [Stencil console API](https://github.com/andrew1407/stencil/blob/main/browser/README.md#console-api)
+   */
+  syncVisuals: boolean;
+  /**
    * Where a notice shows: in the app, or as the browser's own notifications.
    *
    * 'toast' is the corner stack in the page, the default. 'system' hands every notice to the browser's Notification API; the Visuals dialog asks for that permission, and while it is not granted the toasts show the notice instead.
@@ -1381,6 +1393,18 @@ interface Stencil extends StencilSettings, StencilServers {
    * [Stencil console API](https://github.com/andrew1407/stencil/blob/main/browser/README.md#console-api)
    */
   tilt(degrees: number, at?: { x: number; y: number } | null): Stencil;
+  /**
+   * Rotate one drawn line by any angle, clockwise for a positive one.
+   *
+   * `n` counts from 1 in drawing order, or back from -1, the last (stencil.lines counts from 0). Turns about `at` in picture pixels, or the line's own centre, stopping where the line would leave the picture: one undo step. Hands the facade back, so calls chain.
+   *
+   * ```js
+   * stencil.rotateLine(1, 30).rotateLine(-1, 90, { x: 120, y: 80 });
+   * ```
+   *
+   * [Stencil console API](https://github.com/andrew1407/stencil/blob/main/browser/README.md#console-api)
+   */
+  rotateLine(n: number, degrees: number, at?: { x: number; y: number } | null): Stencil;
   /**
    * Mirror the whole picture left to right.
    *

@@ -8,6 +8,7 @@ commands:
   /crop <spec> [landscape]  crop, e.g. x1=10% x2=90% y1=10% y2=90%
   /rotate <int>          rotate int×90° (aliases: rot, turn)
   /tilt <degrees> [x y]  tilt by any angle about the centre, or about pixel x y
+  /rotate-line <n> <deg>  rotate line n (1 = first, -1 = last) about its centre; add x y for a pixel pivot
   /flip                  mirror the image left-right (crop and lines follow)
   /filter <mode>         bw | sepia | invert | contour | none | colour (also: /bw /sepia /none /tint)
   /apply <path|url>      draw a layout JSON onto the image (alias: draw)

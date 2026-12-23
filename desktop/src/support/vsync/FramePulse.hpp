@@ -2,6 +2,7 @@
 // The app's one frame clock: every frame-rate motion (Qt's animations through AnimationDriver.hpp, the
 // genie, the dust, the swaps) steps in the same event-loop turn, once per display refresh, so a frame
 // lays out and repaints once. No browser twin: requestAnimationFrame already is this.
+#include "../look/Look.hpp"
 #include <QCoreApplication>
 #include <QElapsedTimer>
 #include <QGuiApplication>
@@ -160,7 +161,7 @@ namespace stencil::support {
   class FrameTicker : public QObject {
    public:
     FrameTicker(QObject* parent, std::function<void()> tick, FramePulse::Order order = FramePulse::EARLY)
-        : QObject(parent), tick(std::move(tick)), order(order) {}
+        : QObject(parent), tick(std::move(tick)), order(order), look(currentLook()) {}
 
     void start() {
       active = true;
@@ -169,6 +170,7 @@ namespace stencil::support {
       QPointer<FrameTicker> self(this);
       FramePulse::instance().join(this, [self] {
         if (!self->active) return self->joined = false;
+        const LookScope scope(self.data(), self->look);
         self->tick();   // may stop, restart or delete the ticker
         if (!self) return false;
         return self->joined = self->active;
@@ -180,6 +182,7 @@ namespace stencil::support {
    private:
     std::function<void()> tick;
     FramePulse::Order order;
+    std::weak_ptr<Look> look;   // a skin's filter belongs to no window: its beat runs in the look that installed it
     bool active = false;
     bool joined = false;   // a step is on the pulse; a restart between beats reuses it
   };

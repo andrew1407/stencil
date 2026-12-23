@@ -55,3 +55,28 @@ TEST_CASE("a tilt resolves to its degrees and a pivot, the centre without an at"
   CHECK(stencil_cli_scriptOpResolve(h, 0, 200, 100, 37.795, 37.795, out, 2) == -2);
   stencil_cli_scriptDestroy(h);
 }
+
+TEST_CASE("stencil_cli_rotateLine turns one line about its centre or the pivot, stopped at the edge") {
+  double pts[] = {20, 20, 40, 20};
+  CHECK(stencil_cli_rotateLine(pts, 2, 90, nullptr, 100, 60) == doctest::Approx(90));
+  CHECK((pts[0] == doctest::Approx(30) && pts[1] == doctest::Approx(10)));
+  CHECK((pts[2] == doctest::Approx(30) && pts[3] == doctest::Approx(30)));
+  double edge[] = {50, 40, 90, 40};
+  const double pivot[2] = {50, 40};
+  CHECK(stencil_cli_rotateLine(edge, 2, 45, pivot, 100, 60) == doctest::Approx(30).epsilon(1e-6));
+  CHECK(edge[3] == doctest::Approx(60).epsilon(1e-6));
+  CHECK(stencil_cli_rotateLine(nullptr, 0, 45, pivot, 100, 60) == 0);
+}
+
+TEST_CASE("a rotate-line resolves to its line and degrees, and the pivot when it names one") {
+  const std::string src = "@rotate-line 1 30\n@rotate-line -1 90 at (10%, 20)\n";
+  const int h = stencil_cli_scriptParse(src.data(), static_cast<int>(src.size()));
+  double out[4];
+  REQUIRE(stencil_cli_scriptOpResolve(h, 0, 200, 100, 37.795, 37.795, out, 4) == 2);
+  CHECK((out[0] == 1 && out[1] == 30));
+  REQUIRE(stencil_cli_scriptOpResolve(h, 1, 200, 100, 37.795, 37.795, out, 4) == 4);
+  CHECK((out[0] == -1 && out[1] == 90));
+  CHECK((out[2] == doctest::Approx(20) && out[3] == doctest::Approx(20)));
+  CHECK(stencil_cli_scriptOpResolve(h, 0, 200, 100, 37.795, 37.795, out, 3) == -2);
+  stencil_cli_scriptDestroy(h);
+}

@@ -34,6 +34,12 @@ class ScriptTiltRunTests(NativeCase):
     ed.script("@filter bw\n@tilt 20 at (0px, 0px)\n@undo\n")
     self.assertEqual(ed.layout().image_filter, "bw")
 
+  def test_the_chained_call_is_a_step_even_when_nothing_turns(self):
+    ed = Editor().blank(100, 80).set_filter("bw")
+    self.assertEqual(ed.tilt_by(0), 0)
+    ed.tilt(0).undo()
+    self.assertEqual(ed.layout().image_filter, "bw")
+
 
 class ScriptTiltPlanTests(_ScriptFixture):
   def _plan(self, body):

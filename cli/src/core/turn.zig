@@ -65,6 +65,19 @@ pub fn edit(pts: []f64, t: *Turn, by: f64, px: f64, py: f64, w: f64, h: f64) f64
     return applied;
 }
 
+/// One line's flat points turned alone about `at`, their bbox centre when null, stopped as `edit`
+/// stops. Returns the degrees applied.
+pub fn line(pts: []f64, by: f64, at: ?[2]f64, w: f64, h: f64) f64 {
+    const pivot: [*c]const f64 = if (at) |*p| p else null;
+    return c.stencil_cli_rotateLine(pts.ptr, @intCast(pts.len / 2), by, pivot, w, h);
+}
+
+/// The 0-based index of a directive's line `n` — 1 the first, -1 the last — or null past `count`.
+pub fn lineIndex(n: i64, count: usize) ?usize {
+    if (n == 0 or @abs(n) > count) return null;
+    return if (n > 0) @intCast(n - 1) else count - @as(usize, @intCast(-n));
+}
+
 /// (x, y) turned by `degrees` clockwise about (px, py): the map `edit` applies to the lines.
 pub fn rotatePoint(x: f64, y: f64, degrees: f64, px: f64, py: f64) [2]f64 {
     const a = degrees * std.math.pi / 180.0;
@@ -92,4 +105,17 @@ test "about, quarter, mirror and edit cross the ABI as the corpus's first cases 
     try testing.expectApproxEqAbs(pts[2], r[0], 1e-6);
     try testing.expectApproxEqAbs(pts[3], r[1], 1e-6);
     try testing.expect(isTurned(e) and !isTurned(.{}));
+}
+
+test "a line turns about its own centre or a pivot; its number counts from either end" {
+    var pts = [_]f64{ 10, 10, 30, 10 };
+    try testing.expectEqual(@as(f64, 90), line(&pts, 90, null, 100, 80));
+    try testing.expectApproxEqAbs(@as(f64, 20), pts[0], 1e-9);
+    try testing.expectApproxEqAbs(@as(f64, 0), pts[1], 1e-9);
+    try testing.expectEqual(@as(f64, -90), line(&pts, -90, .{ 20, 0 }, 100, 80));
+    try testing.expectApproxEqAbs(@as(f64, 40), pts[2], 1e-9);
+    try testing.expectEqual(@as(?usize, 0), lineIndex(1, 3));
+    try testing.expectEqual(@as(?usize, 2), lineIndex(-1, 3));
+    try testing.expectEqual(@as(?usize, 0), lineIndex(-3, 3));
+    for ([_]i64{ 0, 4, -4 }) |n| try testing.expectEqual(@as(?usize, null), lineIndex(n, 3));
 }

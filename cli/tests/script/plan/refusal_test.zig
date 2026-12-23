@@ -47,6 +47,12 @@ test "a tilt pivot with no size to resolve against is refused, never planned abo
     try refused("@source clip.mp4:\n  @tilt 10 at (5, 5)\n", .{}, "E_PLAN_SOURCE_UNREADABLE", 2, 5);
 }
 
+test "a line turn with no size, or of a line the script never drew, is refused" {
+    try refused("@source clip.mp4:\n  @line (0,0) (1,1)\n  @rotate-line 1 10\n", .{}, "E_PLAN_SOURCE_UNREADABLE", 3, 12);
+    try refused("@source http://127.0.0.1:1/a.png:\n  @filter bw\n  @rotate-line 1 10\n", .{}, "E_PLAN_SOURCE_UNREADABLE", 3, 12);
+    try refused("@source ../common/samples/sample.png:\n  @line (0,0) (1,1)\n  @rotate-line 2 10\n", .{}, "E_PLAN_NO_LINE", 3, 12);
+}
+
 test "more lines than one layout carries refuse the script, the shape named" {
     const gpa = testing.allocator;
     var text: std.ArrayList(u8) = .empty;

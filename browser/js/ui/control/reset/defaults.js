@@ -25,6 +25,7 @@ export const DEFAULTS = Object.freeze({
   'vs-appearance': (el) => defaultThemeMode(el.ownerDocument), 'vs-style': editor('style'), 'vs-motion-mode': (el) => defaultMotionMode(el.ownerDocument),
   'vs-draw-anim': (el) => defaultDrawing(el.ownerDocument),
   'vs-notify-channel': () => DEFAULT_NOTIFY_CHANNEL, 'vs-multi-window': () => DEFAULT_MULTI_WINDOW,
+  'vs-sync-look': () => false,
   'vs-hover-preview': () => DEFAULT_HOVER_PREVIEW,
   'vs-motion-speed-value': () => DEFAULT_MOTION_SPEED.toFixed(2), 'vs-motion-speed': () => DEFAULT_MOTION_SPEED,
   'vs-console-speed-value': () => DEFAULT_CONSOLE_SPEED.toFixed(2), 'vs-console-speed': () => DEFAULT_CONSOLE_SPEED,

@@ -1,6 +1,7 @@
 #pragma once
 // The switches every animation asks before it plays. Header-only on purpose: the motion
 // helpers sit in different link targets, and a gate they all consult must not drag a .cpp.
+#include "look/Look.hpp"
 #include "tune/motionSpeed.hpp"
 
 #include <QColor>
@@ -37,40 +38,22 @@ namespace stencil::support {
   };
 
   namespace detail {
-    // One instance per program (C++17 inline-function statics); GUI thread only.
-    inline MotionSwitches& storedState() {
-      static MotionSwitches s;
-      return s;
-    }
-    inline std::optional<MotionSwitches>& overrideState() {
-      static std::optional<MotionSwitches> o;
-      return o;
-    }
-    inline bool& multiWindowState() {
-      static bool on = false;
-      return on;
-    }
-    inline bool& hoverPreviewState() {
-      static bool on = true;
-      return on;
-    }
-    inline const MotionSwitches& live() {
-      return overrideState() ? *overrideState() : storedState();
-    }
-    // Pushed by MainWindow::applyTheme; violet and its shade until then.
-    inline QColor& particleAccentState() {
-      static QColor c(0x7c, 0x3a, 0xed);
-      return c;
-    }
-    inline QColor& particleShadeState() {
-      static QColor c(0x6b, 0x32, 0xcc);
-      return c;
-    }
-    // Two of a cloud's tints flip with the theme (dustKit.hpp).
-    inline bool& particleDarkState() {
-      static bool dark = false;
-      return dark;
-    }
+    // One set a look (look/Look.hpp); GUI thread only.
+    struct MotionState {
+      MotionSwitches stored;
+      std::optional<MotionSwitches> laid;
+      bool multiWindow = false, hoverPreview = true;
+      QColor accent{0x7c, 0x3a, 0xed}, shade{0x6b, 0x32, 0xcc};   // pushed by MainWindow::applyTheme; violet until then
+      bool isDark = false;                                         // two of a cloud's tints flip with the theme (dustKit.hpp)
+    };
+    inline MotionSwitches& storedState() { return lookSlot<MotionState>().stored; }
+    inline std::optional<MotionSwitches>& overrideState() { return lookSlot<MotionState>().laid; }
+    inline bool& multiWindowState() { return lookSlot<MotionState>().multiWindow; }
+    inline bool& hoverPreviewState() { return lookSlot<MotionState>().hoverPreview; }
+    inline const MotionSwitches& live() { return overrideState() ? *overrideState() : storedState(); }
+    inline QColor& particleAccentState() { return lookSlot<MotionState>().accent; }
+    inline QColor& particleShadeState() { return lookSlot<MotionState>().shade; }
+    inline bool& particleDarkState() { return lookSlot<MotionState>().isDark; }
   }  // namespace detail
 
   inline MotionMode motionMode() { return detail::live().mode; }

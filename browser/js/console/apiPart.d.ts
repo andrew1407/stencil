@@ -12,6 +12,8 @@ export interface ConsoleUi {
   readonly MOTION_MODES: readonly string[];
   readonly DRAWING_STYLES: readonly string[];
   closeOpenModal(): void;
+  lookSynced(): boolean;
+  setLookSync(app: unknown, on: boolean): void;
   chatSide(): string;
   setChatSide(next: string): void;
   applyChatSide(transcriptEl: Element | null, side?: string): void;

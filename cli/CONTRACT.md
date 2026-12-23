@@ -519,6 +519,8 @@ error, **0** otherwise.
     the pivot resolved to pixels of the picture as it stands — only when the script wrote `at`.
     The lines shown turn as the executor's tilt turns them (`core::turnEdit`, the angle stopped
     at the edge), and the plan ends after it, so the next is written in the frame it leaves.
+  - A `@rotate-line` lands the waiting shapes, then is one `layout` of every line shown with that
+    one turned (`core::rotateLineEdit`): one edit, one `undo` step.
   - A `@fit` / `@page-fit` is a `pageFit` action (`{"op":"pageFit","fit":…}`, `anchor` beside a
     `place*` fit only), placed where it stands. A `@page-anchor` is the same action naming the
     fit the block last set, since a `pageFit` always names one. It never changes a length, and it is no edit: an
@@ -528,10 +530,11 @@ error, **0** otherwise.
     with `"blocks": []` and exit code 1. The codes: `E_PLAN_TOO_MANY_LINES` (more than
     `MAX_LAYOUT_LINES` lines would show at once), `E_PLAN_LAYOUT_UNREADABLE` (the document
     does not load: the file cannot be read, the fetch failed, or it is not layout JSON),
-    `E_PLAN_SOURCE_UNREADABLE` (a URL input whose block draws lines or tilts about a named
-    pivot does not fetch as an image, the first such directive named; or a pivot with no size
-    to resolve against), `E_PLAN_LINES_UNKNOWN` (with `dims`
-    `null` — a video — a `crop` moved lines a later `@layout` lands on), and
+    `E_PLAN_SOURCE_UNREADABLE` (a URL input whose block draws or turns lines or tilts about a named
+    pivot does not fetch as an image, the first such directive named; or a pivot or a
+    line's turn with no size to resolve against), `E_PLAN_LINES_UNKNOWN` (with `dims`
+    `null` — a video — a `crop` moved lines a later `@layout` lands on),
+    `E_PLAN_NO_LINE` (a `@rotate-line` of a line the block has not drawn: a plan knows no other), and
     `E_PLAN_ANCHOR_NO_FIT` (a `@page-anchor` with no `@fit` / `@page-fit` before it in the block).
   - `--plan-surface bot` plans for a url-only surface whose scripts come from chat users
     ([llm-contract §10](../contracts/llm/llm-contract.md)): a local `@layout` is refused
@@ -542,8 +545,8 @@ error, **0** otherwise.
 - `ops` is the block's lowered op stream ([stc-contract §13](../contracts/stc/stc-contract.md)),
   one object per op in order, with every length token **as written** — unresolved — so an
   adapter can resolve it against any input the block names, where `plans` resolved against
-  the first. `kind` is the op kind in lowercase (`open`, `frame`, `crop`, `filter`, `line`,
-  `rect`, `layout`, `save`, `undo`, `fit`); `line` its 1-based source line; `edit` its 1-based index
+  the first. `kind` is the op kind (`open`, `frame`, `crop`, `filter`, `line`,
+  `rect`, `layout`, `save`, `undo`, `fit`, `tilt`, `rotateLine`); `line` its 1-based source line; `edit` its 1-based index
   among the block's edits (0 for an op that is no edit); `strs`, `toks` and `nums` the §13
   columns for that kind.
 - `perInput` is the block's last member: one entry per `inputs` element, in the same order,

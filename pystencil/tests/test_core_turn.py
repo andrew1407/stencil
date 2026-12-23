@@ -55,6 +55,16 @@ class TurnCorpusTests(NativeCase):
           self.assertAlmostEqual(x, p["x"], delta=1e-6)
           self.assertAlmostEqual(y, p["y"], delta=1e-6)
 
+  def test_one_line_turns_alone(self):
+    for c in _CORPUS["line"]:
+      with self.subTest(c=c):
+        at = (c["pivot"]["x"], c["pivot"]["y"]) if c["pivot"] else None
+        applied, moved = self.core.rotate_line([(p["x"], p["y"]) for p in c["points"]], c["degrees"], at, c["w"], c["h"])
+        self.assertAlmostEqual(applied, c["expectDegrees"], delta=1e-6)
+        for (x, y), p in zip(moved, c["expectPoints"]):
+          self.assertAlmostEqual(x, p["x"], delta=1e-6)
+          self.assertAlmostEqual(y, p["y"], delta=1e-6)
+
   def test_an_edit_with_no_points_turns_whole(self):
     applied, moved, turn = self.core.turn_edit([], None, 40, 5, 5, 10, 10)
     self.assertEqual((applied, moved), (40, []))

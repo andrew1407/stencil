@@ -22,6 +22,7 @@ export async function gotoApp(page, { search = '', hash = '', motion = '' } = {}
   await page.addInitScript((m) => {
     try {
       localStorage.clear();
+      sessionStorage.removeItem('drawingApp_tabLook');   // the tab's own look, which outlives the shared store
       if (m) localStorage.setItem('drawingApp_motion', JSON.stringify({ mode: m }));
     } catch { /* blocked */ }
   }, motion);

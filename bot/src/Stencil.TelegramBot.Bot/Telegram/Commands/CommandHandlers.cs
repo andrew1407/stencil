@@ -115,6 +115,7 @@ public sealed class CommandHandlers
         ["crop"] = (h, u, c, cmd, ct) => h._edits.CropAsync(u, c, cmd, ct),
         ["rotate"] = (h, u, c, cmd, ct) => h._turns.RotateAsync(u, c, cmd, ct),
         ["tilt"] = (h, u, c, cmd, ct) => h._turns.TiltAsync(u, c, cmd, ct),
+        ["rotateline"] = (h, u, c, cmd, ct) => h._turns.RotateLineAsync(u, c, cmd, ct),
         ["flip"] = (h, u, c, _, ct) => h._turns.FlipAsync(u, c, ct),
         ["filter"] = (h, u, c, cmd, ct) => h._edits.FilterAsync(u, c, cmd, ct),
         ["draw"] = (h, u, c, cmd, ct) => h._draw.DrawAsync(u, c, cmd, ct),

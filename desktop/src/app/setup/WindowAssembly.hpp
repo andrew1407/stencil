@@ -5,6 +5,7 @@ class QWidget;
 namespace stencil::gui {
 
   class MainWindow;
+  struct Settings;
 
   // The constructor's phases: the canvas area and its filters, the docks, the chat dock and its
   // session, the overlays, the page and zoom controls, the sync controllers, the signal wiring
@@ -34,6 +35,7 @@ namespace stencil::gui {
     void wirePanelSignals();
     void wireLineRows();
     void restorePersistedState(bool restoreLast);
+    void followShared(const Settings& s);
     void setupNarrowLayout();
 
    private:

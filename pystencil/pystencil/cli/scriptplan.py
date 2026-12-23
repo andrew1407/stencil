@@ -36,7 +36,7 @@ def _size(program: Script, block, path: str, core) -> (tuple | NoneType):
   opens it with. A URL that must be sized and does not fetch refuses the block."""
   if not is_url(path): return probe_dims(path, core)
   draw = next((op for op in program.block_ops(block)
-               if op.kind in ("line", "rect", "layout") or (op.kind == "tilt" and op.toks)), None)
+               if op.kind in ("line", "rect", "layout", "rotateLine") or (op.kind == "tilt" and op.toks)), None)
   if draw is None: return None
   try:
     dims = codecs.image_dimensions(_net._fetch(path, strict=False))
@@ -125,7 +125,7 @@ def _diagnostics(program: Script, refused: (PlanRefused | NoneType)) -> list:
   if refused is None: return out
   op = refused.op
   own = {"severity": "error", "code": refused.code, "line": op.line, "col": op.col,
-         "len": 1 + len(op.kind), "message": refused.message}
+         "len": 1 + len(op.word), "message": refused.message}
   at = next((k for k, d in enumerate(out) if op.line < d["line"]), len(out))
   return out[:at] + [own] + out[at:]
 

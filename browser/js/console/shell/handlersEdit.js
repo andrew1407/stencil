@@ -6,6 +6,7 @@ import { readJsonCapped } from '../../net/cappedBody.js';
 import { normalizePageSize } from '../../core/settings/units.js';
 import constants from '../../../../common/config/constants.json' with { type: 'json' };
 import { parseCropSpec, splitWords } from './grammar.js';
+import { rotateLineBy } from '../editorActions.js';
 import { PAGE_FIT_MODES, PAGE_ANCHORS, isPlaceFit } from '../../core/parse/pageFit.js';
 
 const FILTERS = ['none', 'bw', 'sepia', 'invert', 'contour'];
@@ -108,6 +109,18 @@ export const editHandlers = ({ app, stencil }) => ({
     const turned = (stencil.imageTurn?.degrees ?? 0) - was;
     if (Math.abs(((turned - deg) % 360 + 540) % 360 - 180) < 1e-6) return `tilted ${deg}°`;
     return `tilted ${Math.round(turned * 100) / 100}° (stopped at the edge)`;
+  },
+  'rotate-line'(arg) {
+    needImage(app);
+    const words = String(arg ?? '').trim().split(/\s+/).filter(Boolean);
+    const nums = words.map(Number);
+    const [n, deg, x, y] = nums;
+    const isValid = (words.length === 2 || words.length === 4) && nums.every(Number.isFinite)
+      && Number.isInteger(n) && n !== 0 && Math.abs(deg) <= 360;
+    if (!isValid) throw new Error("rotate-line takes a line and degrees — e.g. '/rotate-line 1 30', '/rotate-line -1 90 120 80'");
+    const applied = rotateLineBy(app, n, deg, words.length === 4 ? { x, y } : null);
+    if (Math.abs(applied - deg) < 1e-6) return `rotated line ${n} by ${deg}°`;
+    return `rotated line ${n} by ${Math.round(applied * 100) / 100}° (stopped at the edge)`;
   },
   flip() { needImage(app); stencil.flipImage(); return 'flipped'; },
   filter(arg) {

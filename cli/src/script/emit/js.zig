@@ -114,6 +114,16 @@ fn filter(out: *std.Io.Writer, script: scriptCore.Script, i: u32) !void {
     try out.writeAll(" });\n");
 }
 
+/// The pivot a turn's `at` named, as its call's last argument; nothing without one.
+fn pivot(out: *std.Io.Writer, script: scriptCore.Script, i: u32) !void {
+    if (script.opTokCount(i) != 2) return;
+    try out.writeAll(", _pt(");
+    try quote(out, script.opTok(i, 0));
+    try out.writeAll(", ");
+    try quote(out, script.opTok(i, 1));
+    try out.writeAll(")");
+}
+
 fn op(out: *std.Io.Writer, script: scriptCore.Script, i: u32, o: scriptCore.Op, source: []const u8, bad: *common.Refusal) !void {
     switch (o.kind) {
         .open => {
@@ -161,13 +171,15 @@ fn op(out: *std.Io.Writer, script: scriptCore.Script, i: u32, o: scriptCore.Op, 
         .tilt => {
             try out.writeAll("stencil.tilt(");
             try common.writeNumber(out, script.opNum(i, 0) orelse 0);
-            if (script.opTokCount(i) == 2) {
-                try out.writeAll(", _pt(");
-                try quote(out, script.opTok(i, 0));
-                try out.writeAll(", ");
-                try quote(out, script.opTok(i, 1));
-                try out.writeAll(")");
-            }
+            try pivot(out, script, i);
+            try out.writeAll(");\n");
+        },
+        .rotateLine => {
+            try out.writeAll("stencil.rotateLine(");
+            try common.writeNumber(out, script.opNum(i, 0) orelse 1);
+            try out.writeAll(", ");
+            try common.writeNumber(out, script.opNum(i, 1) orelse 0);
+            try pivot(out, script, i);
             try out.writeAll(");\n");
         },
         .undo => try out.print("for (let i = 0; i < {d}; i += 1) stencil.undo();\n", .{common.steps(script, i)}),

@@ -113,4 +113,11 @@ namespace stencil::model {
     return direct ? out : out.convertToFormat(QImage::Format_ARGB32);
   }
 
+  std::optional<double> rotateLineOf(core::Lines& lines, int n, double degrees, const std::optional<core::Point>& at,
+                                     QSize size) {
+    const std::optional<std::size_t> i = core::lineIndexOf(n, lines.size());
+    if (!i) return std::nullopt;
+    return core::rotateLineEdit(lines[*i].points, degrees, at, size.width(), size.height());
+  }
+
 }  // namespace stencil::model
