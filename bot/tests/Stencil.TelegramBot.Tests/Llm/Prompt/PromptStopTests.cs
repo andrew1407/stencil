@@ -45,16 +45,16 @@ public sealed class PromptStopTests : IDisposable
         await turn.WaitAsync(TimeSpan.FromSeconds(10));
 
         Assert.Contains(_rig.Messages, m => m.Text.Contains("Stopping"));
-        SendMessageRequest last = _rig.Messages.Last();
-        Assert.Contains("Stopped", last.Text);
+        // The cancelled turn and the tap answer on their own, so either line may be sent first.
+        SendMessageRequest stopped = Assert.Single(_rig.Messages, m => m.Text.Contains("Stopped"));
         // A stop is what the user asked for: info, no error glyph…
-        Assert.DoesNotContain("🔴", last.Text);
+        Assert.DoesNotContain("🔴", stopped.Text);
         // …and the line names the button under it — a bubble is laid out at its keyboard's
         // width, so a bare "Stopped." would sit in a wide empty box.
-        Assert.Contains("Retry", last.Text);
+        Assert.Contains("Retry", stopped.Text);
         // …but the request went unanswered, so it carries the same Retry button a failure does,
         // and the prompt is parked for that button to re-run.
-        InlineKeyboardMarkup retry = Assert.IsType<InlineKeyboardMarkup>(last.ReplyMarkup);
+        InlineKeyboardMarkup retry = Assert.IsType<InlineKeyboardMarkup>(stopped.ReplyMarkup);
         Assert.Equal("retry:prompt", retry.InlineKeyboard.Single().Single().CallbackData);
         Assert.Equal("take your time", (await _rig.Store.GetAsync(_userId)).LastRetryablePrompt);
         // The turn was cancelled before it could plan anything, so the image is untouched.
