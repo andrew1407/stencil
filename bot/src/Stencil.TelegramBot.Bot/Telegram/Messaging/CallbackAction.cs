@@ -128,15 +128,15 @@ public sealed class CallbackAction
             await _handlers.SelectChatApiOrExplainAsync(userId, chatId, data["api:".Length..], ct);
             return;
         }
-        // Arrives WHILE the turn runs, so it stays a flag flip and nothing more.
+        // Arrives WHILE the turn runs, so it stays a cancel and one line, sent before the turn's own.
         if (data == STOP_TOKEN)
         {
-            await _bot.SendMessage(
-                chatId,
-                _cancellations.Cancel(userId)
-                    ? Replies.PromptStopping()
-                    : Replies.Tag(Replies.Tone.NOTICE, Replies.NothingRunning()),
-                cancellationToken: ct);
+            if (!await _cancellations.CancelAsync(
+                userId, () => _bot.SendMessage(chatId, Replies.PromptStopping(), cancellationToken: ct)))
+            {
+                await _bot.SendMessage(
+                    chatId, Replies.Tag(Replies.Tone.NOTICE, Replies.NothingRunning()), cancellationToken: ct);
+            }
             return;
         }
         // The button outlives its message: a prompt since answered (or lost to a restart) says so.

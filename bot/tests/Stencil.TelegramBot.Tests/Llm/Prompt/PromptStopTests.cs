@@ -44,9 +44,11 @@ public sealed class PromptStopTests : IDisposable
         await _rig.TapThroughRouter(CallbackAction.STOP_TOKEN).WaitAsync(TimeSpan.FromSeconds(10));
         await turn.WaitAsync(TimeSpan.FromSeconds(10));
 
-        Assert.Contains(_rig.Messages, m => m.Text.Contains("Stopping"));
-        // The cancelled turn and the tap answer on their own, so either line may be sent first.
-        SendMessageRequest stopped = Assert.Single(_rig.Messages, m => m.Text.Contains("Stopped"));
+        // The tap's line always reads before the turn's own, whichever thread gets there first.
+        SendMessageRequest[] sent = [.. _rig.Messages];
+        Assert.Contains("Stopping", sent[^2].Text);
+        SendMessageRequest stopped = sent[^1];
+        Assert.Contains("Stopped", stopped.Text);
         // A stop is what the user asked for: info, no error glyph…
         Assert.DoesNotContain("🔴", stopped.Text);
         // …and the line names the button under it — a bubble is laid out at its keyboard's

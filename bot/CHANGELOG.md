@@ -23,6 +23,10 @@ Shipped in Stencil 1.1.0.
   `redis://` or `rediss://` URL.
 - Exits with code 1 when a background loop crashes or a start-up call to Telegram fails.
 
+### Fixed
+
+- Tapping Stop always shows "Stopping…" before "Stopped".
+
 ## [1.0.0]
 
 Shipped in Stencil 1.0.0, the first release. A .NET bot that drives the CLI and the collaboration server from a chat.

@@ -82,6 +82,7 @@ public sealed class PromptCommands
             // Stopped by the user: plain info, and it keeps the same Retry button a failure gets.
             await working.StopAsync();
             await rememberForRetryAsync(userId, text, fromCard, ct);
+            await turn.StopAnnounced.WaitAsync(ct); // "Stopping…" reads first
             await _bot.SendMessage(
                 chatId, Replies.PromptStopped(), replyMarkup: Keyboards.RetryPrompt(), cancellationToken: ct);
             return;
