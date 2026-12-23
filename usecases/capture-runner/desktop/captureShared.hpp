@@ -218,8 +218,8 @@ class MainWindowGuiTest {
   static void fullscreenEdgesShot(stencil::gui::MainWindow& win, const ShotSet& shots), topMenuShots(stencil::gui::MainWindow& win, const ShotSet& shots);
   // The standard edits as frame strips: lines clicked in, picked and hovered; a rectangle and an area.
   static void editingShots(stencil::gui::MainWindow& win, const ShotSet& shots);
-  // edit-draw's strip over the Siamese editingShots opened: two lines, a pick, a point's and a line's tooltip.
-  static void editDrawShot(stencil::gui::MainWindow& win);
+  // edit-draw's strip over the Siamese editingShots opened: two lines, a pick, two tooltips; and a line turned by the wheel (turn/line.cpp).
+  static void editDrawShot(stencil::gui::MainWindow& win), lineTurnShot(stencil::gui::MainWindow& win, const ShotSet& shots);
   // Fit the image to the window, then clear the toasts the load left.
   static void fit(stencil::gui::MainWindow& win);
   // The open project becomes `name` (made on first use) holding `picture`: an opened picture, no blank.

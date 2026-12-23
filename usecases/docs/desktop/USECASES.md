@@ -105,6 +105,16 @@ these changes which line is selected.
 
 ![picking a line's colour from the Lines tab](img/lines-swatch-picker.png)
 
+## Turn a line
+
+With a line selected, hold `Ctrl+Shift` and roll the wheel to turn it about its centre, 3° a notch;
+rolling toward you turns it clockwise. Click a point's row in the **Points** tab first and the line
+turns about that point instead. Hold `Ctrl+Alt` and it turns about the pointer, wherever on the
+picture that is, stopping where a point would leave the picture. `Alt+R` with `←` / `→` does the
+first two from the keyboard, `Alt+T` with `←` / `→` the last. One run of turns is one undo step.
+
+![the cat's green jaw line turned about its centre, then about the point picked in the Points tab, then about the pointer resting on its forehead](img/line-turn.gif)
+
 ## Drag a value
 
 A colour, a number or a choice can be carried from its control to wherever it should go. While you

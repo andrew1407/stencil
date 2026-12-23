@@ -70,7 +70,8 @@ if(STENCIL_DOCS_CAPTURE)
     ${_docs}/captureCopyScript.cpp ${_docs}/captureDrops.cpp ${_docs}/captureGestures.cpp
     ${_docs}/captureEditing.cpp ${_docs}/captureToolbar.cpp ${_docs}/skins/comparison.cpp ${_docs}/pairing/shots.cpp
     ${_docs}/pairing/guest.cpp ${_docs}/pairing/windows.cpp ${_docs}/pairing/connect.cpp
-    ${_docs}/fullscreen/edges.cpp ${_docs}/drag/values.cpp ${_docs}/topMenu/clips.cpp)
+    ${_docs}/fullscreen/edges.cpp ${_docs}/drag/values.cpp ${_docs}/topMenu/clips.cpp
+    ${_docs}/turn/line.cpp)
   target_include_directories(stencil_docs_capture PRIVATE ${STENCIL_GUI_DIRS}
     ${CMAKE_CURRENT_SOURCE_DIR}/tests ${_docs})
   target_compile_definitions(stencil_docs_capture PRIVATE

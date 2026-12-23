@@ -121,6 +121,16 @@ stays after you lift your finger and goes at the next touch.
 
 ![a phone: Start tapped under Controls, three taps along the cat's left ear draw a line, a double tap ends it and Stop is tapped; a tap selects it, a double tap on its tip shows the point's coordinates, a double tap on the line shows its ends, and the next tap clears the tooltip](img/touch-edit.gif)
 
+## Turn a line
+
+With a line selected, hold `Ctrl+Shift` and roll the wheel to turn it about its centre, 3° a notch;
+rolling toward you turns it clockwise. Click a point's row in the **Points** tab first and the line
+turns about that point instead. Hold `Ctrl+Alt` and it turns about the pointer, wherever on the
+picture that is, stopping where a point would leave the picture. `Alt+R` with `←` / `→` does the
+first two from the keyboard, `Alt+T` with `←` / `→` the last. One run of turns is one undo step.
+
+![the cat's yellow ear line turned about its centre, then about the point picked in the Points tab, then about the pointer resting between the eyes](img/line-turn.gif)
+
 ## Filter, crop, flip and rotate
 
 The filter list in the **Edit** section holds **B&W**, **Sepia**, **Invert**, **Contour** and

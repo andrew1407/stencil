@@ -119,6 +119,7 @@ void MainWindowGuiTest::windowStates(const QString& theme, const ShotSet& shots)
   fullscreenEdgesShot(win, shots);
   topMenuShots(win, shots);
   editingShots(win, shots);
+  lineTurnShot(win, shots);
   pairShots(win, shots);
   pairWindowsShot(WINDOW, shots);
   pairConnectShot(shots);

@@ -21,6 +21,7 @@ import { makePairSteps } from './browser/pair/steps.mjs';
 import { makeClipSteps } from './browser/clipSteps.mjs';
 import { makeGestureSteps } from './browser/gesture/steps.mjs';
 import { makeValueDragSteps } from './browser/gesture/valueDrags.mjs';
+import { makeLineTurnSteps } from './browser/gesture/lineTurn.mjs';
 import { makePhoneSteps } from './browser/phoneSteps.mjs';
 import { makeVideoSteps } from './browser/videoSteps.mjs';
 import { samplePicture, sampleVideo } from './lib/sampleMedia.mjs';
@@ -75,6 +76,7 @@ await runner.play(makeClipSteps({
 console.log('browser gestures');
 await runner.play(makeGestureSteps({ config, runner, browser, pages }));
 await runner.play(makeValueDragSteps({ config, runner, browser, pages }));
+await runner.play(makeLineTurnSteps({ config, runner, browser, pages }));
 
 console.log('browser phone');
 await runner.play(makePhoneSteps({ config, runner, browser, pages }));

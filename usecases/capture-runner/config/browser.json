@@ -350,6 +350,23 @@
       "thickness": 8,
       "rowThickness": 10
     },
+    "line-turn": {
+      "leadMs": 400,
+      "stepMs": 150,
+      "moveSteps": 8,
+      "ticks": 20,
+      "tickMs": 25,
+      "pauseMs": 200,
+      "holdMs": 600,
+      "selectAt": [0.3906, 0.1804],
+      "restAt": [0.5, 0.74],
+      "size": {
+        "width": 1280,
+        "height": 860
+      },
+      "cursorAt": [0.5, 0.5],
+      "point": 0
+    },
     "draw-shapes": {
       "leadMs": 500,
       "stepMs": 350,
