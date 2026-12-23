@@ -38,6 +38,9 @@ Shipped in Stencil 1.1.0. Co-editing with another Stencil directly, with no serv
   Bar**.
 - An about row at the end of Keyboard Shortcuts and Controls Info: version, the DichES ecosystem and a source link.
 - *Delete project file* has its own glyph.
+- **Tilt** the picture by any angle: `Ctrl+Alt`+wheel with no line selected, or `/tilt`.
+- **Rotate one line** by its number: `/rotate-line`.
+- **Sync visuals across windows** (off by default) gives every window one look.
 
 ### Changed
 
@@ -56,6 +59,7 @@ Shipped in Stencil 1.1.0. Co-editing with another Stencil directly, with no serv
 - Under a skin, resets go back to that skin's look.
 - The selected-line bar and its space animate in every motion mode.
 - Packages carry the WebRTC library and mbedTLS statically, so there is nothing extra to install.
+- Each window keeps its own look, and the next window opens in the last one chosen.
 
 ### Fixed
 
@@ -84,6 +88,9 @@ Shipped in Stencil 1.1.0. Co-editing with another Stencil directly, with no serv
 - Below 960px, the points panel's chevron reopens a folded panel.
 - Many visual fixes across skins and motion modes (menus, tooltips, the console, the chat, focus rings, glyph hovers)
   to match the browser.
+- Controls inside a folded or hidden menu change without playing an animation.
+- The coordinate tooltip's particle exit plays to its end while the pointer keeps moving.
+- Entering and leaving fullscreen in quick succession no longer leaves the window in the wrong state.
 
 ## [1.0.0]
 

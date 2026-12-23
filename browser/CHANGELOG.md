@@ -44,6 +44,9 @@ Shipped in Stencil 1.1.0. Co-editing with another Stencil directly, with no serv
 - An about row at the end of Keyboard Shortcuts and Controls Info: version, the DichES ecosystem and a source link.
 - Copy works on pages with no clipboard API (plain http on a LAN address).
 - *Delete project file* has its own glyph.
+- **Tilt** the picture by any angle: `Ctrl+Alt`+wheel with no line selected, `/tilt` or `stencil.tilt()`.
+- **Rotate one line** by its number: `/rotate-line` or `stencil.rotateLine()`.
+- **Sync visuals across tabs** (off by default) gives every tab one look.
 
 ### Changed
 
@@ -58,7 +61,7 @@ Shipped in Stencil 1.1.0. Co-editing with another Stencil directly, with no serv
   projects as local ones, and a guest's stand-ins for the host's projects go.
 - A blank or pasted picture over an open server project replaces that project's picture on the server too, after a
   confirm.
-- Light/dark, motion and skin settings are followed by this browser's other tabs. A pairing never carries them.
+- Each tab keeps its own look, and a new tab opens in the last one chosen. A pairing never carries a look.
 - Under a skin, resets go back to that skin's look.
 - The selected-line bar and its space animate in every motion mode.
 - The floating chat docks when the window itself overlaps an edge's zone.
@@ -86,6 +89,8 @@ Shipped in Stencil 1.1.0. Co-editing with another Stencil directly, with no serv
 - With interface motion set to None, the zooms land at once.
 - Many visual fixes across skins and motion modes (menus, tooltips, focus rings, glyph hovers, the chat, the
   console's font and caret) to match the desktop.
+- Controls inside a folded or hidden menu change without playing an animation.
+- The coordinate tooltip's particle exit plays to its end while the pointer keeps moving.
 
 ## [1.0.0]
 

@@ -18,6 +18,7 @@ Shipped in Stencil 1.1.0.
   highlighted as `.stc`, in the editor and in the built-in Markdown preview.
 - **Stencil: About** in the command palette: the extension's version, the DichES ecosystem
   Stencil belongs to and the source repository, with a button that opens it.
+- `@tilt` and `@rotate-line` in `.stc`, and their calls in the facade typings.
 
 ### Changed
 

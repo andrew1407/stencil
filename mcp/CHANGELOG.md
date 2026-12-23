@@ -10,6 +10,7 @@ Shipped in Stencil 1.1.0.
 ### Added
 
 - `page_fit` and `page_anchor` on `stencil_edit`, and the `pageFit` op in assistant plans.
+- `tilt` and `tilt_at` on `stencil_edit`, and the `tilt` op in assistant plans.
 
 ### Changed
 

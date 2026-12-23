@@ -30,6 +30,7 @@ Shipped in Stencil 1.1.0.
 - A dropdown opens scrolled to its chosen row.
 - Image previews (chat pictures, project rows) animate in every motion mode, and Alt doubles them.
 - Many visual fixes across the skins to match the browser editor.
+- A page that can't be scanned no longer also reads "No images found".
 
 ## [1.0.0]
 

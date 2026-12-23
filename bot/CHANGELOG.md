@@ -11,6 +11,7 @@ Shipped in Stencil 1.1.0.
 
 - `/pagefit [mode] [anchor]`, with a menu of option buttons. `@fit` in `/script` and the assistant's `pageFit` op set
   it too.
+- `/tilt` tilts the picture by any angle, and `/rotateline` rotates one drawn line.
 
 ### Changed
 

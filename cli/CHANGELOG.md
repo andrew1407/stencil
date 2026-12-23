@@ -26,6 +26,7 @@ Shipped in Stencil 1.1.0.
   (a `pageFit` action from `--script-plan`, with the new diagnostic `E_PLAN_ANCHOR_NO_FIT`) and the assistant's
   `pageFit` op. A written layout always carries `pageFit` and `pageAnchor`.
 - `-v` / `--version` prints the version, the DichES ecosystem and the source repository.
+- Tilt by any angle: `--tilt`, `--tilt-at` and `/tilt`. `/rotate-line` turns one drawn line.
 
 ### Changed
 

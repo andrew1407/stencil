@@ -16,6 +16,8 @@ Shipped in Stencil 1.1.0.
   <anchor>`, its words in kebab case (`place-landscape`, `bottom-center`), lowered to their own
   op (`FIT`) that `@undo` never counts, with the diagnostic `E_UNKNOWN_FIT`.
 - `pageFit` in the op-plan validator's registry.
+- Tilting the image and rotating one line by any angle, with the `.stc` directives `@tilt` and `@rotate-line` and the
+  `tilt` op.
 
 ### Changed
 

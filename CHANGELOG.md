@@ -13,7 +13,7 @@ changelog of its own beside its README — what that app added, changed and fixe
 
 Direct pairing: two Stencils co-edit with no collaboration server between them, over WebRTC,
 through the same projects and live updates a server connection gives
-(`contracts/pair/pair-contract.md`). And page fit: how an image maps onto its page.
+(`contracts/pair/pair-contract.md`). Page fit: how an image maps onto its page. And tilting by any angle.
 
 | App (its changelog) | Path | Version |
 |---|---|---|
@@ -44,6 +44,7 @@ through the same projects and live updates a server connection gives
 - **Album is now landscape** everywhere: the crop keyword, flags, parameters and the C ABI.
 - **The about block.** `common/config/about.json` names the source repository and the DichES ecosystem. It is shown
   in the browser, the desktop app, the Chrome extension, `stencil --version` and VS Code's **Stencil: About**.
+- **Tilt** the picture by any angle, and **rotate one line** on its own (`@tilt` and `@rotate-line` in `.stc`).
 
 ### Use cases
 
