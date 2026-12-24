@@ -44,9 +44,9 @@ every command costs the operator a fetch, a CLI run or a model call.
 
 - **Sources** — a photo, an image file or link, a video frame, a blank page, a layout JSON, a
   `.stencil` project or a `.stc` script; a caption applies its command at once.
-- **Edits** — crop, rotate, flip, filter, undo, reset, each with a button; download the result,
-  the layout or the whole project.
-- **Drawing** — lines, rectangles and polygons with your own pen.
+- **Edits** — crop, rotate, flip, filter, undo and reset, each with a button; `/tilt` by any angle and
+  `/pagefit`; download the result, the layout or the whole project.
+- **Drawing** — lines, rectangles and polygons with your own pen; `/rotateline` turns one line.
 - **Assistant** — `/prompt make it sepia and crop 10%`, or `/chat` to keep talking.
 - **Servers** — connect, list, fetch, create and save shared projects, and `/sync` with a peer.
 

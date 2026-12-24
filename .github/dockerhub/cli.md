@@ -40,8 +40,8 @@ andrew1407/stencil-cli --console` (or `--console-full-screen`).
 ## What it does
 
 - **One-shot edits** — a file, an `http(s)` URL, a video frame or a blank page in; crop in `px`,
-  `cm`, `mm`, `in` or `%`, flip, rotate, draw a layout, filter, thumbnail; PNG, JPEG, BMP, TGA or a
-  `.stencil` project out.
+  `cm`, `mm`, `in` or `%`, flip, rotate, tilt by any angle, fit it to a page, draw a layout, filter,
+  thumbnail; PNG, JPEG, BMP, TGA or a `.stencil` project out.
 - **Scripts** — `--script`, `--script-check`, `--script-plan`, and `--script-emit` to rewrite a
   `.stc` as JavaScript or Python.
 - **Scraping** — `--source-site <url>` downloads a page's images and videos, filtered by kind,

@@ -49,7 +49,7 @@ Then ask in plain words: *"Crop photo.jpg to its centre 80%, turn it right and s
 
 | Tool | Purpose |
 |---|---|
-| `stencil_edit` | the whole pipeline — crop, rotate, layout, filter — with an optional preview thumbnail |
+| `stencil_edit` | the whole pipeline — crop, rotate, tilt, page fit, layout, filter — with an optional preview thumbnail |
 | `stencil_probe` | an image's size, format and alpha, or a video's length |
 | `source_site` | download a web page's matching media into a folder |
 | `stencil_prompt` | plan an edit with a configured model, validate it, run it |

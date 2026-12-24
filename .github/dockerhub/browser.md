@@ -26,13 +26,14 @@ WebAssembly, and projects are kept in the browser.
 ## What's inside
 
 - **Draw and measure** — polylines, rectangles and filled areas, with a live pixel ↔ cm readout on
-  ISO A/B/C pages or a custom size, and `f(x,y)` formula transforms.
-- **Edit the picture** — crop, flip, rotate, zoom, compare before/after, undo, and B&W, sepia,
-  invert, contour or tint filters; video frames open straight from a clip.
+  ISO A/B/C pages or a custom size, the picture cropped, fitted or placed on the page, and `f(x,y)`
+  formula transforms.
+- **Edit the picture** — crop, flip, rotate, tilt by any angle, zoom, compare before/after, undo, and
+  B&W, sepia, invert, contour or tint filters; video frames open straight from a clip.
 - **Scripts (`.stc`)** — plain-text edit steps, run in place, with errors underlined.
 - **Projects (`.stencil`)** — saved in the browser, or as one portable file every Stencil app opens.
 - **Collaboration** — connect to a [Stencil server](https://hub.docker.com/r/andrew1407/stencil-server)
-  and co-edit shared projects live.
+  and co-edit shared projects live, or peer to peer with no server at all.
 - **AI assistant** — describe an edit in words and get a checked plan of real toolbar edits; you
   bring the model (Ollama, any OpenAI-compatible server, Anthropic, or a Stencil server's proxy).
 - **Launch links** — `?source=<image url>`, `?blank=red&width=800&height=600`, `?project=<name>`,
