@@ -50,7 +50,7 @@ through the same projects and live updates a server connection gives
 
 - Every walkthrough uses one shared picture and layout. They add shots of pairing, page fit and the rest of 1.1.0.
 
-## [1.0.0](https://github.com/andrew1407/stencil/releases/tag/v1.0.0)
+## [1.0.0]
 
 The first release: one shared C++ logic core, the editors built on it, and the adapters
 around them.
