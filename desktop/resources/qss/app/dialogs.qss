@@ -64,7 +64,6 @@
       QCheckBox#copyProjectLocal, QCheckBox#copyProjectIncognito { font-size: 14px; }
       /* A box it cannot take now (incognito on a server copy) greys, label and all (browser opacity .55). */
       QCheckBox#copyProjectIncognito:disabled { color: %DISABLED_TEXT%; }
-      QCheckBox#copyProjectIncognito::indicator:disabled { border-color: %BORDER%; background: %DISABLED_BG%; }
       /* The list modals: browser .modal-search, .settings-body and .info-empty. */
       QLineEdit#modalSearch { padding: 8px 10px; border-radius: 6px; font-size: 14px; }   /* shell.css input[type=text] outranks .modal-search's 13px */
       QLineEdit#modalSearch:hover:enabled, QLineEdit#modalSearch:focus { padding: 7px 9px; }

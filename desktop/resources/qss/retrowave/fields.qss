@@ -16,8 +16,6 @@
       QLineEdit#modalSearch:hover:enabled, QLineEdit#modalSearch:focus { border: 1px solid %RW_A%; }
       QSpinBox QLineEdit, QDoubleSpinBox QLineEdit, QComboBox QLineEdit { border: 0; background: transparent; }
       QCheckBox, QRadioButton { color: %RW_INK%; }
-      QCheckBox::indicator, QRadioButton::indicator { border: 1px solid %RW_A%; background: %RW_DEEP%; }
-      QCheckBox::indicator:checked, QRadioButton::indicator:checked { background: %RW_A%; }
       /* The console is a CRT well (browser windows.css): phosphor words, the prompt a line of the screen. */
       QTextEdit#consoleOutput, QLineEdit#consolePrompt, QLineEdit#consolePrompt:focus {
         background: transparent; color: %RW_INK%; border: 0;

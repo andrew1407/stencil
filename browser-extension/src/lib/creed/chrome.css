@@ -140,7 +140,8 @@ textarea):focus, :root[data-skin="creed"] .chat-composer:focus-within {
 :root[data-skin="creed"] input[type="range"]:hover::-webkit-slider-thumb { background: linear-gradient(180deg, var(--cr-gold-hi), var(--cr-gold)); box-shadow: 0 0 8px rgba(233, 215, 122, 0.6); }
 /* A radio (lib/skin/checks.css) chosen is a gold rim round a gold pearl, the rim gold under the pointer too (user report). */
 :root[data-skin="creed"] input[type="radio"]:checked:not(#_) {
-    border-color: var(--cr-frame); background: radial-gradient(circle, var(--cr-gold-hi) 0 2px, var(--cr-gold) 3px, transparent 3.6px), var(--cr-well);
+    border-color: var(--cr-frame); --box-dot: radial-gradient(circle, var(--cr-gold-hi) 0 2px, var(--cr-gold) 3px, transparent 3.6px);
+    background: var(--box-dot), var(--cr-well);
 }
 :root[data-skin="creed"] :is(input[type="radio"]:hover, label:hover > input[type="radio"]):not(:disabled, #_) {
     border-color: var(--cr-frame);
@@ -148,9 +149,10 @@ textarea):focus, :root[data-skin="creed"] .chat-composer:focus-within {
 /* A checkbox (lib/skin/checks.css) is a small key box; ticked, a gold tick in a gold rim. */
 :root[data-skin="creed"] input[type="checkbox"]:checked {
   border-color: var(--cr-frame);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.4 8.4L6.5 11.4L12.6 4.6' fill='none' stroke='%23f6eebd' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --box-tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.4 8.4L6.5 11.4L12.6 4.6' fill='none' stroke='%23f6eebd' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-image: var(--box-tick);
 }
-:root[data-skin="creed"] input[type="checkbox"]:disabled { border-color: var(--cr-rule-hi); filter: grayscale(1); }
+:root[data-skin="creed"] :is(input[type="checkbox"], input[type="radio"]):disabled { border-color: var(--cr-rule-hi); filter: grayscale(1); }
 :root[data-skin="creed"] input[type="color"] { border: 1px solid var(--cr-rule-hi); border-radius: 2px; }
 :root[data-skin="creed"] .ic { filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.45)); }
 

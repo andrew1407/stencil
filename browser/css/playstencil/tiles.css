@@ -143,10 +143,12 @@ textarea:not(.script-input)):focus, :root[data-skin="playstencil"] :is(.script-e
 /* A checkbox (css/skin/checks.css) ticked is a white tick in a white rim; a radio chosen a white pearl. */
 :root[data-skin="playstencil"] input[type="checkbox"]:checked {
     border-color: var(--ps-ink);
-    background-image: var(--ps-tick);
+    --box-tick: var(--ps-tick);
+    background-image: var(--box-tick);
 }
 :root[data-skin="playstencil"] input[type="radio"]:checked:not(#_) {
-    border-color: var(--ps-ink); background: radial-gradient(circle, var(--ps-ink) 0 3px, transparent 3.6px), var(--ps-well);
+    border-color: var(--ps-ink); --box-dot: radial-gradient(circle, var(--ps-ink) 0 3px, transparent 3.6px);
+    background: var(--box-dot), var(--ps-well);
 }
 :root[data-skin="playstencil"] input[type="color"] { border: 1px solid var(--ps-rule-hi); border-radius: 6px; }
 :root[data-skin="playstencil"] :focus-visible:not(canvas) { outline: 1px solid var(--ps-ink); outline-offset: 2px; }

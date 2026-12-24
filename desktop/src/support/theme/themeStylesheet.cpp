@@ -32,7 +32,8 @@ namespace stencil::gui {
                  "lists", "modals", "dialogs", "console", "overlays", "narrow"}},
         {"webcore", {"chrome", "menus", "fields", "chat", "checks", "tables", "windows",
                      "scrollbars", "notices"}},
-        {"aqua", {"chrome", "fields", "menus", "windows", "scrollbars"}}};
+        {"aqua", {"chrome", "fields", "menus", "windows", "scrollbars"}},
+        {"box", {"disabled"}}};
     if (const auto it = order.constFind(sheet); it != order.constEnd()) return *it;
     if (support::skinNamed(sheet)) return {"chrome", "tiles", "fields", "windows", "scrollbars"};
     return {};
@@ -84,7 +85,6 @@ namespace stencil::gui {
     // The buttons, the accent's tints and rings, success and danger.
     QHash<QString, QString> accentTokens(const Palette& p, bool dark) {
       const QColor accent2 = p.textKey;  // the derived hover/active accent shade
-      const bool darkGlyph = accentNeedsDarkGlyph(p.accent);   // which indicator mark to bake in
       // Browser --success, lifted toward the light on dark like the reds are; --success-cta is
       // the deeper green the one filled GO button wears, so white ink reads on it.
       const QColor success = skinned("--success", dark, themeToken("--success", dark));
@@ -97,10 +97,7 @@ namespace stencil::gui {
           {"%SEP_W%", QString::number(DOCK_SEPARATOR_PX)},
           {"%CHAT_GAP%", QString::number(CHAT_PAGE_GAP_PX)},
           {"%FACE_PAD_X%", QString::number(FACE_PAD_X_PX)},
-          // theme.hpp onAccentInk; the indicator marks are baked PNGs, so they come as a pair.
-          {"%ON_ACCENT%", css(p.onAccent)},
-          {"%TICK_IMG%", darkGlyph ? ":/icons/check-dark.png" : ":/icons/check.png"},
-          {"%RADIO_IMG%", darkGlyph ? ":/icons/radio-dot-dark.png" : ":/icons/radio-dot.png"},
+          {"%ON_ACCENT%", css(p.onAccent)},   // theme.hpp onAccentInk
           {"%ACCENT_SOFT2%", rgbaOf(p.accent, dark ? 0.30 : 0.20)}, {"%ACCENT_SOFT%", rgbaOf(p.accent, dark ? 0.18 : 0.11)},
           {"%ACCENT_TINT%", rgbaOf(p.accent, 0.14)}, {"%ACCENT_ROW%", rgbaOf(p.accent, 45.0 / 255)}, {"%DISABLED_FACE%", css(themeToken("--disabled-bg", dark))},
           {"%ACCENT_PICK%", rgbaOf(p.accent, 0.18)},   // browser color-mix(var(--accent) 18%, transparent)
@@ -114,6 +111,23 @@ namespace stencil::gui {
           {"%SUCCESS_CTA2%", css(dark ? successCta.lighter(112) : successCta.darker(108))},
           {"%DANGER2%", dangerHover(dark).name()},
           {"%DANGER%", css(p.danger)},
+      };
+    }
+
+    // The check's and the radio's pictures, live and disabled, their marks in the accent's ink.
+    QHash<QString, QString> checkTokens(const Palette& p) {
+      const auto face = [&p](bool isRadio, bool isOn, double opacity) {
+        return support::boxFacePath(isRadio, p.accent, isOn ? p.onAccent : QColor(), opacity);
+      };
+      return {
+          {"%BOX_PX%", QString::number(support::BOX_SIDE_PX)},
+          {"%TICK_IMG%", support::boxTickPath(p.onAccent)},
+          {"%RADIO_OFF%", face(true, false, 1)},
+          {"%RADIO_ON%", face(true, true, 1)},
+          {"%BOX_DEAD%", face(false, false, support::DEAD_OPACITY)},
+          {"%BOX_DEAD_ON%", face(false, true, support::DEAD_OPACITY)},
+          {"%RADIO_DEAD%", face(true, false, support::DEAD_OPACITY)},
+          {"%RADIO_DEAD_ON%", face(true, true, support::DEAD_OPACITY)},
       };
     }
 
@@ -182,10 +196,13 @@ namespace stencil::gui {
   QString buildStylesheet(bool dark, const QString& accentKey) {
     const Palette p = themePalette(dark, accentKey);
     QHash<QString, QString> tokens = accentTokens(p, dark);
+    tokens.insert(checkTokens(p));
     tokens.insert(surfaceTokens(p, dark));
     // Tracks browser/css. The sheet is the pieces under resources/qss/app/; only its %TOKEN% values are
     // computed here and filled in ONE pass — previewAccent() rebuilds it per hovered accent row.
-    return fillStylesheetTokens(stylesheetTemplate(), tokens);
+    static const QString disabledBoxes = readStylesheet(QStringLiteral("box"));
+    const QString sheet = support::skinTraits().hasOwnChecks ? stylesheetTemplate() : stylesheetTemplate() + disabledBoxes;
+    return fillStylesheetTokens(sheet, tokens);
   }
 }
 

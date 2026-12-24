@@ -1,6 +1,7 @@
 #include "stylesheet.hpp"
 #include "../sheets/chatSheets.hpp"
 
+#include "checkArt.hpp"
 #include "icons.hpp"
 #include "rules.hpp"
 #include "../skinPrefs.hpp"
@@ -109,9 +110,7 @@ namespace stencil::support {
     for (const QString& f : c.fontFamilies) families << ('"' + f + '"');
     values.insert(QStringLiteral("%WC_FONT%"), families.join(", "));
     values.insert(QStringLiteral("%WC_FONT_PX%"), QString::number(c.fontPx));
-    // The mark on a white box is the dark tick every light accent already bakes.
-    values.insert(QStringLiteral("%WC_TICK%"), dark ? QStringLiteral(":/icons/check.png") : QStringLiteral(":/icons/check-dark.png"));
-    values.insert(QStringLiteral("%WC_RADIO%"), dark ? QStringLiteral(":/icons/radio-dot.png") : QStringLiteral(":/icons/radio-dot-dark.png"));
+    values.insert(QStringLiteral("%WC_TICK%"), webcoreTickPath(dark));
     values.insert(QStringLiteral("%MENU_PAD_R%"), QString::number(stencil::support::WEBCORE_TRAITS.menuRightPadPx));
     values.insert(QStringLiteral("%SEP_W%"), QString::number(stencil::gui::DOCK_SEPARATOR_PX));
     values.insert(QStringLiteral("%CHAT_GAP%"), QString::number(stencil::gui::CHAT_PAGE_GAP_PX));
@@ -138,6 +137,10 @@ namespace stencil::support {
     values.insert(QStringLiteral("%WC_DANGER_SOFT%"), dark ? QStringLiteral("#24ff6060") : QStringLiteral("#24800000"));   // --danger at 14%
     values.insert(QStringLiteral("%WC_RING%"), bevelImagePath("f", {{focus, 2, true}, {focus, 2, false}}));
     values.insert(QStringLiteral("%WC_TAB_RING%"), tabRingPath(hi, dk, focus));
+    values.insert(QStringLiteral("%WC_RADIO%"), webcoreRadioPath(dark, false));
+    values.insert(QStringLiteral("%WC_RADIO_ON%"), webcoreRadioPath(dark, true));
+    values.insert(QStringLiteral("%WC_RADIO_HOT%"), webcoreRadioPath(dark, false, focus));
+    values.insert(QStringLiteral("%WC_RADIO_HOT_ON%"), webcoreRadioPath(dark, true, focus));
     return skinOverlay("webcore", values);
   }
 

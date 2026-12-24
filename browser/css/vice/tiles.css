@@ -110,6 +110,13 @@ textarea:not(.script-input)):focus, :root[data-skin="vice"] :is(.script-editor-w
     outline: 2px solid color-mix(in srgb, var(--vc-pink) 55%, transparent); outline-offset: -1px;
 }
 :root[data-skin="vice"] input[type="checkbox"]:disabled { opacity: 0.45; cursor: default; }
+/* …a dead tile that keeps its tick (skin/checks.css), white on the slate as the desktop's. */
+:root[data-skin="vice"] input[type="checkbox"]:checked:disabled {
+    background: var(--vc-dead) var(--accent-tick) no-repeat center / 16px 16px !important;
+}
+:root[data-skin="vice"] input[type="radio"]:checked:disabled {
+    background: var(--vc-dead) radial-gradient(circle, var(--on-accent) 0 2.6px, transparent 3.1px) !important;
+}
 :root[data-skin="vice"] input[type="color"] { border: 2px solid var(--vc-black); border-radius: 6px; }
 :root[data-skin="vice"] :focus-visible:not(canvas) { outline: 2px solid var(--vc-pink); outline-offset: 1px; }
 :root[data-skin="vice"] .ctrl-section + .ctrl-section::before {

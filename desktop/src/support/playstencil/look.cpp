@@ -32,6 +32,7 @@ namespace stencil::support {
     // Still (browser playstencil/toggle.js `still`): the mark grows 1.1x and breathes its glow; rounded glass, no tails.
     constexpr SkinTraits playStencilTraits() {
       SkinTraits t;
+      t.hasOwnChecks = true;   // qss/playstencil/fields.qss
       t.isLogoStill = true;
       t.logoHoverScale = 1.1;          // ground.css .app-logo-wrap.logo-hover: scale(1.1)
       t.markRiseMs = 250;              // .app-logo: transform 0.25s ease-out

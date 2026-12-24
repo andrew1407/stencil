@@ -81,7 +81,8 @@
     width: 13px;
     height: 13px;
     margin: 0 4px 0 0;
-    background: var(--wc-window);
+    --box-well: var(--wc-window);
+    background: var(--box-well);
     border: 0;
     box-shadow: var(--wc-sunken);
     accent-color: var(--wc-ink);

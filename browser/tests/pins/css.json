@@ -314,6 +314,13 @@
    "@keyframes chatZoneNudge|to": {
     "transform": "translate(var(--zone-nudge-x, 0px), var(--zone-nudge-y, 0px))"
    },
+   "@keyframes checkLightMark|0%, 55%": {
+    "opacity": "0"
+   },
+   "@keyframes checkLight|0%, 55%": {
+    "background-color": "var(--box-well, transparent)",
+    "background-image": "var(--box-glass, none)"
+   },
    "@keyframes chipLeave|30%": {
     "opacity": "0",
     "transform": "translateY(-8px) scale(0.95)"
@@ -2324,6 +2331,9 @@
    "@media (prefers-reduced-motion: reduce)|.chat-typing i": {
     "animation": "none",
     "opacity": "0.6"
+   },
+   "@media (prefers-reduced-motion: reduce)|.check-lighting, .check-lighting::after": {
+    "animation": "none"
    },
    "@media (prefers-reduced-motion: reduce)|.coordinates-table tbody tr.row-highlighted:hover:not(.row-focused):not(.leaving), .coordinates-table tbody tr:hover:not(.row-focused):not(.leaving)": {
     "animation": "none",
@@ -5160,6 +5170,12 @@
     "opacity": "0.9",
     "filter": "drop-shadow(0 0 3px rgba(0, 0, 0, 0.55))",
     "animation": "chatZoneNudge 0.7s ease-in-out infinite alternate"
+   },
+   "|.check-lighting": {
+    "animation": "checkLight var(--check-light-ms, 380ms) linear"
+   },
+   "|.check-lighting::after": {
+    "animation": "checkLightMark var(--check-light-ms, 380ms) linear"
    },
    "|.cli-banner": {
     "margin": "0",
@@ -10217,9 +10233,18 @@
     "transition": "none",
     "cursor": "pointer"
    },
+   "|:root:is([data-skin=\"creed\"], [data-skin=\"destiny\"], [data-skin=\"playstencil\"], [data-skin=\"feelstencil\"]) input[type=\"checkbox\"]:checked:disabled": {
+    "background-image": "var(--box-tick) !important",
+    "background-position": "center !important",
+    "background-size": "15px 15px !important",
+    "background-repeat": "no-repeat !important"
+   },
    "|:root:is([data-skin=\"creed\"], [data-skin=\"destiny\"], [data-skin=\"playstencil\"], [data-skin=\"feelstencil\"]) input[type=\"checkbox\"]:disabled": {
     "opacity": "0.45",
     "cursor": "default"
+   },
+   "|:root:is([data-skin=\"creed\"], [data-skin=\"destiny\"], [data-skin=\"playstencil\"], [data-skin=\"feelstencil\"]) input[type=\"radio\"]:checked:disabled": {
+    "background-image": "var(--box-dot) !important"
    },
    "|:root:is([data-skin=\"creed\"], [data-skin=\"destiny\"], [data-skin=\"playstencil\"], [data-skin=\"feelstencil\"]) input[type=\"radio\"]:not(#_)": {
     "appearance": "none",
@@ -11238,7 +11263,8 @@
     "width": "14px",
     "height": "14px",
     "margin": "0 4px 0 0",
-    "background": "var(--aq-glass)",
+    "--box-glass": "var(--aq-glass)",
+    "background": "var(--box-glass)",
     "border": "0",
     "border-radius": "2px",
     "overflow": "visible",
@@ -12109,6 +12135,10 @@
     "color": "var(--cr-ink)",
     "font-family": "var(--cr-face)"
    },
+   "|:root[data-skin=\"creed\"] :is(input[type=\"checkbox\"], input[type=\"radio\"]):disabled": {
+    "border-color": "var(--cr-rule-hi)",
+    "filter": "grayscale(1)"
+   },
    "|:root[data-skin=\"creed\"] :is(input[type=\"radio\"]:hover, label:hover > input[type=\"radio\"]):not(:disabled, #_)": {
     "border-color": "var(--cr-frame)"
    },
@@ -12139,11 +12169,8 @@
    },
    "|:root[data-skin=\"creed\"] input[type=\"checkbox\"]:checked": {
     "border-color": "var(--cr-frame)",
-    "background-image": "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.4 8.4L6.5 11.4L12.6 4.6' fill='none' stroke='%23f6eebd' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E\")"
-   },
-   "|:root[data-skin=\"creed\"] input[type=\"checkbox\"]:disabled": {
-    "border-color": "var(--cr-rule-hi)",
-    "filter": "grayscale(1)"
+    "--box-tick": "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.4 8.4L6.5 11.4L12.6 4.6' fill='none' stroke='%23f6eebd' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E\")",
+    "background-image": "var(--box-tick)"
    },
    "|:root[data-skin=\"creed\"] input[type=\"color\"]": {
     "border": "1px solid var(--cr-rule-hi)",
@@ -12151,7 +12178,8 @@
    },
    "|:root[data-skin=\"creed\"] input[type=\"radio\"]:checked:not(#_)": {
     "border-color": "var(--cr-frame)",
-    "background": "radial-gradient(circle, var(--cr-gold-hi) 0 2px, var(--cr-gold) 3px, transparent 3.6px), var(--cr-well)"
+    "--box-dot": "radial-gradient(circle, var(--cr-gold-hi) 0 2px, var(--cr-gold) 3px, transparent 3.6px)",
+    "background": "var(--box-dot), var(--cr-well)"
    },
    "|:root[data-skin=\"creed\"] input[type=\"range\"]": {
     "appearance": "none",
@@ -12887,7 +12915,8 @@
    },
    "|:root[data-skin=\"destiny\"] input[type=\"checkbox\"]:checked": {
     "border-color": "var(--ds-glow)",
-    "background-image": "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.4 8.4L6.5 11.4L12.6 4.6' fill='none' stroke='%23f2f0e6' stroke-width='2.2' stroke-linecap='square'/%3E%3C/svg%3E\"), var(--ds-slot-fill)",
+    "--box-tick": "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.4 8.4L6.5 11.4L12.6 4.6' fill='none' stroke='%23f2f0e6' stroke-width='2.2' stroke-linecap='square'/%3E%3C/svg%3E\")",
+    "background-image": "var(--box-tick), var(--ds-slot-fill)",
     "background-size": "15px 15px, auto"
    },
    "|:root[data-skin=\"destiny\"] input[type=\"color\"]": {
@@ -12896,7 +12925,8 @@
    },
    "|:root[data-skin=\"destiny\"] input[type=\"radio\"]:checked:not(#_)": {
     "border-color": "var(--ds-glow)",
-    "background": "radial-gradient(circle, #f2f0e6 0 2.4px, transparent 3px), var(--ds-slot-fill)"
+    "--box-dot": "radial-gradient(circle, #f2f0e6 0 2.4px, transparent 3px)",
+    "background": "var(--box-dot), var(--ds-slot-fill)"
    },
    "|:root[data-skin=\"destiny\"] input[type=\"range\"]": {
     "appearance": "none",
@@ -12967,6 +12997,12 @@
     "--bg-tt-th": "var(--ds-tile)",
     "--danger": "#b3261e",
     "--warning": "#9a6b00"
+   },
+   "|:root[data-skin=\"destiny\"][data-theme=\"light\"] input[type=\"checkbox\"]:checked:disabled": {
+    "--box-tick": "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.4 8.4L6.5 11.4L12.6 4.6' fill='none' stroke='%231a1a1a' stroke-width='2.2' stroke-linecap='square'/%3E%3C/svg%3E\")"
+   },
+   "|:root[data-skin=\"destiny\"][data-theme=\"light\"] input[type=\"radio\"]:checked:disabled:not(#_)": {
+    "--box-dot": "radial-gradient(circle, #1a1a1a 0 2.4px, transparent 3px)"
    },
    "|:root[data-skin=\"feelstencil\"]": {
     "--cell-hot": "var(--fl-row-hot)",
@@ -13623,7 +13659,8 @@
    },
    "|:root[data-skin=\"feelstencil\"] input[type=\"checkbox\"]:checked": {
     "border-color": "var(--fl-tile-lo)",
-    "background": "var(--fl-tile-base) var(--fl-tick) no-repeat center / 15px 15px"
+    "--box-tick": "var(--fl-tick)",
+    "background": "var(--fl-tile-base) var(--box-tick) no-repeat center / 15px 15px"
    },
    "|:root[data-skin=\"feelstencil\"] input[type=\"color\"]": {
     "border": "1px solid var(--fl-rule-hi)",
@@ -13631,7 +13668,8 @@
    },
    "|:root[data-skin=\"feelstencil\"] input[type=\"radio\"]:checked:not(#_)": {
     "border-color": "var(--fl-tile-lo)",
-    "background": "radial-gradient(circle, var(--fl-tile-base) 0 4px, transparent 4.6px), var(--fl-well)"
+    "--box-dot": "radial-gradient(circle, var(--fl-tile-base) 0 4px, transparent 4.6px)",
+    "background": "var(--box-dot), var(--fl-well)"
    },
    "|:root[data-skin=\"feelstencil\"] input[type=\"range\"]": {
     "appearance": "none",
@@ -13710,6 +13748,9 @@
    },
    "|:root[data-skin=\"feelstencil\"][data-theme=\"dark\"] body": {
     "background": "radial-gradient(ellipse 70% 38% at 50% 54%, #6a6a6a, #3e3e3e 45%, transparent 78%), radial-gradient(ellipse 90% 16% at 50% 78%, rgba(150, 150, 150, 0.35), transparent 70%), linear-gradient(180deg, #050505 0%, #1b1b1b 24%, #3a3a3a 52%, #2c2c2c 72%, #0c0c0c 100%) fixed"
+   },
+   "|:root[data-skin=\"feelstencil\"][data-theme=\"light\"] input[type=\"checkbox\"]:checked:disabled": {
+    "--box-tick": "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.4 8.4L6.5 11.4L12.6 4.6' fill='none' stroke='%231a1a1a' stroke-width='2.2' stroke-linecap='square'/%3E%3C/svg%3E\")"
    },
    "|:root[data-skin=\"playstencil\"]": {
     "--cell-hot": "var(--ps-row-hot)",
@@ -14386,7 +14427,8 @@
    },
    "|:root[data-skin=\"playstencil\"] input[type=\"checkbox\"]:checked": {
     "border-color": "var(--ps-ink)",
-    "background-image": "var(--ps-tick)"
+    "--box-tick": "var(--ps-tick)",
+    "background-image": "var(--box-tick)"
    },
    "|:root[data-skin=\"playstencil\"] input[type=\"color\"]": {
     "border": "1px solid var(--ps-rule-hi)",
@@ -14394,7 +14436,8 @@
    },
    "|:root[data-skin=\"playstencil\"] input[type=\"radio\"]:checked:not(#_)": {
     "border-color": "var(--ps-ink)",
-    "background": "radial-gradient(circle, var(--ps-ink) 0 3px, transparent 3.6px), var(--ps-well)"
+    "--box-dot": "radial-gradient(circle, var(--ps-ink) 0 3px, transparent 3.6px)",
+    "background": "var(--box-dot), var(--ps-well)"
    },
    "|:root[data-skin=\"playstencil\"] input[type=\"range\"]": {
     "appearance": "none",
@@ -14976,6 +15019,9 @@
     "border-color": "var(--rw-c)",
     "box-shadow": "0 0 calc(10px * var(--rw-glow-k) * var(--rw-surge)) color-mix(in srgb, var(--rw-c) 50%, transparent)"
    },
+   "|:root[data-skin=\"retrowave\"] :is(input[type=\"checkbox\"], input[type=\"radio\"]):disabled": {
+    "opacity": ".5"
+   },
    "|:root[data-skin=\"retrowave\"] :is(input[type=\"checkbox\"], input[type=\"radio\"], input[type=\"range\"])": {
     "accent-color": "var(--rw-c)"
    },
@@ -14995,10 +15041,16 @@
     "outline": "3px dashed var(--rw-d)",
     "outline-offset": "-1.5px"
    },
+   "|:root[data-skin=\"retrowave\"] input[type=\"checkbox\"]:checked:disabled": {
+    "background": "var(--accent) var(--accent-tick) no-repeat center / 12px"
+   },
    "|:root[data-skin=\"retrowave\"] input[type=\"color\"]": {
     "border": "1.5px solid var(--rw-c)",
     "border-radius": "6px",
     "background": "var(--rw-tile)"
+   },
+   "|:root[data-skin=\"retrowave\"] input[type=\"radio\"]:checked:disabled": {
+    "background": "var(--accent) radial-gradient(circle, var(--on-accent) 0 2.6px, transparent 3.1px)"
    },
    "|:root[data-skin=\"retrowave\"]:not([data-theme=\"light\"]) :is(.accent-dd-opt, .zoom-menu-item) :is(.cs-opt-icon, .accent-check)": {
     "filter": "drop-shadow(0 0 calc(4px * var(--rw-glow-k)) color-mix(in srgb, currentColor 70%, transparent))"
@@ -15914,6 +15966,9 @@
     "background-color": "var(--vc-pink)",
     "background-image": "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.2 8.4L6.4 11.5L12.8 4.5' fill='none' stroke='%231a1a1a' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E\")"
    },
+   "|:root[data-skin=\"vice\"] input[type=\"checkbox\"]:checked:disabled": {
+    "background": "var(--vc-dead) var(--accent-tick) no-repeat center / 16px 16px !important"
+   },
    "|:root[data-skin=\"vice\"] input[type=\"checkbox\"]:disabled": {
     "opacity": "0.45",
     "cursor": "default"
@@ -15921,6 +15976,9 @@
    "|:root[data-skin=\"vice\"] input[type=\"color\"]": {
     "border": "2px solid var(--vc-black)",
     "border-radius": "6px"
+   },
+   "|:root[data-skin=\"vice\"] input[type=\"radio\"]:checked:disabled": {
+    "background": "var(--vc-dead) radial-gradient(circle, var(--on-accent) 0 2.6px, transparent 3.1px) !important"
    },
    "|:root[data-skin=\"vice\"]:not([data-theme=\"light\"]) .drop-hint .drop-hint-keys": {
     "top": "-1px"
@@ -16743,7 +16801,8 @@
     "height": "13px",
     "appearance": "none",
     "margin": "0 4px 0 0",
-    "background": "var(--wc-window)",
+    "--box-well": "var(--wc-window)",
+    "background": "var(--box-well)",
     "border": "0",
     "box-shadow": "var(--wc-sunken)",
     "accent-color": "var(--wc-ink)",
@@ -19945,7 +20004,12 @@
    "@keyframes markForm|100%",
    "|.ctx-check.mark-forming, input[type=checkbox].mark-forming:checked, input[type=radio].mark-forming:checked",
    "@keyframes markFill|0%, 20%",
+   "|.check-lighting",
+   "|.check-lighting::after",
+   "@keyframes checkLight|0%, 55%",
+   "@keyframes checkLightMark|0%, 55%",
    "@media (prefers-reduced-motion: reduce)|.mark-forming",
+   "@media (prefers-reduced-motion: reduce)|.check-lighting, .check-lighting::after",
    "|.canvas-viewport.canvas-clearing #canvas, .canvas-viewport.canvas-clearing #canvas-overlay, .canvas-viewport.canvas-clearing .idle-create, .canvas-viewport.canvas-holding .idle-create",
    "|.canvas-viewport.canvas-assembling #canvas, .canvas-viewport.canvas-assembling #canvas-overlay",
    "|.canvas-viewport #canvas, .canvas-viewport #canvas-overlay, .canvas-viewport .idle-create",
@@ -20109,6 +20173,8 @@
    "|:root:is([data-skin=\"creed\"], [data-skin=\"destiny\"], [data-skin=\"playstencil\"], [data-skin=\"feelstencil\"]) input[type=\"checkbox\"]",
    "|:root:is([data-skin=\"creed\"], [data-skin=\"destiny\"], [data-skin=\"playstencil\"], [data-skin=\"feelstencil\"]) :is(input[type=\"checkbox\"]:hover:not(:disabled), label:hover > input[type=\"checkbox\"]:not(:disabled)), :root:is([data-skin=\"creed\"], [data-skin=\"destiny\"], [data-skin=\"playstencil\"], [data-skin=\"feelstencil\"]) :is(input[type=\"radio\"]:hover, label:hover > input[type=\"radio\"]):not(:disabled, #_)",
    "|:root:is([data-skin=\"creed\"], [data-skin=\"destiny\"], [data-skin=\"playstencil\"], [data-skin=\"feelstencil\"]) input[type=\"checkbox\"]:disabled",
+   "|:root:is([data-skin=\"creed\"], [data-skin=\"destiny\"], [data-skin=\"playstencil\"], [data-skin=\"feelstencil\"]) input[type=\"checkbox\"]:checked:disabled",
+   "|:root:is([data-skin=\"creed\"], [data-skin=\"destiny\"], [data-skin=\"playstencil\"], [data-skin=\"feelstencil\"]) input[type=\"radio\"]:checked:disabled",
    "|:root[data-skin] .tl-board .tl-sec-title:not(#_)",
    "|:root[data-skin-tiles]:where([data-skin]) .container",
    "|:root[data-skin-tiles]:where([data-skin]) .controls",
@@ -20526,6 +20592,9 @@
    "|:root[data-skin=\"retrowave\"] :is(button.primary, button[type=\"submit\"]):not(:disabled)",
    "|:root[data-skin=\"retrowave\"] :is(button, select, input, textarea, .btn-icon):disabled",
    "|:root[data-skin=\"retrowave\"] :is(button, .btn-icon):disabled .ic",
+   "|:root[data-skin=\"retrowave\"] :is(input[type=\"checkbox\"], input[type=\"radio\"]):disabled",
+   "|:root[data-skin=\"retrowave\"] input[type=\"checkbox\"]:checked:disabled",
+   "|:root[data-skin=\"retrowave\"] input[type=\"radio\"]:checked:disabled",
    "|:root[data-skin=\"retrowave\"] :is(.chat-abtn, .ctx-assist-abtn).chat-send-idle, :root[data-skin=\"retrowave\"] :is(.chat-abtn, .ctx-assist-abtn).chat-send-idle:hover",
    "|:root[data-skin=\"retrowave\"] :is(input:not([type=\"checkbox\"]):not([type=\"radio\"]):not([type=\"range\"]):not([type=\"color\"]), textarea)",
    "|:root[data-skin=\"retrowave\"] #info-search",
@@ -20657,6 +20726,8 @@
    "|:root[data-skin=\"vice\"] input[type=\"checkbox\"]:checked",
    "|:root[data-skin=\"vice\"] :is(input[type=\"checkbox\"]:hover:not(:disabled), label:hover > input[type=\"checkbox\"]:not(:disabled))",
    "|:root[data-skin=\"vice\"] input[type=\"checkbox\"]:disabled",
+   "|:root[data-skin=\"vice\"] input[type=\"checkbox\"]:checked:disabled",
+   "|:root[data-skin=\"vice\"] input[type=\"radio\"]:checked:disabled",
    "|:root[data-skin=\"vice\"] input[type=\"color\"]",
    "|:root[data-skin=\"vice\"] :focus-visible:not(canvas)",
    "|:root[data-skin=\"vice\"] .ctrl-section + .ctrl-section::before",
@@ -20835,6 +20906,8 @@
    "|:root[data-skin=\"destiny\"] input[type=\"range\"]::-moz-range-track",
    "|:root[data-skin=\"destiny\"] input[type=\"range\"]::-moz-range-thumb",
    "|:root[data-skin=\"destiny\"] input[type=\"checkbox\"]:checked",
+   "|:root[data-skin=\"destiny\"][data-theme=\"light\"] input[type=\"checkbox\"]:checked:disabled",
+   "|:root[data-skin=\"destiny\"][data-theme=\"light\"] input[type=\"radio\"]:checked:disabled:not(#_)",
    "|:root[data-skin=\"destiny\"] input[type=\"color\"]",
    "|:root[data-skin=\"destiny\"] :focus-visible:not(canvas)",
    "|:root[data-skin=\"destiny\"] :is(.project-row, .connect-row)",
@@ -21013,7 +21086,7 @@
    "|:root[data-skin=\"creed\"] input[type=\"range\"]::-moz-range-track",
    "|:root[data-skin=\"creed\"] input[type=\"range\"]::-moz-range-thumb",
    "|:root[data-skin=\"creed\"] input[type=\"checkbox\"]:checked",
-   "|:root[data-skin=\"creed\"] input[type=\"checkbox\"]:disabled",
+   "|:root[data-skin=\"creed\"] :is(input[type=\"checkbox\"], input[type=\"radio\"]):disabled",
    "|:root[data-skin=\"creed\"] input[type=\"color\"]",
    "|:root[data-skin=\"creed\"] :focus-visible:not(canvas)",
    "|:root[data-skin=\"creed\"] :is(#zoom-input:focus, #selection-panel select:focus-visible, .oi-file:has(.oi-file-btn:focus-visible), .app-about-link:focus-visible, .app-about-copy:focus-visible)",
@@ -21337,6 +21410,7 @@
    "|:root[data-skin=\"feelstencil\"] input[type=\"range\"]::-moz-range-thumb",
    "|:root[data-skin=\"feelstencil\"] input[type=\"checkbox\"]:checked",
    "|:root[data-skin=\"feelstencil\"] input[type=\"radio\"]:checked:not(#_)",
+   "|:root[data-skin=\"feelstencil\"][data-theme=\"light\"] input[type=\"checkbox\"]:checked:disabled",
    "|:root[data-skin=\"feelstencil\"] input[type=\"color\"]",
    "|:root[data-skin=\"feelstencil\"] :focus-visible:not(canvas)",
    "|:root[data-skin=\"feelstencil\"] .project-row:focus-visible",

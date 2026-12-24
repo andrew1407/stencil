@@ -110,10 +110,16 @@ textarea):focus, :root[data-skin="feelstencil"] .chat-composer:focus-within {
 /* A checkbox (lib/skin/checks.css) ticked is a green tile with a white tick; a radio chosen a green square in its well. */
 :root[data-skin="feelstencil"] input[type="checkbox"]:checked {
   border-color: var(--fl-tile-lo);
-  background: var(--fl-tile-base) var(--fl-tick) no-repeat center / 15px 15px;
+  --box-tick: var(--fl-tick);
+  background: var(--fl-tile-base) var(--box-tick) no-repeat center / 15px 15px;
 }
 :root[data-skin="feelstencil"] input[type="radio"]:checked:not(#_) {
-  border-color: var(--fl-tile-lo); background: radial-gradient(circle, var(--fl-tile-base) 0 4px, transparent 4.6px), var(--fl-well);
+  border-color: var(--fl-tile-lo); --box-dot: radial-gradient(circle, var(--fl-tile-base) 0 4px, transparent 4.6px);
+  background: var(--box-dot), var(--fl-well);
+}
+/* A white tick is lost on the light face's dead tile. */
+:root[data-skin="feelstencil"][data-theme="light"] input[type="checkbox"]:checked:disabled {
+  --box-tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.4 8.4L6.5 11.4L12.6 4.6' fill='none' stroke='%231a1a1a' stroke-width='2.2' stroke-linecap='square'/%3E%3C/svg%3E");
 }
 :root[data-skin="feelstencil"] input[type="color"] { border: 1px solid var(--fl-rule-hi); border-radius: 0; }
 

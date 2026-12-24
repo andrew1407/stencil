@@ -5,6 +5,7 @@
 #include <QColor>
 #include <QElapsedTimer>
 #include <QPainter>
+#include <QPixmap>
 #include <QPointer>
 #include <QRectF>
 #include <QWidget>
@@ -19,16 +20,19 @@ namespace stencil::gui {
 
   class CheckNeonOverlay : public QWidget {
    public:
-    // Plays over `box` (in `host` coordinates); a newer one on the same box replaces it.
-    static CheckNeonOverlay* play(QWidget* host, const QRect& box, bool on);
+    // Plays over `box` (in `host` coordinates); a newer one on the same box replaces it. `ticked` is the box as it is
+    // when on: it comes up as the light lands, and burns out under it.
+    static CheckNeonOverlay* play(QWidget* host, const QRect& box, bool on, const QPixmap& ticked);
+    int durationMs() const { return ms; }
 
    protected:
     void paintEvent(QPaintEvent*) override;
 
    private:
-    CheckNeonOverlay(QWidget* host, const QRect& box, bool on);
+    CheckNeonOverlay(QWidget* host, const QRect& box, bool on, const QPixmap& ticked);
     QRectF box;   // the indicator, in this widget's coordinates
     bool on;
+    QPixmap ticked;
     QColor accent;
     QElapsedTimer clock;
     int ms;

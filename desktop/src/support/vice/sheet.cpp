@@ -16,6 +16,7 @@ namespace stencil::support {
     const ViceTokens t = viceTokens(skinAccentOr(accentKey), dark);
     const QHash<QString, QString> values{
         {"%VC_PINK%", t.pink.name()}, {"%VC_PINK_RING%", QStringLiteral("rgba(%1, %2, %3, 140)").arg(t.pink.red()).arg(t.pink.green()).arg(t.pink.blue())},
+        {"%VC_TICK%", wideMarkPath("check", skinAccentOr(accentKey))}, {"%VC_DOT%", wideMarkPath("radio-dot", skinAccentOr(accentKey))},
         {"%VC_DEEP%", t.deep.name()}, {"%VC_BLACK%", t.black.name()},
         {"%VC_GROUND%", t.ground.name()}, {"%VC_NIGHT%", t.night.name()}, {"%VC_CARD%", t.card.name()},
         {"%VC_BLUE%", t.blue.name()}, {"%VC_SKY%", t.sky.name()}, {"%VC_GREEN%", t.green.name()},

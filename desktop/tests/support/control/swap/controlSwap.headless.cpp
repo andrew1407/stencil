@@ -45,6 +45,7 @@ int main(int argc, char** argv) {
   const QRect boxGeom = box->geometry();
   const QRect comboGeom = combo->geometry();
 
+  tickArrivesWithItsAnimation(host, box);
   checkScatter(host, box, boxGeom);
   menuRowDust();
   checkNeonFrames();

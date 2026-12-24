@@ -1,15 +1,18 @@
       /* ── Checks and radios ── */
       QCheckBox, QRadioButton { color: %WC_INK%; }
-      QCheckBox::indicator, QRadioButton::indicator, QListWidget#projectsList::indicator,
+      QCheckBox::indicator, QListWidget#projectsList::indicator,
       QListWidget#pairShareList::indicator {
         width: 13px; height: 13px; background: %WC_WINDOW%; border-radius: 0;
         border: 2px solid transparent; border-image: url(%WC_SUNKEN%) 2 2 2 2 stretch;
       }
-      QRadioButton::indicator { border-radius: 8px; border: 1px solid %WC_SHADOW%; }
+      /* Round, so one picture: no border image bends round a corner. */
+      QRadioButton::indicator { width: 15px; height: 15px; border: 0; background: transparent; image: url(%WC_RADIO%); }
       QCheckBox::indicator:checked, QListWidget#projectsList::indicator:checked,
       QListWidget#pairShareList::indicator:checked { background: %WC_WINDOW%; image: url(%WC_TICK%); }
-      QRadioButton::indicator:checked { background: %WC_WINDOW%; image: url(%WC_RADIO%); }
-      QCheckBox::indicator:hover, QRadioButton::indicator:hover, QListWidget#projectsList::indicator:hover,
+      QRadioButton::indicator:checked { background: transparent; image: url(%WC_RADIO_ON%); }
+      QRadioButton::indicator:hover { image: url(%WC_RADIO_HOT%); }
+      QRadioButton::indicator:checked:hover { image: url(%WC_RADIO_HOT_ON%); }
+      QCheckBox::indicator:hover, QListWidget#projectsList::indicator:hover,
       QListWidget#pairShareList::indicator:hover { border-image: url(%WC_RING%) 2 2 2 2 stretch; }
       QCheckBox:hover, QRadioButton:hover { color: %WC_INK%; }
       QCheckBox:focus, QRadioButton:focus { background: transparent; border-radius: 0; }

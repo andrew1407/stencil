@@ -34,6 +34,11 @@ namespace stencil::support {
       return hot ? across({{0, QColor(40, 52, 46, 242)}, {1, QColor(10, 16, 14, 242)}}, true)
                  : across({{0, QColor(22, 34, 34, 235)}, {1, QColor(4, 10, 11, 235)}}, true);
     }
+    // css grayscale(1): a dead control is grey throughout.
+    QColor greyOf(const QColor& c) {
+      const int v = qRound(0.2126 * c.red() + 0.7152 * c.green() + 0.0722 * c.blue());
+      return QColor(v, v, v, c.alpha());
+    }
     // tiles.css's dead rim, rgba(204, 218, 216, 0.24), flattened over the dead cap on the window sheet: Qt paints a
     // QSS border's sides and rounded corners apart, so a translucent one shows bright corners and broken sides (user report).
     QColor deadEdge(const CreedTokens& t) {
@@ -50,7 +55,7 @@ namespace stencil::support {
         {"%CR_SHEET%", rwOver(t.sheet, t.deep).name()}, {"%CR_MENU%", skinRgba(t.menu)}, {"%CR_SCRIM%", skinRgba(t.scrim)},
         {"%CR_WELL%", skinRgba(t.well)}, {"%CR_RULE%", skinRgba(t.rule)}, {"%CR_RULE_HI%", skinRgba(t.ruleHi)},
         {"%CR_FRAME%", skinRgba(t.frame)}, {"%CR_MUTED%", skinRgba(t.muted)}, {"%CR_DIM%", skinRgba(t.dim)},
-        {"%CR_DEAD_BG%", skinRgba(t.disabledBg)}, {"%CR_DEAD_EDGE%", deadEdge(t).name()}, {"%CR_GOLD%", t.gold.name()}, {"%CR_GOLD_HI%", t.goldHi.name()},
+        {"%CR_DEAD_BG%", skinRgba(t.disabledBg)}, {"%CR_DEAD_EDGE%", deadEdge(t).name()}, {"%CR_GOLD%", t.gold.name()}, {"%CR_GOLD_HI%", t.goldHi.name()}, {"%CR_GOLD_DEAD%", greyOf(t.gold).name()},
         {"%CR_GOLD_DEEP%", t.goldDeep.name()}, {"%CR_GOLD_INK%", t.goldInk.name()}, {"%CR_RIM%", t.rim.name()},
         {"%CR_RIM_HOT%", t.rimHot.name()}, {"%CR_INK%", t.ink.name()}, {"%CR_DANGER%", t.danger.name()},
         {"%CR_CAP%", cap(false)}, {"%CR_CAP_HOT%", cap(true)},

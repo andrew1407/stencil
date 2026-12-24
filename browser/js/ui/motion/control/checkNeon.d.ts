@@ -1,6 +1,8 @@
 /** The check/uncheck's length at the default speed (ms), and the class of the canvas it paints on. */
 export declare const CHECK_NEON_MS: number;
 export declare const CHECK_NEON_CLASS: string;
+/** Worn by the box while its tick is on the way in: it shows its empty state until the light lands. */
+export declare const CHECK_LIT_CLASS: string;
 type Box = { x: number; y: number; w: number; h: number };
 type Arc = import('../genie/neonRim.js').Arc;
 /** The lines one box's light runs along (the rim's two arms and the tick), built once for a play. */

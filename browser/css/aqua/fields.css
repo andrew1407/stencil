@@ -51,7 +51,8 @@ textarea, .script-editor-wrap, #zoom-input, .coord-px-input, .modal-search, .kw-
     width: 14px;
     height: 14px;
     margin: 0 4px 0 0;
-    background: var(--aq-glass);
+    --box-glass: var(--aq-glass);
+    background: var(--box-glass);
     border: 0;
     border-radius: 2px;
     overflow: visible;

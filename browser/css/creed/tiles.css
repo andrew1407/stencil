@@ -118,9 +118,10 @@ textarea:not(.script-input)):focus, :root[data-skin="creed"] :is(.script-editor-
 /* A checkbox (css/skin/checks.css) is a small key box; ticked, a gold tick in a gold rim. */
 :root[data-skin="creed"] input[type="checkbox"]:checked {
     border-color: var(--cr-frame);
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.4 8.4L6.5 11.4L12.6 4.6' fill='none' stroke='%23f6eebd' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    --box-tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.4 8.4L6.5 11.4L12.6 4.6' fill='none' stroke='%23f6eebd' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-image: var(--box-tick);
 }
-:root[data-skin="creed"] input[type="checkbox"]:disabled { border-color: var(--cr-rule-hi); filter: grayscale(1); }
+:root[data-skin="creed"] :is(input[type="checkbox"], input[type="radio"]):disabled { border-color: var(--cr-rule-hi); filter: grayscale(1); }
 :root[data-skin="creed"] input[type="color"] { border: 1px solid var(--cr-rule-hi); border-radius: 2px; }
 :root[data-skin="creed"] :focus-visible:not(canvas) { outline: 1px solid var(--cr-frame); outline-offset: 2px; }
 :root[data-skin="creed"] :is(#zoom-input:focus, #selection-panel select:focus-visible, .oi-file:has(.oi-file-btn:focus-visible),

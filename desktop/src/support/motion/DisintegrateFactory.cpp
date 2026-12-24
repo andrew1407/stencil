@@ -56,7 +56,7 @@ namespace stencil::gui {
   }
 
 
-  // For a style-painted glyph (a checkbox indicator): `particles` comes and goes, `base` is painted
+  // For a style-painted glyph (a menu row's check): `particles` comes and goes, `base` (may be null) is painted
   // opaque underneath. `at` in host coordinates; `pad` widens the layer without moving the picture.
   DisintegrateOverlay* DisintegrateOverlay::overPixmaps(const QPixmap& particles,
                                                         const QPixmap& base, const QRect& at,

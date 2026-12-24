@@ -43,7 +43,7 @@ namespace stencil::gui {
       QWidget* row = nullptr;
       QHBoxLayout* rowLay = askRow(card, row);
       QAbstractButton* pick = askPick(ask.multi, row);
-      pick->setObjectName(QStringLiteral("captionCheck"));   // the choice is the row beside it
+      pick->setProperty("captionCheck", true);   // the choice is the row beside it
       group->addButton(pick, i);
       rowLay->addWidget(pick, 0);
       if (!preview.isNull()) {

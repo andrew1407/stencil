@@ -34,6 +34,7 @@ namespace stencil::support {
     // breathes its glow under the pointer, everything is squared, captions shout in the condensed face.
     constexpr SkinTraits destinyTraits() {
       SkinTraits t;
+      t.hasOwnChecks = true;   // qss/destiny/fields.qss
       t.isLogoStill = true;
       t.logoHoverScale = 1.08;   // ground.css .app-logo-wrap.logo-hover: scale(1.08)
       t.markRiseMs = 250;        // .app-logo: transform 0.25s ease-out

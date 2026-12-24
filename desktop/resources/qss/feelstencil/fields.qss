@@ -17,6 +17,7 @@
       %CHECK_MARKS_ON% { border-color: %FL_LO%; background: %FL_BASE%; image: url(%FL_TICK%); }
       QListWidget#projectsList::indicator:hover, QListWidget#pairShareList::indicator:hover { border-color: %FL_BASE%; }
       QCheckBox::indicator:disabled { border-color: transparent; background: %FL_FAINT%; }
+      QCheckBox::indicator:checked:disabled { image: url(%FL_TICK_DEAD%); }   /* dark on the light face's pale tile */
       /* tiles.css input[type=radio]:checked: a green disc in its well. */
       QRadioButton::indicator, QMenu::indicator:exclusive { width: 13px; height: 13px; border: 1px solid %FL_RULE_HI%; border-radius: 7px; background: %FL_WELL%; image: none; }
       QRadioButton::indicator:checked, QMenu::indicator:exclusive:checked {
@@ -24,6 +25,11 @@
         background: qradialgradient(cx:0.5, cy:0.5, radius:0.5, fx:0.5, fy:0.5, stop:0 %FL_BASE%, stop:0.6 %FL_BASE%, stop:0.7 %FL_WELL%);
       }
       QRadioButton::indicator:hover, QMenu::indicator:exclusive:selected { border-color: %FL_BASE%; }
+      /* A dead radio is the check's dead tile, its dot kept: a locked chat card still shows its answer. */
+      QRadioButton::indicator:disabled { border-color: transparent; background: %FL_FAINT%; }
+      QRadioButton::indicator:checked:disabled {
+        background: qradialgradient(cx:0.5, cy:0.5, radius:0.5, fx:0.5, fy:0.5, stop:0 %FL_BASE%, stop:0.6 %FL_BASE%, stop:0.7 %FL_FAINT%);
+      }
       /* tiles.css input[type="range"]: a thin grey groove, the done part green, a square white knob in a green rim. */
       %SLIDER_GROOVES% { height: 4px; background: %FL_RULE_HI%; border: 0; border-radius: 0; }
       QSlider#oiFrameScrub::groove:horizontal:hover { background: %FL_RULE_HI%; }

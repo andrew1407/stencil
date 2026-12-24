@@ -59,6 +59,7 @@ stencil_headless_test(stencil_controlswap_headless
     tests/support/control/swap/controlSwap.headless.cpp tests/support/control/swap/controlSwapCheck.headless.cpp
     tests/support/control/swap/controlSwapValue.headless.cpp tests/support/control/swap/controlSwapReduced.headless.cpp
     tests/support/control/swap/menuCheckSwap.headless.cpp tests/support/control/swap/checkNeon.headless.cpp
+    tests/support/control/swap/checkHold.headless.cpp
     ${STENCIL_THEME_SOURCES} src/support/icon/iconSet.cpp
     ${STENCIL_FACESWAP_SOURCES} src/support/menu/menuReveal.cpp src/support/menu/popupSlide.cpp
     ${STENCIL_MODALREVEAL_SOURCES}

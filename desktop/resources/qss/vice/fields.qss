@@ -7,10 +7,17 @@
       QLineEdit:disabled, QSpinBox:disabled, QDoubleSpinBox:disabled { color: %VC_DEAD_INK%; background: %VC_DEAD%; }
       QSpinBox QLineEdit, QDoubleSpinBox QLineEdit, QComboBox QLineEdit { border: 0; background: transparent; }
       QCheckBox, QRadioButton { color: %VC_INK%; font-family: Verdana, "DejaVu Sans", Geneva, sans-serif; font-weight: bold; }
-      QCheckBox::indicator, QRadioButton::indicator { border: 1px solid %VC_PINK%; background: transparent; }
+      QCheckBox::indicator, QRadioButton::indicator { width: 16px; height: 16px; border: 1px solid %VC_PINK%; background: transparent; }
+      QCheckBox::indicator { border-radius: 4px; }
+      QRadioButton::indicator { border-radius: 9px; image: none; }
+      QListWidget#projectsList::indicator, QListWidget#pairShareList::indicator { width: 16px; height: 16px; border-radius: 4px; }
       QCheckBox::indicator:checked, QRadioButton::indicator:checked { background: %VC_PINK%; }
+      %CHECK_MARKS_ON% { image: url(%VC_TICK%); }
+      QRadioButton::indicator:checked { image: url(%VC_DOT%); }
       /* Under the pointer the box keeps its fill and dark tick and gains a ring of the pink at 55% (tiles.css .vs-check). */
       QCheckBox::indicator:hover, QRadioButton::indicator:hover { border: 2px solid %VC_PINK_RING%; margin: -1px; }
+      /* tiles.css :disabled: a dead tile in its rim; the tick stays, or an on box would read off. */
+      QCheckBox::indicator:disabled, QRadioButton::indicator:disabled { background: %VC_DEAD%; }
       QWidget#keywordsChips { background: %VC_LEGEND%; border: 2px solid %VC_FIELD_EDGE%; border-radius: 3px; }
       QWidget#keywordsChipArea { background: transparent; border: 0; }
       QFrame#metaFieldRing { border-radius: 5px; }

@@ -12,10 +12,11 @@
       QSpinBox QLineEdit, QDoubleSpinBox QLineEdit, QComboBox QLineEdit { border: 0; background: transparent; }
       QCheckBox, QRadioButton { color: %DS_INK%; }
       %CHECK_MARKS% { width: 13px; height: 13px; border: 1px solid %DS_RULE_HI%; border-radius: 0; background: %DS_WELL%; }
-      %CHECK_MARKS_ON% { border-color: %DS_GLOW%; background: %DS_FILL%; }
+      %CHECK_MARKS_ON% { border-color: %DS_GLOW%; background: %DS_FILL%; image: url(%DS_TICK%); }
       QListWidget#projectsList::indicator:hover, QListWidget#pairShareList::indicator:hover { border-color: %DS_RULE_HI%; }
       QListWidget#projectsList::indicator:checked:hover, QListWidget#pairShareList::indicator:checked:hover { border-color: %DS_GLOW%; }
       QCheckBox::indicator:disabled { border-color: %DS_DEAD_EDGE%; background: %DS_TILE2%; }
+      QCheckBox::indicator:checked:disabled { image: url(%DS_TICK_DEAD%); }   /* dark on the light face's pale tile */
       /* tiles.css input[type=radio]: the checkbox's round slot, lit round an ivory pearl when chosen (user report). */
       QRadioButton::indicator, QMenu::indicator:exclusive { width: 13px; height: 13px; border: 1px solid %DS_RULE_HI%; border-radius: 7px; background: %DS_WELL%; image: none; }
       QRadioButton::indicator:checked, QMenu::indicator:exclusive:checked {
@@ -23,6 +24,11 @@
         background: qradialgradient(cx:0.5, cy:0.5, radius:0.5, fx:0.5, fy:0.5, stop:0 #f2f0e6, stop:0.36 #f2f0e6, stop:0.46 %DS_LIT%, stop:1 %DS_SLOT%);
       }
       QRadioButton::indicator:hover, QMenu::indicator:exclusive:selected { border-color: %DS_GLOW%; }
+      /* A dead radio is the check's dead tile, its dot kept: a locked chat card still shows its answer. */
+      QRadioButton::indicator:disabled { border-color: %DS_DEAD_EDGE%; background: %DS_TILE2%; }
+      QRadioButton::indicator:checked:disabled {
+        background: qradialgradient(cx:0.5, cy:0.5, radius:0.5, fx:0.5, fy:0.5, stop:0 %DS_PEARL_DEAD%, stop:0.36 %DS_PEARL_DEAD%, stop:0.46 %DS_TILE2%);
+      }
       /* tiles.css input[type="range"]: every slider, the named ones too (app/fields.qss) — no lit run. */
       %SLIDER_GROOVES% { height: 6px; background: %DS_WELL%; border: 1px solid %DS_TRACK_RULE%; border-radius: 0; }
       QSlider#oiFrameScrub::groove:horizontal:hover { background: %DS_WELL%; }

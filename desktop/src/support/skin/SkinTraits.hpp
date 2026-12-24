@@ -19,8 +19,8 @@ namespace stencil::support {
     bool hasIdleCardMotion = true;     // the empty canvas's card blends, lifts, settles and sweeps
     bool hasToastShine = true;         // the aura round a notice
     bool hasChatTail = true;           // a chat bubble's tail
-    bool hasSquareCorners = false;     // nothing is rounded
-    bool hasSquareHandles = false;     // …the crop's corner handles too (webcore's border-radius: 0 on every element)
+    bool hasSquareCorners = false, hasSquareHandles = false;   // nothing is rounded; …the crop's corner handles too (webcore)
+    bool hasOwnChecks = false;         // the skin draws its check and radio, a disabled one too: never the theme's 15px box
     bool hasShoutingCaptions = true;   // a section heading in capitals
     bool isInfoMono = true;            // the info dialog's terms in a monospace face
     bool isLensAllowed = true;         // the theme lens opens (never under a skin, as in the browser)
@@ -102,7 +102,7 @@ namespace stencil::support {
     t.isLogoStill = true;
     t.hasToastShine = false;
     t.hasChatTail = false;
-    t.hasSquareCorners = true, t.hasSquareHandles = true;
+    t.hasSquareCorners = true, t.hasSquareHandles = true, t.hasOwnChecks = true;
     t.hasShoutingCaptions = false;
     t.isInfoMono = false;
     t.isLensAllowed = false;
@@ -152,7 +152,7 @@ namespace stencil::support {
     t.hasGlassMenus = true;
     t.hasLiftedDarkGlyphs = true;      // windows.css brightness(1.9)
     t.chatScrimArgb = 0x2e00143c;
-    t.hasGlassChrome = true;
+    t.hasGlassChrome = true, t.hasOwnChecks = true;
     t.hasPlainDangerRow = true;
     return t;
   }
@@ -183,7 +183,7 @@ namespace stencil::support {
   constexpr SkinTraits viceTraits() {
     SkinTraits t;
     t.menuKeyGapPx = 18, t.menuKeyRowLiftPx = 0;   // its 33px rows already hold a key
-    t.hasLegendTiles = true;
+    t.hasLegendTiles = true, t.hasOwnChecks = true;
     t.hasShimmer = false;
     t.hasIconMotion = false;
     t.hasRowHoverStep = false;       // glyphs.css: a list, menu or context row stands still under the pointer

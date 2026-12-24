@@ -1,5 +1,6 @@
 #include "controlSwap.hpp"
 #include "../../theme/faceSwap.hpp"
+#include "checkHold.hpp"
 #include "checkNeon.hpp"
 #include "../reveal/onScreen.hpp"
 #include "../../sheets/solidBorders.hpp"
@@ -71,15 +72,20 @@ namespace stencil::gui {
     // The f(x,y) pill hides its tick and carries the state in the chip's fill.
     if (on.toImage() == off.toImage()) return;
     const QRect at(box->mapTo(host, r.topLeft()), r.size());
-    if (support::isNeonMotion()) { CheckNeonOverlay::play(host, at, checked); return; }   // traced and shot in as light
+    if (support::isNeonMotion()) {   // traced and shot in as light
+      CheckNeonOverlay* light = CheckNeonOverlay::play(host, at, checked, on);
+      if (light && checked) new CheckHold(box, light, light->durationMs());
+      return;
+    }
     DisintegrateOverlay* fx = DisintegrateOverlay::overPixmaps(
-        on, off, at, host,
+        on, QPixmap(), at, host,   // the box itself shows the empty state under it
         checked ? DisintegrateOverlay::Sweep::GATHER : DisintegrateOverlay::Sweep::FALL,
         CHECK_SWAP_CELLS, CHECK_SWAP_CELLS, CHECK_SWAP_MS, CHECK_SWAP_SPREAD, CHECK_SWAP_PAD_PX,
         QString::fromLatin1(CHECK_SWAP_OBJECT_NAME));
     if (!fx) return;
     fx->setProperty(CHECK_SWAP_OWNER_PROPERTY, QVariant::fromValue<QObject*>(box));
     fx->bindToSurface(box);
+    if (checked) new CheckHold(box, fx, fx->durationMs());
   }
 
   QStyleOptionComboBox ctl::comboOption(const QComboBox* cb, const QString& text) {

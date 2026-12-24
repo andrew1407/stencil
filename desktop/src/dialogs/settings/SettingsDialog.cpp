@@ -124,7 +124,7 @@ namespace stencil::gui {
 
   void SettingsDialog::addCheck(Rows& r, QCheckBox*& box, bool on, const QString& tip) {
     box = new QCheckBox(r.host);
-    box->setObjectName(QStringLiteral("captionCheck"));   // its caption is the row label
+    box->setProperty("captionCheck", true);   // its caption is the row label
     box->setChecked(on);
     box->setToolTip(tip);
     connect(box, &QCheckBox::toggled, this, [this] { applyLive(); });

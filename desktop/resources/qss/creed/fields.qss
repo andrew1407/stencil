@@ -24,6 +24,11 @@
         background: qradialgradient(cx:0.5, cy:0.5, radius:0.5, fx:0.5, fy:0.5, stop:0 %CR_GOLD_HI%, stop:0.25 %CR_GOLD%, stop:0.42 %CR_GOLD%, stop:0.52 %CR_WELL%);
       }
       QRadioButton::indicator:hover, QMenu::indicator:exclusive:selected { border-color: %CR_FRAME%; }
+      /* A dead radio is the check's dead tile, its dot kept: a locked chat card still shows its answer. */
+      QRadioButton::indicator:disabled { border-color: %CR_RULE%; background: %CR_DEAD_BG%; }
+      QRadioButton::indicator:checked:disabled {
+        background: qradialgradient(cx:0.5, cy:0.5, radius:0.5, fx:0.5, fy:0.5, stop:0 %CR_GOLD_DEAD%, stop:0.42 %CR_GOLD_DEAD%, stop:0.52 %CR_DEAD_BG%);
+      }
       /* tiles.css input[type="range"]: every slider, the named ones too (app/fields.qss) — no lit run. */
       %SLIDER_GROOVES% { height: 4px; background: %CR_WELL%; border: 1px solid %CR_RULE%; border-radius: 1px; }
       QSlider#oiFrameScrub::groove:horizontal:hover { background: %CR_WELL%; }

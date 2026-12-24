@@ -1,0 +1,9 @@
+      /* The browser's disabled box and radio: the whole mark faded as one picture (support/sheets/boxArt.hpp). */
+      QCheckBox::indicator:disabled, QCheckBox::indicator:checked:disabled {
+        width: %BOX_PX%px; height: %BOX_PX%px; margin: 0; border: 0; border-image: none; background: transparent; image: url(%BOX_DEAD%);
+      }
+      QRadioButton::indicator:disabled, QRadioButton::indicator:checked:disabled {
+        width: %BOX_PX%px; height: %BOX_PX%px; margin: 0; border: 0; border-image: none; background: transparent; image: url(%RADIO_DEAD%);
+      }
+      QCheckBox::indicator:checked:disabled { image: url(%BOX_DEAD_ON%); }
+      QRadioButton::indicator:checked:disabled { image: url(%RADIO_DEAD_ON%); }

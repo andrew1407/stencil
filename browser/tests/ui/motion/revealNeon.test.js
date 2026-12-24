@@ -104,3 +104,25 @@ test('an untick burns the tick out while the rim retracts', () => {
   assert.equal(strokes(false, 0.05), 12, 'the whole lit box to start');
   assert.equal(strokes(false, 1), 0, 'gone by the end');
 });
+
+test('under Neon a ticked box stays empty until its light lands, and an unticked one is never held', async () => {
+  const { setMotionPrefs } = await import('../../../js/ui/motion/motionPrefs.js');
+  const { checkNeon, CHECK_LIT_CLASS } = await import('../../../js/ui/motion/control/checkNeon.js');
+  const page = lightPage();
+  let frame = null;
+  globalThis.requestAnimationFrame = (f) => { frame = f; return 1; };
+  const held = (el) => el.classList.contains(CHECK_LIT_CLASS);
+  try {
+    setMotionPrefs({ mode: 'neon' });
+    const box = page.control();
+    assert.equal(checkNeon(box, true), true);
+    assert.equal(held(box), true, 'held from the first frame');
+    frame(performance.now() + 1e5);
+    assert.equal(held(box), false, 'given back as the light lands');
+    checkNeon(box, true);
+    checkNeon(box, false);
+    assert.equal(held(box), false, 'an untick takes the hold off a tick still on its way');
+    checkNeon(box, true);
+    assert.equal(held(box), true, 'a burst ends on the last tick');
+  } finally { setMotionPrefs({ mode: 'none' }); page.doc.restore(); }
+});

@@ -22,6 +22,11 @@
         background: qradialgradient(cx:0.5, cy:0.5, radius:0.5, fx:0.5, fy:0.5, stop:0 %PS_INK%, stop:0.46 %PS_INK%, stop:0.55 %PS_WELL%);
       }
       QRadioButton::indicator:hover, QMenu::indicator:exclusive:selected { border-color: %PS_INK%; }
+      /* A dead radio is the check's dead tile, its dot kept: a locked chat card still shows its answer. */
+      QRadioButton::indicator:disabled { border-color: %PS_FAINT%; background: %PS_DEAD_BG%; }
+      QRadioButton::indicator:checked:disabled {
+        background: qradialgradient(cx:0.5, cy:0.5, radius:0.5, fx:0.5, fy:0.5, stop:0 %PS_INK%, stop:0.46 %PS_INK%, stop:0.55 %PS_DEAD_BG%);
+      }
       /* tiles.css input[type="range"]: a thin white line and a glowing white bead riding it. */
       %SLIDER_GROOVES% { height: 2px; background: %PS_RULE_HI%; border: 0; border-radius: 1px; }
       QSlider#oiFrameScrub::groove:horizontal:hover { background: %PS_RULE_HI%; }

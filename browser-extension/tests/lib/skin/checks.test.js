@@ -57,10 +57,23 @@ for (const skin of ['creed', 'destiny', 'playstencil', 'feelstencil']) {
     assert.match(ruleOf(shared, base).body, /background:/, 'the slot paints its well with the shorthand');
     const checked = ruleOf(read(`src/lib/${skin}/chrome.css`), `:root[data-skin="${skin}"] input[type="checkbox"]:checked`);
     assert.ok(checked, 'the skin ticks a checkbox');
-    assert.match(checked.body, /background(-image)?: (url\("data:image\/svg\+xml|var\(--ps-tick\)|var\(--fl-tile-base\) var\(--fl-tick\))/, 'the tick');
+    assert.match(checked.body, /--box-tick: (url\("data:image\/svg\+xml|var\(--(ps|fl)-tick\))/, 'the tick');
+    assert.match(checked.body, /background(-image)?: [^;]*var\(--box-tick\)/, '…drawn');
     assert.match(checked.body, /border-color: var\(--(cr-frame|ds-glow|ps-ink|fl-tile-lo)\)/, 'the lit rim');
     // skin/checks.css loads after the skin's chrome.css, so the :checked rule must outrank it outright.
     assert.ok(outranks(specificity(checked.sel), specificity(base)),
       `${checked.sel} ${specificity(checked.sel)} must outrank ${base} ${specificity(base)}`);
   });
 }
+
+// The dead tile's `background: … !important` drops every image, so the shared rule puts the mark back over it.
+test('a disabled box or radio that is on keeps its mark over the dead tile', () => {
+  const shared = read('src/lib/skin/checks.css');
+  const on = (type) => `:root:is([data-skin="creed"], [data-skin="destiny"], [data-skin="playstencil"], [data-skin="feelstencil"]) input[type="${type}"]:checked:disabled`;
+  assert.match(ruleOf(shared, on('checkbox')).body, /background-image: var\(--box-tick\) !important/);
+  assert.match(ruleOf(shared, on('radio')).body, /background-image: var\(--box-dot\) !important/);
+  for (const skin of ['creed', 'destiny', 'playstencil', 'feelstencil']) {
+    const chosen = ruleOf(read(`src/lib/${skin}/chrome.css`), `:root[data-skin="${skin}"] input[type="radio"]:checked:not(#_)`);
+    assert.match(chosen.body, /--box-dot: radial-gradient/, skin);
+  }
+});

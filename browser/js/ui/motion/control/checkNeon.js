@@ -9,6 +9,8 @@ import { canLight, lightOver, padded } from './revealNeon.js';
 
 export const CHECK_NEON_MS = 380;
 export const CHECK_NEON_CLASS = 'check-neon';
+// On the box while its tick is on the way in: it stays empty until the light lands (animations/dust.css, user report).
+export const CHECK_LIT_CLASS = 'check-lighting';
 // Glow room around the box (px) and the rim's corner radius.
 const PAD_PX = 12;
 const RADIUS_PX = 3;
@@ -45,7 +47,12 @@ export function checkNeon(el, on, { ms = CHECK_NEON_MS } = {}) {
     if (!(b.width >= 6 && b.height >= 6)) return false;
     const box = { x: PAD_PX, y: PAD_PX, w: b.width, h: b.height }, shape = checkShape(box);
     const look = neonLook(document);
-    return lightOver(el, padded(b.left, b.top, b.left + b.width, b.top + b.height, PAD_PX), CHECK_NEON_CLASS, NEON_LIGHT_Z,
-      motionMs(ms), (ctx, t) => paintCheckNeon(ctx, box, on, t, look, shape));
+    const total = motionMs(ms);
+    const played = lightOver(el, padded(b.left, b.top, b.left + b.width, b.top + b.height, PAD_PX), CHECK_NEON_CLASS, NEON_LIGHT_Z,
+      total, (ctx, t) => paintCheckNeon(ctx, box, on, t, look, shape), () => el.classList?.remove(CHECK_LIT_CLASS));
+    if (!played || !on) return played;
+    el.style?.setProperty?.('--check-light-ms', `${total}ms`);
+    el.classList?.add(CHECK_LIT_CLASS);   // after lightOver: the light it stops takes the class off as it goes
+    return true;
   } catch { return false; }
 }

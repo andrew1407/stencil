@@ -32,9 +32,9 @@ void accentInkAndNumericInput() {
   // The palette hands the ink out with the theme, tick image included.
   check(stencil::gui::themePalette(false, "yellow").onAccent == QColor("#1a1a1a"),
         "themePalette carries the accent's ink");
-  check(stencil::gui::buildStylesheet(false, "yellow").contains(":/icons/check-dark.png"),
+  check(stencil::gui::buildStylesheet(false, "yellow").contains("box-tick-ff1a1a1a"),
         "a light accent's checkbox takes the dark tick");
-  check(stencil::gui::buildStylesheet(false, "violet").contains(":/icons/check.png"),
+  check(stencil::gui::buildStylesheet(false, "violet").contains("box-tick-ffffffff"),
         "…and a dark accent keeps the white one");
 
   // Numeric fields take an arithmetic expression (support/control/numericInput.cpp): the cases mirror

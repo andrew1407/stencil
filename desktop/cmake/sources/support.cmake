@@ -94,6 +94,7 @@ set(STENCIL_WEBCORE_SOURCES
   src/support/webcore/rules.cpp
   src/support/webcore/image.cpp
   src/support/webcore/stylesheet.cpp
+  src/support/webcore/checkArt.cpp
   src/support/webcore/icons.cpp
   src/support/webcore/look.cpp)
 
@@ -257,6 +258,7 @@ set(STENCIL_CONTROLSWAP_SOURCES
   src/support/control/swap/controlSwapValue.cpp
   src/support/control/swap/controlSwapFilter.cpp
   src/support/control/swap/menuCheckSwap.cpp
+  src/support/control/swap/checkHold.cpp
   src/support/control/swap/checkNeon.cpp)
 
 # The toggle face swap is split across two TUs defining one header's functions (the

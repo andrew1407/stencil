@@ -67,6 +67,11 @@
   opacity: 1 !important;
 }
 :root[data-skin="vice"] :is(button, .icon-btn, .mini):disabled .ic { color: var(--vc-dead-ink); }
+/* A dead check keeps its mark (browser css/vice/tiles.css). */
+:root[data-skin="vice"] input[type="checkbox"]:checked:disabled { background: var(--vc-dead) var(--accent-tick) no-repeat center / 12px !important; }
+:root[data-skin="vice"] input[type="radio"]:checked:disabled {
+  background: var(--vc-dead) radial-gradient(circle, var(--on-accent) 0 2.6px, transparent 3.1px) !important;
+}
 /* No glass sweep under the pointer: a legend tile only turns to the green bar (its ::after is the chosen ring). */
 :root[data-skin="vice"] :is(button, .icon-btn, .mini, .btn-icon-text, .chk, .thumb, .accent-dd-trigger, .accent-dd-opt,
 .row, .ed-row, .src-row, .pin-row, .shimmer)::after { animation-name: none; }

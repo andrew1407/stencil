@@ -31,6 +31,7 @@ namespace stencil::support {
     // Still (browser feelstencil/toggle.js): the orb grows 1.1x and its glow breathes; square, flat, no tails.
     constexpr SkinTraits feelStencilTraits() {
       SkinTraits t;
+      t.hasOwnChecks = true;   // qss/feelstencil/fields.qss
       t.isLogoStill = true;
       t.logoHoverScale = 1.1;          // ground.css .app-logo-wrap.logo-hover .app-logo: scale(1.1)
       t.markRiseMs = 200;              // .app-logo: transform 0.2s ease-out

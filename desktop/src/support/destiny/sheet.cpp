@@ -42,6 +42,7 @@ namespace stencil::support {
         {"%DS_STRIP%", skinRgba(t.strip)}, {"%DS_SCRIM%", skinRgba(t.scrim)}, {"%DS_TRACK_RULE%", t.trackRule.name()},
         {"%DS_SLOT_EDGE%", oklchMix(t.litLch, 0.7, toOklch(black)).name()},
         {"%DS_DEAD_EDGE%", oklchMix(t.ruleLch, 0.45, toOklch(black)).name()},
+        {"%DS_TICK%", wideMarkPath("check", skinAccentOr(accentKey))}, {"%DS_TICK_DEAD%", dark ? ":/icons/check.png" : ":/icons/check-dark.png"}, {"%DS_PEARL_DEAD%", dark ? "#f2f0e6" : "#1a1a1a"},
         {"%DS_FILL%", slotGradient(t.lit, 0.58, t.slot, t.deep)},
         {"%DS_HOT%", slotGradient(oklchMix(t.flareLch, 0.55, t.litLch), 0.5, t.lit, t.slot)},
         {"%DS_BURN%", slotGradient(t.flare, 0.45, t.lit, t.slot)},

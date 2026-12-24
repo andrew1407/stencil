@@ -111,7 +111,8 @@ textarea):focus, :root[data-skin="destiny"] .chat-composer:focus-within {
 }
 /* A radio (lib/skin/checks.css) chosen is lit in the accent round an ivory pearl (user report). */
 :root[data-skin="destiny"] input[type="radio"]:checked:not(#_) {
-    border-color: var(--ds-glow); background: radial-gradient(circle, #f2f0e6 0 2.4px, transparent 3px), var(--ds-slot-fill);
+    border-color: var(--ds-glow); --box-dot: radial-gradient(circle, #f2f0e6 0 2.4px, transparent 3px);
+    background: var(--box-dot), var(--ds-slot-fill);
 }
 /* A slider is a settings bar: a dark sunk track and a short pale bar for a thumb. */
 :root[data-skin="destiny"] input[type="range"] { appearance: none; height: 8px; background: transparent; cursor: pointer; }
@@ -126,9 +127,15 @@ textarea):focus, :root[data-skin="destiny"] .chat-composer:focus-within {
 /* A checkbox (lib/skin/checks.css) is a small slot; ticked, lit in the accent with an ivory tick. */
 :root[data-skin="destiny"] input[type="checkbox"]:checked {
   border-color: var(--ds-glow);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.4 8.4L6.5 11.4L12.6 4.6' fill='none' stroke='%23f2f0e6' stroke-width='2.2' stroke-linecap='square'/%3E%3C/svg%3E"), var(--ds-slot-fill);
+  --box-tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.4 8.4L6.5 11.4L12.6 4.6' fill='none' stroke='%23f2f0e6' stroke-width='2.2' stroke-linecap='square'/%3E%3C/svg%3E");
+  background-image: var(--box-tick), var(--ds-slot-fill);
   background-size: 15px 15px, auto;
 }
+/* An ivory mark is lost on the light face's dead tile. */
+:root[data-skin="destiny"][data-theme="light"] input[type="checkbox"]:checked:disabled {
+  --box-tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.4 8.4L6.5 11.4L12.6 4.6' fill='none' stroke='%231a1a1a' stroke-width='2.2' stroke-linecap='square'/%3E%3C/svg%3E");
+}
+:root[data-skin="destiny"][data-theme="light"] input[type="radio"]:checked:disabled:not(#_) { --box-dot: radial-gradient(circle, #1a1a1a 0 2.4px, transparent 3px); }
 :root[data-skin="destiny"] input[type="color"] { border: 1px solid var(--ds-rule-hi); border-radius: 0; }
 
 :root[data-skin="destiny"] .ic { filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.7)); }

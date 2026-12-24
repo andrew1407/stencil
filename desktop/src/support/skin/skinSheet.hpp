@@ -6,6 +6,7 @@
 #include "../aqua/still.hpp"
 #include "../theme/theme.hpp"
 #include "../sheets/artCache.hpp"
+#include "../sheets/boxArt.hpp"
 #include "../sheets/rowRadius.hpp"
 #include "../sheets/skinSelectors.hpp"
 
@@ -49,21 +50,6 @@ namespace stencil::support {
       const qreal m = 1.5 * scale, mid = px / 2.0;
       p.drawPolyline(QPolygonF({QPointF(m, mid - m / 1.5), QPointF(mid, px - m * 1.6), QPointF(px - m, mid - m / 1.5)}));
       p.end();
-      return img;
-    });
-  }
-
-  // A check box's tick (M3.4 8.4 L6.5 11.4 L12.6 4.6 on 16, stroke 1.8, round) at 13px in `ink`.
-  inline QString checkTickPath(const QColor& ink) {
-    return cachedArt("tick-" + ink.name(QColor::HexArgb).mid(1), [ink](int scale) {
-      QImage img(13 * scale, 13 * scale, QImage::Format_ARGB32_Premultiplied);
-      img.fill(Qt::transparent);
-      QPainter p(&img);
-      p.setRenderHint(QPainter::Antialiasing);
-      p.scale(scale * 13.0 / 16, scale * 13.0 / 16);
-      p.setPen(QPen(ink, 1.8, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
-      const QPointF pts[3] = {{3.4, 8.4}, {6.5, 11.4}, {12.6, 4.6}};
-      p.drawPolyline(pts, 3);
       return img;
     });
   }

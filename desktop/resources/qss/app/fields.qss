@@ -47,21 +47,18 @@
 
       QCheckBox { color: %TEXT%; spacing: 7px; }
       /* A box captioned by a separate label: no gap to reserve, or :focus washes empty room. */
-      QCheckBox#captionCheck, QRadioButton#captionCheck { spacing: 0px; }
+      QCheckBox[captionCheck="true"], QRadioButton[captionCheck="true"] { spacing: 0px; }
       QRadioButton { color: %TEXT%; spacing: 7px; }
-      /* The browser's accent-color: var(--accent). */
-      QCheckBox::indicator, QRadioButton::indicator {
-        width: 16px; height: 16px; border: 1px solid %ACCENT%; background: %INPUT_BG%;
+      /* The browser's box (controls.css): 15px with its border, see-through until it is on, and still under the pointer. */
+      QCheckBox::indicator {
+        width: 13px; height: 13px; border: 1px solid %ACCENT%; border-radius: 3px; background: transparent;
       }
-      QCheckBox::indicator { border-radius: 4px; }
-      QRadioButton::indicator { border-radius: 9px; }
       QCheckBox::indicator:checked {
         background: %ACCENT%; border-color: %ACCENT%; image: url(%TICK_IMG%);
       }
-      QRadioButton::indicator:checked {
-        background: %ACCENT%; border-color: %ACCENT%; image: url(%RADIO_IMG%);
-      }
-      QCheckBox::indicator:hover, QRadioButton::indicator:hover { border-color: %ACCENT2%; }
+      /* A radio is one picture: no QSS radius rounds an odd 15px into a circle. */
+      QRadioButton::indicator { width: 15px; height: 15px; border: 0; background: transparent; image: url(%RADIO_OFF%); }
+      QRadioButton::indicator:checked { border-color: %ACCENT%; image: url(%RADIO_ON%); }   /* the rim of a skin that draws one */
       /* Keyboard focus washes the whole control (browser #ctx-menu :focus-visible). */
       QCheckBox:focus, QRadioButton:focus {
         background: %ACCENT_SOFT%; border-radius: 4px;
@@ -74,10 +71,10 @@
       QCheckBox#formulaPill::indicator { width: 0px; height: 0px; margin: 0px; border: none; }
       QCheckBox#formulaPill:hover { background: %ACCENT_SOFT%; }
       QCheckBox#formulaPill:checked { background: %ACCENT%; color: %ON_ACCENT%; border-color: %ACCENT%; }
-      /* Outlined so it reads on a dark row and on the accent selected row. */
+      /* A list row's box is the same one. */
       QListWidget#projectsList::indicator, QListWidget#pairShareList::indicator {
-        width: 16px; height: 16px; border-radius: 4px;
-        border: 1px solid %ACCENT%; background: %INPUT_BG%;
+        width: 13px; height: 13px; border-radius: 3px;
+        border: 1px solid %ACCENT%; background: transparent;
       }
       QListWidget#projectsList::indicator:hover, QListWidget#pairShareList::indicator:hover { border-color: %ACCENT%; }
       QListWidget#projectsList::indicator:checked, QListWidget#pairShareList::indicator:checked {

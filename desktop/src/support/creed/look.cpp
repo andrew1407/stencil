@@ -28,6 +28,7 @@ namespace stencil::support {
     // gold under the pointer; captions are light spaced capitals.
     constexpr SkinTraits creedTraits() {
       SkinTraits t;
+      t.hasOwnChecks = true;   // qss/creed/fields.qss
       t.isLogoStill = true;
       t.logoHoverScale = 1.06;   // ground.css .app-logo-wrap.logo-hover: scale(1.06)
       t.markRiseMs = 250;        // .app-logo: transform 0.25s ease-out

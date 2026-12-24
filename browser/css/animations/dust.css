@@ -106,8 +106,14 @@
 input[type=checkbox].mark-forming:checked, input[type=radio].mark-forming:checked,
 .ctx-check.mark-forming { animation: markFill var(--mark-ms, 213ms) linear both; }
 @keyframes markFill { 0%, 20% { background-color: transparent; background-image: none; } }
+/* Under Neon the box stays empty until its light lands (motion/control/checkNeon.js; desktop checkNeon.cpp's 0.55). */
+.check-lighting { animation: checkLight var(--check-light-ms, 380ms) linear; }
+.check-lighting::after { animation: checkLightMark var(--check-light-ms, 380ms) linear; }
+@keyframes checkLight { 0%, 55% { background-color: var(--box-well, transparent); background-image: var(--box-glass, none); } }
+@keyframes checkLightMark { 0%, 55% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
     .mark-forming { animation: none; }
+    .check-lighting, .check-lighting::after { animation: none; }
 }
 
 /* The cleared editor stays hidden while the dust falls, or the idle state reads as a second clear; held while the

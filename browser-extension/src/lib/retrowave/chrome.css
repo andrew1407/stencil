@@ -52,6 +52,12 @@
   opacity: 0.75;
 }
 :root[data-skin="retrowave"] :is(button, .icon-btn, .mini):disabled .ic { filter: none; }
+/* A check or a radio is the theme's own, faded whole (controls.css :disabled) with its mark kept. */
+:root[data-skin="retrowave"] :is(input[type="checkbox"], input[type="radio"]):disabled { opacity: .5; }
+:root[data-skin="retrowave"] input[type="checkbox"]:checked:disabled { background: var(--accent) var(--accent-tick) no-repeat center / 12px; }
+:root[data-skin="retrowave"] input[type="radio"]:checked:disabled {
+  background: var(--accent) radial-gradient(circle, var(--on-accent) 0 2.6px, transparent 3.1px);
+}
 
 /* Hover: the tile burns brighter in its own neon; its glyph's core flares. */
 :root[data-skin="retrowave"] :is(button, select, .icon-btn, .mini, .btn, .btn-icon-text, .zbtn, .more-btn, .pin-btn,

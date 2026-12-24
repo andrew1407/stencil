@@ -78,6 +78,12 @@
     opacity: 0.75;
 }
 :root[data-skin="retrowave"] :is(button, .btn-icon):disabled .ic { filter: none; }
+/* A check or a radio is the theme's own, faded whole (controls.css :disabled) with its mark kept. */
+:root[data-skin="retrowave"] :is(input[type="checkbox"], input[type="radio"]):disabled { opacity: .5; }
+:root[data-skin="retrowave"] input[type="checkbox"]:checked:disabled { background: var(--accent) var(--accent-tick) no-repeat center / 12px; }
+:root[data-skin="retrowave"] input[type="radio"]:checked:disabled {
+    background: var(--accent) radial-gradient(circle, var(--on-accent) 0 2.6px, transparent 3.1px);
+}
 :root[data-skin="retrowave"] :is(.chat-abtn, .ctx-assist-abtn).chat-send-idle,
 :root[data-skin="retrowave"] :is(.chat-abtn, .ctx-assist-abtn).chat-send-idle:hover {
     /* Send with nothing typed hears a dictation gesture, so it is not :disabled, but drawn as a dead tile. */

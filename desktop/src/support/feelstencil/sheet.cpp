@@ -46,7 +46,7 @@ namespace stencil::support {
         {"%FL_DEAD_BG%", skinRgba(t.tileDim)}, {"%FL_DEAD_INK%", skinRgba(t.disabledText)},
         {"%FL_DANGER%", t.danger.name()},
         {"%FL_OUTLINE%", skinRgba(QColor(t.ink.red(), t.ink.green(), t.ink.blue(), 64))},   // --ui-outline: --text-main at 25%
-        {"%FL_DANGER_TILE%", QString::fromLatin1(DANGER_TILE)}, {"%FL_TICK%", checkTickPath(Qt::white)},
+        {"%FL_DANGER_TILE%", QString::fromLatin1(DANGER_TILE)}, {"%FL_TICK%", checkTickPath(Qt::white)}, {"%FL_TICK_DEAD%", checkTickPath(dark ? QColor(Qt::white) : QColor("#1a1a1a"))},
         {"%FL_SUB_ARROW%", subMenuArrowPath(t.ink)}, {"%FL_CARET%", caretImagePath(t.onTile)}, {"%FL_CARET_DEAD%", caretImagePath(t.disabledText)}, {"%FL_CARET_FIELD%", caretImagePath(t.muted)}, {"%FL_SUB_ARROW_HOT%", subMenuArrowPath(t.onTile)},
         {"%MENU_PAD_R%", QString::number(CTX_ROW_RIGHT_PAD_PX)},
         {"%MENU_PAD_R_IN%", QString::number(CTX_ROW_RIGHT_PAD_PX - 1)}, {"%FL_FACE%", face()}};

@@ -1,6 +1,7 @@
 // The webcore skin against the browser's (support/webcore/*): the same cells, the same word,
 // the same colours — sample values printed from node (browser/tests/ui/webcore/rules.test.js) —
 // the icon set over every glyph, and the overlay with no token left unfilled.
+#include "checkArt.hpp"
 #include "../../../src/support/webcore/icons.hpp"
 #include "../../../src/support/webcore/image.hpp"
 #include "../../../src/support/webcore/rules.hpp"
@@ -132,6 +133,13 @@ int main(int argc, char** argv) {
     installSkinLook(&webcoreLook());
     check(stencil::gui::themePalette(false, "violet").bgPage.name() == "#008080", "the look installed: the skin's");
     installSkinLook(nullptr);
+  }
+
+  {
+    const QImage off(stencil::support::webcoreRadioPath(false, false)), on(stencil::support::webcoreRadioPath(false, true));
+    check(off.size() == QSize(15, 15) && off.pixelColor(0, 0).alpha() == 0 && off.pixelColor(14, 14).alpha() == 0,
+          "a radio is round: nothing in its corners");
+    check(off.pixelColor(7, 7) == QColor(Qt::white) && on.pixelColor(7, 7) == QColor(Qt::black), "…a white well, a black dot when chosen");
   }
 
   std::printf(failures ? "FAILED: %d\n" : "all passed (%d failures)\n", failures);

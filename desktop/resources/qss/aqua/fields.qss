@@ -31,7 +31,7 @@
          leaves its cell at the top-right, which no QSS border can. */
       QCheckBox::indicator, QRadioButton::indicator { width: 18px; height: 18px; border: none; background: transparent; }
       QCheckBox::indicator { image: url(%AQ_BOX%); }
-      QCheckBox::indicator:checked { image: url(%AQ_BOX_ON%); }
+      QCheckBox::indicator:checked { background: transparent; image: url(%AQ_BOX_ON%); }
       /* A list row's box is the same painted image (browser .project-row input[type=checkbox]). */
       QAbstractItemView::indicator, QListWidget#projectsList::indicator, QListWidget#pairShareList::indicator {
         width: 18px; height: 18px; border: none; border-radius: 0; background: transparent; image: url(%AQ_BOX%);
@@ -40,7 +40,7 @@
       QListWidget#pairShareList::indicator:checked { background: transparent; image: url(%AQ_BOX_ON%); }
       QCheckBox::indicator:checked:disabled { image: url(%AQ_BOX_DEAD_ON%); }
       QRadioButton::indicator { image: url(%AQ_RADIO%); }
-      QRadioButton::indicator:checked { image: url(%AQ_RADIO_ON%); }
+      QRadioButton::indicator:checked { background: transparent; image: url(%AQ_RADIO_ON%); }
       QRadioButton::indicator:checked:disabled { image: url(%AQ_RADIO_DEAD_ON%); }
       QCheckBox, QRadioButton { spacing: 2px; }
       /* The formula pill holds its state in a hidden box: it stays a pill, its text centred. */
