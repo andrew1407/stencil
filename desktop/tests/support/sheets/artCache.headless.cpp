@@ -1,6 +1,6 @@
 // The sheets' drawn-picture cache (src/support/sheets/artCache): a key is drawn once a run at 1x and 2x and
-// found after, a family is pruned to its newest ART_CACHE_CAP keys with this run's kept, and another family is
-// never touched. Runs under its own application name, so the cache folder is its own, removed at the end.
+// found after, a family is pruned to its newest ART_CACHE_CAP keys with this run's and the recent ones kept, and
+// another family is never touched. Runs under its own application name, so the cache folder is its own, removed at the end.
 #include "artCache.hpp"
 
 #include <QDateTime>
@@ -49,10 +49,10 @@ int main(int argc, char** argv) {
 
   // An older run's files: CAP + 5 keys in the family (each 1x and 2x), one of another family, all older than
   // this run's. The family keeps its newest CAP keys counting this run's, so the 7 oldest planted ones go.
-  const int planted = sup::ART_CACHE_CAP + 5;
+  const int planted = sup::ART_CACHE_CAP + 5, past = sup::ART_CACHE_KEEP_DAYS * 86400;
   for (int i = 0; i < planted; ++i) {
-    plant(dir, QStringLiteral("tt-art-old%1.png").arg(i, 2, 10, QLatin1Char('0')), 100 + i);
-    plant(dir, QStringLiteral("tt-art-old%1@2x.png").arg(i, 2, 10, QLatin1Char('0')), 100 + i);
+    plant(dir, QStringLiteral("tt-art-old%1.png").arg(i, 2, 10, QLatin1Char('0')), past + 100 + i);
+    plant(dir, QStringLiteral("tt-art-old%1@2x.png").arg(i, 2, 10, QLatin1Char('0')), past + 100 + i);
   }
   plant(dir, QStringLiteral("zz-other-old.png"), 100000);
   sup::pruneArtFamily(QStringLiteral("tt-art"));
@@ -82,6 +82,16 @@ int main(int argc, char** argv) {
   check(QFile::exists(path), "this run's key stays however old its file looks");
   check(QDir(dir).entryList({QStringLiteral("tt-art-*.png")}, QDir::Files).size() < 2 * (planted - dropped) + 2 + 5,
         "…while the same prune drops older run's keys");
+
+  // Another Stencil running now wrote these: past the cap, but too recent to drop.
+  for (int i = 0; i < planted; ++i) plant(dir, QStringLiteral("tt-live-%1.png").arg(i), 100 + i);
+  sup::pruneArtFamily(QStringLiteral("tt-live"));
+  check(QDir(dir).entryList({QStringLiteral("tt-live-*.png")}, QDir::Files).size() == planted, "a recent file is kept past the cap");
+
+  QFile::remove(path);
+  const int before = draws;
+  check(sup::cachedArt(QStringLiteral("tt-art-fresh"), draw) == path && QFile::exists(path) && draws == before + 2,
+        "a file gone from under this run is drawn again");
 
   QDir(dir).removeRecursively();
   QDir().rmdir(QFileInfo(dir).path());   // the test's own app folder, now empty

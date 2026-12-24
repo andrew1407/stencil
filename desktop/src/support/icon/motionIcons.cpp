@@ -76,7 +76,9 @@ namespace stencil::support {
     if (hot.isValid() && qobject_cast<const QComboBox*>(w) && w->isEnabled() && w->underMouse()) return hot;
     if (const QColor key = skinLook().keyGlyph(w); key.isValid() && w->isEnabled()) return key;
     if (skin.isValid() && w && w->isEnabled()) return skin;
-    return w ? w->palette().color(QPalette::Text) : support::lookPalette().color(QPalette::Text);
+    if (!w) return support::lookPalette().color(QPalette::Text);
+    // Never the Inactive group: a sheet's differs, and a glyph is baked, so one drawn before activation would keep it.
+    return w->palette().color(w->isEnabled() ? QPalette::Active : QPalette::Disabled, QPalette::Text);
   }
 
   const GlyphSet& motionGlyphs() {

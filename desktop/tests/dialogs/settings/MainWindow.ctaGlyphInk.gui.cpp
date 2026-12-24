@@ -5,7 +5,9 @@
 #include "skinPrefs.hpp"
 #include "../../../src/support/skin/SkinLookStrategy.hpp"
 #include "../../../src/support/icon/iconSet.hpp"
+#include "../../../src/support/icon/motionIcons.hpp"
 
+#include <QComboBox>
 #include <QPushButton>
 
 namespace sp = stencil::support;
@@ -31,6 +33,24 @@ class MainWindowGuiTest : public QObject {
 
  private slots:
   void initTestCase() { prepareGuiTestCase(); }
+
+  // A sheet gives a selector another text colour while its window is inactive, as every window is until it is activated.
+  void aSelectorsGlyphInkIsTheActiveWindowsBeforeItIsActive() {
+    QComboBox box;
+    QPalette p;
+    p.setColor(QPalette::Active, QPalette::Text, Qt::green);
+    p.setColor(QPalette::Inactive, QPalette::Text, Qt::red);
+    p.setColor(QPalette::Disabled, QPalette::Text, Qt::blue);
+    box.setPalette(p);
+    box.show();
+    QWidget front;
+    front.show();
+    front.activateWindow();
+    QTRY_COMPARE(box.palette().currentColorGroup(), QPalette::Inactive);
+    QCOMPARE(sp::glyphInk(&box), QColor(Qt::green));
+    box.setEnabled(false);
+    QCOMPARE(sp::glyphInk(&box), QColor(Qt::blue));
+  }
 
   void resetAllGlyphWearsItsLabelInk() {
     for (sp::Skin skin : {sp::Skin::DEFAULT, sp::Skin::WEBCORE, sp::Skin::AQUA, sp::Skin::DESTINY, sp::Skin::CREED,

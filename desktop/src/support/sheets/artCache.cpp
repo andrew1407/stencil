@@ -51,15 +51,16 @@ namespace stencil::support {
     }
     QStringList keys = newest.keys();
     std::sort(keys.begin(), keys.end(), [&newest](const QString& a, const QString& b) { return newest[a] > newest[b]; });
+    const QDateTime recent = QDateTime::currentDateTime().addDays(-ART_CACHE_KEEP_DAYS);
     for (qsizetype i = ART_CACHE_CAP; i < keys.size(); ++i)
-      if (!written().contains(keys[i]))
+      if (!written().contains(keys[i]) && newest[keys[i]] < recent)
         for (const char* suffix : {".png", "@2x.png"}) QFile::remove(dir + '/' + keys[i] + suffix);
   }
 
   QString cachedArt(const QString& key, const std::function<QImage(int)>& draw, bool withRetina) {
     const QString dir = artCacheDir();
     const QString path = dir + '/' + key + QStringLiteral(".png");
-    if (written().contains(key)) return path;
+    if (written().contains(key) && QFile::exists(path)) return path;   // another run may have pruned it
     dropRootArt();
     QDir().mkpath(dir);
     for (const int scale : {1, 2}) {

@@ -146,7 +146,8 @@ class MainWindowGuiTest : public QObject {
       stencil::gui::SettingsDialog dlg(a->settings, a.get());
       dlg.show();
       QTest::qWait(400);   // the skins' icons cross over
-      return QList<QImage>{a->grab().toImage(), dlg.grab().toImage()};
+      (void)QTest::qWaitFor([&dlg] { return isGlyphAtRest(dlg, "drawAnimCombo") && isGlyphAtRest(dlg, "motionModeCombo"); });
+      return restedShots({a.get(), &dlg});
     };
     const QList<QImage> shared = shots();
     s = b->settings;

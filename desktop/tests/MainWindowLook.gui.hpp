@@ -7,8 +7,12 @@
 #include "skinPrefs.hpp"
 #include "toolbarLayout.hpp"
 #include "../src/support/console/consolePace.hpp"
+#include "../src/support/icon/motionIcons.hpp"
 #include "../src/support/look/LookRooms.hpp"
 #include "../src/support/skin/skinAppliers.hpp"
+
+#include <QComboBox>
+#include <QDialog>
 
 #include <functional>
 #include <memory>
@@ -78,6 +82,30 @@ namespace stencil::guitest {
   }
   // What a sheet-less child of `w` paints its ground with.
   inline QColor groundOf(const QWidget& w) { return w.palette().color(QPalette::Window); }
+  // The glyph a motion row's selector shows is its rest frame, in its live ink.
+  inline bool isGlyphAtRest(const QDialog& dlg, const char* name) {
+    const auto* box = dlg.findChild<QComboBox*>(QLatin1String(name));
+    if (!box) return false;
+    const QSize px(support::MOTION_ICON_PX, support::MOTION_ICON_PX);
+    const QIcon rest = support::motionIconFrame(box->currentData().toString(), support::glyphInk(box), 1e9, px.width(), box->devicePixelRatioF());
+    return box->itemIcon(box->currentIndex()).pixmap(px, 1.0).toImage() == rest.pixmap(px, 1.0).toImage();
+  }
+  // Each widget's picture once two in a row match: a slow machine is still laying the toolbar out after any fixed wait.
+  inline QList<QImage> restedShots(const QList<QWidget*>& widgets) {
+    const auto take = [&widgets] {
+      QList<QImage> out;
+      for (QWidget* w : widgets) out << w->grab().toImage();
+      return out;
+    };
+    QList<QImage> last = take();
+    for (int i = 0; i < 40; ++i) {
+      QTest::qWait(150);
+      const QList<QImage> now = take();
+      if (now == last) break;
+      last = now;
+    }
+    return last;
+  }
   inline void dropSkin() {
     for (const auto apply : {&support::applyWebcoreLook, &support::applyAquaLook, &support::applyRetrowaveLook, &support::applyViceLook,
                              &support::applyDestinyLook, &support::applyCreedLook, &support::applyPlayStencilLook, &support::applyFeelStencilLook})
