@@ -28,6 +28,10 @@
     "launch": {
       "width": 1000,
       "height": 640
+    },
+    "linkPreview": {
+      "width": 460,
+      "height": 120
     }
   },
   "modals": [

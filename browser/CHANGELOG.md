@@ -47,6 +47,8 @@ Shipped in Stencil 1.1.0. Co-editing with another Stencil directly, with no serv
 - **Tilt** the picture by any angle: `Ctrl+Alt`+wheel with no line selected, `/tilt` or `stencil.tilt()`.
 - **Rotate one line** by its number: `/rotate-line` or `stencil.rotateLine()`.
 - **Sync visuals across tabs** (off by default) gives every tab one look.
+- **Link previews.** A shared link unfurls in chats and social apps into the Stencil card: name, tagline and a
+  card picture. Every link shows the same card.
 
 ### Changed
 

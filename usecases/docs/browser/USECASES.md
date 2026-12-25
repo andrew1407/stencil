@@ -505,6 +505,16 @@ registers.
 
 ![the launch page](img/launch-page.png)
 
+## Share a link
+
+A link to the app unfurls into the Stencil card when you post it in a chat or a feed: its name, a
+line on what it does, and the card picture. Every link shows the same card, whether it opens the
+bare app, a picture, a layout or a project. Here, a link that opens the cat picture:
+
+| Light | Dark |
+|---|---|
+| ![a link card, light](img/link-preview-light.png) | ![a link card, dark](img/link-preview-dark.png) |
+
 ## Type commands in the console
 
 The console icon in the Data section (`Alt+Shift+T`) opens a console window beside the editor. It

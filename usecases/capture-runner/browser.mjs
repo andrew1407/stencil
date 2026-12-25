@@ -24,6 +24,7 @@ import { makeValueDragSteps } from './browser/gesture/valueDrags.mjs';
 import { makeLineTurnSteps } from './browser/gesture/lineTurn.mjs';
 import { makePhoneSteps } from './browser/phoneSteps.mjs';
 import { makeVideoSteps } from './browser/videoSteps.mjs';
+import { makeLinkPreviewSteps } from './browser/linkPreview/steps.mjs';
 import { samplePicture, sampleVideo } from './lib/sampleMedia.mjs';
 import path from 'node:path';
 
@@ -77,6 +78,9 @@ console.log('browser gestures');
 await runner.play(makeGestureSteps({ config, runner, browser, pages }));
 await runner.play(makeValueDragSteps({ config, runner, browser, pages }));
 await runner.play(makeLineTurnSteps({ config, runner, browser, pages }));
+
+console.log('browser link previews');
+await runner.play(makeLinkPreviewSteps({ config, runner, browser, appUrl: server.url }));
 
 console.log('browser phone');
 await runner.play(makePhoneSteps({ config, runner, browser, pages }));

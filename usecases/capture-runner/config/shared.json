@@ -1,7 +1,8 @@
 {
   "urls": {
     "raw": "https://raw.githubusercontent.com/andrew1407/stencil/main/",
-    "favicon": "common/icons/favicon.svg"
+    "favicon": "common/icons/favicon.svg",
+    "siamese": "usecases/capture-runner/config/siamese.svg"
   },
   "picture": {
     "name": "siamese",
